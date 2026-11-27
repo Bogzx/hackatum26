@@ -4,7 +4,10 @@ TODO(day0): two lines on the challenge, who it is for, and what the demo shows.
 
 ## Event (the owner's answers to the minute-0 questions in the `hackathon` skill)
 - Submission deadline: TODO(day0). Feature freeze: TODO(day0). After the freeze, deploy only fixes.
-- Judging criteria, copied from the brief: TODO(day0). The golden paths below come from them.
+- Judging criteria: four criteria at 25% each (innovation/usefulness, demo quality, technical execution and
+  platform use, reproducibility/transparency), text in `reference/hackatum2026-challenge/huawei-challenge.md`
+  "Evaluation Criteria". The judges' printed sheet (photo, 2026-11-27) is the same text word for word; the
+  annotated copy for agents is `private/judges/CRITERIA.md` (gitignored). The golden paths below come from them.
 - Public demo: TODO(day0): the URL, the machine that serves it, open or behind an access code.
 - LLM: TODO(day0): provider, model, spend cap (total and per hour), the env var that holds the key. Delete this
   line if the project has no LLM.
