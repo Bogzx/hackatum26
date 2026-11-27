@@ -1,19 +1,21 @@
 # Win Huawei by running it live
 
-Researched Friday 27 November 2026, around noon in Munich. Linked statements are what the source says. **Inferred** marks our reasoning, **Prediction** marks a guess about the 2026 brief, and **Unknown** means nothing was found. Nothing technical in this report was installed or run.
+Researched Friday 27 November 2026, around noon in Munich, before Huawei published its brief. Linked statements are what the source says. **Inferred** marks our reasoning and **Unknown** means nothing was found. Nothing technical was installed or run for the noon version.
+
+**Updated** the same day at about 18:00, after the organisers published the brief. The prediction was replaced by a summary of the real brief, and the statements the brief proved wrong were corrected; those places are marked **Updated**. [`docs/CHALLENGE.md`](../CHALLENGE.md) is the full analysis of the brief and wins wherever the two files differ. "Private note (not in repo)" cites our own notes that are not published: a toolchain test run on a Linux machine that afternoon, and lessons from an earlier hackathon.
 
 ## The 10-line answer
 
 1. hackaTUM runs **27-29 November in Garching**, with 11 partner tracks revealed today and teams of 2-4 ([FAQ](https://hack.tum.de/faq/)).
 2. **You choose a challenge and register the team by Saturday 10:00** ([Luma](https://luma.com/hackaTUM-2026)); submission is Sunday 10:00, pitches start 10:15, finals 14:00 ([agenda](https://hack.tum.de/)).
-3. Huawei is a 2026 sponsor, but **its 2026 brief is not public**. [/challenges/](https://hack.tum.de/challenges/) still shows 2025.
+3. **Updated:** Huawei's 2026 brief is public in the [organisers' repo](https://github.com/onirodeveloper/hackatum2026-challenge): build "an innovative system feature or mobile application for an OpenHarmony-based mobile device". [/challenges/](https://hack.tum.de/challenges/) still showed 2025 at 17:20.
 4. Huawei changed topic completely each time: map game with ML (2022), systems-security CTF (2024), smartwatch AI app (2025).
 5. The track is small (**16, 8 and 13 submissions**) with 2 tagged winners in 2025 and 2024 ([2025](https://hackatum25.devpost.com/submissions/search?utf8=%E2%9C%93&prize_filter%5Bprizes%5D%5B%5D=92411), [2024](https://hackatum24.devpost.com/submissions/search?utf8=%E2%9C%93&prize_filter%5Bprizes%5D%5B%5D=81600), [2022](https://hackatum22.devpost.com/submissions/search?utf8=%E2%9C%93&prize_filter%5Bprizes%5D%5B%5D=60631)).
-6. **Prediction:** a HarmonyOS/OpenHarmony/Oniro app with an AI or agent element is the likeliest brief; openJiuwen agents second; a research-lab systems puzzle third.
-7. Today's long poles are **Huawei developer tooling**: account login, a Mac or Windows laptop with DevEco Studio, a booting emulator.
+6. **Updated:** the brief is a native HarmonyOS/OpenHarmony/Oniro app or system feature for a phone, as we ranked first. AI is one of three themes, not a requirement. openJiuwen and systems puzzles, our second and third guesses, are not in it. Summary [below](#the-real-2026-brief-replaces-our-prediction).
+7. **Updated:** tooling is a smaller risk than we thought. The organisers accept a Linux path (Oniro App Builder with the Oniro Emulator) that needs no Huawei account, and a hello-world ran on it on Friday afternoon [private note (not in repo)]. A Windows or Mac laptop with DevEco Studio, their default path, is now optional.
 8. The product-brief winners in 2022 and 2025 (**inferred** pattern) combined a real technical core on Huawei's data or device with one clear user story.
 9. Win the sponsor track first (it is the gate to the overall final), by showing **one narrow flow working live** on Huawei's platform, with measured proof.
-10. Send someone to Huawei's desk right after the 20:15 talk: in 2025 there were **only 12 loaner watches**, first come, first served ([2025 slides](https://hack.tum.de/wp-content/uploads/2025/11/hackaTUM2025_huawei_challenge.pdf)).
+10. **Updated:** 2026 is not a watch challenge, so there is no race for loaner watches (2025 had 12, [2025 slides](https://hack.tum.de/wp-content/uploads/2025/11/hackaTUM2025_huawei_challenge.pdf)). The brief says "we will have many devices available during the event: contact us to test", so book a test on a physical device early. Watches are the prize.
 
 ## Today decides your platform risk
 
@@ -24,14 +26,14 @@ Check-in is 15:00-17:00 and the opening is at 17:00 ([agenda](https://hack.tum.d
 | # | Do | Done when |
 |---|---|---|
 | 1 | Register a HUAWEI ID with your real country; submit developer identity verification (ID or passport plus bank document, [1-2 working days](https://developer.huawei.com/consumer/en/doc/start/ibca-0000001062388135)). Ask whether anyone already has a verified account | Submitted, or a verified account found |
-| 2 | Mac or Windows laptop: install DevEco Studio 26.0.0 (macOS wants [100 GB disk](https://developer.huawei.com/consumer/en/doc/harmonyos-guides/ide-software-install)), create a **Wearable** and a phone emulator, run the template | Template boots, or region error screenshotted |
-| 3 | Linux laptop: check `/dev/kvm`, run the Oniro quick start below | `oniro-app doctor` clean, hello world built |
-| 4 | Clone the wearable sample repos listed below for offline use | One sample builds |
-| 5 | In a Python 3.11-3.13 venv, `pip install -U openjiuwen` ([PyPI](https://pypi.org/project/openjiuwen/)) and run its quickstart | One workflow runs with your model key |
-| 6 | Put the team's hackathon kit on every laptop (part of it exists only on dev1) | Files local |
+| 2 | Windows or Mac (Apple Silicon) laptop: install DevEco Studio (macOS wants [100 GB disk](https://developer.huawei.com/consumer/en/doc/harmonyos-guides/ide-software-install)), set its region to China (see the risk table below), create a **phone** emulator, run the template. **Updated:** optional now, and the target is a phone, not a watch | Template boots |
+| 3 | Linux laptop: check `/dev/kvm`, run the Oniro quick start below | `oniro-app doctor` clean, hello world built. **Updated:** done on one Linux machine [private note (not in repo)] |
+| 4 | Clone the wearable sample repos listed below for offline use. **Updated:** only if the idea needs them; the 2026 target is a phone | One sample builds |
+| 5 | **Updated, dropped:** openJiuwen quickstart ([PyPI](https://pypi.org/project/openjiuwen/)). The brief does not mention openJiuwen | |
+| 6 | Put the team's hackathon kit on every laptop (part of it exists on one machine only) | Files local |
 | 7 | Pack phone hotspot or travel router, power strip, sleeping bag and mat, warm layers | Bagged |
 
-Item 1 will probably not clear before Sunday (**inferred**: it is Friday). Whether an unverified account can download tools and sign for a watch is **unknown**.
+Item 1 will probably not clear before Sunday (**inferred**: it is Friday). **Updated:** the Oniro path needs no account. The organisers' README says a Huawei account is "needed to download DevEco Studio and for automatic signing" and links a fallback installer for accounts still being activated. To sign for a HarmonyOS device, the [Oniro CLI README](https://github.com/eclipse-oniro4openharmony/oniro-app-builder/blob/main/packages/cli/README.md) says real-name verification is not required, only an accepted developer agreement (not tried by us).
 
 ### At the opening and the 20:15 presentations, collect the scoring rules
 
@@ -39,9 +41,13 @@ At the opening, write down the team registration steps, the Discord invite, the 
 
 Ask Huawei these questions and record the answers in their own words: What would make you say a team solved this? Who judges Sunday, with what weights, and for how many minutes? Which OS, API level, device or emulator is required? Do you lend hardware, and do you provide accounts, signing certificates, emulator images or model credits with which endpoint region? Does an Oniro/OpenHarmony build or open-source contribution count? Is there a starter repo? Which past submissions disappointed you? What are the prizes? When can we check in with mentors?
 
+**Updated:** the brief already answers the platform, API level, starter repo, prize and Oniro questions (summary [below](#the-real-2026-brief-replaces-our-prediction)). It states no deadline, submission channel, video length or pitch format. The questions still open are in [CHALLENGE.md](../CHALLENGE.md) section 8.1.
+
 ### Decide by Saturday 09:00, register before 10:00
 
 Stay with Huawei if the brief is clear, mentors are reachable, and by about 09:00 Saturday **a hello-world runs on the required target** with one risky capability (sensor, agent call or model) proven. Otherwise take a backup track. This gate is **inferred**; the 10:00 deadline is not.
+
+**Updated:** the hello-world half of the gate is met. On Friday afternoon a hello-world was built, signed, installed and driven on the Oniro Emulator, and the app read an accelerometer value injected from the host [private note (not in repo)]. What remains is the chosen idea's own risky capability.
 
 ## Huawei rewards the hard core it asked for
 
@@ -69,27 +75,40 @@ All three used the watch's own sensors and an AI element for a specific user. Ac
 
 In 2022, both winners paired a measured model with an original game: Inspect fine-tuned a Vision Transformer ([README claims 99.2 validation accuracy](https://github.com/HackaTUM22/ML-IMG-classifier)) inside a detective story on Huawei phones; ConquerShot used two [ResNet-18 classifiers at about 94.4%](https://devpost.com/software/conquershot) in a territory game. In the 2024 CTF, winner write-ups run to a few hundred characters; solved tasks mattered, polish did not (**inferred**).
 
-## Prediction: HarmonyOS with agents, verify at 20:15
+## The real 2026 brief (replaces our prediction)
 
-### Huawei's 2026 agenda is agents on its own platforms
+Source: the organisers' repo, [onirodeveloper/hackatum2026-challenge](https://github.com/onirodeveloper/hackatum2026-challenge) at commit `fe23fc7` (`huawei-challenge.md`, `README.md`, `FAQ.md` and the workshop slides). Quotes are from it.
 
-At HDC in June, Huawei announced [HarmonyOS 7 and Agent Framework 2.0](https://www.huawei.com/cn/news/2026/6/harmonyos7-hdc): apps expose **intents and skills** that a system agent orchestrates. In September its cloud pitch paired the commercial AgentArts with the [open-source openJiuwen](https://www.huawei.com/en/news/2026/9/hc-agentic-infra-industry-ai); AgentArts sells outside China only from **30 December**, so only openJiuwen is usable now. openJiuwen is a [Python agent runtime](https://raw.githubusercontent.com/openJiuwen-ai/agent-core/develop/README.md) with workflows, tool calling, checkpoint and resume. It is at 0.x with `legacy` import paths, so smoke-test it early. The [Europe event](https://www.huawei.com/en/news/2026/10/huaweiconnect-europe) in October pushed "Intelligent & Green Europe".
+1. **Task:** "design and build an innovative system feature or mobile application for an OpenHarmony-based mobile device".
+2. **Themes**, lead with one and say which: Intelligence (agents, context, on-device AI), Spatialization (3D content, sensing, positioning), Unification (devices sharing data and capabilities).
+3. **Accepted forms:** a native app (ArkTS and ArkUI, or C/C++), a cross-platform app that ships an OpenHarmony or HarmonyOS target, or a system feature delivered as an installable app or component "without modifying the system itself".
+4. **Hard requirements:** target HarmonyOS, OpenHarmony or Oniro at API 20 or later; run on an emulator or a compatible physical device (the Previewer "does not count as running the app"); use or improve at least one platform capability; give reproducible setup, build and launch instructions.
+5. **Deliverables:** a public repository; build, install and launch instructions; a working `.hap`; a brief recorded demonstration; an architecture description; `AI_WORKFLOW.md` if AI tools were used; documentation of any AI feature; a README section on the platform issues you hit.
+6. **Judging:** four criteria at 25% each: innovation, ambition and usefulness; quality of the demonstration; technical execution and use of the platform; reproducibility and transparency. Repositories "may undergo an automated technical pre-review".
+7. **What scores:** "a working, narrow solution to a real problem over a broad concept that only exists on slides"; mocks and simulated data clearly labelled; real use of the platform, since an app that "would run unchanged on any other OS scores lower".
+8. **AI:** coding agents and AI tools are "permitted and strongly encouraged", and AI inside the product is allowed. Prompts and tools must be documented, with keys and personal data removed.
+9. **Tooling:** DevEco Studio on Windows or macOS is the default and is optional; "Linux: use Oniro App Builder or Oniro IDE". For hardware, "we will have many devices available during the event: contact us to test".
+10. **Not in the brief:** deadline, submission channel, video length, pitch format. hackaTUM's agenda gives Saturday 10:00 for project registration and Sunday 10:00 for submission. Prizes: HUAWEI WATCH 6 Pro for first place and HUAWEI WATCH D3 for second, four each.
 
-Two pitch traps follow. HarmonyOS on phones is [still released only in China](https://www.androidheadlines.com/2026/08/huawei-take-harmonyos-global-pilot-markets.html), so do not claim European users have it. Huawei's role in German networks is [politically contested](https://www.technology.org/2026/11/12/huawei-germany-5g-core-deadline-eu-cybersecurity-act/), so keep the pitch technical and stress privacy and user control.
+The criteria word for word, the toolchain decision and the open questions are in [`docs/CHALLENGE.md`](../CHALLENGE.md).
 
-### Other 2026 Huawei hackathons show the likely asks
+Our noon prediction ranked a native HarmonyOS/OpenHarmony/Oniro app with AI or agents first. That was right about the platform; the device is a phone, not a watch, and AI is optional. openJiuwen agents (ranked second) and systems puzzles from the Munich lab (third) are not in the brief.
 
-| Prediction rank | Shape of brief | Evidence | Prepare |
-|---|---|---|---|
-| 1 | Native HarmonyOS/OpenHarmony/Oniro app, watch or phone, AI or agents inside | [HackYeah brief, October](https://mudnibfuppwadjkynscc.supabase.co/storage/v1/object/public/task-files/6f0f5e2e-246f-4078-a3f7-1aad9152e9f0/files/5c37d383-6e2a-4e33-b2f5-77e5436127c7.pdf); hackaTUM 2025; Oniro lead [mentors at hackaTUM](https://frankplus.github.io/) | DevEco, Oniro, ArkTS rules |
-| 2 | openJiuwen multi-agent or real-time multimodal | [Hack the North, September](https://hackthenorth2026.devpost.com/) | openJiuwen quickstart, one MCP tool |
-| 3 | Systems, security or optimisation puzzles from the Munich lab | [hackaTUM 2024](https://hack.tum.de/wp-content/uploads/2024/11/hackatum24_huawei_pitch.pdf); [Tech Arena contests](https://huawei.agorize.com/en/challenges/2026-finland-tech-arena/pages/topic-description?lang=en) | gdb, Ghidra, a benchmark harness |
+### Background: Huawei's 2026 agenda is agents on its own platforms
 
-The ranking is weak. The yearly changes suggest a different Huawei team owns the challenge each time (**inferred**), and the [public agenda](https://hack.tum.de/) lists no Huawei workshop, only an unannounced Saturday 17:00 slot.
+**Updated:** the hackaTUM brief requires none of this. It names no openJiuwen, AgentArts or Agent Framework, so read this subsection as background on what Huawei cares about.
 
-**HackYeah's rubric is the best proxy for a platform brief**, though it belongs to another event: originality, usefulness, technical execution and platform capabilities at **20% each**, demo 10%, reproducibility and AI-workflow transparency 10% ([rules](https://mudnibfuppwadjkynscc.supabase.co/storage/v1/object/public/task-files/6f0f5e2e-246f-4078-a3f7-1aad9152e9f0/files/f97e834f-d47c-4acf-8228-5d894329ec91.pdf)). Its brief valued "a working, narrow solution to a real problem over a broad concept that only exists on slides", required API 20+, a `.hap`, a public repo, a demo video and `AI_WORKFLOW.md`, encouraged coding agents, and scored apps lower if they would run unchanged elsewhere.
+At HDC in June, Huawei announced [HarmonyOS 7 and Agent Framework 2.0](https://www.huawei.com/cn/news/2026/6/harmonyos7-hdc): apps expose **intents and skills** that a system agent orchestrates. In September its cloud pitch paired the commercial AgentArts with the [open-source openJiuwen](https://www.huawei.com/en/news/2026/9/hc-agentic-infra-industry-ai); AgentArts sells outside China only from **30 December**, so only openJiuwen is usable now. openJiuwen is a [Python agent runtime](https://raw.githubusercontent.com/openJiuwen-ai/agent-core/develop/README.md) with workflows, tool calling, checkpoint and resume. It is at 0.x with `legacy` import paths. The [Europe event](https://www.huawei.com/en/news/2026/10/huaweiconnect-europe) in October pushed "Intelligent & Green Europe".
 
-**What won there** ([full notes on 22 public entries](../research_notes/hackaTUM%202026%20Huawei%20winning%20guide/hackyeah_2026_huawei.md)). A [third-party transcription of the organisers' finalist list](https://github.com/justAnArthur/hackyeah-review/blob/HEAD/app/web/data/results.ts) gives these places; the original announcement was not found.
+Two pitch traps follow. HarmonyOS on phones is [still released only in China](https://www.androidheadlines.com/2026/08/huawei-take-harmonyos-global-pilot-markets.html), so do not claim European users have it. Huawei's role in German networks is [politically contested](https://www.technology.org/2026/11/12/huawei-germany-5g-core-deadline-eu-cybersecurity-act/), so keep the pitch technical and stress privacy and user control. **Updated:** the brief itself opens with digital sovereignty and an open stack that can be audited, so that framing is welcome.
+
+### What Huawei's other 2026 hackathons rewarded
+
+**Updated:** the hackaTUM challenge has the same title as HackYeah's Huawei challenge in October ("Imagine What's Next") and comes from the same GitHub organisation, so HackYeah is evidence about these organisers. The [public agenda](https://hack.tum.de/) lists no Huawei workshop, only an unannounced Saturday 17:00 slot.
+
+**HackYeah's rubric had the right shape and the wrong weights.** There: originality, usefulness, technical execution and platform capabilities at 20% each, demo 10%, reproducibility and AI-workflow transparency 10% ([rules](https://mudnibfuppwadjkynscc.supabase.co/storage/v1/object/public/task-files/6f0f5e2e-246f-4078-a3f7-1aad9152e9f0/files/f97e834f-d47c-4acf-8228-5d894329ec91.pdf)). **Updated:** hackaTUM 2026 scores four criteria at **25% each**, so the demo and reproducibility with transparency each count 25% instead of 10%. The requirements carried over: HackYeah's [brief](https://mudnibfuppwadjkynscc.supabase.co/storage/v1/object/public/task-files/6f0f5e2e-246f-4078-a3f7-1aad9152e9f0/files/5c37d383-6e2a-4e33-b2f5-77e5436127c7.pdf) valued "a working, narrow solution to a real problem over a broad concept that only exists on slides", required API 20+, a `.hap`, a public repo, a demo video and `AI_WORKFLOW.md`, encouraged coding agents, and scored apps lower if they would run unchanged elsewhere. The 2026 brief adds an architecture description and a README section on platform issues.
+
+**What won there** ([full notes on 22 public entries](notes/hackyeah_2026_huawei.md)). A [third-party transcription of the organisers' finalist list](https://github.com/justAnArthur/hackyeah-review/blob/HEAD/app/web/data/results.ts) gives these places; the original announcement was not found.
 
 | Place | Entry | What it showed |
 |---|---|---|
@@ -106,9 +125,9 @@ At Hack the North, Huawei demanded [genuine agent collaboration](https://hackthe
 
 ## Set up two toolchains and constrain your agents
 
-### Mac or Windows is the safe path; Linux works partly
+### Linux with Oniro needs no account; Windows or Mac adds DevEco
 
-On macOS, DevEco Studio bundles SDK, build tools and emulator ([install docs](https://developer.huawei.com/consumer/en/doc/harmonyos-guides/ide-software-install)); downloads need a Huawei login. **Get one teammate on Mac or Windows.** On Linux, the account-free route is the [Oniro CLI](https://www.npmjs.com/package/@oniroproject/oniro-app), built for scripted agent use (Node 20+, QEMU/KVM, JDK):
+DevEco Studio (Windows, or macOS on Apple Silicon) bundles SDK, build tools and emulator ([install docs](https://developer.huawei.com/consumer/en/doc/harmonyos-guides/ide-software-install)); downloads need a Huawei login. **Updated:** a teammate on Windows or Mac is useful but no longer required. It gives a recording on the DevEco emulator, which the organisers call the default, and a route to a HarmonyOS device. The organisers' README says "Linux: use Oniro App Builder or Oniro IDE". That account-free route is the [Oniro CLI](https://www.npmjs.com/package/@oniroproject/oniro-app), built for scripted agent use (Node 20+, QEMU/KVM, JDK):
 
 ```bash
 npm install -g @oniroproject/oniro-app
@@ -117,33 +136,37 @@ oniro-app cmdtools install
 oniro-app emulator install
 oniro-app create --name Hello --bundle com.example.hello --location ~/projects --sdk 23
 cd ~/projects/Hello && oniro-app sign && oniro-app build
-oniro-app emulator start --wait-for-hdc 300 && oniro-app app install && oniro-app app launch
+oniro-app emulator start --instance 1 --wait-ready 180
+export ONIRO_DEVICE_SERIAL=127.0.0.1:55556
+oniro-app app install && oniro-app app launch
 ```
 
-This sequence is untested, including whether SDK 23 builds with the 5.1.0 tools it installs. No wearable profile is documented for the Oniro emulator, and it [lacks the sensor simulation](https://github.com/Akshaz7/capsules-harmonyos/blob/HEAD/hackathon-resources/emulator-capability-comparison.md) of DevEco's. Huawei's own Linux [command-line tools](https://developer.huawei.com/consumer/en/doc/harmonyos-guides/ide-commandline-get) (login, JDK 21 for version 26) include a HarmonyOS emulator that needs KVM and OpenGL 4.1, and [`@deveco/deveco-cli`](https://www.npmjs.com/package/@deveco/deveco-cli) (Node 22+, collects telemetry) gives agents build, run, screenshot, log, docs search and MCP.
+**Updated:** this sequence ran on a Linux machine on Friday afternoon (Debian 13, `oniro-app` 0.23.0, JDK 17) [private note (not in repo)], with the CLI installed by `npm install --prefix <dir>` instead of `-g`. SDK 23 builds with the 5.1.0 tools it installs. The installs took about 19 GB of disk, and `sdk install 6.1` alone took 17 minutes. The noon version of the last line, `oniro-app emulator start --wait-for-hdc 300`, also worked with `--headless`, but it opened VNC and a serial console on all network interfaces; `--instance 1` kept every port on 127.0.0.1. In the generated project, change `compatibleSdkVersion` from 23 to 20 to meet the brief's API 20 minimum.
+
+**Updated:** the Oniro Emulator has no wearable profile (a HAP that declares only `wearable` failed to install) [private note (not in repo)]. The earlier claim that it lacks sensor simulation ([HackYeah-era comparison](https://github.com/Akshaz7/capsules-harmonyos/blob/HEAD/hackathon-resources/emulator-capability-comparison.md)) is out of date: the organisers' README lists basic sensors (accelerometer, gyroscope, GPS) on both emulators, and cellular signal, calls and SMS on the Oniro Emulator only. On the Oniro Emulator all of these are set from the host with `hdc shell param set` ([Oniro Emulator guide](https://docs.oniroproject.org/device-development/developer-boards/emulator/)). It has no heart rate or step count, which DevEco's wearable emulator simulates, and neither emulator can test distributed features. Huawei's own Linux [command-line tools](https://developer.huawei.com/consumer/en/doc/harmonyos-guides/ide-commandline-get) (login, JDK 21 for version 26) include a HarmonyOS emulator that needs KVM and OpenGL 4.1, and [`@deveco/deveco-cli`](https://www.npmjs.com/package/@deveco/deveco-cli) (Node 22+, collects telemetry) gives agents build, run, screenshot, log, docs search and MCP.
 
 ### Emulators, signing and cloud models can each sink the demo
 
 | Risk | What sources say | Response |
 |---|---|---|
-| Emulator images outside China | **Conflict.** Official docs limit CLI image download and preset emulators to [mainland China](https://developer.huawei.com/consumer/en/doc/harmonyos-guides/ide-emulator-command-line), and an [August test](https://github.com/software-mansion/argent/pull/767) agrees. The [SDL wiki](https://wiki.libsdl.org/SDL3/README-harmonyos) exempts smartwatches; one team [saw phone images only with region set to China](https://github.com/presivelab/huawei) | The official docs are the stronger source for policy; only your own download settles it. Try today |
-| Emulator sensors | Oniro docs list [heart rate on DevEco wearables](https://docs.oniroproject.org/application-development/environment-setup-guide/deveco-studio/emulator/); a [sample index](https://github.com/Explore-In-HMOS/hmos-index) says sensors need hardware | Put sensors behind an interface with a replay source |
+| Emulator images outside China | **Updated, resolved.** The organisers' README: "Outside China DevEco Studio only emulates smart watches; with the region set to China you can also emulate phones, tablets, 2-in-1 devices and TVs." The setting is `<countryregion name="CN"/>` in DevEco's `country.region.xml`. The noon sources fit this: official docs limit CLI image download and preset emulators to [mainland China](https://developer.huawei.com/consumer/en/doc/harmonyos-guides/ide-emulator-command-line), an [August test](https://github.com/software-mansion/argent/pull/767) agrees, the [SDL wiki](https://wiki.libsdl.org/SDL3/README-harmonyos) exempts smartwatches, and one team [saw phone images only with region set to China](https://github.com/presivelab/huawei) | Set the region to CN before creating a DevEco emulator (the organisers' Windows agent installer does it; on macOS by hand). The Oniro Emulator needs none of this |
+| Emulator sensors | Oniro docs list [heart rate on DevEco wearables](https://docs.oniroproject.org/application-development/environment-setup-guide/deveco-studio/emulator/); a [sample index](https://github.com/Explore-In-HMOS/hmos-index) says sensors need hardware. **Updated:** both emulators simulate accelerometer, gyroscope and GPS (organisers' README); on the Oniro Emulator an accelerometer value set from the host reached our test app [private note (not in repo)] | Put sensors behind an interface with a replay source, and label simulated data in the demo |
 | Emulator gaps | [No Bluetooth, NFC, NPU kits or performance testing](https://developer.huawei.com/consumer/en/doc/harmonyos-guides/ide-emulator-specification) | Keep them off the critical path |
-| Real device | Needs a [signed HAP; wearables deploy over Wi-Fi only](https://developer.huawei.com/consumer/en/doc/harmonyos-guides/ide-run-device). One guide says Linux signing material [needs Windows or macOS once](https://github.com/Explore-In-HMOS/hmos-index/blob/main/docs/TROUBLESHOOTING.md); the [official CLI pipeline](https://developer.huawei.com/consumer/en/doc/harmonyos-guides/ide-command-line-building-app) and Oniro CLI describe Linux signing | Sign from the Mac/Windows machine; bring your own network, since venue Wi-Fi may isolate clients |
+| Real device | Needs a [signed HAP; wearables deploy over Wi-Fi only](https://developer.huawei.com/consumer/en/doc/harmonyos-guides/ide-run-device). **Updated:** one guide's claim that Linux signing material [needs Windows or macOS once](https://github.com/Explore-In-HMOS/hmos-index/blob/main/docs/TROUBLESHOOTING.md) is wrong for OpenHarmony: `oniro-app sign` signed offline on Linux [private note (not in repo)]. A HarmonyOS device rejects that OpenHarmony signature (organisers' FAQ). For one, sign a HarmonyOS product through AppGallery Connect, which the Oniro CLI does from Linux with a Huawei account (`oniro-app auth login`, `oniro-app sign --harmonyos`; from its README, not run by us). A system-signed app installs only on an emulator (organisers' FAQ) | Ask the mentors which devices they have and how to sign for them; bring your own network, since venue Wi-Fi may isolate clients |
 | On-device AI | [Speech](https://developer.huawei.com/consumer/en/doc/harmonyos-guides/core-speech-introduction) and [agent kits](https://developer.huawei.com/consumer/en/doc/harmonyos-guides/hmaf-introduction) are China-only, not for watches; [MindSpore Lite](https://developer.huawei.com/consumer/en/doc/harmonyos-guides/mindspore-lite-kit-introduction) runs on wearables, CPU only | Do speech and LLMs in your backend |
 | Huawei Cloud models | Outside Hong Kong registrations are [enterprise-only](https://www.huaweicloud.com/intl/en-us/declaration-sg/maas.html), and the platform is sold only in non-EU regions | Use organiser keys if offered; never register false details |
 
-The default architecture (**inferred**) is ArkTS app → HTTPS → your Python or TypeScript agent backend, with `BASE_URL`, `API_KEY` and `MODEL` as environment switches and a cached fallback reply. State expected API cost before spending. If the brief is research-flavoured instead, [MindSpore](https://pypi.org/project/mindspore/) installs from PyPI, but real [Ascend/CANN](https://github.com/Ascend/pytorch/blob/master/COMPATIBILITY.en.md) work needs an NPU, so do not install it on a laptop in advance.
+**Updated:** the noon default, ArkTS app → HTTPS → your own Python or TypeScript agent backend, is risky under the real rubric: a backend the jury cannot run costs reproducibility, which is 25% of the score. Prefer logic on the device. If a cloud model is used, keep it optional, behind `BASE_URL`, `API_KEY` and `MODEL` switches, with a fallback that the demo labels. State expected API cost before spending. The brief is not research-flavoured, so no [MindSpore](https://pypi.org/project/mindspore/) or [Ascend/CANN](https://github.com/Ascend/pytorch/blob/master/COMPATIBILITY.en.md) prep is needed.
 
 ### Coding agents need ArkTS rules and a behaviour check
 
 ArkTS rejects much ordinary TypeScript, including `any`, structural typing, untyped object literals and destructuring ([official migration cookbook](https://github.com/openharmony/docs/blob/master/en/application-dev/quick-start/typescript-to-arkts-migration-guide.md)). A [Huawei-team paper](https://arxiv.org/abs/2604.00824) traced most base-model compile failures to these rules. In [OpenHarmony Bench](https://arxiv.org/abs/2608.16022), agents got **94.8-100% of apps to build but only 48-58% to behave correctly**; no Claude model was tested. A green build proves little.
 
-Paste this into the repo's `CLAUDE.md` (synthesised from the cookbook, [component](https://github.com/openharmony/docs/blob/master/en/application-dev/ui/state-management/arkts-create-custom-components.md), [state](https://github.com/openharmony/docs/blob/master/en/application-dev/ui/state-management/arkts-state.md), [HTTP](https://github.com/openharmony/docs/blob/master/en/application-dev/network/http-request.md) and [permission](https://github.com/openharmony/docs/blob/master/en/application-dev/security/AccessToken/declare-permissions.md) guides; the `JSON.parse` line is inferred; drop the watch lines if the target is a phone):
+Paste this into the repo's `CLAUDE.md` (synthesised from the cookbook, [component](https://github.com/openharmony/docs/blob/master/en/application-dev/ui/state-management/arkts-create-custom-components.md), [state](https://github.com/openharmony/docs/blob/master/en/application-dev/ui/state-management/arkts-state.md), [HTTP](https://github.com/openharmony/docs/blob/master/en/application-dev/network/http-request.md) and [permission](https://github.com/openharmony/docs/blob/master/en/application-dev/security/AccessToken/declare-permissions.md) guides; the `JSON.parse` line is inferred). **Updated:** the watch-only lines were removed because the 2026 target is a phone; the skills in the organisers' repo cover the same traps in more depth ([CHALLENGE.md](../CHALLENGE.md) section 4):
 
 ```markdown
 ## ArkTS rules (.ets files). ArkTS is NOT TypeScript.
-Target: <HarmonyOS|OpenHarmony> API <NN>, device: wearable (round). Check APIs against the installed SDK .d.ts
+Target: <HarmonyOS|OpenHarmony> API <NN>, device: phone. Check APIs against the installed SDK .d.ts
 and vendor/ samples before using them; never invent an API.
 
 Types
@@ -168,10 +191,9 @@ ArkUI
 Platform
 - Import from @kit.* modules.
 - New http.createHttp() per request; destroy() in finally.
-- Every permission goes in module.json5 requestPermissions; user_grant ones (e.g. READ_HEALTH_DATA) also need
+- Every permission goes in module.json5 requestPermissions; user_grant ones (e.g. LOCATION) also need
   reason ($string resource), usedScene and requestPermissionsFromUser(); subscribe only after the grant.
 - sensor.off() in aboutToDisappear().
-- Smart Wearable (ArkTS) only; do not copy sportwatch-* (JS) code.
 
 Workflow
 - After editing .ets run scripts/build.sh (hvigorw assembleHap ... --no-daemon) and fix all errors before
@@ -180,7 +202,7 @@ Workflow
 - Project path: no hidden (dot) directories, no spaces; match import file-name case.
 ```
 
-**Agent worktrees under `.claude/worktrees/` break the hidden-directory rule** (**inferred** from the [build pipeline doc](https://developer.huawei.com/consumer/en/doc/harmonyos-guides/ide-command-line-building-app)), so place worktrees as sibling folders. The build script runs `ohpm install --all`, then `hvigorw assembleHap --mode module -p product=default -p buildMode=debug --no-daemon`. For context, start with the wearable [sample index and its Claude skill](https://github.com/Explore-In-HMOS/hmos-index), plus [sensors and haptics](https://github.com/Explore-In-HMOS/how-to-use-sensorkit-in-wearable), [heart rate to phone](https://github.com/Explore-In-HMOS/how-to-get-heart-rate-with-sensorkit) and [watch HTTP](https://github.com/Explore-In-HMOS/how-to-implement-standalone-network-requests-background-tasks). Huawei publishes an [LLM docs index](https://developer.huawei.com/llms.txt) (mostly Chinese). Do not full-clone the multi-gigabyte docs repos, review any third-party skill or MCP server before enabling it, and do not copy the [heart-rate sample's flow](https://github.com/Explore-In-HMOS/how-to-show-heart-rate-with-body-sensor), which subscribes before permission is granted and unsubscribes after 500 ms.
+**Agent worktrees under `.claude/worktrees/` break the hidden-directory rule** (**inferred** from the [build pipeline doc](https://developer.huawei.com/consumer/en/doc/harmonyos-guides/ide-command-line-building-app)), so place worktrees as sibling folders. The build script runs `ohpm install --all`, then `hvigorw assembleHap --mode module -p product=default -p buildMode=debug --no-daemon`. **Updated:** on the Oniro path, `oniro-app build` replaces that `hvigorw` call [private note (not in repo)], and the samples in the next sentence are for watches, so use them only as reference. For context, start with the wearable [sample index and its Claude skill](https://github.com/Explore-In-HMOS/hmos-index), plus [sensors and haptics](https://github.com/Explore-In-HMOS/how-to-use-sensorkit-in-wearable), [heart rate to phone](https://github.com/Explore-In-HMOS/how-to-get-heart-rate-with-sensorkit) and [watch HTTP](https://github.com/Explore-In-HMOS/how-to-implement-standalone-network-requests-background-tasks). Huawei publishes an [LLM docs index](https://developer.huawei.com/llms.txt) (mostly Chinese). Do not full-clone the multi-gigabyte docs repos, review any third-party skill or MCP server before enabling it, and do not copy the [heart-rate sample's flow](https://github.com/Explore-In-HMOS/how-to-show-heart-rate-with-body-sensor), which subscribes before permission is granted and unsubscribes after 500 ms.
 
 ## Two rounds reward a narrow, rehearsed, working product
 
@@ -195,13 +217,13 @@ Each sponsor names a first and second place; those teams (**24 in 2025**) then c
 | Overall Quality | Works start to finish, bugs seen in the pitch, critical feature done, good scoping |
 | Presentation | Prepared, communicates the idea |
 
-Huawei's brief can add its own scoring. Its 2025 Devpost [judge list](https://hackatum25.devpost.com/) had five or six Huawei names (our notes disagree), so expect engineers (**inferred**). Pitch and Q&A minutes are **unknown**. Fitting 24 finalists plus awards into 150 minutes allows under about six minutes per team (**inferred**), so build a three-minute pitch that stretches or shrinks.
+Huawei's brief can add its own scoring. **Updated:** in 2026 it does, with four criteria at 25% each ([summary above](#the-real-2026-brief-replaces-our-prediction)); whether the two-round format repeats in 2026 is not confirmed. Its 2025 Devpost [judge list](https://hackatum25.devpost.com/) had five or six Huawei names (our notes disagree), so expect engineers (**inferred**). Pitch and Q&A minutes are **unknown**. Fitting 24 finalists plus awards into 150 minutes allows under about six minutes per team (**inferred**), so build a three-minute pitch that stretches or shrinks.
 
 Overall winners are one-sentence human stories: [SixtCharge](https://devpost.com/software/sixtcharge) (2022), [TreeFriends](https://devpost.com/software/hackatum-23-munich) (watering city trees, 2023), [Clarity](https://devpost.com/software/clarity-t8dvrp) (journalist copilot, 2024), [Vom Platzl](https://devpost.com/software/vom-platzl) (local shops, 2025). Vom Platzl called itself "very lean", interviewed shop owners during the event, and pitched [12 slides](https://github.com/davidholzwarth/vom_platzl/blob/main/Pitch%20presentation.pdf): problem, field research, demo, one tech slide, outlook. It [replaced the deck at 13:17 Sunday](https://github.com/davidholzwarth/vom_platzl/commits/main), probably reworking it for the final. TreeFriends' commits show [mock data added Sunday morning](https://github.com/hackaTUM23/treefriends/commits/main); what they disclosed on stage is unknown. Say what is mocked.
 
 ### Work to a fixed clock
 
-For four people (**inferred** roles; 56 of 88 winning entries in 2022-2025 [listed four](https://hackatum25.devpost.com/project-gallery)): platform and device, agent and model backend, UI, and one owner for mentors, data, pitch and video. Start with two or three coding workers, and give one person the watch or emulator.
+For four people (**inferred** roles; 56 of 88 winning entries in 2022-2025 [listed four](https://hackatum25.devpost.com/project-gallery)): platform and device, agent and model backend, UI, and one owner for mentors, data, pitch and video. Start with two or three coding workers, and give one person the physical device or emulator.
 
 | When (Munich) | Do | Exit test |
 |---|---|---|
@@ -234,18 +256,18 @@ Demo rules: run live on the target; rehearse switching to the recorded video wit
 
 ## Your Junction run shows proof alone is not enough
 
-Your Junction 2026 build, Vellum, answered questions on building drawings with marked evidence and confidence levels (`~/Repo/Junction26/README.md`). It did not win the Stoa track: a [Pirto team member reports winning it](https://www.linkedin.com/posts/mityabeldii_we-made-blueprints-talk-at-junction-2026-activity-7528392427615870977-Swo-). No placement or judge verdict for Vellum was found, and why Pirto won is unknown. Several [other entries](https://github.com/henrikkvamme/plumb) pitched the same evidence-on-the-drawing idea, so **assume many teams build the obvious reading of Huawei's brief** and ask mentors what would set one apart (**inferred**).
+This section summarises a private note (not in repo); the numbers in the table come from it. Your Junction 2026 build, Vellum, answered questions on building drawings with marked evidence and confidence levels. It did not win the Stoa track: a [Pirto team member reports winning it](https://www.linkedin.com/posts/mityabeldii_we-made-blueprints-talk-at-junction-2026-activity-7528392427615870977-Swo-). No placement or judge verdict for Vellum was found, and why Pirto won is unknown. Several [other entries](https://github.com/henrikkvamme/plumb) pitched the same evidence-on-the-drawing idea, so **assume many teams build the obvious reading of Huawei's brief** and ask mentors what would set one apart (**inferred**).
 
-| What happened | Rule for this weekend | Evidence |
-|---|---|---|
-| 93.2% on the team's golden set, 36 of 68 right on seven unseen sheets | Keep a blind test made the way a judge would try it | `~/Repo/Junction26/.agents/submission-draft.md` |
-| CI off 18 hours, 495 of 666 PRs merged without it, main ended red | CI stays on and fast; merge one at a time | `~/Repo/reports/engineering-playbook-2026-11-27/evidence/junction26.md` |
-| Demo ran about 40 config overrides that tests never used; non-High answers crashed | One committed demo profile, tested and smoked | same file |
-| 106 PRs merged after the freeze | Freeze stops deploys; fixes only | same file |
-| Up to about 21 panes, 42 orchestrator handoffs, quota pressure | Two or three workers, own worktrees | same file; `decisions.md` in the Junction handoff folder |
-| Pitch core still a template while code was strong | Pitch owner and one-liner from Friday night | `~/Repo/Junction26/junction-pitch/04-pitch/core.md` |
+| What happened | Rule for this weekend |
+|---|---|
+| 93.2% on the team's golden set, 36 of 68 right on seven unseen sheets | Keep a blind test made the way a judge would try it |
+| CI off 18 hours, 495 of 666 PRs merged without it, main ended red | CI stays on and fast; merge one at a time |
+| Demo ran about 40 config overrides that tests never used; non-High answers crashed | One committed demo profile, tested and smoked |
+| 106 PRs merged after the freeze | Freeze stops deploys; fixes only |
+| Up to about 21 panes, 42 orchestrator handoffs, quota pressure | Two or three workers, own worktrees |
+| Pitch core still a template while code was strong | Pitch owner and one-liner from Friday night |
 
-Keep what worked: early partner talks (they stopped the team rebuilding the sponsor's own product), measured claims with stated limits, a demo that ran on fakes without keys, and a click-by-click demo script. Write that script by Saturday evening. At hour 0, copy `CLAUDE.md`, `docs/` and `.claude/skills/` from `~/Repo/hackathon-test`; the code skeleton sits in `~/Repo/reports/engineering-playbook-2026-11-27/hackathon/template/`. Put its `.gitignore` in place before any `.env`, ask whether prior code is allowed before copying it, and declare it if used. The kit has not been used at an event, and its CI never ran on GitHub. Replace its FastAPI/React skeleton if the brief demands ArkTS.
+Keep what worked: early partner talks (they stopped the team rebuilding the sponsor's own product), measured claims with stated limits, a demo that ran on fakes without keys, and a click-by-click demo script. Write that script by Saturday evening. At hour 0, copy `CLAUDE.md`, `docs/` and `.claude/skills/` from the team's hackathon kit (kept locally, not in this repo). Put its `.gitignore` in place before any `.env`, ask whether prior code is allowed before copying it, and declare it if used. The kit has not been used at an event, and its CI never ran on GitHub. **Updated:** the brief requires a `.hap`, so the kit's FastAPI/React skeleton does not apply; what carries over is in [CHALLENGE.md](../CHALLENGE.md) section 5.
 
 ## Backups, logistics and ten earlier editions
 
@@ -304,7 +326,7 @@ Sponsor prize labels on the first gallery page of 2016-2019 and 2021 include Mic
 
 ## Conclusion
 
-The brief is unknown, so the preparation worth doing is what survives any brief: a working toolchain on two machines, a swappable model backend, ArkTS guardrails for agents, and a fixed clock. The history argues against building an idea in advance, since Huawei has not repeated a topic. What carried across its product challenges was depth on the thing Huawei brought, whether data, a watch or sensors, joined to a story a stranger grasps in one sentence. Your agent teams make a broad cloud backend cheap, which also makes it cheap for rivals. The scarce parts are a signed app behaving correctly on the target, numbers you measured there, and a human who rehearsed showing it.
+**Updated:** the brief is now known ([CHALLENGE.md](../CHALLENGE.md)): one system feature or app for an OpenHarmony phone, scored 25% each on usefulness, demo, platform use and reproducibility. Of the preparation planned at noon, a working toolchain, ArkTS guardrails for agents and a fixed clock survived it; the model backend became optional and the openJiuwen prep was dropped. What carried across Huawei's earlier product challenges was depth on the thing it brought, whether data, a watch or sensors, joined to a story a stranger grasps in one sentence. Your agent teams make a broad cloud backend cheap, which also makes it cheap for rivals. The scarce parts are a signed app behaving correctly on the target, numbers you measured there, and a human who rehearsed showing it.
 
 Two stages pull in different directions. Huawei's judges are likely to reward platform depth; the professors have picked human and civic stories. Build for the sponsor first, and keep the Sunday gap free to retell the same product for a general jury.
 
@@ -312,8 +334,8 @@ Two stages pull in different directions. Huawei's judges are likely to reward pl
 
 **Official and TUM:** [home and agenda](https://hack.tum.de/), [FAQ](https://hack.tum.de/faq/), [challenges (2025 content)](https://hack.tum.de/challenges/), [workshops (2025 content)](https://hack.tum.de/workshops/), [Luma 2026](https://luma.com/hackaTUM-2026), [TUM event page](https://www.tum.de/en/news-and-events/events/details/hackatum-for-computer-science-and-innovation), TUM recaps [2022](https://www.cit.tum.de/en/cit/news/article/eat-code-drink-repeat/), [2023](https://www.cit.tum.de/en/cit/news/article/hackatum-2023/), [2024](https://www.cit.tum.de/en/cit/news/article/programmierwettbewerb-fuer-helle-koepfe/), [2025](https://www.cit.tum.de/en/cit/news/article/ten-years-hackatum). Devpost [2021](https://hackatum21.devpost.com/), [2022](https://hackatum22.devpost.com/), [2023](https://hackatum23.devpost.com/), [2024](https://hackatum24.devpost.com/), [2025](https://hackatum25.devpost.com/).
 
-**Huawei at hackaTUM:** [2022 slides](https://web.archive.org/web/2025id_/https://hack.tum.de/wp-content/uploads/2022/11/hackatum_huawei_pitch_22.pdf), [2024 slides](https://hack.tum.de/wp-content/uploads/2024/11/hackatum24_huawei_pitch.pdf), [2025 slides](https://hack.tum.de/wp-content/uploads/2025/11/hackaTUM2025_huawei_challenge.pdf); project pages and repos linked inline.
+**Huawei at hackaTUM:** [2026 brief and starter repo](https://github.com/onirodeveloper/hackatum2026-challenge) (analysed in [`docs/CHALLENGE.md`](../CHALLENGE.md)), [2022 slides](https://web.archive.org/web/2025id_/https://hack.tum.de/wp-content/uploads/2022/11/hackatum_huawei_pitch_22.pdf), [2024 slides](https://hack.tum.de/wp-content/uploads/2024/11/hackatum24_huawei_pitch.pdf), [2025 slides](https://hack.tum.de/wp-content/uploads/2025/11/hackaTUM2025_huawei_challenge.pdf); project pages and repos linked inline.
 
 **Huawei 2026 and tooling:** linked inline (huawei.com news, developer.huawei.com guides, openharmony docs, Oniro, npm, PyPI, arXiv, hackathon rules and repos).
 
-**Research notes** (full source lists, open questions): `~/Repo/hackatum/research_notes/hackaTUM 2026 Huawei winning guide/`. LinkedIn items seen only as search snippets were left out. The Pirto and 2019 Microsoft LinkedIn posts are cited because the notes report reading those pages.
+**Research notes** (full source lists, open questions): the [`notes/`](notes/) folder next to this file. Two more notes, our lessons from an earlier hackathon and the Linux toolchain test, are private notes (not in repo). LinkedIn items seen only as search snippets were left out. The Pirto and 2019 Microsoft LinkedIn posts are cited because the notes report reading those pages.
