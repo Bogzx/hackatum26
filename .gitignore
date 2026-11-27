@@ -5,3 +5,14 @@ reference/
 .venv/
 node_modules/
 __pycache__/
+
+# ArkTS / OpenHarmony build output and signing material (docs/CHALLENGE.md 5.1)
+signatures/
+*.p12
+*.p7b
+*.cer
+.ohos-system-signing/
+oh_modules/
+build/
+.hvigor/
+local.properties
