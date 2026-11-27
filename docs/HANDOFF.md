@@ -2,14 +2,17 @@
 
 Replace this file, don't append to it. Keep it under 150 lines. History lives in git.
 
-## NOW (2026-11-27 18:58 EET = 17:58 CET, event day 1)
+## NOW (2026-11-27 19:56 EET = 18:56 CET, event day 1)
 
 - Goal (user, 2026-11-27): "this will be the repo for hackatum". Track: Huawei challenge (OpenHarmony /
   HarmonyOS / Oniro system feature or app; brief and rubric in `docs/CHALLENGE.md`). Current step: find a unique,
   winning idea. User: the other decisions "will be decided later after we find a good idea".
-- Owner rule (user, 2026-11-27): "the agents should not search for ideas, but the sources etc and the best way to
-  find them". No agent writes ideas. Only phase 1 of IDEA-METHOD.md runs; phases 2-4 (generate, check, score)
-  are on hold. i-mode's 43 obvious ideas (written before the rule) sit unused in `private/discarded/mode.md`.
+- Owner rules (user, 2026-11-27): 18:47 "the agents should not search for ideas, but the sources etc and the best
+  way to find them" (done: `private/ideas/SOURCE-GUIDE.md`). Then 19:05, replacing it: "put a lot more agents to
+  look on the internet now for a lot of ideas, and make sure they get new shources". Ideas stay in
+  `private/ideas/` (public repo). `private/ideas/mode.md` (43 obvious ideas) is the avoid list for round 2.
+- Idea work (hunt, shortlist, spikes, the pick) lives in `private/ideas/HANDOFF-ideas.md` and stays out of git:
+  the repo is public. Shortlist: `private/ideas/SHORTLIST.md`. Owner picks.
 - State:
   - Public repo https://github.com/Bogzx/hackatum26 (user, 2026-11-27: "repo named hackatum26 and public"),
     main = bf4d2ab: kit md files (CLAUDE.md, docs/HACKATHON.md, docs/KNOWN.md, .claude/skills/) + prep research
@@ -33,8 +36,13 @@ Replace this file, don't append to it. Keep it under 150 lines. History lives in
     (Apple Continuity, Google, Samsung, Huawei, OpenHarmony distributed APIs + emulator support). User,
     2026-11-27: "also look for coolest features which happen in this ecosystem like in apple, etc so all device
     work with each other i think this is an important part" / "or google or samsung when all devices communicate".
-  - Done and parked: r-challenge (w18:p5X, Fable 5.2), i-prior-art, i-pains, i-sources. i-guide (w18:p50) wrote
-    `private/ideas/SOURCE-GUIDE.md` (the owner's one-page source guide); its §5 waits on i-ecosystem.
+  - Done and parked: i-prior-art, i-pains, i-sources, i-ecosystem (`private/ideas/ecosystem-features.md`, done
+    19:00). i-guide (w18:p50) is filling SOURCE-GUIDE §5 from it (`private/ideas/SOURCE-GUIDE.md`, the owner's
+    one-page source guide).
+  - r-oniro (w18:p5X, Fable 5.2) done 19:53: `docs/DEV-LOOP.md` (public, scrub 0) + `private/dev-loop-local.md`.
+    Edit -> screenshot 5-6 s, emulator boot 8 s / 2.2 GB; no Previewer, hot reload or emulator-free unit tests on
+    Linux; two stock emulators cannot see each other; HarmonyOS product cannot be built on Linux. Spike results
+    for the shortlist: private (see the ideas handoff).
   - r-ideas-method (w18:p5Y, Opus 5.5): parked, on call.
 - Waiting on the owner (orch ask qdb2b5245): 3 own ideas written alone before seeing generated ones
   (`private/ideas/human-seeds.md`), mentor answers from the 20:15 CET talk (`private/ideas/mentor-notes.md`).
