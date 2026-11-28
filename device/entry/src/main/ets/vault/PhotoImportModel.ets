@@ -1,6 +1,6 @@
 import { ImageTextLine, ImageTextRead, PhotoField, photoFields, PhotoFieldsRead } from 'blindfold_core';
 import { PhotoPick, PhotoSource } from './PhotoSource';
-import { labelBoxOf, PhotoProgress, ScanBox, scanBoxOf, valueBoxOf } from './ScanBoxes';
+import { fadesBack, labelBoxOf, PhotoProgress, ScanBox, scanBoxOf, valueBoxOf } from './ScanBoxes';
 import { MAX_LABEL_CHARS, MAX_SECRET_CHARS, OwnerSecretStore, SecretFailed, SecretFailure, SecretSaveResult } from './OwnerSecrets';
 
 // closed: not shown. picking: the system picker is open. reading: OCR runs. review: the owner checks the fields.
@@ -126,7 +126,7 @@ export class PhotoImportModel {
         this.photoRatio = w / h;
       }
     }, (l: ImageTextLine): void => {
-      const box = scanBoxOf(l.bounds, width, height);
+      const box = scanBoxOf(l.bounds, width, height, fadesBack(l.text));
       if (visit === this.visit && box !== undefined) {
         this.seen = this.seen.concat([box]);
       }

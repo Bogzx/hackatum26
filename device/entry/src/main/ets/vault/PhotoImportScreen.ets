@@ -1,7 +1,10 @@
 import { Theme } from '../ui/view/Theme';
 import { MAX_LABEL_CHARS, MAX_SECRET_CHARS, SecretFailure } from './OwnerSecrets';
 import { photoImport, PhotoDraft, PhotoImportModel } from './PhotoImportModel';
-import { fadedBoxes, ScanBox } from './ScanBoxes';
+import { chipSpot, fadedBoxes, ScanBox } from './ScanBoxes';
+
+// A label chip's height in vp: 14 is the most that leaves the value under a chip that sits over a crowded row readable.
+const CHIP_H: number = 14;
 
 class Copy {
   static readonly title: string = 'Add from photo';
@@ -58,9 +61,16 @@ function storeText(reason: SecretFailure): string {
 export struct PhotoImportScreen {
   @Local model: PhotoImportModel = photoImport;
   @Local sweep: number = 0;
+  @Local photoW: number = 336; // the photo's width on screen in vp, to size chips as fractions of it
 
   private ratio(): number {
     return this.model.photoRatio > 0 ? this.model.photoRatio : 1.6;
+  }
+
+  private spot(d: PhotoDraft): ScanBox {
+    const chipW = ((d.label.length > 0 ? d.label.length : 5) * 6.8 + 10) / this.photoW;
+    const chipH = CHIP_H / (this.photoW / this.ratio());
+    return chipSpot(d.box as ScanBox, d.labelBox, this.model.seen, chipW, chipH);
   }
 
   private faded(): ScanBox[] {
@@ -98,19 +108,22 @@ export struct PhotoImportScreen {
   @Builder
   Box(b: ScanBox, tint: number, fadeMs: number) {
     Stack() {
-      Row().width('100%').height('100%').backgroundColor(Theme.accent).opacity(tint)
+      if (tint > 0) {
+        Row().width('100%').height('100%').backgroundColor(Theme.accent).opacity(tint)
+      }
     }
     .position({ x: pct(b.x), y: pct(b.y) })
     .width(pct(b.w))
     .height(pct(b.h))
-    .border({ width: 2, color: Theme.accent, radius: 2 })
+    .border({ width: tint > 0 ? 2 : 1.5, color: Theme.accent, radius: 2 })
     .transition(TransitionEffect.OPACITY.animation({ duration: fadeMs }))
   }
 
   // The picked photo. While reading: a box over every line read so far (the newest brighter) and a sweep line. When
   // done: the lines no kept field uses fade back, each kept value has its tinted box, and its label sits as a chip
-  // over the printed label it replaces. Everything only fades in (0.2 s); every box is on screen without the
-  // motion. The SDK has no call for the system's reduce-motion setting, so the fade is the only motion.
+  // beside its value. What moves: boxes and chips fade in (0.2 s), and while reading a 3 px line sweeps from the
+  // top of the photo to the bottom every 1.6 s. Both stop when the read is done; every box is on screen without the
+  // motion. The SDK has no call for the system's reduce-motion setting, so nothing here turns off with it.
   @Builder
   Photo(done: boolean) {
     Column() {
@@ -146,7 +159,7 @@ export struct PhotoImportScreen {
           }, (_b: ScanBox, i: number) => `faded${i}`)
           ForEach(this.model.drafts, (d: PhotoDraft) => {
             if (d.box !== undefined && d.keep) {
-              this.Box(d.box, 0.1, 260)
+              this.Box(d.box, 0, 260)
               this.Chip(d)
             }
           }, (d: PhotoDraft) => `${d.key}:${d.keep}:${d.label}`)
@@ -154,6 +167,9 @@ export struct PhotoImportScreen {
       }
       .width(done ? `${Math.min(100, this.ratio() * 68)}%` : `${Math.min(100, this.ratio() * 125)}%`)
       .aspectRatio(this.ratio())
+      .onAreaChange((_old: Area, area: Area) => {
+        this.photoW = Number(area.width);
+      })
       .onAppear(() => {
         if (!done) {
           this.sweep = 0;
@@ -162,31 +178,33 @@ export struct PhotoImportScreen {
           });
         }
       })
+      .onDisAppear(() => {
+        // The repeating animation ends with the reading Stack: a zero-length one resets the line.
+        animateTo({ duration: 0 }, () => {
+          this.sweep = 0;
+        });
+      })
     }
     .width('100%')
     .flexShrink(0)
     .alignItems(HorizontalAlign.Center)
-    .padding(done ? { left: 12, right: 12, top: 8, bottom: 4 } : { left: 0, right: 0, top: 4, bottom: 4 })
+    .padding(done ? { left: 4, right: 4, top: 8, bottom: 4 } : { left: 0, right: 0, top: 4, bottom: 4 })
   }
 
-  // The field's label over the printed label it replaces (a chip about as tall as that line);
-  // without a printed label on the photo, just above the value.
+  // The field's label as a chip CHIP_H vp tall: beside its value where nothing else is printed, else over its printed label.
   @Builder
   Chip(d: PhotoDraft) {
     Text(d.label.length > 0 ? d.label : Copy.label)
-      .fontSize(9)
+      .fontSize(11)
       .fontWeight(FontWeight.Medium)
       .fontColor(Theme.onAccent)
       .backgroundColor(Theme.accent)
-      .borderRadius(3)
-      .padding({ left: 3, right: 3 })
-      .height(10)
+      .borderRadius(4)
+      .padding({ left: 4, right: 4 })
+      .height(CHIP_H)
       .maxLines(1)
       .textAlign(TextAlign.Center)
-      .constraintSize({ minWidth: d.labelBox !== undefined ? pct(d.labelBox.w) : 0 })
-      .position(d.labelBox !== undefined ? { x: pct(d.labelBox.x), y: pct(d.labelBox.y) } :
-        { x: pct((d.box as ScanBox).x), y: pct((d.box as ScanBox).y) })
-      .markAnchor({ x: 0, y: d.labelBox !== undefined ? 1 : 11 })
+      .position({ x: pct(this.spot(d).x), y: pct(this.spot(d).y) })
       .transition(TransitionEffect.OPACITY.animation({ duration: 260, delay: 120 }))
   }
 

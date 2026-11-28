@@ -12,17 +12,19 @@ export class ScanBox {
   readonly y: number;
   readonly w: number;
   readonly h: number;
+  readonly fades: boolean; // when no kept field uses the line, it fades back (a notice of several words stays)
 
-  constructor(x: number, y: number, w: number, h: number) {
+  constructor(x: number, y: number, w: number, h: number, fades: boolean = true) {
     this.x = x;
     this.y = y;
     this.w = w;
     this.h = h;
+    this.fades = fades;
   }
 }
 
 // The OCR line's pixel box (x1, y1, x2, y2) in a photo of the given size, as fractions clamped to the photo.
-export function scanBoxOf(bounds: number[], width: number, height: number): ScanBox | undefined {
+export function scanBoxOf(bounds: number[], width: number, height: number, fades: boolean = true): ScanBox | undefined {
   if (bounds.length < 4 || width <= 0 || height <= 0) {
     return undefined;
   }
@@ -33,7 +35,7 @@ export function scanBoxOf(bounds: number[], width: number, height: number): Scan
   if (x2 <= x1 || y2 <= y1) {
     return undefined;
   }
-  return new ScanBox(x1, y1, x2 - x1, y2 - y1);
+  return new ScanBox(x1, y1, x2 - x1, y2 - y1, fades);
 }
 
 function union(a: ScanBox, b: ScanBox): ScanBox {
@@ -105,5 +107,35 @@ export function labelBoxOf(field: PhotoField, lines: ImageTextLine[], width: num
 
 // The lines read that no kept field uses (a title, the machine-readable lines, "NO PHOTO"): they fade back.
 export function fadedBoxes(seen: ScanBox[], kept: ScanBox[]): ScanBox[] {
-  return seen.filter((b: ScanBox) => !kept.some((k: ScanBox) => centerIn(b, k)));
+  return seen.filter((b: ScanBox) => b.fades && !kept.some((k: ScanBox) => centerIn(b, k)));
+}
+
+// Whether an unused line fades back: the machine-readable lines (they hold '<') and titles or stray words of one or
+// two words. A notice of several words ("Synthetic specimen for a software demo.") stays readable.
+export function fadesBack(text: string): boolean {
+  return text.indexOf('<') >= 0 || text.trim().split(/\s+/).length <= 2;
+}
+
+function overlaps(a: ScanBox, b: ScanBox): boolean {
+  return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+}
+
+// Where a field's label chip (w x h, as fractions of the photo) goes: right of its value, else left of it, so it
+// covers no other line; else over its printed label, growing upward so the value under it stays readable (or just above the value when the
+// photo has none).
+export function chipSpot(value: ScanBox, label: ScanBox | undefined, obstacles: ScanBox[], w: number,
+  h: number): ScanBox {
+  const gap = 0.012;
+  const y = Math.max(0, Math.min(1 - h, value.y + value.h / 2 - h / 2));
+  const spots: ScanBox[] = [new ScanBox(value.x + value.w + gap, y, w, h), new ScanBox(value.x - gap - w, y, w, h)];
+  for (const spot of spots) {
+    const others = obstacles.filter((o: ScanBox) => !overlaps(o, value) && (label === undefined || !overlaps(o, label)));
+    if (spot.x >= 0 && spot.x + spot.w <= 1 && !others.some((o: ScanBox) => overlaps(o, spot))) {
+      return spot;
+    }
+  }
+  if (label !== undefined) {
+    return new ScanBox(label.x, Math.max(0, label.y + label.h - h), w, h);
+  }
+  return new ScanBox(value.x, Math.max(0, value.y - h), w, h);
 }

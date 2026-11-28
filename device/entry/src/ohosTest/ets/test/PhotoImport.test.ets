@@ -3,7 +3,7 @@ import { DetectorFailed, ImageTextLine, ImageTextRead, ImageTextResult, OwnerSec
 import { FakeOwnerSecrets } from '../../../main/ets/vault/FakeOwnerSecrets';
 import { PhotoDraft, PhotoImportModel, StoreDetailSaver } from '../../../main/ets/vault/PhotoImportModel';
 import { PhotoPick, PhotoPickCancelled, PhotoPicked, PhotoSource } from '../../../main/ets/vault/PhotoSource';
-import { fadedBoxes, PhotoProgress, ScanBox } from '../../../main/ets/vault/ScanBoxes';
+import { chipSpot, fadedBoxes, fadesBack, PhotoProgress, ScanBox } from '../../../main/ets/vault/ScanBoxes';
 import { SecretList } from '../../../main/ets/vault/OwnerSecrets';
 
 // Lines of the synthetic specimen ID card as the phone's OCR read them (PhotoText on the emulator).
@@ -180,6 +180,28 @@ export default function photoImportTest() {
       const faded = fadedBoxes(m.seen, kept);
       expect(faded.length).assertEqual(1); // SPECIMEN, the title
       expect(Math.round(faded[0].x * 1050)).assertEqual(697);
+    })
+
+    it('a_notice_on_the_card_stays_readable_while_title_and_machine_lines_fade', 0, async () => {
+      expect(fadesBack('Synthetic specimen for a software demo. Not a real document.')).assertFalse();
+      expect(fadesBack('UTOPIA IDENTITY CARD')).assertFalse(); // three words: kept
+      expect(fadesBack('SPECIMEN')).assertTrue();
+      expect(fadesBack('I<UTOL7X4K2P9R0<<<<<<<<<<<<<<<')).assertTrue();
+      expect(fadesBack('NO PHOTO')).assertTrue();
+    })
+
+    it('a_label_chip_goes_beside_its_value_and_never_over_another_line', 0, async () => {
+      const value = new ScanBox(0.25, 0.30, 0.15, 0.05);
+      const label = new ScanBox(0.25, 0.25, 0.10, 0.04);
+      const free = chipSpot(value, label, [value, label], 0.2, 0.07);
+      expect(free.x > value.x + value.w).assertTrue();
+      // Another line right of the value: the chip goes left of it, or over the label when that does not fit.
+      const blocker = new ScanBox(0.45, 0.30, 0.2, 0.05);
+      const next = chipSpot(value, label, [value, label, blocker], 0.2, 0.07);
+      expect(next.x + next.w <= 0.45 || next.x < value.x).assertTrue();
+      const edge = new ScanBox(0.05, 0.30, 0.15, 0.05);
+      const over = chipSpot(edge, label, [edge, label, new ScanBox(0.21, 0.30, 0.3, 0.05)], 0.2, 0.07);
+      expect(over.x).assertEqual(label.x);
     })
 
     it('closing_drops_the_photo_and_its_boxes', 0, async () => {
