@@ -1,7 +1,7 @@
 // "What the cloud saw": a live view of every request the gateway recorded. Each step's screen is drawn as a
 // wireframe from the node bounds the phone sent; the exact bytes stay one click away as the evidence.
 // Recorded text comes from app screens and is untrusted, so it is only ever inserted as text nodes, never as HTML.
-import { hasFlag, layoutScreen, nodeLabel, screenBounds, sessionStart, splitNotes } from './steps.js';
+import { hasFlag, layoutScreen, matchedIn, nodeLabel, screenBounds, sessionName, sessionStart, splitNotes } from './steps.js';
 
 const POLL_MS = 1000;
 const SCRIPTED = 'Scripted planner, no model';
@@ -600,15 +600,17 @@ function renderSearch() {
     return;
   }
   const where = result.sessions.map((s) => {
-    const off = state.sessions.find((x) => x.id === s.id)?.blindfoldOff;
-    if (s.id === REJECTED) return 'rejected requests';
-    return `${s.id}${off ? ', Blindfold off' : ''}`;
+    const start = state.starts.get(s.id);
+    return {
+      name: s.id === REJECTED ? 'rejected requests' : sessionName(s.id, start, time(start?.at)),
+      off: state.sessions.find((x) => x.id === s.id)?.blindfoldOff === true,
+    };
   });
   const steps = result.sessions.reduce((n, s) => n + new Set(s.records.map((r) => r.step)).size, 0);
   const clean = result.searchedRequests - result.sessions.reduce((n, s) => n + s.requests, 0);
   fill(line,
     el('span', { class: 'found' }, el('strong', {}, plural(result.total, 'match', 'es')),
-      ` for “${result.query}” in ${plural(steps, 'step')} (${where.join('; ')})`),
+      ` for “${result.query}” in ${plural(steps, 'step')} (${matchedIn(where)})`),
     clean > 0 ? el('span', { class: 'none' }, el('strong', {}, '0'), ` in the other ${plural(clean, 'request')}`) : null,
   );
 }

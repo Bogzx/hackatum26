@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { layoutScreen, nodeLabel, screenBounds, sessionStart, shownText, splitNotes, switchState } from '../public/steps.js';
+import { layoutScreen, matchedIn, nodeLabel, screenBounds, sessionName, sessionStart, shownText, splitNotes, switchState } from '../public/steps.js';
 
 // Screens cut from real emulator runs (Blindfold on): the home screen, the chat list, the bank's empty form and
 // three Settings screens, and the first records of a recorded session.
@@ -149,6 +149,38 @@ describe('sessionStart', () => {
     const [request, ...rest] = sample('session-start.json');
     expect(sessionStart(rest)).toEqual({ kind: 'unknown' });
     expect(sessionStart([{ ...request, received: String(request?.received).slice(0, 40) }])).toEqual({ kind: 'unknown' });
+  });
+});
+
+describe('sessionName', () => {
+  it('names a session by its task, cut short, and its start time', () => {
+    const start = sessionStart(sample('session-start.json'));
+    if (start.kind !== 'ok') throw new Error('no start in the sample');
+    expect(sessionName('dev-mwzxajx2-2j4t', start, '06:41:40')).toBe('“set the screen timeout to <NUM_1> minute…” at 06:41:40');
+    expect(sessionName('dev-a', { task: 'turn on dark mode' }, '06:38:47')).toBe('“turn on dark mode” at 06:38:47');
+  });
+
+  it('falls back to the id for a session whose task is not known', () => {
+    expect(sessionName('dev-mwzxajx2-2j4t', undefined, '')).toBe('dev-mwzxajx2-2j4t');
+  });
+});
+
+describe('matchedIn', () => {
+  it('names a Blindfold-off session first and counts the rest, so a leak is never in the cut part', () => {
+    const line = matchedIn([
+      { name: 'first', off: false },
+      { name: 'second', off: false },
+      { name: 'third', off: false },
+      { name: 'raw run', off: true },
+    ]);
+    expect(line.indexOf('raw run')).toBe(0);
+    expect(line).toContain('first');
+    expect(line).not.toContain('second');
+    expect(line).toContain('2 more');
+  });
+
+  it('adds no count when every matching session is named', () => {
+    expect(matchedIn([{ name: 'only', off: false }])).toBe('only');
   });
 });
 
