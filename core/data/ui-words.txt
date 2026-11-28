@@ -17,6 +17,7 @@ transaction bill incoming outgoing debit refund refunds pending declined recurri
 groceries grocery transit utilities dining subscription subscriptions wallet cashback contactless atm
 deposits withdrawal overdraft subtotal payees digits heating hall
 folder folders subtract minus equals multiply divide scan
+dial dials dialed dialled dialing dialling redial mute unmute swipe torch accessibility biometrics
 # de
 überweisung überweisungen empfänger empfängerin absender betrag beträge verwendungszweck zahlung zahlungen
 rechnung rechnungen vermieter vermieterin miete kaution konto kontonummer kontostand bestätigen bestätigung

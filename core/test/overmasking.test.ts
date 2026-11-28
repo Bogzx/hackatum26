@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { defaultWords, maskScreen, maskTask, maskText } from '../src/masker';
 import { RawNode, RawScreen } from '../src/result';
 import { Origin, Vault } from '../src/vault';
+import calculatorDump from './fixtures/calculator-expression.json';
+import { Dump, loadDump } from './support/dump';
 
 const words = defaultWords();
 const origin: Origin = { app: 'org.example.chat', node: 3, fieldKind: 'unknown' };
@@ -85,5 +87,70 @@ describe('small numbers on screen', () => {
     for (const [i, digits] of [[1, '12'], [2, '7'], [3, '34'], [4, '12'], [5, '7'], [6, '27']] as [number, string][]) {
       expect(out.nodes[i].text).not.toContain(digits);
     }
+  });
+});
+
+describe('verbs and negations in the task', () => {
+  it('a phone verb and a negation stay readable, so the planner dials and does not call', () => {
+    expect(task("dial 0151 2345 6789 but don't call yet")).toMatch(/^dial <PHONE_\d+> but don't call yet$/);
+    expect(task('mute the ringtone and swipe up')).toBe('mute the ringtone and swipe up');
+  });
+
+  it("every English n't negation stays readable, with either apostrophe", () => {
+    const t = "it isn't open, I didn’t pay, they wouldn't, we haven't, she doesn't, you aren't, he wasn't";
+    expect(task(t)).toBe(t);
+  });
+
+  it("a name stays masked on its own and before 's: the negation rule needs the 't", () => {
+    expect(task('ask Don about the keys')).not.toContain('Don');
+    expect(task("give Don's keys back")).not.toContain('Don');
+  });
+});
+
+describe('a calculator screen', () => {
+  const calculator = (): RawScreen => loadDump(calculatorDump as unknown as Dump).screen;
+  const texts = (s: RawScreen) => maskScreen(s, new Vault(), words).nodes.map((n) => n.text);
+
+  it('the expression and its result stay readable, so the agent can read what it computed', () => {
+    const out = texts(calculator());
+    expect(out).toContain('12×13');
+    expect(out.filter((t) => t === '156').length).toBe(2);
+  });
+
+  it('every format the calculator writes stays readable: thousands, decimals, a negative result, all operators', () => {
+    for (const [expression, result] of [['9,999×999', '9,989,001'], ['1÷3', '0.333333333333333'],
+      ['7-12×2', '-17'], ['6+89+39÷39×39-3', '131']]) {
+      const raw = calculator();
+      const shown = raw.nodes.filter((n) => n.text === '156');
+      raw.nodes.filter((n) => n.text === '12×13').forEach((n) => (n.text = expression));
+      shown.forEach((n) => (n.text = result));
+      const out = texts(raw);
+      expect(out).toContain(expression);
+      expect(out).toContain(result);
+    }
+  });
+
+  it('numbers joined only by - or / stay masked: dates, phone numbers, sort codes, postcodes', () => {
+    const out = maskScreen(screen([
+      ['Text', '28/11/2026', '', []],
+      ['Text', '0151-2345-6789', '', []],
+      ['Text', '12-34-56', '', []],
+      ['Text', '00-950', '', []],
+      ['Text', '156', '', []],
+    ]), new Vault(), words);
+    for (const [i, digits] of [[1, '2026'], [2, '6789'], [3, '34'], [4, '950'], [5, '156']] as [number, string][]) {
+      expect(out.nodes[i].text).not.toContain(digits);
+    }
+  });
+
+  it('a value the vault holds stays masked inside an expression, and so does the result next to it', () => {
+    const vault = new Vault();
+    maskText('Please transfer 850.00 EUR to the landlord', vault, words, origin);
+    const raw = calculator();
+    raw.nodes.filter((n) => n.text === '12×13').forEach((n) => (n.text = '850.00÷2'));
+    raw.nodes.filter((n) => n.text === '156').forEach((n) => (n.text = '425'));
+    const out = maskScreen(raw, vault, words).nodes.map((n) => n.text);
+    expect(out.join(' ')).not.toContain('850');
+    expect(out.join(' ')).not.toContain('425');
   });
 });
