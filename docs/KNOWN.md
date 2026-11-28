@@ -164,6 +164,11 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
 
 ## Limits of the agent
 
+- Date and time pickers are set by tapping their items, two rows from the selected one at most per tap. Golden path 8
+  needs one day forward and two hours ("tomorrow 19:30"); a date several days or weeks away takes many taps in the
+  right column, which a live model gets wrong easily. The Mate's day column does not wrap: below the month's last day
+  it shows empty rows. Golden path 8 runs only on the Mate (the emulator has no calendar); its host e2e uses the
+  Mate's real Calendar dumps, with the states after a picker tap and after OK derived from them, not captured.
 - Apps with no usable accessibility tree are invisible to the agent. The one exception is large pictures on the
   Oniro emulator: the phone reads up to two per screen with on-device text recognition (#168, #179, #180), which needs
   the screen capture permission. Small images are not read.
