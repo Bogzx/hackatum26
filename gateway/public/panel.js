@@ -67,7 +67,7 @@ function renderTop(twin) {
   statusBox.className = `pill ${s.kind}`;
   statusBox.textContent = s.kind === 'running' ? `Running · step ${s.step}` : s.kind === 'done' ? 'Done' : 'Stopped';
   if (twin.off) keptBox.replaceChildren(el('strong', {}, 'House Rules off:'), ' raw values were sent');
-  else keptBox.replaceChildren(el('strong', {}, String(twin.kept)), ` private value${twin.kept === 1 ? '' : 's'} stayed on the phone`);
+  else keptBox.replaceChildren(el('strong', {}, String(twin.kept)), ` value${twin.kept === 1 ? '' : 's'} kept on the phone`);
 }
 
 function itemNode(item) {
