@@ -49,6 +49,18 @@ const CORPUS: [string, [string, string[]][]][] = [
     ['221B Baker Street, London NW1 6XE', ['221B', 'Baker', 'NW1 6XE']],
     ['1600 Amphitheatre Pkwy, Mountain View, CA 94043', ['1600', 'Amphitheatre', '94043']],
   ]],
+  ['cities in an address', [
+    ['Lindenstraße 42a, 80331 München', ['München']],
+    ['ul. Marszałkowska 107/12, 00-110 Warszawa', ['Warszawa']],
+    ['Torstraße 1, 10119 Berlin', ['Berlin']],
+    ['Floriańska 3, 31-019 Kraków', ['Kraków']],
+    ['Mariahilfer Str. 5, 1060 Wien', ['Wien']],
+    ['Jungfernstieg 7, 20354 Hamburg', ['Hamburg']],
+    ['10 Downing St, London SW1A 2AA', ['London']],
+    ['Rue de Rivoli 99, 75001 Paris', ['Paris']],
+    ['ul. Piotrkowska 12, 90-001 Łódź', ['Łódź']],
+    ['Domplatz 1, 48143 Münster', ['Münster']],
+  ]],
   ['dates and times', [
     ['Geburtstag 03.07.1988', ['03.07.1988']],
     ['born 7 March 1988', ['7 March 1988']],
@@ -120,12 +132,11 @@ const CORPUS: [string, [string, string[]][]][] = [
   ]],
 ];
 
-// Known limit: these values are common words in the allow-list, so they pass in clear (docs/KNOWN.md).
+// Known limit: these names are also common words in the allow-list, so they pass in clear (docs/KNOWN.md).
 const KNOWN_LIMIT: [string, string[]][] = [
   ['Will is here', ['Will']],
   ['from Faith and Hope', ['Faith', 'Hope']],
-  ['Lindenstraße 42a, 80331 München', ['München']],
-  ['ul. Marszałkowska 107/12, 00-110 Warszawa', ['Warszawa']],
+  ['Pay Bill now', ['Bill']],
 ];
 
 // Private substrings of length >= 4 that appear in the masked text.
