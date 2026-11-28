@@ -12,6 +12,9 @@
     "live": "tsx src/main.ts",
     "dry": "tsx src/main.ts --planner fake --runs 1",
     "rescore": "tsx src/rescore.ts",
+    "testset:build": "tsx src/testset/main.ts",
+    "testset:score": "tsx src/testset/cli.ts",
+    "testset:overlap": "tsx src/testset/overlap-cli.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "ci": "npm run typecheck && npm run test"
