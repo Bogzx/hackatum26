@@ -121,6 +121,9 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
 - The owner is asked nothing else (owner, 2026-11-28: one popup, risky case only). A value read from a screen is
   refused without a question in a search, message, password or unknown field; a value the owner wrote into the task
   goes there as the task says. An IBAN read from a photo whose checksum fails is refused.
+- Saved details, such as a name read from an ID photo, get one question per app, before the first one goes in. Core is
+  still changing how a detail's label is matched to a field, so which field counts as the detail's own is not final.
+  Measured in a host simulation on Demo Check-in, not yet on a phone.
 - A word on the common-word list passes even when it is private in context. The words that pass can reveal what a
   message is about.
 - Some names still reach the cloud. Runs of capitalised words in running text are now masked even when the words are
