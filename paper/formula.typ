@@ -16,10 +16,16 @@ add what it has itself seen of the word; and the threshold may depend on what hi
 The decision becomes
 
 $ s^star (w, c, d) = beta_(kappa(c)) thin beta^top pi(w) + alpha thin g_theta (c) + b
-  + Lambda_d (w) - ln(1 + eta thin r_(kappa(c))), quad "hide" <==> s^star > tau. $ <formula-rule>
+  + Lambda_d (w) - ln(1 + eta thin r_(kappa(c))), quad "hide" <==> s^star >= tau. $ <formula-rule>
 
 With $beta_kappa = 1$ for every kind, $alpha = 1$, $b = 0$, $Lambda_d = 0$ and $eta = 0$ it is the model of
-@theory-model again, and $tau$ is still the one threshold that matched over-masking sets.
+@theory-model again, and $tau$ is still the one threshold that matched over-masking sets. Here $tau$ is in logit
+units; the scorer applies the equivalent probability threshold, $sigma(s^star) >= t$, so a candidate whose score
+equals the threshold is hidden.
+
+This is a proposed extension. The frozen-set application (`ml/formula/apply.py`) implements the slot weights and
+the cost shift with $Lambda_d = 0$; the history term is not applied there, and the fitted $eta = 0$ makes the cost
+shift zero. The frozen-set result is pending (end of this appendix).
 
 #table(
   columns: (1.1fr, 4fr), inset: (x: 5pt, y: 3pt), stroke: none,
@@ -67,8 +73,11 @@ The pair identity changes in a way that can be checked. Within a pair the word i
 $ Delta = (beta_(kappa(c^+)) - beta_(kappa(c^-))) thin beta^top pi(w) + alpha (g_theta (c^+) - g_theta (c^-)). $
 <formula-pair>
 
-When both screens put the word in the same kind of slot, the prior still cancels. When they do not, a strong name
-prior now helps the private side if its slot weighs words more. A detector that reads only the string still has
+When both screens put the word in the same kind of slot, the prior still cancels, and with $alpha > 0$ the order
+of that word's two scores follows the context alone. When they do not, a strong name prior now helps the private
+side if its slot weighs words more. The pairs scorer compares the minimum over a node's words, and the rule can
+change which word is that minimum, so for multiword nodes the argument does not hold; those pairs are reported as
+measured. A detector that reads only the string still has
 $Delta = 0$ and scores exactly one half (@theory-half).
 
 == Term 2: what the phone has seen
@@ -82,9 +91,10 @@ log-odds, minus the prior's, is the device term:
 $ Lambda_d (w) = ln frac(nu thin sigma(pi_0 (w)) + k_d^+(w), nu thin sigma(-pi_0 (w)) + k_d^-(w)) - pi_0 (w). $
 <formula-device>
 
-It is zero without observations, and it grows as observations accumulate, at a speed set by $nu$. With
-$nu -> 0$ a single sighting in a name field gives $Lambda_d -> infinity$, so the name is hidden on every later
-screen. That limit is the name memory the layer already keeps.
+It is zero without observations, and it grows as observations accumulate, at a speed set by $nu$. When
+$k_d^+ > 0$ and $k_d^- = 0$, $Lambda_d -> infinity$ as $nu -> 0$. This resembles a positive-only name-memory rule,
+but is not identical to the implemented memory: core captures only eligible names, remembers whole names in a
+bounded store, and exempts control labels. With both positive and negative evidence the limit is finite.
 
 *Dropped.* On devhard, with the earlier screens of the same app taken from the training dumps of
 `eval/train-real`, $k_d^+$ never fires: those screens carry other synthetic names. $k_d^-$ fires on 320
@@ -107,8 +117,9 @@ offline measures that.
 
 == Fitting and selection
 
-All constants were fitted on development data; the frozen sets were not read. The selection rule was written down
-before E6's development scores existed. Each of devhard's five apps is scored by the fit on the other four, with
+All constants were fitted on development data; the frozen sets were not read. The grid and the selection rule are
+first in git together with the constants (commit `f7f3553`); they were the development search and are not extended
+after the frozen score. Each of devhard's five apps is scored by the fit on the other four, with
 the repository's own scorer, at five over-masking budgets, from the floor's own (1020 harmless words hidden) up
 to 1420. The criterion is the mean number of values leaked (of 1,260). A term stays only if it lowers the mean against
 the rule without it, and ties go to the simpler rule. The grid was $omega in {0, 0.25, 0.5, 1, 2}$,
@@ -153,6 +164,15 @@ These points were written down before the frozen-set score.
   harmless or only personal candidates, which is why their intervals are wide.
 - *The chosen $omega$ is the edge of the grid.* The grid was fixed in advance, so the edge was kept.
 - *devhard is small.* It has 33 layouts, each in 20 variants, and the intervals resample layouts.
+- *The frozen score tests the whole rule.* It compares the refitted rule with E6 as trained; it does not isolate
+  the slot weights from one refitted weight, and no frozen term-level ablation is registered.
 
-#tbd[the one pre-registered score on the frozen sets: floor + the rule against floor + E6 at matched over-masking,
-and on the pairs set]
+The registration (`ml/formula/PREREG.md`) fixes the frozen score in advance. Both rows are built from E6's
+hash-verified per-candidate file at the scoring core `a8fa3d9`: floor + E6 as trained, $sigma$ of E6's logit, and
+floor + the rule. Each is matched separately to the floor's own over-masking on the frozen set, 57 harmless words
+of 584. The primary endpoint is values leaked excluding clock-time-only dates (of 160); a strictly smaller count
+for the rule is success, and a tie is no improvement. All values, free text, the 0.5 threshold and the pairs set
+are reported as descriptive.
+
+#tbd[the one pre-registered score: frozen sets at B = 57, values leaked excl. clock times (of 160), floor + the
+rule against floor + E6; then all values, free text, t = 0.5 and the pairs set]
