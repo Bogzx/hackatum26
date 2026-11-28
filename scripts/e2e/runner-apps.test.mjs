@@ -3,9 +3,11 @@
 // and `bm dump -a -l`.
 //   node --test scripts/e2e/*.test.mjs
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
-import { launchablesOf } from '../runner-apps.mjs';
+import { launchablesOf, run } from '../runner-apps.mjs';
 
 const data = (name) => readFileSync(new URL(`./testdata/${name}`, import.meta.url), 'utf8');
 const SCAN = data('bm-home-scan.txt');
@@ -32,4 +34,16 @@ test('apps are named as the phone names them, so the model and the panel see Con
 test('an app whose label bm cannot resolve is named by its bundle', () => {
   const contacts = launchablesOf(SCAN, '').find((a) => a.app === 'com.ohos.contacts');
   assert.equal(contacts.label, 'com.ohos.contacts');
+});
+
+test('a hung hdc ends the listing with exit 2 instead of hanging the runner start', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'runner-apps-test-'));
+  try {
+    const hdc = join(dir, 'hdc');
+    writeFileSync(hdc, '#!/bin/sh\nexec sleep 30\n');
+    chmodSync(hdc, 0o755);
+    assert.equal(run(['--hdc', hdc, '--serial', '127.0.0.1:55559'], 300), 2);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

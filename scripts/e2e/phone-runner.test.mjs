@@ -112,9 +112,10 @@ test('the runner gets the app list found with hdc shell, so it can open user app
   assert.match(start, / -s runner_apps W3siYXBwIjoiY29tLm9ob3MuY29udGFjdHMifV0= /);
 });
 
-test('a phone whose apps cannot be listed fails with exit 6 and starts no runner', () => {
+test('a phone whose apps cannot be listed fails with exit 6, starts no runner and leaves no forward behind', () => {
   const { run, calls } = sandbox([clients()], { apps: '' });
-  const r = run();
+  const r = run('--gateway-port', '8115');
   assert.equal(r.status, 6, r.stderr);
   assert.ok(!calls().some((l) => l.includes('shell aa test')), 'aa test was started anyway');
+  assert.ok(!calls().some((l) => l.includes(' rport ')), 'the reverse forward was set up anyway');
 });
