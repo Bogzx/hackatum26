@@ -195,3 +195,32 @@ describe('what the page keeps of every request', () => {
     }
   });
 });
+
+// Golden path 9 run live on the emulator: the owner saved the details of the synthetic specimen ID card (read from its
+// photo on the phone), then the agent filled Demo Check-in with them.
+describe('the twin of the hotel check-in from the saved ID details', () => {
+  const t = twin('checkin-id-details-on.jsonl');
+  // The specimen card's values (scripts/e2e/golden.mjs SPECIMEN) in every form a leak could take: whole, each word
+  // of four letters or more, and the birth date without dots.
+  const specimen = ['LIANA MAREN', 'VOSSBERG', '12.03.1994', 'UTOPIAN', 'L7X4K2P9R', 'Kastanienweg 14, 80331 Musterstadt'];
+  const forms = [...specimen, ...specimen.flatMap((v) => v.split(/[\s,]+/).filter((w) => w.length >= 4 && !/^\d+$/.test(w))), '12031994'];
+
+  it('lists each saved detail the cloud received with the label it was saved under and the tag it was sent as', () => {
+    expect(t.details.map((d) => d.tag)).toEqual(['<DETAIL_1>', '<DETAIL_2>', '<DETAIL_3>', '<DETAIL_4>', '<DETAIL_5>', '<DETAIL_6>', '<DETAIL_7>']);
+    expect(t.details.find((d) => d.tag === '<DETAIL_1>')?.label).toBe('Surname');
+  });
+
+  it("draws a saved detail typed into the form with its label, so the judge sees 'Surname' where their surname is", () => {
+    const surname = t.steps[5]!.items.flatMap((i) => i.parts).find((p) => 'tag' in p && p.tag === '<DETAIL_1>');
+    expect(surname).toMatchObject({ label: 'Surname' });
+  });
+
+  it("holds none of the card's values anywhere the panel draws or keeps for the browser's Find", () => {
+    const page = JSON.stringify(t).toLowerCase();
+    for (const form of forms) expect(page).not.toContain(form.toLowerCase());
+  });
+
+  it('lists no saved details for a run that used none', () => {
+    expect(twin('plumber-contacts-on.jsonl').details).toEqual([]);
+  });
+});

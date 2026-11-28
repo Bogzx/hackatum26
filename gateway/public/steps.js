@@ -421,7 +421,8 @@ function fieldLabel(nodes, node) {
 
 /**
  * Words and private values of a text: a tag carries the kind of value it stands for (PHONE, IBAN ...).
- * @typedef {{ text: string } | { tag: string, kind: string }} Part
+ * @typedef {{ text: string } | { tag: string, kind: string, label?: string }} Part
+ * @typedef {{ tag: string, label: string }} Detail
  * @typedef {'field' | 'button' | 'switch' | 'text' | 'icon' | 'box' | 'bar' | 'scrim' | 'sheet'} ItemKind
  * @typedef {{ kind: ItemKind, x: number, y: number, w: number, h: number, parts: Part[], hint: boolean,
  *   on: boolean, target: boolean, dim: boolean, selected: boolean, glyph: string, font: number,
@@ -430,7 +431,8 @@ function fieldLabel(nodes, node) {
  * @typedef {{ id: string, app: string, aspect: number, off: boolean, items: TwinItem[], caption: Caption,
  *   full: string }} TwinStep
  * @typedef {{ kind: 'running', step: number } | { kind: 'done' } | { kind: 'stopped' }} Status
- * @typedef {{ kind: 'ok', task: Part[], off: boolean, status: Status, kept: number, steps: TwinStep[] }
+ * @typedef {{ kind: 'ok', task: Part[], off: boolean, status: Status, kept: number, details: Detail[],
+ *   steps: TwinStep[] }
  *   | { kind: 'none' }} Twin
  */
 
@@ -767,5 +769,31 @@ export function twinSession(records, now) {
     };
   });
   const off = steps.some((s) => s.off);
-  return { kind: 'ok', task: parts(str(first.body.task)), off, status: statusOf(records, now), kept: off ? 0 : kept.size, steps };
+  const details = ownerDetails(requests);
+  const task = parts(str(first.body.task));
+  // A saved detail's tag is drawn with the label the phone sent for it (Surname, Address ...), wherever it appears.
+  const labels = new Map(details.map((d) => [d.tag, d.label]));
+  for (const line of [task, ...steps.flatMap((s) => [s.caption.parts, ...s.items.map((i) => i.parts)])]) {
+    for (const part of line) if ('tag' in part && labels.has(part.tag)) part.label = labels.get(part.tag);
+  }
+  return { kind: 'ok', task, off, status: statusOf(records, now), kept: off ? 0 : kept.size, details, steps };
+}
+
+/**
+ * The owner's saved details the session sent, as the phone reported them: each tag with the label it was saved under,
+ * once, in the order the phone first sent it. Only what the requests carry: a handle from the owner's details
+ * (source 'owner') with a label.
+ * @param {Array<{ body: any }>} requests
+ * @returns {Detail[]}
+ */
+function ownerDetails(requests) {
+  /** @type {Map<string, string>} */
+  const found = new Map();
+  for (const { body } of requests) {
+    for (const h of handlesOf(body)) {
+      const tag = str(h.handle);
+      if (h.source === 'owner' && str(h.label) && !found.has(tag)) found.set(tag, str(h.label));
+    }
+  }
+  return [...found].map(([tag, label]) => ({ tag, label }));
 }

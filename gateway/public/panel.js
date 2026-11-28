@@ -8,6 +8,7 @@ const REJECTED = '_rejected';
 const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const top = $('top');
 const taskBox = $('task');
+const detailsBox = $('details');
 const statusBox = $('status');
 const keptBox = $('kept');
 const empty = $('empty');
@@ -49,7 +50,7 @@ function el(tag, props, ...children) {
 // A private value as a coloured tag naming its kind; the placeholder itself is its title.
 function tagChip(part) {
   const n = part.tag.slice(part.tag.lastIndexOf('_') + 1, -1);
-  return el('span', { class: 'tag', title: part.tag }, part.kind, el('small', {}, n));
+  return el('span', { class: 'tag', title: part.tag }, part.label ?? part.kind, el('small', {}, n));
 }
 
 function partNodes(parts) {
@@ -57,12 +58,18 @@ function partNodes(parts) {
 }
 
 function renderTop(twin) {
-  const signature = JSON.stringify([twin.task, twin.off, twin.status, twin.kept]);
+  const signature = JSON.stringify([twin.task, twin.off, twin.status, twin.kept, twin.details]);
   if (signature === state.signatures.top) return;
   state.signatures.top = signature;
   top.hidden = false;
   top.classList.toggle('off', twin.off);
   taskBox.replaceChildren(...partNodes(twin.task));
+  detailsBox.hidden = twin.details.length === 0;
+  const n = twin.details.length;
+  detailsBox.replaceChildren(
+    el('span', { class: 'lead' }, `${n} saved detail${n === 1 ? '' : 's'} went to the cloud only as tags:`),
+    ...twin.details.map((d) => el('span', { class: 'pair' }, el('span', { class: 'label' }, d.label), el('code', {}, d.tag))),
+  );
   const s = twin.status;
   statusBox.className = `pill ${s.kind}`;
   statusBox.textContent = s.kind === 'running' ? `Running · step ${s.step}` : s.kind === 'done' ? 'Done' : 'Stopped';

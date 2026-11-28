@@ -66,6 +66,34 @@ header.top {
   font-weight: 600;
   line-height: 1.35;
 }
+.details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.details .lead {
+  font-weight: 600;
+  color: var(--text);
+}
+.details .pair {
+  white-space: nowrap;
+}
+.details .label {
+  margin-right: 5px;
+}
+.details code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+}
 .pill {
   justify-self: start;
   margin: 0;
