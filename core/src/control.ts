@@ -37,6 +37,7 @@ export interface ProgressMessage {
   record?: StepRecord;
   appLabel?: string; // ProgressEvent's display fields: shown on the phone, never sent to the cloud
   targetLabel?: string;
+  displayNote?: string;
 }
 
 export interface AskMessage {

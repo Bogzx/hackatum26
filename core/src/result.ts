@@ -87,9 +87,12 @@ export interface PlannerUnavailable {
 
 export type PlanResult = PlanActionResponse | PlanErrorResponse | PlannerUnavailable;
 
+// `summary` and `reason` are the planner's words with handles. The display copies have every handle the vault knows
+// replaced by its value: for the owner's phone only (result card), never in a PlanRequest.
 export interface TaskDone {
   kind: 'done';
   summary: string;
+  displaySummary?: string;
   history: StepRecord[];
 }
 
@@ -101,6 +104,7 @@ export interface TaskFailed {
   kind: 'failed';
   cause: TaskFailCause;
   reason: string;
+  displayReason?: string;
   history: StepRecord[];
 }
 

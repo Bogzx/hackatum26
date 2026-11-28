@@ -78,7 +78,7 @@ export async function restoreType(
       automatic.push(handle);
     }
     if (verdict === 'refuse') {
-      return refuseAndShow(user, entry, field, screen.app, 'wrong_field');
+      return refuseAndShow(user, vault, entry, field, screen.app, 'wrong_field');
     }
     if (verdict === 'ask') {
       const request: ApprovalRequest = {
@@ -91,7 +91,7 @@ export async function restoreType(
       };
       const approval = await user.approve(request);
       if (approval.kind === 'denied') {
-        return refuseAndShow(user, entry, field, screen.app, 'denied');
+        return refuseAndShow(user, vault, entry, field, screen.app, 'denied');
       }
     }
     out += entry.value;
@@ -120,12 +120,39 @@ function verdictFor(entry: VaultEntry, field: FieldKind, app: string, destinatio
   return bound !== undefined && bound !== app ? 'ask' : 'allow';
 }
 
-function refuseAndShow(user: UserChannel, entry: VaultEntry, field: FieldKind, app: string, code: RefusalCode): RestoreRefused {
+// The phone's copy of a text with handles (a summary, a reason, a note): every handle the vault knows becomes its
+// value. Only for the owner's own screen; whatever goes into a PlanRequest keeps the handles.
+export function displayText(text: string, vault: Vault): string {
+  let out = '';
+  let i = 0;
+  while (i < text.length) {
+    const end = handleEndAt(text, i);
+    if (end === i) {
+      out += text.charAt(i);
+      i++;
+      continue;
+    }
+    const hit = vault.lookup(text.substring(i, end));
+    out += hit.kind === 'ok' ? hit.entry.value : text.substring(i, end);
+    i = end;
+  }
+  return out;
+}
+
+function refuseAndShow(user: UserChannel, vault: Vault, entry: VaultEntry, field: FieldKind, app: string,
+  code: RefusalCode): RestoreRefused {
   const reason =
     code === 'denied'
       ? 'the user did not approve typing ' + entry.handle + ' into a ' + field + ' field'
       : entry.handle + ' is a ' + entry.type + ' value and this is a ' + field + ' field';
-  const notice: RefusalNotice = { handle: entry.handle, valueType: entry.type, fieldKind: field, app: app, reason: reason };
+  const notice: RefusalNotice = {
+    handle: entry.handle,
+    valueType: entry.type,
+    fieldKind: field,
+    app: app,
+    reason: reason,
+    displayReason: displayText(reason, vault),
+  };
   user.showRefusal(notice);
   return refused(code, entry.handle, field, reason);
 }

@@ -58,7 +58,8 @@ export interface RefusalNotice {
   valueType: string;
   fieldKind: string;
   app: string;
-  reason: string;
+  reason: string; // with handles, as the step's note in the history
+  displayReason?: string; // the same with the real values, for the phone only
 }
 
 export type ProgressStage = 'observe' | 'plan' | 'act' | 'finished';
@@ -68,10 +69,12 @@ export interface ProgressEvent {
   stage: ProgressStage;
   note: string;
   record?: StepRecord;
-  // For the phone's step log only, with the record; never in a PlanRequest. The opened app's label, and the
-  // target's real name on the raw screen (fieldkind's displayLabel).
+  // For the phone's step log only, with the record; never in a PlanRequest. The opened app's label, the
+  // target's real name on the raw screen (fieldkind's displayLabel), and the record's note with every handle the
+  // vault knows replaced by its value.
   appLabel?: string;
   targetLabel?: string;
+  displayNote?: string;
 }
 
 // The user on the phone: questions, approvals, refusals, progress and cancel.
