@@ -95,10 +95,6 @@ function inside(b: number[], w: number[]): boolean {
     b[2] <= w[2] && b[3] <= w[3];
 }
 
-function sameBounds(a: number[], b: number[]): boolean {
-  return a.length === 4 && b.length === 4 && a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[3] === b[3];
-}
-
 function pickerOf(f: Found, pickers: Found[]): Found | undefined {
   return pickers.find((p: Found) => inside(f.bounds, p.bounds));
 }

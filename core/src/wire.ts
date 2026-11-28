@@ -20,7 +20,6 @@ export type ActionType =
   | 'home'
   | 'open_app'
   | 'wait'
-  | 'ask_user'
   | 'done'
   | 'fail';
 
@@ -33,7 +32,6 @@ export const ACTION_TYPES: ActionType[] = [
   'home',
   'open_app',
   'wait',
-  'ask_user',
   'done',
   'fail',
 ];
@@ -132,11 +130,6 @@ export interface WaitAction {
   ms: number; // 0..MAX_WAIT_MS
 }
 
-export interface AskUserAction {
-  type: 'ask_user';
-  question: string;
-}
-
 export interface DoneAction {
   type: 'done';
   summary: string;
@@ -156,7 +149,6 @@ export type Action =
   | HomeAction
   | OpenAppAction
   | WaitAction
-  | AskUserAction
   | DoneAction
   | FailAction;
 
