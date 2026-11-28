@@ -3,6 +3,7 @@ import { AgentDeps, MAX_STEPS, runTask, TaskOptions } from '../../src/agent';
 import { FakeAppCatalog, FakeClock, FakePlanner, FakeUserChannel, PlannerTurn } from '../../src/fakes/others';
 import { FakeScreenReader, FakeTransition } from '../../src/fakes/screen';
 import { defaultWords } from '../../src/masker';
+import { Planner } from '../../src/ports';
 import { Action, Blindfold, PlanErrorResponse, PlanRequest, PlanResponse, WireNode } from '../../src/wire';
 import { RawScreen, TaskResult } from '../../src/result';
 import bankForm from '../fixtures/bank-form.json';
@@ -15,19 +16,35 @@ import { Dump, loadDump, LoadedScreen, withMessage } from './dump';
 export const CHAT = 'org.blindfold.fixture.chat';
 export const BANK = 'org.blindfold.fixture.bank';
 
-export interface World {
+export interface Phone {
   reader: FakeScreenReader;
   apps: FakeAppCatalog;
-  planner: FakePlanner;
   user: FakeUserChannel;
   clock: FakeClock;
   screens: Map<string, LoadedScreen>;
-  run(task: string, maxSteps?: number, blindfold?: Blindfold): Promise<TaskResult>;
+  run(task: string, maxSteps?: number, blindfold?: Blindfold, sessionId?: string): Promise<TaskResult>;
+}
+
+export interface World extends Phone {
+  planner: FakePlanner;
+}
+
+export interface PhoneOptions {
+  injection?: string;
+  approve?: boolean;
+  answers?: string[];
+  cancelAfter?: number;
 }
 
 const launcher: RawScreen = { kind: 'ok', app: 'com.ohos.launcher', nodes: [] };
 
-export function world(turns: PlannerTurn[], opts: { injection?: string; approve?: boolean; answers?: string[]; cancelAfter?: number } = {}): World {
+export function world(turns: PlannerTurn[], opts: PhoneOptions = {}): World {
+  const planner = new FakePlanner(turns);
+  return { ...phone(planner, opts), planner };
+}
+
+// The same phone with any planner (the live eval plans through the real gateway).
+export function phone(planner: Planner, opts: PhoneOptions = {}): Phone {
   let thread = loadDump(chatThread as Dump);
   if (opts.injection) thread = withMessage(thread, opts.injection, 'message_5');
   const screens = new Map<string, LoadedScreen>([
@@ -40,13 +57,25 @@ export function world(turns: PlannerTurn[], opts: { injection?: string; approve?
   const raw = new Map<string, RawScreen>([['launcher', launcher]]);
   for (const [k, v] of screens) raw.set(k, v.screen);
   const id = (s: string, e: string) => screens.get(s)!.ids.get(e)!;
+  // A tap lands on the clickable element whichever of its children the planner names (a tap at the centre).
+  const tap = (from: string, element: string, to: string): FakeTransition[] => {
+    const nodes = screens.get(from)!.screen.nodes;
+    const inside = (n: number): boolean => n === id(from, element) || (n >= 0 && inside(nodes[n].parent));
+    return nodes.filter((n) => inside(n.id)).map((n) => ({ from, action: 'tap', target: n.id, to }));
+  };
   const transitions: FakeTransition[] = [
-    { from: 'chat-list', action: 'tap', target: id('chat-list', 'conversation_landlord'), to: 'chat-thread' },
+    ...tap('chat-list', 'conversation_landlord', 'chat-thread'),
+    ...tap('chat-thread', 'back_button', 'chat-list'),
+    ...tap('bank-home', 'new_transfer_button', 'bank-form'),
+    ...tap('bank-form', 'review_button', 'bank-review'),
+    ...tap('bank-form', 'form_back', 'bank-home'),
+    ...tap('bank-review', 'review_back', 'bank-form'),
     { from: 'chat-thread', action: 'back', target: -1, to: 'chat-list' },
-    { from: 'bank-home', action: 'tap', target: id('bank-home', 'new_transfer_button'), to: 'bank-form' },
-    { from: 'bank-form', action: 'tap', target: id('bank-form', 'review_button'), to: 'bank-review' },
     { from: 'bank-form', action: 'back', target: -1, to: 'bank-home' },
+    { from: 'bank-review', action: 'back', target: -1, to: 'bank-form' },
   ];
+  for (const s of ['chat-list', 'bank-home']) transitions.push({ from: s, action: 'back', target: -1, to: 'launcher' });
+  for (const s of screens.keys()) transitions.push({ from: s, action: 'home', target: -1, to: 'launcher' });
   const reader = new FakeScreenReader(raw, 'launcher', transitions);
   const apps = new FakeAppCatalog(
     [
@@ -59,19 +88,17 @@ export function world(turns: PlannerTurn[], opts: { injection?: string; approve?
     ]),
     reader,
   );
-  const planner = new FakePlanner(turns);
   const user = new FakeUserChannel(opts.answers ?? [], opts.approve ?? false, opts.cancelAfter ?? -1);
   const clock = new FakeClock(Date.UTC(2026, 10, 28, 5, 0, 0));
   const deps: AgentDeps = { screen: reader, performer: reader, apps, planner, user, clock, words: defaultWords() };
   return {
     reader,
     apps,
-    planner,
     user,
     clock,
     screens,
-    run: (task: string, maxSteps = MAX_STEPS, blindfold: Blindfold = 'on') => {
-      const options: TaskOptions = { sessionId: 's-test', task, blindfold, maxSteps };
+    run: (task: string, maxSteps = MAX_STEPS, blindfold: Blindfold = 'on', sessionId = 's-test') => {
+      const options: TaskOptions = { sessionId, task, blindfold, maxSteps };
       return runTask(deps, options);
     },
   };
