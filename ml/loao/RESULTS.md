@@ -1,8 +1,7 @@
 # Layout variety (E2) and leave-one-app-out (LOAO): results
 
-Status 2026-11-28 23:10 EET. E2: all 36 runs. LOAO: seen-app model 3 seeds; unseen-app models 3 seeds for App Store,
-Settings and Files, 2 for Contacts (its seed-2 run did not get GPU time before the 23:50 cut-off). Second fold set
-(permission dialogs + Notes, Messaging): seed 0. Every number here is
+Status 2026-11-28 23:25 EET, final. E2: all 36 runs. LOAO: all 3 seeds for the seen model and for each of the 4
+unseen-app models. Second fold set (permission dialogs + Notes, Messaging): seed 0 only. Every number here is
 MEASURED by the commands below. Dev sets only (generated dev rows and `eval/realdev`); no script here reads a test set.
 
 Scoring view: realdev columns are the PRIMARY view (clock-time-only DATE spans left out, orch1's rule after #337) and
@@ -73,13 +72,13 @@ Mean [min, max] over seeds.
 | Files | seen | 3 | 0.999 [0.999, 0.999] | 0.756 [0.739, 0.779] | 0.000 [0.000, 0.000] | 0.3 [0, 1] / 34 | - |
 | Files | unseen | 3 | 0.977 [0.976, 0.980] | 0.495 [0.466, 0.518] | 0.017 [0.015, 0.019] | 0.7 [0, 2] / 34 | - |
 | Contacts | seen | 3 | 0.994 [0.994, 0.994] | 0.753 [0.722, 0.790] | 0.004 [0.003, 0.005] | 0.0 [0, 0] / 16 | 1.7 [1, 2] / 3 |
-| Contacts | unseen | 2 | 0.977 [0.977, 0.977] | 0.622 [0.598, 0.646] | 0.017 [0.017, 0.017] | 0.0 [0, 0] / 16 | 1.5 [1, 2] / 3 |
+| Contacts | unseen | 3 | 0.977 [0.976, 0.977] | 0.640 [0.598, 0.677] | 0.019 [0.017, 0.022] | 0.0 [0, 0] / 16 | 1.7 [1, 2] / 3 |
 
 Words hidden (seed 0): App Store unseen "Built", "CI"; Settings seen "Camera", "Contacts", unseen "Contacts".
 
 What it shows: on the app's own synthetic screens, a model that has never seen the app loses 0.013-0.024 AUC and a
 sixth to a half of its recall at a fixed threshold (App Store 0.92 -> 0.75, Settings 0.83 -> 0.45, Files 0.76 ->
-0.50, Contacts 0.75 -> 0.62), and its false-positive rate goes from at most 0.5% to 0.8-1.7%.
+0.50, Contacts 0.75 -> 0.64), and its false-positive rate goes from at most 0.5% to 0.8-1.9%.
 On realdev's real screens of the app the gap is within one or two words either way: the stock apps' harmless words
 score near 0 for both models. So the same-app advantage that the `oh_*` families give on realdev and the frozen set is
 small at these set sizes, and realdev cannot resolve it (16-60 harmless words per app, 3 personal words in Contacts).
