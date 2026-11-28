@@ -180,13 +180,63 @@
       }
     },
     {
-      "id": "photo",
-      "seconds": 10,
+      "id": "judge",
+      "seconds": 6,
       "layout": "split",
-      "voice": "Photos too. The phone reads a specimen ID and keeps its fields in the vault. When a form is filled, the cloud sees placeholders.",
-      "caption": "A photo is read and kept on the phone",
+      "voice": "Try your own made-up data, then search what the cloud received.",
+      "caption": "Search what the cloud received",
       "labels": [
-        "Specimen document, made-up person",
+        "Type made-up data only",
+        "Oniro Emulator"
+      ],
+      "slots": [
+        {
+          "file": "judge-phone",
+          "title": "On the phone",
+          "describe": "Demo Chat: DEMO button, type a new made-up message with name and IBAN, add it",
+          "standin": "phone-task.png"
+        },
+        {
+          "file": "judge-panel",
+          "title": "The cloud saw",
+          "describe": "Panel: open 'Show the raw request', then Ctrl+F in the browser for that IBAN, 0 matches",
+          "standin": "panel-search-zero.png"
+        }
+      ],
+      "variantOf": "photo",
+      "variant": {
+        "vault": {
+          "voice": "A judge types made-up details. A specimen card with them lands on the emulator.",
+          "caption": "A judge's made-up details become a card",
+          "labels": [
+            "Type made-up data only",
+            "Oniro Emulator"
+          ],
+          "slots": [
+            {
+              "file": "judge-laptop",
+              "title": "The judge types",
+              "describe": "Laptop terminal: scripts/make-id.sh asks surname, given names, date of birth and address, then says the card was pushed to the emulator",
+              "standin": "phone-task.png"
+            },
+            {
+              "file": "judge-phone",
+              "title": "It lands on the phone",
+              "describe": "Emulator: the new card in the Download folder (Files or the picker's list)",
+              "standin": "phone-task.png"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "photo",
+      "seconds": 11,
+      "layout": "split",
+      "voice": "The phone reads the card itself, one box per line. The agent checks me in, and the cloud sees only tags. Search the request for the surname: no matches.",
+      "caption": "The card is read on the phone. The cloud sees tags.",
+      "labels": [
+        "Specimen card, made-up person",
         "Oniro Emulator",
         "Demo Check-in app"
       ],
@@ -210,39 +260,14 @@
         {
           "file": "photo-phone",
           "title": "The phone kept",
-          "describe": "Add from photo with the specimen ID, review the fields, save; then the check-in task filling Demo Check-in",
+          "describe": "My details, Add from photo, pick the card: a box over each line as it is read, a label on each kept line, 'read on this phone'. Then 'check me in at the hotel': Demo Check-in filled with the real values",
           "standin": "phone-bank-review.png"
         },
         {
           "file": "photo-panel",
           "title": "The cloud saw",
-          "describe": "Panel for the check-in run: only placeholders in the form",
+          "describe": "Panel, same run: the form with <DETAIL_n> tags, the header with the details count. 'Show the raw request' opened, Ctrl+F for the surname: 0 results (filmed by hand, see SHOTLIST)",
           "standin": "panel-step.png"
-        }
-      ]
-    },
-    {
-      "id": "judge",
-      "seconds": 6,
-      "layout": "split",
-      "voice": "Try your own made-up data, then search what the cloud received.",
-      "caption": "Search what the cloud received",
-      "labels": [
-        "Type made-up data only",
-        "Oniro Emulator"
-      ],
-      "slots": [
-        {
-          "file": "judge-phone",
-          "title": "On the phone",
-          "describe": "Demo Chat: DEMO button, type a new made-up message with name and IBAN, add it",
-          "standin": "phone-task.png"
-        },
-        {
-          "file": "judge-panel",
-          "title": "The cloud saw",
-          "describe": "Panel: open 'Show the raw request', then Ctrl+F in the browser for that IBAN, 0 matches",
-          "standin": "panel-search-zero.png"
         }
       ]
     },

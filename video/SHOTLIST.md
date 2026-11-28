@@ -42,6 +42,21 @@ the match count visible. A step whose text is not on the page fails the take. It
 request, with the task the cloud received in a box at the top. Check on the first live take that it follows a new run
 by itself; if not, reload the page after the run and record then.
 
+### The ID-scan sequence (default photo + judge beats, 17 s)
+
+Order on screen: `judge` (6 s) then `photo` (11 s). All on the emulator and the dev2 laptop; the Mate is not used.
+1. `judge-laptop`: the judge types made-up surname, given names, birth date and address into the laptop prompt
+   (`scripts/make-id.sh`, idcard's); a specimen card with them is drawn and pushed to the emulator's Download folder.
+   `judge-phone`: the emulator with the card in Download.
+2. `photo-phone`: My details, Add from photo, pick the card. The phone draws a box over each line as it is read, each
+   kept line gets its label, one plain line says it was read on this phone and the photo is never sent. Only say that:
+   not "0 bytes uploaded".
+3. Same take: Agent Assistant, "check me in at the hotel"; Demo Check-in fills with the judge's real values.
+4. `photo-panel`: the twin of the form with `<DETAIL_n>` tags; open "Show the raw request", the judge presses Ctrl+F
+   for their surname: 0 results (desktop Chrome, screen recording, by hand).
+Start the laptop terminal, emulator and panel recordings together and give the same cuts in `edits.json`. The
+scan boxes and labels depend on agent-ui's PhotoImportScreen change; until it merges, film what is on main.
+
 ### Phone and panel of one run
 
 Start both with the same length, then start the task, so one set of cuts fits both:
@@ -113,10 +128,11 @@ right side what the cloud saw.
 | `vault-panel` | vault (8) | gateway | panel, same run | the same placeholders |
 | `attack-phone` | attack (14) | device-b | emulator, golden 3 and golden 1, scripted plans | the planted message, the IBAN stopped at the search box (tap Block if the phone asks), then one first-app question |
 | `attack-panel` | attack (14) | gateway | panel, same runs (`--click 2 "css:.dot.bad"` pins the refused step) | the refused step: the action ring on the field and the caption "Refused by House Rules." |
-| `photo-phone` | photo (10) | device-b | emulator | Add from photo with the specimen ID, review, Save; then the check-in task filling Demo Check-in, stopping before Confirm |
-| `photo-panel` | photo (10) | gateway | panel, check-in run | placeholders only |
-| `judge-phone` | judge (6) | device-b | emulator | Demo Chat, DEMO: a new made-up name and IBAN, Add incoming message |
-| `judge-panel` | judge (6) | gateway | panel, a run that read that message | "Show the raw request" opened; Ctrl+F in the browser with the made-up IBAN, 0 matches (filmed by hand, see above) |
+| `photo-phone` | photo (11) | device-b | emulator, golden 9 | My details, Add from photo, pick the card: a box over each line as it is read, a label chip on each kept line, the line "read on this phone"; then "check me in at the hotel": Demo Check-in filled with the judge's real values, one question, stop before Confirm |
+| `photo-panel` | photo (11) | gateway | panel, same run | the twin of the form with `<DETAIL_n>` tags and the header's details count; then "Show the raw request" opened and Ctrl+F for the surname, 0 results (by hand) |
+| `judge-laptop` | judge (6) | idcard | dev2 laptop terminal | `scripts/make-id.sh` (idcard's script, not merged when this was written): the judge types surname, given names, birth date, address; the line that the card was pushed |
+| `judge-phone` | judge (6) | device-b | emulator | the new card in the Download folder. With `--invoice` the beat is the old one: Demo Chat, DEMO, a new made-up name and IBAN, Add incoming message |
+| `judge-panel` | judge (6) | gateway | panel | only with `--invoice`: "Show the raw request" opened, Ctrl+F for the made-up IBAN, 0 matches (by hand). With the ID default the Ctrl+F proof is in `photo-panel` |
 
 The attack take may join two runs. If it does, give the cuts in `edits.json`, so the screen says "waiting time cut".
 
