@@ -919,6 +919,14 @@ every detector, so almost all of the gap is text left readable and not inference
 hidden phone number cannot be guessed from its surroundings, and the attacker is one small model with one
 prompt per question: the experiment says little about what real, correlated context gives away.
 
+The development set has few names made of ordinary words, so we ran the attacker again on a sample of devhard
+(@devhard): 291 values, 160 of them such names, with the rules at `c2d0954`. The floor left 95 of the 160
+names readable, and the attacker gave back 94. With the earlier model added, which hides 1,295 harmless words
+to the floor's 1,020, 71 stayed readable and it gave back 40. Held to the floor's over-masking, GLiNER2 and
+GLiNER-PII large left 10 and 5 readable, so on these names the floor is not the best row. Of the values a
+system hid, the attacker recovered none of 190 behind the floor and none of 214 with the earlier model
+(@app-infer).
+
 == What these numbers cover <covers>
 
 Some of the template families the generator draws training screens from are modelled on the stock apps of the
@@ -1973,6 +1981,27 @@ One comparison favours the floor, weakly. On the values that both the floor and 
 got more attributes right from the detector's screen than from the floor's in every row that hides anything:
 1 to 6 values net, out of 5 to 39. Only the largest difference passes a two-sided sign test at 0.05, with no
 correction for the many comparisons, and the rows share values. We read it as a direction and not as a size.
+
+*Names made of ordinary words.* The second run used devhard (@devhard) with the rules at `c2d0954`, the same
+attacker and the same prompts. We drew 301 of its 1,520 private values with a fixed seed (8128), one per
+distinct type and value string and with a quota per type; 291 remain after leaving out the values that are
+only a clock time, and 160 of them are names made of ordinary words. Five systems were run: the floor, the
+floor with the earlier model at its preset threshold, and GLiNER2 on the whole screen and GLiNER-PII large on
+the span, each of the two at 0.5 and at the lowest threshold that hides no more harmless words than the
+floor's 1,020 of 11,420. Of the 160 names the floor left 95 readable and the attacker gave back 94. The floor
+with the earlier model left 71 readable and the attacker gave back 40, for 1,295 harmless words hidden. At
+the floor's budget GLiNER2 left 10 readable and GLiNER-PII large 5, and the attacker gave back 7 and 10. On
+the development set the floor was the best row; on these names it is not. Inference from what is hidden
+stayed near zero: none of 190 hidden values behind the floor, none of 214 with the earlier model, and
+between none and 5 of 191 to 233 behind the detectors.
+
+Four things limit this run. Devhard is development data, and its files are in a pull request that is not on
+main (at `70e612c`). It holds new values on the development set's 33 layouts, so the sampled values are not
+independent, and the source's intervals ignore that. Its attribute results do not compare maskers: every
+phone number in devhard is German and every address too, so the country question has one answer, and only 7
+values carry a gender. GLiNER-PII large reaches 981 hidden harmless words at its lowest score, so its row
+sits 39 words under the floor's budget. And the replies came from two kinds of GPU, 1,824 from one and 736
+from the other, with greedy decoding, so a rerun on other hardware may differ in a few replies.
 
 *What this does not show.* The values are made up, so a hidden phone number or IBAN cannot be guessed from its
 surroundings. The experiment measures leaks through readable text and through repeats on a screen; it says
