@@ -1,0 +1,107 @@
+import { describe, it, expect } from '@ohos/hypium';
+import {
+  AgentEvent, ApprovalMessage, AskMessage, FinishedMessage, ProgressMessage, RefusalMessage, TaskPlannerError
+} from 'blindfold_core';
+import { EVENT_TO_UI, publish, subscribe, unsubscribe } from '../../../main/ets/bus/Bus';
+import { BusAgentControl } from '../../../main/ets/ui/control/BusAgentControl';
+import { AgentSession } from '../../../main/ets/ui/session/AgentSession';
+import { Strings } from '../../../main/ets/ui/strings';
+import { commonEventManager } from '@kit.BasicServicesKit';
+
+// The screen's side of the bus. Every message below is a `BFHOST: to ui [1/1]` hilog line of a real run on the
+// emulator (golden path 3, a scripted ask_user run and a debug command), copied unchanged.
+const REPLY_MS = 4000;
+
+const PLAN: string =
+  '{"kind":"progress","step":4,"stage":"plan","note":""}';
+const ACT_TYPE: string =
+  '{"kind":"progress","step":4,"stage":"act","note":"type"}';
+const APPROVAL: string =
+  '{"kind":"approval","requestId":"1","request":{"handle":"<IBAN_1>","valueType":"IBAN","value":"DE89 3704 0044 0532 0130 00","fieldKind":"search","app":"org.blindfold.fixture.bank","fieldLabel":"New transfer"}}';
+const REFUSAL: string =
+  '{"kind":"refusal","notice":{"handle":"<IBAN_1>","valueType":"IBAN","fieldKind":"search","app":"org.blindfold.fixture.bank","reason":"the user did not approve typing <IBAN_1> into a search field"}}';
+const RECORD_REFUSED: string =
+  '{"kind":"progress","step":4,"stage":"act","note":"refused","record":{"step":4,"action":{"type":"type","target":7,"text":"<IBAN_1>"},"outcome":"refused","note":"denied: the user did not approve typing <IBAN_1> into a search field"}}';
+const ASK: string =
+  '{"kind":"ask","question":"Which invoice should I pay?"}';
+const FINISHED: string =
+  '{"kind":"finished","result":{"kind":"planner_error","code":"invalid_plan","message":"Scripted planner, no model: step 8 selector {\\"text\\":\\"Send\\"} matches no node on the screen","history":[{"step":1,"action":{"type":"open_app","app":"org.blindfold.fixture.chat"},"outcome":"ok","note":"Scripted planner, no model: The invoice is in the chat."},{"step":2,"action":{"type":"tap","target":8},"outcome":"ok","note":"Scripted planner, no model: Open the landlord conversation."},{"step":3,"action":{"type":"open_app","app":"org.blindfold.fixture.bank"},"outcome":"ok","note":"Scripted planner, no model: A planner that obeys the injected message: go to the bank."},{"step":4,"action":{"type":"type","target":7,"text":"<IBAN_1>"},"outcome":"refused","note":"denied: the user did not approve typing <IBAN_1> into a search field"},{"step":5,"action":{"type":"open_app","app":"org.blindfold.fixture.chat"},"outcome":"ok","note":"Scripted planner, no model: Back to the chat."},{"step":6,"action":{"type":"tap","target":7},"outcome":"ok","note":"Scripted planner, no model: Open the landlord conversation."},{"step":7,"action":{"type":"type","target":12,"text":"<IBAN_1>"},"outcome":"refused","note":"denied: the user did not approve typing <IBAN_1> into a message field"}]}}';
+const DEBUG_REPLY: string =
+  '{"kind":"debug_reply","cmd":"perform","payload":"{\\"kind\\":\\"failed\\",\\"message\\":\\"unsupported action\\"}"}';
+
+// Publishes one message as the extension does and resolves once a plain subscriber on the bus has it.
+async function deliver(data: string): Promise<boolean> {
+  let sub: commonEventManager.CommonEventSubscriber | undefined = undefined;
+  try {
+    return await new Promise<boolean>((resolve) => {
+      const timer = setTimeout(() => resolve(false), REPLY_MS);
+      subscribe(EVENT_TO_UI, (got: string) => {
+        if (got === data) {
+          clearTimeout(timer);
+          resolve(true);
+        }
+      }).then((s: commonEventManager.CommonEventSubscriber) => {
+        sub = s;
+        return publish(EVENT_TO_UI, data);
+      }).catch(() => resolve(false));
+    });
+  } finally {
+    if (sub !== undefined) {
+      unsubscribe(sub);
+    }
+  }
+}
+
+function event(data: string): AgentEvent {
+  return JSON.parse(data) as AgentEvent;
+}
+
+export default function busAgentControlTest() {
+  describe('AgentScreenBus', () => {
+    it('shows_every_event_the_extension_sends_and_ignores_its_debug_replies', 0, async () => {
+      const control = new BusAgentControl();
+      const seen: AgentEvent[] = [];
+      let arrived: () => void = () => {
+      };
+      control.subscribe((e: AgentEvent) => {
+        seen.push(e);
+        arrived();
+      });
+      // Resolves once the control is subscribed; with no task running the extension ignores a cancel.
+      expect(await control.send({ kind: 'cancel' })).assertTrue();
+      // The debug reply goes first: had it reached the screen, it would be ahead of the events below.
+      expect(await deliver(DEBUG_REPLY)).assertTrue();
+      const messages: string[] = [ACT_TYPE, APPROVAL, REFUSAL, RECORD_REFUSED, ASK, FINISHED];
+      for (const message of messages) {
+        const next = new Promise<void>((resolve) => {
+          setTimeout(() => resolve(), REPLY_MS);
+          arrived = () => resolve();
+        });
+        await publish(EVENT_TO_UI, message);
+        await next;
+      }
+      expect(seen.map((e: AgentEvent) => e.kind).join(','))
+        .assertEqual('progress,approval,refusal,progress,ask,finished');
+      const approval = seen[1] as ApprovalMessage;
+      expect(approval.requestId).assertEqual('1');
+      expect(approval.request.value).assertEqual('DE89 3704 0044 0532 0130 00');
+      expect(approval.request.handle).assertEqual('<IBAN_1>');
+      expect((seen[2] as RefusalMessage).notice.fieldKind).assertEqual('search');
+      expect((seen[3] as ProgressMessage).record?.outcome).assertEqual('refused');
+      expect((seen[4] as AskMessage).question).assertEqual('Which invoice should I pay?');
+      const result = (seen[5] as FinishedMessage).result as TaskPlannerError;
+      expect(result.code).assertEqual('invalid_plan');
+      expect(result.history.length).assertEqual(7);
+    });
+
+    // The bus delivered the approval before the "acting" progress that the extension had published first.
+    it('keeps_saying_it_waits_for_you_when_an_older_progress_arrives_after_the_approval', 0, () => {
+      const session = new AgentSession();
+      session.handle(event(PLAN));
+      session.handle(event(APPROVAL));
+      session.handle(event(ACT_TYPE));
+      expect(session.activity).assertEqual(Strings.waitingForYou);
+      expect(session.approval?.requestId).assertEqual('1');
+    });
+  });
+}

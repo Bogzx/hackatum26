@@ -189,7 +189,9 @@ export class AgentSession {
   }
 
   private progress(message: ProgressMessage): void {
-    if (this.phase === 'running') {
+    // The bus does not keep order: a progress sent before a question or an approval can arrive after it.
+    const waiting = this.question !== undefined || this.approval !== undefined;
+    if (this.phase === 'running' && !waiting) {
       if (message.stage === 'observe') {
         this.activity = Strings.observing;
       } else if (message.stage === 'plan') {
