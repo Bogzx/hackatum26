@@ -709,7 +709,7 @@ function renderCompare(container) {
     'div',
     { class: 'compare-bar' },
     el('button', { type: 'button', class: 'btn', onclick: closeCompare }, '‹ All sessions'),
-    el('h2', { class: 'compare-title' }, el('span', { class: 'label' }, 'Same task, twice'), rich(c.task)),
+    el('h2', { class: 'compare-title' }, el('span', { class: 'label' }, 'Same task, Blindfold on and off'), rich(c.task)),
   );
   if (c.pairs.length === 0) {
     fill(container, bar, el('div', { class: 'empty' }, el('strong', {}, 'No screen in common'), 'The two runs never showed the same app.'));
