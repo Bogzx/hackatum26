@@ -12,6 +12,7 @@
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true,
     "resolveJsonModule": true,
+    "allowJs": true,
     "noEmit": true
   },
   "include": ["src", "test", "vitest.config.ts", "vitest.live.config.ts"],

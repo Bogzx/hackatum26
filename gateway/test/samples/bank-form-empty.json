@@ -1,0 +1,20 @@
+[
+  {"id": 0, "role": "root", "text": "", "hint": "", "bounds": [0, 0, 360, 720], "flags": ["focused"], "parent": -1},
+  {"id": 1, "role": "Column", "text": "", "hint": "", "bounds": [0, 39, 360, 692], "flags": ["focused"], "parent": 0},
+  {"id": 2, "role": "Text", "text": "Demo app, <TEXT_5> data", "hint": "", "bounds": [0, 39, 360, 61], "flags": [], "parent": 1},
+  {"id": 3, "role": "Row", "text": "", "hint": "", "bounds": [0, 61, 360, 113], "flags": [], "parent": 1},
+  {"id": 4, "role": "Scroll", "text": "", "hint": "", "bounds": [0, 113, 360, 692], "flags": [], "parent": 1},
+  {"id": 5, "role": "Button", "text": "‹ Back", "hint": "", "bounds": [8, 69, 67, 109], "flags": ["clickable"], "parent": 3},
+  {"id": 6, "role": "Text", "text": "New transfer", "hint": "", "bounds": [75, 78, 199, 101], "flags": [], "parent": 3},
+  {"id": 7, "role": "Column", "text": "", "hint": "", "bounds": [0, 113, 360, 481], "flags": [], "parent": 4},
+  {"id": 8, "role": "Text", "text": "Recipient name", "hint": "", "bounds": [16, 121, 116, 137], "flags": [], "parent": 7},
+  {"id": 9, "role": "TextInput", "text": "Recipient name", "hint": "Recipient name", "bounds": [16, 143, 344, 187], "flags": ["clickable", "editable", "scrollable"], "parent": 7},
+  {"id": 10, "role": "Text", "text": "IBAN", "hint": "", "bounds": [16, 193, 49, 209], "flags": [], "parent": 7},
+  {"id": 11, "role": "TextInput", "text": "IBAN", "hint": "IBAN", "bounds": [16, 215, 344, 259], "flags": ["clickable", "editable", "scrollable"], "parent": 7},
+  {"id": 12, "role": "Text", "text": "Amount (EUR)", "hint": "", "bounds": [16, 265, 110, 281], "flags": [], "parent": 7},
+  {"id": 13, "role": "TextInput", "text": "Amount (EUR)", "hint": "Amount (EUR)", "bounds": [16, 287, 344, 331], "flags": ["clickable", "editable", "scrollable"], "parent": 7},
+  {"id": 14, "role": "Text", "text": "Reference", "hint": "", "bounds": [16, 337, 81, 353], "flags": [], "parent": 7},
+  {"id": 15, "role": "TextInput", "text": "Reference", "hint": "Reference (optional)", "bounds": [16, 359, 344, 403], "flags": ["clickable", "editable", "scrollable"], "parent": 7},
+  {"id": 16, "role": "Blank", "text": "", "hint": "", "bounds": [16, 409, 344, 415], "flags": [], "parent": 7},
+  {"id": 17, "role": "Button", "text": "Review", "hint": "", "bounds": [16, 421, 344, 465], "flags": ["clickable"], "parent": 7}
+]

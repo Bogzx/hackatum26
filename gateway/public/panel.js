@@ -1,7 +1,7 @@
 // "What the cloud saw": a live view of every request the gateway recorded. Each step's screen is drawn as a
 // wireframe from the node bounds the phone sent; the exact bytes stay one click away as the evidence.
 // Recorded text comes from app screens and is untrusted, so it is only ever inserted as text nodes, never as HTML.
-'use strict';
+import { hasFlag, nodeLabel, shownText, splitNotes } from './steps.js';
 
 const POLL_MS = 1000;
 const SCRIPTED = 'Scripted planner, no model';
@@ -172,10 +172,6 @@ function hasBounds(node) {
   return Array.isArray(b) && b.length === 4 && b.every(Number.isFinite) && b[2] > b[0] && b[3] > b[1];
 }
 
-function flag(node, name) {
-  return Array.isArray(node.flags) && node.flags.includes(name);
-}
-
 /** One frame for the whole session (the box around every node), so every step's phone has the same size. */
 function frameOf(steps) {
   let [x1, y1, x2, y2] = [Infinity, Infinity, -Infinity, -Infinity];
@@ -196,24 +192,6 @@ function targetId(action) {
   return action && Number.isInteger(action.target) && action.target >= 0 ? action.target : undefined;
 }
 
-/** What a person would call a node: its text, its hint, or the first text inside it. */
-function nodeLabel(nodes, node) {
-  if (str(node.text)) return str(node.text);
-  if (str(node.hint)) return str(node.hint);
-  const queue = [node.id];
-  const seen = new Set(queue);
-  while (queue.length > 0) {
-    const id = queue.shift();
-    for (const child of nodes) {
-      if (child.parent !== id || seen.has(child.id)) continue;
-      if (str(child.text)) return str(child.text);
-      seen.add(child.id);
-      queue.push(child.id);
-    }
-  }
-  return str(node.role);
-}
-
 /** A first guess at the label's font size from its box; fitText shrinks it where it overflows. */
 function startFont(text, height, control) {
   const lines = text.length <= 16 ? 1 : Math.max(1, Math.round(height / LINE_HEIGHT));
@@ -225,18 +203,19 @@ function wireNode(node, frame, isTarget) {
   const [x1, y1, x2, y2] = node.bounds;
   const x = x1 - frame.x;
   const y = y1 - frame.y;
-  const editable = flag(node, 'editable');
-  const control = editable || flag(node, 'clickable');
-  const text = str(node.text);
-  const hint = text ? '' : str(node.hint);
-  const classes = ['wf-node', editable ? 'field' : control ? 'press' : 'plain', isTarget ? 'target' : ''];
+  const editable = hasFlag(node, 'editable');
+  const control = editable || hasFlag(node, 'clickable');
+  const shown = shownText(node);
+  // A label box too small for one letter (the home screen's hidden dock labels) gets one line under its centre.
+  const tiny = shown.kind !== 'none' && (x2 - x1 < MIN_FONT || y2 - y1 < MIN_FONT);
+  const classes = ['wf-node', editable ? 'field' : control ? 'press' : 'plain', tiny ? 'tiny' : '', isTarget ? 'target' : ''];
   let content = null;
-  if (text || hint) {
-    const fs = startFont(text || hint, y2 - y1, control);
+  if (shown.kind !== 'none') {
+    const fs = startFont(shown.value, y2 - y1, control);
     content = el(
       'span',
       { class: 'wf-text', 'data-fs': fs.toFixed(2), vars: { '--fs': fs.toFixed(2) } },
-      el('span', { class: hint ? 'wf-line wf-hint' : 'wf-line' }, rich(text || hint)),
+      el('span', { class: shown.kind === 'hint' ? 'wf-line wf-hint' : 'wf-line' }, rich(shown.value)),
     );
   }
   return el(
@@ -262,7 +241,7 @@ function wireframe(step, frame, off) {
   const unplaced = [];
   for (const node of nodes) {
     const words = str(node.text) || str(node.hint);
-    if (!words && !flag(node, 'editable') && !flag(node, 'clickable') && node.id !== target) continue;
+    if (!words && !hasFlag(node, 'editable') && !hasFlag(node, 'clickable') && node.id !== target) continue;
     if (hasBounds(node)) drawn.push(node);
     else if (words) unplaced.push(node);
   }
@@ -366,7 +345,7 @@ function decision(step) {
     return [
       el('p', { class: 'caption' }, actionLine(response.action, step.body)),
       outcomeLine(step.outcome),
-      response.thought ? el('p', { class: 'thought' }, rich(response.thought)) : null,
+      response.thought ? thoughtBlock(str(response.thought)) : null,
     ];
   }
   if (response?.kind === 'error') {
@@ -376,6 +355,21 @@ function decision(step) {
     ];
   }
   return el('p', { class: 'caption waiting' }, 'Waiting for the model…');
+}
+
+/** The model's thought, with the labelled notes it keeps for later steps (prompt plan-v2) set out as a list. */
+function thoughtBlock(thought) {
+  const split = splitNotes(thought);
+  if (split.kind === 'plain') return el('p', { class: 'thought' }, rich(split.text));
+  return [
+    el(
+      'div',
+      { class: 'notes' },
+      el('span', { class: 'label' }, "Model's notes"),
+      el('dl', {}, split.notes.map((n) => el('div', { class: 'note' }, el('dt', {}, n.label), el('dd', {}, rich(n.value))))),
+    ),
+    split.rest ? el('p', { class: 'thought' }, rich(split.rest)) : null,
+  ];
 }
 
 function outcomeLine(outcome) {

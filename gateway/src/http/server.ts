@@ -23,6 +23,7 @@ export interface GatewayApp {
 const STATIC: Record<string, string> = {
   '/': 'index.html',
   '/panel.js': 'panel.js',
+  '/steps.js': 'steps.js',
   '/panel.css': 'panel.css',
   '/favicon.svg': 'favicon.svg',
 };
