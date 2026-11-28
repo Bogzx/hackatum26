@@ -23,7 +23,11 @@ gateway/data/
 device/**/core-gen/
 *.hap
 coverage/
+!scripts/coverage/
 
 # oniro-app check arkts cache
 device/**/.cache/
 fixtures/**/.cache/
+
+# PII model files: fetched before a build by scripts/fetch-model.sh, never committed (can be > 5 MB)
+device/entry/src/main/resources/rawfile/ml/

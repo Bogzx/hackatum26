@@ -19,5 +19,11 @@ To add an incoming Landlord message:
 - from the host (adds one message per call):
   `hdc shell "aa start -b org.blindfold.fixture.chat -a EntryAbility --ps seed 'your text'"`
 
+The invoice photo (for the text-in-images path): **DEMO: send the invoice photo** in any thread, or
+`hdc shell "aa start -b org.blindfold.fixture.chat -a EntryAbility --ps photo invoice"` (from the Landlord). It is a
+synthetic, labelled invoice (Lukas Brandt, DE14 3704 0044 7110 6658 03, 920.00 EUR, an example IBAN with valid check
+digits), shown 300x380 px. `tools/make-invoice.sh` draws it into `entry/src/main/resources/base/media/invoice_demo.png`.
+
 Element ids: `conversation_landlord`, `conversation_jonas`, `conversation_priya`, `back_button`, `thread_title`,
-`message_list`, `message_<index>`, `composer_input`, `send_button`, `demo_toggle`, `demo_input`, `demo_iban`, `demo_add`.
+`message_list`, `message_<index>`, `composer_input`, `send_button`, `demo_toggle`, `demo_input`, `demo_iban`, `demo_add`, `demo_photo`,
+`photo_<index>`.
