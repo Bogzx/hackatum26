@@ -37,6 +37,13 @@ describe('masker: default-deny, so private values never reach the cloud', () => 
     expect(mask('Piotr')).toBe('<TEXT_1>');
   });
 
+  // Lines as the stock Settings and Contacts apps of the emulator image show them.
+  it('stock settings labels stay readable, so the planner can find the row it was asked to change', () => {
+    for (const label of ['Screen timeout', 'All day', 'Sounds & vibration', 'More connectivity options', 'Ringtone', 'Favorites']) {
+      expect(mask(label)).toBe(label);
+    }
+  });
+
   it('sensitive terms are masked even though they are common words', () => {
     expect(mask('my cancer therapy')).toBe('my <TEXT_1>');
     expect(mask('Ich bin schwanger')).toBe('Ich bin <TEXT_1>');
