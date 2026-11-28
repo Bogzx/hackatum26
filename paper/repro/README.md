@@ -63,6 +63,10 @@ including E8 replay, remain available. It never invokes a model or a GPU.
   have 27 canaries per scenario, whereas today's fixture has 23. A third run
   checks the ledger's later rerun with the current 23-canary fixture. These
   are historical reproductions, not claims about today's restore policy.
+  A fourth run covers the rows marked `(at d67c242)`: the same command with
+  that commit's own core, canaries, fixtures and E7 harness, as
+  `RESULTS-e7.md` asks. The supplementary grouped-approval probe is not rerun
+  and stays SKIP.
 - E8 expands the committed views and replies, runs `python -m attack.questions`
   and `python -m attack.score`, and requires the output to equal
   `ml/attack/results/tables.md` byte for byte. All 13 E8 rows are covered,
@@ -97,35 +101,32 @@ SKIP with a reason and are cached, so later rows do not repeat the same failed
 measurement. If E7 exhausts its cap, the original report rows fall back to a
 comparison with `RESULTS-e7.md`, clearly labelled transcription rather than a
 completed rerun. The later 23-canary rerun has no committed summary to fall back
-to and is SKIP in that case. Other command or parser errors are DIFF. Temporary
+to and is SKIP in that case; so are the `d67c242` rows, which have no
+transcription fallback. Other command or parser errors are DIFF. Temporary
 predictions, code snapshots and generated measurements are removed at exit.
 
 ## Verified snapshot
 
-Checked at base `b7a2c57` on 2026-11-28, after the ledger changes in #373 and
-#386. `NUMBERS.md` is unchanged by this work.
+Checked at base `4c1793b` on 2026-11-28, after the ledger changes of this
+branch (11 other runs in table 5, the R1b gate record, E7 at `d67c242`).
 
 ```text
-51 OK, 7 DIFF, 54 SKIP
+60 OK, 4 DIFF, 65 SKIP
 ```
 
-The four pre-existing DIFFs are current-masker drift against named historical
-rows: shipped UI words (435 -> 444), realdev floor (22/76 -> 21/76 leaked;
+The four DIFFs are current-masker drift against named historical rows:
+shipped UI words (435 -> 444), realdev floor (22/76 -> 21/76 leaked;
 3/7 -> 2/7 word names; 63/571 -> 51/571 hidden), exempt-keyed (57/76 ->
 56/76 leaked; 51/571 -> 43/571 hidden), and add-unkeyed (341/571 -> 337/571
-hidden, still 7/76 leaked).
+hidden, still 7/76 leaked). The ledger re-pins them at the freeze commit.
 
-Three additional ledger rows say the aggregate contains 10 other detector runs.
-Table 5 names 13 models plus the floor; the 24 prediction files leave **11**
-other detector runs. This affects the rows for matched-budget table counts,
-threshold-0.5 aggregate counts and aggregate model sizes. The underlying score
-table reproduces exactly. The checker reports these DIFFs without changing
-`NUMBERS.md` or `paper.typ`.
+The R1b gate rows are `SKIP not from a clone`: the model file is private, and
+the checker does not compare them with `eval/gates/r1b.md`.
 
 There are no remaining `SKIP no check yet` rows in this ledger snapshot.
 Frozen/pairs, unavailable measurements, targets and qualitative statements
-account for the remaining SKIPs. The complete run took 68.69 seconds on dev1,
-including three E7 runs; no timeout fallback was needed. Rerun the command to
+account for the remaining SKIPs. The complete run took 75.6 seconds on dev1,
+including four E7 runs; no timeout fallback was needed. Rerun the command to
 audit a newer ledger.
 
 ## Tests

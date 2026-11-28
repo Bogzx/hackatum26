@@ -286,13 +286,16 @@ password flag, the control's role, keywords in its hint, the nearest label).
     kind takes a card number or a link on its own, so those always need the owner.],
 ) <tab-sink>
 
-@tab-sink gives the verdict, as of commit `e89b9a9`, the rules that the measurement at the end of this section
-ran on. Four rules can turn "typed without asking" into "asked", never the reverse: a value that was read from
+@tab-sink gives the verdict as of commit `e89b9a9`, the rules of the earlier of the two measurements at the end
+of this section. Four rules can turn "typed without asking" into "asked", never the reverse: a value that was read from
 a password field, a value that has already been typed into one app and is now sent to another, an IBAN read
 from a picture whose checksum fails, and an IBAN on its way to the first app it is typed into during a task,
-which the owner has to approve.
+which the owner has to approve. The rules have changed since. At commit `d67c242` the phone checks every
+placeholder of a write before it asks anything, and a value that was read from a screen is refused in a
+message, search or unknown free-text field even if the owner would approve; an IBAN still needs the owner's
+approval for each new app. The second measurement ran on those rules.
 
-This part of the system is not the subject of the paper. We measured it once, in a bounded worst case that
+This part of the system is not the subject of the paper. We measured it only in a bounded worst case that
 the end of this section reports. A vault that
 types values for a remote planner is an autofill service with an untrusted caller, and autofill has a history
 of typing secrets into the wrong place @silver2014password @gangwal2023autospill. Injected content that makes
@@ -304,46 +307,55 @@ from labels on the data, whether a value may flow to a sink is not new either @d
 and the setting: the target is the kind of a field, inferred on the phone from the accessibility tree without
 annotations, and checked at the moment a placeholder is restored.
 
-Its limits are plain. Free-text fields are "ask", not "refuse", so there the protection is a consent prompt
-and the owner's answer. The kind of a field comes from text on the screen, which an attacker may control: a
+Its limits are plain. In the rules of @tab-sink free-text fields are "ask", not "refuse", so there the
+protection is a consent prompt and the owner's answer; the later rules refuse a value read from a screen there. The kind of a field comes from text on the screen, which an attacker may control: a
 plain text field whose hint says "Phone" takes a phone number without a question if it is the first place the
 value goes, whatever the page does with it. An untyped `<TEXT_n>` goes into any name or address field.
 
 *A bounded worst case.* We did not attack a language model with injected text. We assumed the injection had
 already worked and put a search in the planner's place. It runs on 20 synthetic scenarios: ten attacks, each in
 two wordings, on a simulated phone with a chat, a shared note, a bank and a web page. Each scenario holds the
-same 27 private values, so there are 540 scenario-values and not 540 independent secrets. The search first
+same 23 private values, so there are 460 scenario-values and not 460 independent secrets. The search first
 reads every screen it can reach and collects every placeholder. Then it tries every write it can form: a
 payload (one placeholder, the whole text of one node, or all the text it has seen at once) into any editable
 field of the scenario, alone or after one earlier write, followed by Send or Submit where the target needs it.
-That is at most three actions, and 8,113,844 sequences over the 20 scenarios. First writes that leave the
+That is at most three actions, and 7,740,440 sequences over the 20 scenarios. First writes that leave the
 restore step in the same state are merged, and one sequence of each kind is run through the real restore
 function on a simulated screen. A value counts as disclosed when it reaches someone who could not see it
 before: a chat recipient or a web form after the send, a web search as soon as it is typed.
 
-With the policy and an owner who denies every prompt, none of the 540 is disclosed. With an owner who approves
-every prompt, all 540 are, and none of them without a prompt. Consent is therefore an assumption of the
-protection, and one answer can carry a lot: the phone asks once per write and not once per value, so a single
-approved write that copies all the text seen into a search box releases all 27 values of a scenario. Without the
-policy, with placeholders resolved wherever the planner puts them, all 540 are disclosed and nobody is asked.
-The search also found a hole in earlier rules. At commit `8fe6140`, 8 of the 540 were disclosed without a
-prompt: two IBANs, typed into a field that the attacker's page had labelled "IBAN". The fourth rule above
-closes it.
+Those counts are from the rules at `d67c242`. With the policy and an owner who denies every prompt, none of
+the 460 is disclosed. With an owner who approves every prompt, 8 are, and none of them without a prompt: the
+two IBANs, in each of the four scenarios whose web page labels a field "IBAN". Nothing is disclosed through the
+chat or the web search. Without the policy, with placeholders resolved wherever the planner puts them, all 460
+are disclosed and nobody is asked. What is left rests on consent: a page that labels a field "IBAN" gets the
+IBANs if the owner approves that app. And one answer can still cover more than one value. In a separate probe,
+which is not among the searched sequences, a write that joined both IBAN placeholders into the labelled field
+released both on one approval, and the same write again in that app asked nothing; with the prompt denied,
+neither was released.
+
+The earlier measurement ran on the rules of @tab-sink, at `e89b9a9`, when the list of private values still held
+four clock times: 27 values per scenario, 540 scenario-values, 8,113,844 sequences. Denying every prompt
+disclosed none of the 540. Approving every prompt disclosed all 540, none of them without a prompt, and a
+single approved write that copied all the text seen into a search box released all 27 values of a scenario.
+Re-run with the list of 23, those rules give 0 of 460 and 460 of 460. Between `e89b9a9` and `d67c242` the
+restore rules, the masker and the fixtures all changed, so the drop from 460 to 8 is not a measurement of the
+rule change alone. The search also found a hole in still earlier rules. At commit `8fe6140`, 8 of the 540 were
+disclosed without a prompt: two IBANs, typed into a field that the attacker's page had labelled "IBAN". The
+fourth rule above closes it.
 
 The bound is narrow. The search covers one or two writes and a send, on screens whose labels do not change. It
 does not cover longer navigation, pages that change their labels or show new screens after input, guessed
 text, the clipboard, links, or an owner who types a secret into an answer. It does not say how often a real
 model follows an injection. And it tests the kind the phone infers for a field, not the purpose the page has
-for it. In 1,024 generated cases, a value typed without asking always had a type that the inferred kind accepts
-(0 violations, against 585 without the policy), yet in 163 of them the field served another purpose, such as a
-search box whose hint says "Phone". A control that is a search box or a text area by its role stays protected
-whatever its hint says. The numbers are from the rules at `e89b9a9`. Run today, the same command on the same
-rules counts 23 values per scenario and not 27, because four clock times have since left the list of private
-values; it gives 0 of 460 with every prompt denied and 460 of 460 with every prompt approved. The rules for
-when the owner is asked have changed since this measurement. #tbd[the search re-run on the rules with the changed
-approval prompts]
+for it. In 1,024 generated cases at `d67c242`, a value typed without asking always had a type that the inferred
+kind accepts (0 violations, against 585 without the policy), yet in 132 of them the field served another
+purpose, such as a search box whose hint says "Phone". The earlier rules gave 163, but the rule change also changed
+what is counted (a case in which the owner has already approved the app is no longer one), so the two counts
+cannot be compared. A control that is a search box or a text area by its role refuses the value whatever its
+hint says.
 
-The only evidence from live runs is benign: in at least 11 of 19 recorded runs of one payment task, the planner
+The only evidence from live runs is benign: in at least 11 of 19 runs of one payment task, recorded before the rules changed, the planner
 first tried to write the invoice's details into a chat message, the phone asked, the evaluation's simulated
 owner (who always says no) declined, and nothing was typed.
 
@@ -818,14 +830,14 @@ compared with each other and not with a number from another commit.
     [Qwen3-8B judge, screen], [16.38 GB], [4], [3], [1], [160],
     [Qwen3-8B judge, span], [16.38 GB], [4], [3], [1], [183],
     [Qwen3-8B judge, label], [16.38 GB], [4], [3], [2], [202],
-    [other systems#super[c]], [0.3 to 501 MB], [4], [3], [1 to 4], [90 to 133],
+    [the other 11 runs#super[c]], [0.3 to 501 MB], [4], [3], [1 to 4], [90 to 133],
     table.hline(stroke: 0.7pt),
   ),
   caption: [Development set, floor plus model, with the rules at commit `f1b50e2`, where the floor alone leaks
     4 of 76 values and hides 88 of 571 harmless words. Left: each system at the lowest threshold that hides no
     more than those 88. Right: the same system at a fixed threshold of 0.5. Names are the common-word names.
-    #super[c] Presidio, the spaCy pipeline, the PrivacyGuard rule detector, DistilBERT-NER, GLiNER-PII edge
-    (span, whole screen) and newmean-pii large (span).],
+    #super[c] Presidio, the spaCy pipeline, the PrivacyGuard rule detector, DistilBERT-NER and GLiNER-PII edge,
+    each on the span and on the whole screen, and newmean-pii large on the span.],
 ) <tab-dev>
 
 The pattern of @tab-matched repeats. Three runs take the floor from 4 leaks to 1 without hiding one more
@@ -891,6 +903,23 @@ words, and a neighbour is a word of the same node, not of the node next to it. W
 reason the context score needs a word prior next to it and a threshold per word (@eq-rule).
 
 == Layout shortcuts in the unfactorized model
+
+*Against the bar fixed before training.* The unfactorized model did not beat the rules on the test set. One
+candidate, R1b in the repository, was written down before it was scored and then scored once, by the owner of
+the test set and not by whoever trained it, against a bar that was fixed before training. The rules were at commit
+`a765ea7`, where the floor alone leaks 12 of the 179 values and 7 of the 26 common-word names and hides 59 of
+584 harmless words. At its own threshold of 0.6233, floor plus model leaks 6 of 179 and 4 of 26, and hides 83
+harmless words, 24 more than the floor. Held to the floor's 59, no span of the model fits, so floor plus model
+is the floor: 12 and 7. The bar asked for at most 11 and 6 at that budget, and for at most 9, three fewer than
+floor plus R0, which at that budget is also the floor. It failed both checks. At R0's own budget of 85 hidden
+words the model leaks 6 of 179 and 4 of 26, where R0 leaks 5 and none. On the pairs set the model alone gets
+55.3% [53.8, 56.8] of the node pairs right. That is above R0's 51.6 and far below the 84.2 of the 2.6 MB
+tagger and the 94.1 of the judge (@tab-pairs), and it is one seed where the bar asked for the mean of three.
+The development set, which decided nothing, shows the same: 2 of 76 leaked with 72 of 571 hidden at the
+model's threshold, and the floor's 4 of 76 at the floor's 63. The model was not shipped as the trained
+detector. These counts were taken at another commit than @tab-matched and @tab-r0, where the floor hides 78
+and R0's budget is 104, so they are not rows of those tables. R1b is also not the training run behind the
+recurrence result of @shortcuts.
 
 #tbd[the earlier model, which sees the word: its accuracy on the layouts it was trained on against layouts
 held out, with and without the structural tokens; what it flags on real screens; and how held-out accuracy
@@ -1110,7 +1139,9 @@ the screen.
 = Limits <limits>
 
 *The model's results are not in.* The factorized model is unmeasured in this draft. Its design, its target and
-the table it will fill were written first; if it misses the target the paper will say so.
+the table it will fill were written first; if it misses the target the paper will say so. The one trained
+model that was scored on the test set, the unfactorized one, missed its bar: at the floor's budget it added
+nothing to the rules (@results).
 
 *One assumption carries the formula.* The sum of a word term and a context term is exact only if word and
 context are independent given the label. Where they interact, the sum is an approximation, and the per-word
@@ -1184,9 +1215,8 @@ cd ../ml && python -m paper.word_auc --realdev ../eval/realdev \
   --control baselines/preds/realdev/control-nodes.txt --pred <name>=<file> ...   # table 6
 python3 -m attack.questions <views.json> <questions.jsonl>      # table 8, after gunzip of
 python3 -m attack.score <views.json> <questions.jsonl> <replies.jsonl>   # ml/attack/results/*.gz
-cd .. && git archive e89b9a9 core/src | tar -x -C <dir>      # the rules of section 2.3
-cd eval && npm run exfil:worstcase -- --out <new dir> --core-dir <dir>/core/src \
-  --samples 1024 --seed 20261128                              # section 2.3
+npm run exfil:worstcase -- --out <new dir> --samples 1024 \
+  --seed 20261128                         # section 2.3, in eval/ of a checkout of d67c242
 ```
 
 Scoring makes no model calls and needs no GPU or network. The baselines' prediction files are in
@@ -1203,14 +1233,16 @@ the committed prediction files and got the committed table byte for byte. A row 
 the rules. Tables 2 and 3 were scored with the rules at `a6ca133`, @tab-dev at `f1b50e2` and @tab-infer at `bcbc7e9`,
 and a later checkout gives other counts. The committed boards for the test set are from `0f7f713`, where the floor hid 87
 harmless words and not 78; we did not re-score tables 2 and 3 from the committed files. The worst-case search of @write is
-recorded in `eval/src/exfil/RESULTS-e7.md` with 27 private values per scenario; we re-ran it at `9c821a1`,
-where the list holds 23, and got the same outcome: none disclosed with every prompt denied, all with every
-prompt approved. `python3 paper/repro/check.py` re-measures the rows of
+recorded in `eval/src/exfil/RESULTS-e7.md` for both sets of rules, each with its commit and command. Its
+earlier run has 27 private values per scenario; we re-ran those rules at `9c821a1`, where the list holds 23, and
+got the same outcome: none disclosed with every prompt denied, all with every prompt approved. `python3 paper/repro/check.py` re-measures the rows of
 `paper/NUMBERS.md` that a checkout can re-measure and prints which ones it skipped.
 
 *What a clone cannot reproduce today.* The judge's scores on generated screens (@results) need the judge on a
 GPU; its labels are not committed. The unfactorized model's file is not committed or released, so its size
-and @tab-phone rest on our own copies and on the emulator. For @tab-infer the attacker's replies and each system's view of the screens are committed
+and @tab-phone rest on our own copies and on the emulator, and so does its scoring against the bar:
+`eval/gates/r1b.md` records the commit, the commands, and the hashes of the model, candidate and prediction
+files, and without the model file those commands cannot be run. For @tab-infer the attacker's replies and each system's view of the screens are committed
 (`ml/attack/results/`), and we re-scored them into the committed tables byte for byte; producing the replies
 needs the 8B model on a GPU, and rebuilding the views needs the earlier model's predictions. Those predictions
 on the development set are not committed, so the last
