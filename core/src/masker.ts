@@ -462,7 +462,7 @@ function joinedAt(text: string, i: number, step: number): boolean {
 
 // A count on screen: a small standalone number right before "×" or a lower-case plural common word ("3 items",
 // "2 × Milk", "Search 12 contacts", "in 5 minutes"). An age ("34 years") and any other small number stay masked.
-const AGE_WORDS: string[] = ['years', 'yrs', 'jahre', 'lat', 'lata'];
+const AGE_WORDS: string[] = ['years', 'yrs', 'months', 'weeks', 'jahre', 'monate', 'wochen', 'lat', 'lata'];
 
 function isCount(s: Span, text: string, words: CommonWords): boolean {
   if (!isSmallNumber(s, text) || text.charAt(s.end) !== ' ') {
@@ -476,8 +476,12 @@ function isCount(s: Span, text: string, words: CommonWords): boolean {
     return false;
   }
   const word = text.substring(start, wordEnd(text, start));
-  return word === word.toLowerCase() && word.length > 2 && word.charAt(word.length - 1) === 's' &&
-    words.has(word) && AGE_WORDS.indexOf(word) < 0;
+  if (word !== word.toLowerCase() || word.length <= 2) {
+    return false;
+  }
+  // "1 minute", "1 contact": one of a thing whose plural counts too.
+  const plural = s.value === '1' ? word + 's' : word;
+  return plural.charAt(plural.length - 1) === 's' && words.has(plural) && AGE_WORDS.indexOf(plural) < 0;
 }
 
 // A quantity that says nothing about a person: a data size ("772 KB", "78.9 MB", "Used 4 GB of 8 GB") or a zoom
@@ -495,6 +499,15 @@ function quantities(text: string, found: Span[]): Span[] {
       continue;
     }
     let j = digitsEnd(text, i);
+    const version = versionEnd(text, i, j);
+    if (version > j) {
+      if (found.filter((s: Span) => s.start < version && i < s.end &&
+        (s.type !== 'NUM' || s.start < i || s.end > version)).length === 0) {
+        out.push(span(i, version, 'NUM', text));
+      }
+      i = version;
+      continue;
+    }
     if ((text.charAt(j) === '.' || text.charAt(j) === ',') && isDigitAt(text, j + 1)) {
       j = digitsEnd(text, j + 1);
     }
@@ -506,6 +519,27 @@ function quantities(text: string, found: Span[]): Span[] {
     i = Math.max(end, j);
   }
   return out;
+}
+
+// The end of a version number starting at i (digits up to j): exactly three dotted parts of at most three digits,
+// the first of at most two and at least one of a single digit ("1.4.2", "5.12.4", "7.1.205"), else j. Stays
+// masked: sort codes and other two-digit groups ("12.34.56"), thousands ("1.234.567"), phone numbers and IP
+// addresses in dotted groups (more parts), and a date (the caller keeps a version only where the rules found
+// plain numbers).
+function versionEnd(text: string, i: number, j: number): number {
+  const parts: string[] = [text.substring(i, j)];
+  let k = j;
+  while (text.charAt(k) === '.' && isDigitAt(text, k + 1)) {
+    const e = digitsEnd(text, k + 1);
+    parts.push(text.substring(k + 1, e));
+    k = e;
+  }
+  if (parts.length !== 3 || isWordCharAt(text, k) || parts[0].length > 2 ||
+    parts.filter((p: string) => p.length > 3).length > 0 || parts.filter((p: string) => p.length === 1).length === 0) {
+    return j;
+  }
+  const grouped = parts[1].length === 3 && parts[2].length === 3;
+  return grouped ? j : k;
 }
 
 // The end of the unit right after a number at j ("x" touching it, or a size unit after at most one space), else j.
