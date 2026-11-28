@@ -8,6 +8,8 @@ import { recordFrames, sleep } from './frames.mjs';
 
 const usage =
   'usage: node tools/record-panel.mjs <url> <seconds> <out.mp4> [--click <sec> <text>] [--scroll <sec> <text>]';
+// Text on the page, or a CSS selector written as css:<selector> (the step dots have no text of their own).
+const locate = (page, text) => page.locator(text.startsWith('css:') ? text.slice(4) : `::-p-text(${text})`);
 const [url, seconds, out, ...rest] = process.argv.slice(2);
 const steps = [];
 for (let i = 0; i < rest.length; i += 3) {
@@ -43,9 +45,9 @@ try {
     for (const step of steps.sort((a, b) => a.at - b.at)) {
       await sleep((step.at - at) * 1000);
       at = step.at;
-      if (step.kind === '--click') await page.locator(`::-p-text(${step.text})`).click();
+      if (step.kind === '--click') await locate(page, step.text).click();
       else {
-        const found = await page.locator(`::-p-text(${step.text})`).waitHandle();
+        const found = await locate(page, step.text).waitHandle();
         await found.evaluate((e) => e.scrollIntoView({ behavior: 'smooth', block: 'center' }));
       }
     }
