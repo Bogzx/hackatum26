@@ -121,6 +121,9 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
 - The owner is asked nothing else (owner, 2026-11-28: one popup, risky case only). A value read from a screen is
   refused without a question in a search, message, password or unknown field; a value the owner wrote into the task
   goes there as the task says. An IBAN read from a photo whose checksum fails is refused.
+- The panel shows only the newest session. Earlier sessions are recorded in the gateway's data but are not on screen, so a
+  judge cannot compare two runs side by side in the panel (the side-by-side view and the search box went with the #390
+  rewrite). Find (Ctrl+F) searches the blocks of that session and each block's collapsed full request.
 - A word on the common-word list passes even when it is private in context. The words that pass can reveal what a
   message is about.
 - Some names still reach the cloud. Runs of capitalised words in running text are now masked even when the words are

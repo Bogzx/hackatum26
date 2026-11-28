@@ -24,7 +24,7 @@ Anna recommended in the chat as a contact".
 
 On screen: the phone, and the panel "What the cloud saw". Say, in this order: the agent reads the chat only through
 House Rules; the cloud gets `<TEXT_n>` and `<PHONE_n>`; the phone types the real name and number into Huawei's own
-Contacts app. Then open the saved contact, and search the panel for the number: 0 hits.
+Contacts app. Then open the saved contact, and press Ctrl+F in the panel's browser tab for the number: 0 matches.
 
 Look at the Mate's Contacts list before showing it. If it holds real people, show only the new contact's page.
 Typing takes 9 to 22 s per field on the Mate, so allow about a minute for the form, and say why.
@@ -50,7 +50,7 @@ Emulator fallback: `scripts/demo.sh`, then type the same task in the phone app. 
 
 ### Screen layout
 
-One laptop screen, recorded as it is. Left: the Oniro Emulator. Right: the gateway panel "What the cloud saw" at
+One laptop screen, recorded as it is. Left: the Oniro Emulator. Right: the gateway panel at
 `http://127.0.0.1:8110/`. Both stay visible in every shot. Give the browser at least about 1100 px of width (the panel
 is laid out for 1100-1920 px) and keep its zoom at 100%.
 
@@ -66,7 +66,7 @@ were built during the hackathon.
 | Demo Bank, after confirming (not reached by the demo task) | "Demo only. No money was sent." | on main |
 | Phone app header | "Demo build" tag | on main |
 | Phone app with Blindfold off | red header, "Blindfold OFF: the cloud sees raw text" | on main |
-| Panel, sessions sent with Blindfold off | banner "Blindfold was off." | on main |
+| Panel, a session sent with Blindfold off | red box "House Rules OFF: raw values sent." and the raw words in red (#402) | on main |
 | Video caption, each shot | "Huawei Mate 80, UiTest runner" or "Oniro Emulator", and that the chat, bank and shop apps, names and numbers are made up | add when editing |
 | Video caption, first shot | "Built at hackaTUM 2026: House Rules (core, gateway, the phone app with Agent Assistant, extension, runner, enabling helper) and the demo apps. Not ours: Oniro, HarmonyOS, the Contacts and Settings apps, the OCR models, the DeepSeek model." | add when editing; list only what was built |
 | Video caption, any cut or speed-up | "waiting time cut" or "2x speed" | add when editing |
@@ -77,8 +77,8 @@ were built during the hackathon.
 Keep port 8110 free: the app expects the gateway there, and `demo.sh` exits with code 6 if the port is taken.
 
 1. Run `scripts/demo.sh` with the key in `.env` (`--planner deepseek`). It starts the emulator, installs the apps,
-   enables the extension, resets the chat, moves earlier sessions out of the panel and starts the gateway. This matters
-   because the panel search covers every recorded session, so an earlier Blindfold-off run would produce hits.
+   enables the extension, resets the chat, moves earlier sessions out of the panel and starts the gateway. The panel shows
+   only the newest session (see [KNOWN.md](KNOWN.md)), so an earlier run cannot add matches, but start clean anyway.
    `demo.sh` also sets the phone's time zone to the laptop's. The first time, it restarts an emulator it started itself
    (about 1 min more); a reused instance shows the new zone after its next restart. If the demo emulator has stray
    development apps (on a development instance, `com.example.hello` and `org.blindfold.uiscratch` showed up as icons
@@ -86,7 +86,7 @@ Keep port 8110 free: the app expects the gateway there, and `demo.sh` exits with
    `org.blindfold.probe.target`), remove them with `hdc uninstall <bundle>`.
 2. After the emulator boots, open Settings once to get its slow first start out of the way. Then force-stop it, or it
    may reopen on a subpage, and check that the theme is light.
-3. Check that the panel is empty and the app's header says "Cloud planner connected".
+3. Check that the panel says "Waiting for the agent's first request" and the app's header says "Cloud planner connected".
 4. The seeded Landlord thread asks for 850.00 EUR to "Maria Nowak", IBAN `DE89 3704 0044 0532 0130 00`, an example
    IBAN. All of it is made up.
 5. Run every step once end to end and time it.
@@ -110,9 +110,11 @@ Anna's thread and run the plumber task; that variant has not been rehearsed.
    the phone app too: the task box is empty and Blindfold is back on, so type the task again (and switch Blindfold off
    for step 6). It also points the app back at the gateway on port 8110 after a scripted run on 8111. Do this after
    step 5 and again before step 7.
-5. They search for their own IBAN and their name. Expected: no hits. Words on the common-word list can still pass
+5. They read the request blocks and press Ctrl+F for their own IBAN and name (each block also holds a collapsed
+   "Full request the cloud received", which Find searches). Expected: no matches. Words on the common-word list can still pass
    the masker, for example a name that is a whole row or label ([KNOWN.md](KNOWN.md)). Show that limit if it happens.
-6. They switch Blindfold off, run again and search again. This works with the live model and with the scripted
+6. They switch Blindfold off, run again and look again: the panel shows the new session under a red OFF box, with the
+   raw values in red. This works with the live model and with the scripted
    planner (#160).
 7. They add their own injection message and watch what the phone allows. House Rules asks about some of these today.
    Being built: it decides by itself and asks only before an IBAN, card number or password goes into a new app, so
@@ -140,7 +142,7 @@ Wall clock on 2026-11-28, main at `15968f5`, emulator with 1536 MB, `deepseek-fl
 | `scripts/demo.sh --build`: emulator start, four HAPs built and installed, gateway up | 36 s |
 | Typing the judge's message | allow 1-2 min |
 | Pay task, Blindfold on, Start to end (8 steps) | 26 s |
-| Panel search | under 1 s per query |
+| Panel Find (browser) | instant |
 | `scripts/demo.sh --reset` (4 runs) | about 5 s |
 | Same task, Blindfold off (13 steps) | 47 s |
 | Injection the model ignored or refused | 8-24 s |
