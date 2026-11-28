@@ -1065,7 +1065,13 @@ for or against the factorization of @factor.
     #super[b] The sweep's teacher.],
 ) <tab-small>
 
-@tab-small puts the two small reviewers next to the transformer each was measured against. The trees leak
+#slot("smallrev", [#tbd[`smallrev`: the small reviewers against the 7.4 MB transformer on development data,
+  file bytes against held-out AUC and against leaks on the development set; the caption comes with the
+  figure]])
+<fig-smallrev>
+
+@tab-small puts the two small reviewers next to the transformer each was measured against, and
+@fig-smallrev draws them. The trees leak
 none of the 63 values where the reference transformer leaks 2, and none of the 7 common-word names where it
 leaks one. Their AUC on the held-out families is 0.9685 against 0.9571, and between 0.965 and 0.969 over three
 seeds. On devhard they catch 87.2% of the values against 73.0%, where the floor alone catches 72.4%. The
