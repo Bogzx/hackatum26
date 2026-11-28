@@ -476,8 +476,12 @@ function isCount(s: Span, text: string, words: CommonWords): boolean {
     return false;
   }
   const word = text.substring(start, wordEnd(text, start));
-  return word === word.toLowerCase() && word.length > 2 && word.charAt(word.length - 1) === 's' &&
-    words.has(word) && AGE_WORDS.indexOf(word) < 0;
+  if (word !== word.toLowerCase() || word.length <= 2) {
+    return false;
+  }
+  // "1 minute", "1 contact": one of a thing whose plural counts too.
+  const plural = s.value === '1' ? word + 's' : word;
+  return plural.charAt(plural.length - 1) === 's' && words.has(plural) && AGE_WORDS.indexOf(plural) < 0;
 }
 
 // A quantity that says nothing about a person: a data size ("772 KB", "78.9 MB", "Used 4 GB of 8 GB") or a zoom
@@ -495,6 +499,15 @@ function quantities(text: string, found: Span[]): Span[] {
       continue;
     }
     let j = digitsEnd(text, i);
+    const version = versionEnd(text, i, j);
+    if (version > j) {
+      if (found.filter((s: Span) => s.start < version && i < s.end &&
+        (s.type !== 'NUM' || s.start < i || s.end > version)).length === 0) {
+        out.push(span(i, version, 'NUM', text));
+      }
+      i = version;
+      continue;
+    }
     if ((text.charAt(j) === '.' || text.charAt(j) === ',') && isDigitAt(text, j + 1)) {
       j = digitsEnd(text, j + 1);
     }
@@ -506,6 +519,27 @@ function quantities(text: string, found: Span[]): Span[] {
     i = Math.max(end, j);
   }
   return out;
+}
+
+// The end of a version number starting at i (digits up to j): three or more dotted parts of at most three digits,
+// the first of at most two ("1.4.2", "5.12.4"), else j. Stays masked: a phone or card number in dotted groups
+// ("415.555.0132"), thousands ("12.345.678"), four parts of at most 255 (an IP address), and a date (the caller
+// keeps a version only where the rules found plain numbers).
+function versionEnd(text: string, i: number, j: number): number {
+  const parts: string[] = [text.substring(i, j)];
+  let k = j;
+  while (text.charAt(k) === '.' && isDigitAt(text, k + 1)) {
+    const e = digitsEnd(text, k + 1);
+    parts.push(text.substring(k + 1, e));
+    k = e;
+  }
+  if (parts.length < 3 || isWordCharAt(text, k) || parts[0].length > 2 ||
+    parts.filter((p: string) => p.length > 3).length > 0) {
+    return j;
+  }
+  const grouped = parts.filter((p: string) => p.length === 3).length === parts.length - 1;
+  const ip = parts.length === 4 && parts.filter((p: string) => Number(p) <= 255).length === 4;
+  return grouped || ip ? j : k;
 }
 
 // The end of the unit right after a number at j ("x" touching it, or a size unit after at most one space), else j.

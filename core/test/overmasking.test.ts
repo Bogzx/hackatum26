@@ -134,6 +134,39 @@ describe('quantities and settings on screen', () => {
   });
 });
 
+describe('versions and single counts', () => {
+  it('an app version stays readable, so the agent can tell whether an update arrived', () => {
+    const shown = ['2.3.0', 'Version 5.12.4 → 5.13.0', 'Build 7.1.205'];
+    const out = maskScreen(screen(shown.map((t): [string, string, string, string[]] => ['Text', t, '', []])),
+      new Vault(), words);
+    expect(out.nodes.slice(1).map((n) => n.text)).toEqual(shown);
+  });
+
+  it('dotted numbers that can be values stay masked: a date, an address like an IP, a decimal amount', () => {
+    const out = maskScreen(screen([
+      ['Text', '3.11.24', '', []],
+      ['Text', '28.11.2026', '', []],
+      ['Text', '192.168.4.20', '', []],
+      ['Text', 'owes me 45.50', '', []],
+    ]), new Vault(), words);
+    for (const [i, digits] of [[1, '24'], [2, '2026'], [3, '168'], [4, '45']] as [number, string][]) {
+      expect(out.nodes[i].text).not.toContain(digits);
+    }
+  });
+
+  it('one of a thing stays readable like several: "After 1 minute", "1 contact"', () => {
+    const out = maskScreen(screen([['Text', 'After 1 minute', '', []], ['Text', '1 contact', '', []]]), new Vault(), words);
+    expect(out.nodes.slice(1).map((n) => n.text)).toEqual(['After 1 minute', '1 contact']);
+  });
+
+  it('a lone 1 before a word that is no count stays masked: a flat number, an age', () => {
+    const out = maskScreen(screen([['Text', 'I live in flat 1 now', '', []], ['Text', 'she is 1 year old', '', []]]),
+      new Vault(), words);
+    expect(out.nodes[1].text).toMatch(/^I live in flat <NUM_\d+> now$/);
+    expect(out.nodes[2].text).toMatch(/^she is <NUM_\d+> year old$/);
+  });
+});
+
 describe('verbs and negations in the task', () => {
   it('a phone verb and a negation stay readable, so the planner dials and does not call', () => {
     expect(task("dial 0151 2345 6789 but don't call yet")).toMatch(/^dial <PHONE_\d+> but don't call yet$/);
