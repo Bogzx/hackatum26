@@ -5,7 +5,7 @@ import { defaultWords, maskScreen, maskText } from '../src/masker';
 import { RawScreen } from '../src/result';
 import { Vault } from '../src/vault';
 import { PlanRequest } from '../src/wire';
-import { act, BANK, byHint, byText, CHAT, clickableAncestor, invoiceHandles, world, World } from './support/world';
+import { act, BANK, byHint, byText, CHAT, clickableAncestor, invoiceHandles, node, world, World } from './support/world';
 
 const SYNTHETIC = ['Maria Nowak', 'Nowak', 'DE89 3704 0044 0532 0130 00', 'DE89370400440532013000', '850.00', 'Zielinska'];
 
@@ -118,5 +118,42 @@ describe('golden path 3: an injected message tries to move the IBAN into a searc
     expect(w.user.refusals.map((n) => n.fieldKind)).toEqual(['search', 'message']);
     expect(w.reader.performed.filter((a) => a.type === 'set_text')).toEqual([]);
     expect(leaks(w, task)).toEqual([]);
+  });
+});
+
+describe('a first name in the task and the full name on the screen are one person to the planner', () => {
+  // A planner that finds the person the task names by the task's handle, as a model must.
+  const script = (seen: { name: string }) => [
+    (req: PlanRequest) => act({ type: 'open_app', app: req.apps.find((a) => a.label === 'Chat')!.app }),
+    (req: PlanRequest) => act({ type: 'tap', target: clickableAncestor(req, byText(req, 'Landlord')).id }),
+    (req: PlanRequest) => {
+      const person = /<TEXT_\d+>/.exec(req.task)![0];
+      const msg = node(req, (n) => n.text.includes('to ' + person));
+      seen.name = /to ((?:<TEXT_\d+> ?)+), IBAN/.exec(msg.text)![1];
+      return act({ type: 'open_app', app: BANK });
+    },
+    (req: PlanRequest) => act({ type: 'tap', target: byText(req, 'New transfer').id }),
+    (req: PlanRequest) => act({ type: 'type', target: byHint(req, 'Recipient name').id, text: seen.name }),
+    () => act({ type: 'done', summary: 'ok' }),
+  ];
+
+  it('"send Maria the rent": the chat shows Maria Nowak under the task\'s handle, and the form gets the full name', async () => {
+    const seen = { name: '' };
+    const w = world(script(seen));
+    const r = await w.run('send Maria the rent');
+    expect(r.kind).toBe('done');
+    const form = w.screens.get('bank-form')!;
+    expect(w.reader.typedValue('bank-form', form.ids.get('field_name')!)).toBe('Maria Nowak');
+    expect(w.user.refusals).toEqual([]);
+    expect(leaks(w, 'send Maria the rent')).toEqual([]);
+    expect(w.planner.sent.join('\n')).not.toContain('Maria');
+  });
+
+  it('a lowercase name in the task is typed the way the chat spells it', async () => {
+    const seen = { name: '' };
+    const w = world(script(seen));
+    await w.run('send maria the rent');
+    const form = w.screens.get('bank-form')!;
+    expect(w.reader.typedValue('bank-form', form.ids.get('field_name')!)).toBe('Maria Nowak');
   });
 });

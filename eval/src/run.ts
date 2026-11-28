@@ -35,6 +35,17 @@ export type ScoredRun = { kind: 'scored'; model: string } & RunBase & RunScore;
 export type NotRun = { kind: 'not_run'; reason: string } & RunBase;
 export type RunRecord = ScoredRun | NotRun;
 
+const PER_RUN_CAP_MICRO_USD = 30_000; // $0.03: a run that needs more is a runaway
+const MIN_RUN_CAP_MICRO_USD = 10_000; // $0.01: most runs cost $0.006-0.009; less would cut the run short
+
+// A new run's own spend cap: the runaway cap, or what the spend so far and the caps of the runs in flight leave
+// of the budget, whichever is smaller; 0 (the run does not start) when that is too little to finish a run. The
+// gateway holds each run to its cap, so all runs together never spend more than the budget.
+export function runCap(budgetMicroUsd: number, spentMicroUsd: number, inFlightCapsMicroUsd: number): number {
+  const cap = Math.min(PER_RUN_CAP_MICRO_USD, budgetMicroUsd - spentMicroUsd - inFlightCapsMicroUsd);
+  return cap >= MIN_RUN_CAP_MICRO_USD ? cap : 0;
+}
+
 export function runId(spec: RunSpec): string {
   return `${spec.task.id}-${spec.mode}-${spec.n}`;
 }

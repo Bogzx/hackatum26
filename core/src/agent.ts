@@ -2,7 +2,7 @@
 // -> record, until done/fail, the step limit, a cancel or a typed error. App-agnostic: it knows only the
 // accessibility tree and the action set.
 
-import { CommonWords, maskScreen, maskText, unmaskedScreen } from './masker';
+import { CommonWords, maskScreen, maskTask, maskText, unmaskedScreen } from './masker';
 import { ActionPerformer, AppCatalog, Clock, DeviceAction, Planner, ProgressEvent, ProgressStage, ScreenReader, UserChannel } from './ports';
 import { restoreType } from './restore';
 import {
@@ -73,7 +73,7 @@ class TaskRun {
   async run(): Promise<TaskResult> {
     const listed = await this.deps.apps.list();
     this.apps = listed.kind === 'ok' ? listed.apps : [];
-    this.task = this.mask(this.options.task, '', -1, 'task');
+    this.task = this.options.blindfold === 'on' ? maskTask(this.options.task, this.vault, this.deps.words) : this.options.task;
     for (let step = 1; step <= this.options.maxSteps; step++) {
       const end = await this.step(step);
       if (end.kind !== 'continue') {

@@ -2,15 +2,13 @@
 //                 [--concurrency 1] [--planner deepseek|script --script <file>]
 // Runs each task with Blindfold on and off against the real gateway and model, writes every run's gateway
 // DATA_DIR, results.json and summary.md under eval/runs/<time>/ (gitignored), and prints the table.
-// The budget is hard: a run starts only while its own cap still fits in what is left of the budget.
+// The budget is hard: each run's own cap is at most what is left of the budget (runCap).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { Blindfold } from '../../core/src/wire';
-import { runId, runOne, type RunRecord, type RunSpec } from './run';
+import { runCap, runId, runOne, type RunRecord, type RunSpec } from './run';
 import { summaryTable, totals } from './summary';
 import { TASKS } from './tasks';
-
-const PER_RUN_CAP_MICRO_USD = 30_000; // $0.03: a run that needs more is a runaway
 
 function arg(name: string, fallback: string): string {
   const i = process.argv.indexOf(`--${name}`);
@@ -55,7 +53,7 @@ for (let n = 1; n <= runs; n++) for (const task of tasks) for (const mode of mod
 
 const records: RunRecord[] = [];
 let spent = 0;
-let running = 0;
+let inFlightCaps = 0;
 
 function line(r: RunRecord): string {
   if (r.kind === 'not_run') return `${r.id}: not run (${r.reason})`;
@@ -69,19 +67,20 @@ function line(r: RunRecord): string {
 async function worker(): Promise<void> {
   for (let spec = queue.shift(); spec !== undefined; spec = queue.shift()) {
     const base = { id: runId(spec), task: spec.task.id, mode: spec.mode, n: spec.n };
-    if (spent + (running + 1) * PER_RUN_CAP_MICRO_USD > budgetMicroUsd) {
+    const cap = runCap(budgetMicroUsd, spent, inFlightCaps);
+    if (cap <= 0) {
       records.push({ kind: 'not_run', ...base, reason: 'budget' });
       continue;
     }
-    running++;
-    const record = await runOne(spec, outDir, { env, capMicroUsd: PER_RUN_CAP_MICRO_USD }).catch(
+    inFlightCaps += cap;
+    const record = await runOne(spec, outDir, { env, capMicroUsd: cap }).catch(
       (error: unknown): RunRecord => ({
         kind: 'not_run',
         ...base,
         reason: error instanceof Error ? error.message : String(error),
       }),
     );
-    running--;
+    inFlightCaps -= cap;
     if (record.kind === 'scored') spent += record.costMicroUsd;
     records.push(record);
     console.log(line(record));
