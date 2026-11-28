@@ -98,6 +98,8 @@ class TaskRun {
   private vault: Vault = new Vault();
   private destinations: Destinations = new Destinations();
   private history: StepRecord[] = [];
+  // The screen the last step's tap acted on, while that tap's record is still ok.
+  private tappedOn: RawScreen | undefined = undefined;
   private invalidInARow: number = 0;
   private apps: AppEntry[] = [];
   private remembered: string[] = [];
@@ -150,6 +152,7 @@ class TaskRun {
       return this.failed('observe_failed', 'could not read the screen: ' + observed.code);
     }
     const seen: RawScreen = observed;
+    this.markUnchangedTap(seen);
     if (this.options.blindfold === 'on') {
       await this.rememberNames(seen);
     }
@@ -190,7 +193,25 @@ class TaskRun {
       return continueLoop();
     }
     this.invalidInARow = 0;
-    return this.act(step, checked.action, raw, planned.thought.slice(0, MAX_THOUGHT_NOTE));
+    const end = await this.act(step, checked.action, raw, planned.thought.slice(0, MAX_THOUGHT_NOTE));
+    const last = this.history[this.history.length - 1];
+    if (checked.action.type === 'tap' && last.outcome === 'ok') {
+      this.tappedOn = seen;
+    }
+    return end;
+  }
+
+  // A tap that left the screen as it was (on the Mate a row under a see-through title bar takes the tap on the
+  // bar) is recorded as unchanged, so the next request tells the planner, from the read the step makes anyway.
+  private markUnchangedTap(seen: RawScreen): void {
+    const before = this.tappedOn;
+    this.tappedOn = undefined;
+    if (before === undefined || !sameScreen(before, seen)) {
+      return;
+    }
+    const at = this.history.length - 1;
+    const last = this.history[at];
+    this.history[at] = { step: last.step, action: last.action, outcome: 'unchanged', note: last.note };
   }
 
   private async act(step: number, action: Action, raw: RawScreen, thought: string): Promise<StepEnd> {
@@ -483,6 +504,21 @@ function withThought(happened: string, thought: string): string {
     return happened.slice(0, MAX_THOUGHT_NOTE);
   }
   return happened + THOUGHT_SEPARATOR + thought.slice(0, room);
+}
+
+function sameScreen(a: RawScreen, b: RawScreen): boolean {
+  if (a.app !== b.app || a.nodes.length !== b.nodes.length) {
+    return false;
+  }
+  for (let i = 0; i < a.nodes.length; i++) {
+    const x = a.nodes[i];
+    const y = b.nodes[i];
+    if (x.id !== y.id || x.role !== y.role || x.text !== y.text || x.hint !== y.hint || x.parent !== y.parent ||
+      x.bounds.join(',') !== y.bounds.join(',') || x.flags.join(',') !== y.flags.join(',')) {
+      return false;
+    }
+  }
+  return true;
 }
 
 function outcomeOf(outcome: ActionOutcome): StepOutcome {

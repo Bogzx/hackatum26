@@ -9,7 +9,10 @@ import { RawScreen } from '../src/result';
 import { PlanRequest } from '../src/wire';
 import chatList from './fixtures/chat-list.json';
 import filesDialog from './fixtures/files-notification-dialog.json';
+import mateLocationSearch from './fixtures/mate/calendar-location-search.json';
+import mateSettingsScrolled from './fixtures/mate/settings-main-scrolled.json';
 import { Dump, loadDump } from './support/dump';
+import { fromUitest, loadLookup } from './support/lookup';
 import { act, BANK, byHint, byText, CHAT, clickableAncestor, err, invoiceHandles, world } from './support/world';
 
 const done = () => act({ type: 'done', summary: 'ok' });
@@ -290,5 +293,45 @@ describe("the phone's list of what the task hid", () => {
     };
     expect((await hidden('on'))[0]).toBeGreaterThan(0);
     expect(await hidden('off')).toEqual([0]);
+  });
+});
+
+describe('a tap that changed nothing', () => {
+  // The Mate's Settings list scrolled under its see-through title bar (Mate run 3, steps 3-5): a tap on the row
+  // "Display & brightness" lands on the bar and the next read is the same screen; the search button opens a page.
+  const MATE_READ = { statusBar: true, buttonKeys: true };
+  const settingsPhone = (turns: ((req: PlanRequest) => ReturnType<typeof act>)[]) => {
+    const settings = loadLookup(fromUitest(mateSettingsScrolled), MATE_READ).screen;
+    const search = loadLookup(fromUitest(mateLocationSearch), MATE_READ).screen;
+    const button = settings.nodes.find((n) => n.role === 'Button')!.id;
+    const reader = new FakeScreenReader(new Map([['settings', settings], ['search', search]]), 'settings',
+      [{ from: 'settings', action: 'tap', target: button, to: 'search' }]);
+    const apps = new FakeAppCatalog([], new Map(), reader);
+    const planner = new FakePlanner(turns);
+    const deps: AgentDeps = {
+      screen: reader, performer: reader, apps, planner, user: new FakeUserChannel(false, -1), clock: new FakeClock(0),
+      words: defaultWords(), detector: new NoPiiDetector(), imageText: new NoImageText(), secrets: new NoOwnerSecrets(),
+    };
+    return { deps, planner };
+  };
+
+  it('tells the planner a tap left the screen as it was, so it scrolls or searches instead of tapping again', async () => {
+    const sent: PlanRequest[] = [];
+    const { deps } = settingsPhone([
+      (req) => act({ type: 'tap', target: byText(req, 'Display & brightness').id }),
+      (req) => {
+        sent.push(req);
+        return act({ type: 'tap', target: req.screen.nodes.find((n) => n.role === 'Button')!.id });
+      },
+      (req) => {
+        sent.push(req);
+        return done();
+      },
+    ]);
+    const r = await runTask(deps, { sessionId: 's-same', task: 'make the text bigger', blindfold: 'on', maxSteps: 5 });
+    expect(r.kind).toBe('done');
+    expect(sent[0].history.map((h) => h.outcome)).toEqual(['unchanged']);
+    // A tap that opened another page stays ok.
+    expect(sent[1].history.map((h) => h.outcome)).toEqual(['unchanged', 'ok']);
   });
 });
