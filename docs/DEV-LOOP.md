@@ -276,6 +276,14 @@ needs a device UDID.
 An OpenHarmony-signed HAP is rejected by a retail HarmonyOS device [F]. The other route is the Windows laptop:
 DevEco Studio, Project Structure > Signing Configs > automatic.
 
+**Signing with AppGallery Connect files** (Mate 80, HarmonyOS 7.0.0, API 26 [M]). Our OpenHarmony-signed HAPs fail
+with `9568393 verify code signature failed`. With a debug certificate and one debug profile per bundle from AGC
+(the profile lists the phone's UDID, `hdc shell bm get --udid`), `scripts/sign-phone.sh` re-signs the output of
+`scripts/build-haps.sh` with `hap-sign-tool sign-app` and installs it (`PHONE_SIGNING_DIR`, default
+`~/phone-signing`: `key.p12`, `debug.cer`, `<bundle>.p7b`, `pw`; never in the repo). hap-sign-tool replaces an
+existing signature, so no unsigned build is needed. A `type: debug` profile needs the device's UDID
+(`9568423 device is unauthorized`), and the emulator reports none, so debug profiles can't be tried there.
+
 **(b) Oniro / OpenHarmony device** (not run). `oniro-app app verify` describes our dev-signed HAP as "OpenHarmony
 development material: OpenHarmony devices only" [M], and DistroDemo installs on two Volla phones after a plain
 `oniro-app sign`. USB: choose "Transfer files" on the phone; then `oniro-app devices`, `app install --device` [D].
