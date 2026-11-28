@@ -105,23 +105,16 @@ describe('golden path 6 with Blindfold off (the comparison run)', () => {
 });
 
 describe('a value read from a picture is typed only under the field policy', () => {
-  // OCR can misread a digit with high confidence; a misread IBAN fails its checksum, so the owner decides.
-  it('an IBAN from the photo that fails its checksum is not typed without the owner', async () => {
+  // OCR can misread a digit with high confidence; a misread IBAN fails its checksum, so it is never typed.
+  it('an IBAN from the photo that fails its checksum is refused without a question, even with an owner who allows', async () => {
     const h = { name: '', iban: '', amount: '' };
-    const { w } = photoWorld(invoiceLines(MISREAD_IBAN), h);
-    await w.run(TASK);
-    expect(w.user.approvals.map((a) => [a.valueType, a.value, a.fieldKind])).toEqual([['IBAN', MISREAD_IBAN, 'iban']]);
+    const { w } = photoWorld(invoiceLines(MISREAD_IBAN), h, true);
+    const r = await w.run(TASK);
+    expect(w.user.approvals).toEqual([]);
     const form = w.screens.get('bank-form')!;
     expect(w.reader.typedValue('bank-form', form.ids.get('field_iban')!)).not.toBe(MISREAD_IBAN);
     expect(w.user.refusals.map((x) => x.valueType)).toEqual(['IBAN']);
-  });
-
-  it('the owner can approve the misread-looking IBAN, and then it is typed', async () => {
-    const h = { name: '', iban: '', amount: '' };
-    const { w } = photoWorld(invoiceLines(MISREAD_IBAN), h, true);
-    await w.run(TASK);
-    const form = w.screens.get('bank-form')!;
-    expect(w.reader.typedValue('bank-form', form.ids.get('field_iban')!)).toBe(MISREAD_IBAN);
+    expect(r.history.filter((x) => x.outcome === 'refused').map((x) => x.note.split(':')[0])).toEqual(['misread']);
   });
 });
 

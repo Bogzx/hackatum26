@@ -33,8 +33,8 @@ class Rig {
 
 function ibanRequest(): ApprovalRequest {
   const r: ApprovalRequest = {
-    reason: 'free_field', handle: '<IBAN_1>', valueType: 'IBAN', value: 'DE89 3704 0044 0532 0130 00', fieldKind: 'message', app: APP,
-    fieldLabel: 'Message',
+    reason: 'first_app', handle: '<IBAN_1>', valueType: 'IBAN', value: 'DE89 3704 0044 0532 0130 00', fieldKind: 'iban', app: APP,
+    fieldLabel: 'IBAN',
   };
   return r;
 }
