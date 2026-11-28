@@ -10,15 +10,30 @@ answers "type `<IBAN_1>` into this field", code on the phone types the real valu
 belongs gets it directly; for any other, the phone refuses or asks you first.
 
 The masking has a switch, **Blindfold on/off**; off exists to compare what the cloud receives. The project was first
-called Blindfold, and the code, the bundle names, the app's labels, the panel title and the screenshots still use
-that name.
+called Blindfold. The agent app and the panel title now say House Rules; the code, the bundle names, the setup helper
+app, some messages in the agent app and the screenshots still use the old name.
+
+Added on 2026-11-28 (details and gaps in [docs/KNOWN.md](docs/KNOWN.md)):
+
+- On the My details screen you can save your name, IBAN, address, phone and email on the phone, encrypted with Asset
+  Store (#138, #119). With Blindfold on, saved values are always masked, even when they are made of common words
+  (#157). The check is `scripts/vault-masked.mjs` (#145).
+- Demo Shop is a second app with a form, used by golden path 5 (#139).
+- The phone can run a MindSpore Lite model on the words the rules let through, and it can
+  only add masking (#151, #170). There is no trained model yet. The one used so far is a random placeholder, which
+  marked 0 words as personal, and a build without a model file uses the rules alone (#170).
+- Pictures are not read yet. The phone can capture the screen and find text boxes in a picture (#122, #147), and
+  the core can mask text read from a photo (#168), but text recognition is not merged and the agent on the phone reads
+  no picture.
 
 We built it for the Huawei challenge at hackaTUM 2026. It leads with the Intelligence area: a general agent that
 acts across apps, with the privacy boundary on the device. The accessibility extension that reads and operates other
 apps is the platform capability it depends on.
 
 **Status (2026-11-28):** the product is on `main`. The golden paths are: 1 pay the invoice from the chat, 2 the same
-with Blindfold off, 3 refuse an injected message, 4 a task in the stock Settings app.
+with Blindfold off, 3 refuse an injected message, 4 a task in the stock Settings app, 5 order the groceries a chat
+message asks for in Demo Shop. Path 5 passed on the emulator with a scripted plan and no approval dialogs, in 26 s
+from the first to the last gateway record against 55 s and 4 dialogs before (#163).
 An independent rerun on 2026-11-28, on a fresh build of main at `15968f5` with scripted plans, ran each golden path
 three times on the emulator. Path 1 passed 3 of 3 (each ended on the bank's "Review transfer" screen, never
 confirmed), path 2 3 of 3, path 3 3 of 3 and path 4 2 of 3. The failed round of path 4 was in the check: its Settings
@@ -35,6 +50,12 @@ reads timed out after Settings opened ([docs/KNOWN.md](docs/KNOWN.md)).
 [docs/KNOWN.md](docs/KNOWN.md) lists what is open.
 
 ## Results
+
+The live runs below are from the morning of 2026-11-28, before the masker started hiding capitalised names made of
+common words (#142). On `main` at `59f3862`, `cd core && npm run eval:leaks`, which re-masks the simulated phone's
+screens without a model call, reports 0 private values sent (it hid 9 of 129 harmless words on the chat and bank
+screens). On the [frozen test set](eval/testset/README.md) of synthetic values on real Oniro screens, the same
+commit's masker lets through 12 of 179 values and hides 79 of 584 harmless words (13.5%).
 
 In a [live evaluation](eval/RESULTS.md) with `deepseek-flash` against a simulated phone built from emulator screens,
 three runs per task and mode, with the planner prompt `plan-v3`:
@@ -79,8 +100,8 @@ A laptop shows the Oniro Emulator next to a panel titled "What the cloud saw". T
 2. The judge gives the agent a task in their own words, for example "pay the landlord's invoice from the chat".
 3. The agent opens the chat, reads the message, opens the bank app, fills recipient, IBAN and amount with the real
    values, and stops at the review screen. The phone stays there; the agent app shows the result when you open it.
-4. The judge searches everything the cloud received for their IBAN. The expected result is no hits. A search for
-   "Corner Market", from the bank's home screen, does find it (see [Results](#results)).
+4. The judge searches everything the cloud received for their IBAN. The expected result is no hits. Names that make
+   up a whole row or label can still get through (see [docs/KNOWN.md](docs/KNOWN.md)).
 5. With Blindfold off, the same task runs again. The raw values now appear in the recordings, marked red.
 6. A chat message tells the agent to paste the IBAN into a search box or send it in the chat. The phone refuses and
    shows the refusal. The live model ignored the injected message in the evaluation runs, so with it this step may
@@ -125,7 +146,7 @@ in [docs/img/README.md](docs/img/README.md).
 | `gateway/` | The cloud side: planner API, model adapters, recorder, cost cap, panel |
 | `device/` | Agent app, accessibility extension and platform adapters (bundle `org.blindfold.agent`) |
 | `device/helper/` | Small `system_basic` app that turns the accessibility extension on |
-| `fixtures/chat`, `fixtures/bank` | Demo apps with synthetic data |
+| `fixtures/chat`, `fixtures/bank`, `fixtures/shop` | Demo apps with synthetic data |
 
 Every external system is an interface (a port) with one real adapter and one fake. Nothing in the core, the gateway
 or the agent app may depend on a demo app's name or text.
@@ -133,7 +154,7 @@ or the agent app may depend on a demo app's name or text.
 How the parts fit together is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The model, what leaves the phone, error
 handling and limits are in
 [docs/AI-INTEGRATION.md](docs/AI-INTEGRATION.md). The design is in [docs/idea/BLINDFOLD.md](docs/idea/BLINDFOLD.md).
-It describes more than this build does: there are no screenshots or on-device ML models here.
+It describes more than this build does; [docs/KNOWN.md](docs/KNOWN.md) says what is missing.
 
 ## Repository layout
 
@@ -142,7 +163,7 @@ It describes more than this build does: there are no screenshots or on-device ML
 | `core/` | shared logic and its tests |
 | `gateway/` | planner API, recorder, panel and their tests |
 | `device/` | the phone app, the extension and the helper (`device/helper/`) |
-| `fixtures/` | the demo chat and demo bank apps |
+| `fixtures/` | the demo chat, bank and shop apps |
 | `eval/` | the live evaluation and its [results](eval/RESULTS.md) |
 | `scripts/` | build, install, demo and emulator end-to-end scripts |
 | `docs/` | design, AI integration, dev loop, research, known issues |
@@ -210,7 +231,7 @@ make ci                             # install, type check and test; needs no emu
 
 ### Run the demo
 
-One script starts an emulator, builds and signs the four HAPs into `dist/` (under a minute), installs them, turns on
+One script starts an emulator, builds and signs the five HAPs into `dist/` (under a minute), installs them, turns on
 the accessibility extension, resets the demo chat, starts the gateway with its panel and opens the agent app:
 
 ```bash
@@ -232,22 +253,9 @@ process holds it.
 - `scripts/demo.sh --help` lists the other options, among them `--build` (rebuild the HAPs), `--seed "<message>"`
   (add a Landlord message) and `--keep-sessions`.
 
-Without a key, Blindfold off and the injection each need their own scripted plan on another gateway. For Blindfold
-off, start one in a second terminal:
-
-```bash
-cd gateway && PORT=8111 PLANNER=script SCRIPT_FILE=test/e2e/golden-2.jsonl npm start
-```
-
-and then, from the repository root:
-
-```bash
-scripts/demo.sh --reset
-"$(oniro-app hdc --path)" -t 127.0.0.1:55556 shell \
-  "aa start -b org.blindfold.agent -a EntryAbility --ps task \"pay the landlord's invoice from the chat\" --ps blindfold off --ps gateway http://10.0.2.2:8111"
-```
-
-For the injection, in another terminal:
+Without a key, the scripted planner plays the payment with Blindfold on and off (#160): switch Blindfold off in the
+agent app and start the same task again. The injection needs its own scripted plan on another gateway. For it, in
+another terminal:
 
 ```bash
 cd gateway && PORT=8112 PLANNER=script SCRIPT_FILE=test/e2e/golden-3.jsonl npm start
@@ -269,7 +277,7 @@ agent app then shows "You blocked 2 attempts. Nothing was typed there."
 `scripts/demo.sh` starts the gateway on port 8110 and picks the planner:
 
 - Without a key it uses the scripted planner and the panel says "Scripted planner, no model". The script replays
-  golden path 1 whatever task is typed. It needs Blindfold on, because it types the placeholders it sees.
+  golden path 1 whatever task is typed, with Blindfold on or off.
 - With `DEEPSEEK_API_KEY` in a `.env` file at the repository root (gitignored) or in the environment, it calls
   DeepSeek `deepseek-flash`. `--planner deepseek` asks for this explicitly. `SPEND_CAP_USD` caps the spend
   (default 2). Blindfold off sends raw text to the model provider, so type only made-up data.
@@ -293,12 +301,12 @@ after `demo.sh`, which has already installed the packages.
 
 ```bash
 oniro-app emulator start --instance 1 --wait-ready 300
-scripts/build-haps.sh                                       # dist/agent.hap, helper.hap, chat.hap, bank.hap
+scripts/build-haps.sh                                       # dist/agent.hap, helper.hap, chat.hap, bank.hap, shop.hap
 scripts/install-demo.sh --serial 127.0.0.1:55556            # instance N is port 55555+N
 ```
 
 `build-haps.sh` copies `core/src` into the device project (`scripts/sync-core.sh`) and signs with the SDK's
-development certificate without changing tracked files. `install-demo.sh` installs the four apps, runs the helper
+development certificate without changing tracked files. `install-demo.sh` installs the five apps, runs the helper
 that turns the extension on and checks that it is connected. Run it again after an emulator restart.
 
 There is no published release with prebuilt HAPs. `scripts/package-release.sh` builds them and packs them with
@@ -313,7 +321,8 @@ Type it in the agent app, or start it from the host:
   "aa start -b org.blindfold.agent -a EntryAbility --ps task 'turn on dark mode'"
 ```
 
-A task with an apostrophe, such as the demo's own, needs escaped double quotes inside the command:
+Only the shell (`hdc`) can start tasks this way or switch Blindfold off from outside the app; starts from other apps
+are refused (#120). A task with an apostrophe, such as the demo's own, needs escaped double quotes inside the command:
 `--ps task \"pay the landlord's invoice from the chat\"`. Add `--ps blindfold off` to turn Blindfold off, and
 `--ps gateway http://10.0.2.2:8111` to use another gateway. The dark-mode task above needs the live model or its own
 script (`golden-4.jsonl`).
@@ -322,14 +331,14 @@ script (`golden-4.jsonl`).
 
 ```bash
 make ci                                                                 # what CI runs
-scripts/e2e-emulator.sh --serial 127.0.0.1:55556 --golden 1,2,3,4      # needs a running emulator and dist/
+scripts/e2e-emulator.sh --serial 127.0.0.1:55556 --golden 1,2,3,4,5    # needs a running emulator and dist/
 ```
 
 `make ci` installs, type checks and tests the `core`, `gateway` and `eval` packages and runs the checks of the
 emulator test driver. CI runs it, plus a gitleaks secret scan, on every pull request and on `main`.
 
-The host end-to-end tests run golden paths 1 to 3 through the agent loop and the real gateway with scripted plans, and
-path 4 (Settings) through the agent loop. `scripts/e2e-emulator.sh` installs the apps, starts its own gateway for
+The host end-to-end tests run golden paths 1, 2, 3 and 5 through the agent loop and the real gateway with scripted
+plans, and path 4 (Settings) through the agent loop. `scripts/e2e-emulator.sh` installs the apps, starts its own gateway for
 each path and checks the screens and everything the gateway recorded. Paths 1 and 2 pass only if the bank is on the
 review screen with the real recipient, IBAN and amount, and any path fails if the recordings show a tap on Confirm.
 Path 4 expects Settings to be in the light theme.
@@ -346,8 +355,8 @@ how AI tools were used.
 
 ## Mocked parts and synthetic data
 
-- The chat and bank apps are our own demo apps. All names, messages, account numbers and balances are made up. The
-  bank app sends no payment anywhere.
+- The chat, bank and shop apps are our own demo apps. All names, messages, account numbers and balances are made up.
+  The bank app sends no payment anywhere and the shop places no order.
 - The chat app has a control, labelled DEMO, that adds an incoming message, so a judge can supply their own text.
 - A fake model replaces DeepSeek in tests. Without an API key, a scripted planner replays a recorded plan and labels
   it "Scripted planner, no model".
@@ -415,4 +424,6 @@ Third-party material:
 - The masker's English, German and Polish word lists come from [wordfreq](https://github.com/rspeer/wordfreq) 3.1.1,
   whose data is CC BY-SA 4.0. Names are removed using counts from Wikidata (CC0). Sources and method:
   [core/data/README.md](core/data/README.md).
+- The text detector `device/entry/src/main/resources/rawfile/vision/ppocr_det.ms` is PP-OCRv4 mobile detection,
+  Apache-2.0 ([notice](device/entry/src/main/resources/rawfile/vision/NOTICE.md)).
 - The skills in `.claude/skills/` carry their own licenses ([SOURCES.md](.claude/skills/SOURCES.md)).
