@@ -6,7 +6,9 @@ import { pasteboard } from '@kit.BasicServicesKit';
 import { ActionOutcome, DeviceAction, ObserveResult, RawNode, RawScreen, SCREEN_TARGET } from 'blindfold_core';
 import { AGENT_BUNDLE } from '../../../main/ets/bus/Bus';
 import { LayoutRead, LayoutResult, layoutScreen } from '../uitest/LayoutScreen';
-import { findAgain, LiveTarget, sameField, UiTestActionPerformer } from '../uitest/UiTestActionPerformer';
+import {
+  findAgain, LiveTarget, sameField, UiTestActionPerformer, withoutPasteLeft
+} from '../uitest/UiTestActionPerformer';
 import { DumpLayoutSource } from '../uitest/DumpLayoutSource';
 import { ScreenSource, UiTestScreenReader } from '../uitest/UiTestScreenReader';
 
@@ -181,6 +183,23 @@ export default function uiTestPerformTest() {
         }
       }
       expect(JSON.stringify(leaked)).assertEqual('[]');
+    });
+
+    // Typing that fails after UiTest pasted the value (the field went away mid-typing) still clears the clipboard.
+    it('a_value_pasted_before_typing_failed_does_not_stay_on_the_clipboard', 0, async () => {
+      const board = pasteboard.getSystemPasteboard();
+      board.clearDataSync();
+      let thrown = false;
+      try {
+        await withoutPasteLeft(async () => {
+          board.setDataSync(pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, 'DE89 3704 0044 0532 0130 00'));
+          throw new Error('component is gone');
+        });
+      } catch (e) {
+        thrown = true;
+      }
+      expect(thrown).assertTrue();
+      expect(board.hasDataSync()).assertFalse();
     });
 
     // What the owner copied stays on the clipboard when the value is typed as keys: only UiTest's own paste is
