@@ -14,6 +14,22 @@ that any agent can sit on top. On the phone, House Rules (the switch, the vault 
 Assistant are two icons, but the layer and the demo client still run in one app, the second icon only opens the
 client's screen (on the emulator; on the Mate it opens nothing yet, see [KNOWN.md](docs/KNOWN.md)), and there is no interface yet for plugging in another agent.
 
+### What is new
+
+Apple's Private Cloud Compute and Google's Private AI Compute send the request to the vendor's own cloud and protect
+it there. Apple says PCC needs access to the data in the request to answer it, and both are described for the
+vendor's own models. Presidio can replace personal data in text and reverse it. Research phone agents such as
+AutoDroid and "Available but Invisible" swap it for placeholders before the cloud and map them back on the device.
+Neither of those agents decides where a real value may go: AutoDroid maps the placeholders back before it parses the
+action, and Available but Invisible fills in every placeholder in typed text. House Rules makes that call on the
+phone for each field. A phone number goes only into a phone field. An IBAN, a card number, a password or a saved ID
+detail goes into an app only after the owner says yes. A value read from the screen is never typed into a search box or
+a chat on the model's say-so. It runs on the Oniro phone, between the apps and the agent. Sources, read on 2026-11-29:
+[Apple](https://security.apple.com/blog/private-cloud-compute/),
+[Google](https://blog.google/technology/ai/google-private-ai-compute/),
+[Presidio](https://presidio.dataprivacystack.org/anonymizer/), [AutoDroid](https://arxiv.org/abs/2308.15272) (§5),
+[Available but Invisible](https://arxiv.org/abs/2602.10139) (§3.5).
+
 What the layer does on `main`:
 
 - It masks every screen it reads for an agent, before anything leaves the phone, with rules and word lists.
@@ -109,6 +125,13 @@ too. The two runs without Blindfold that sent no invoice value never opened the 
 An earlier version of this table said 0 of 426. That count only looked for values the masker had itself found, so it
 could not see a miss. The numbers above come from re-scoring the recordings against a written list
 ([correction](eval/RESULTS.md)).
+
+A rerun with prompt `plan-v10` on 2026-11-29 (commit `e790c94`, 22 of the 36 runs, $0.18) is beside it in
+[eval/RESULTS.md](eval/RESULTS.md#plan-v10-rerun-2026-11-29-0037-eet), not instead of it. With House Rules on, 0 of 23
+private values reached the cloud in each of 11 runs and 11 of 11 succeeded. It has two results that are worse than
+plan-v3: with House Rules off the `check` task failed in both runs (9 of 11 runs succeeded, against 16 of 18), and every
+masked payment left the optional reference field empty because the masked "Rent Nov" is refused there. The sample is
+2 runs per row and the private-value list shrank from 27 to 23, so the totals are not comparable.
 
 The sample is small, and the dark-mode runs were repeated after a fix to the simulated phone. The conditions and every
 failed run are in [eval/RESULTS.md](eval/RESULTS.md). The prompt is now `plan-v10`. Two

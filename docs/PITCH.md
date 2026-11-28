@@ -28,6 +28,12 @@ A protection layer on the phone, between the apps and the agent. The agent reads
 You get a cloud model's help without sending it the private data the phone detects. The layer does not depend on which
 agent sits on top. We built one, Agent Assistant, to show it. A public interface for other agents is not built yet.
 
+Placeholders on their own are not new: Presidio replaces personal data in text, and the research agents AutoDroid and
+"Available but Invisible" swap it for placeholders before the cloud model sees the screen. Apple and Google protect the
+data inside their own clouds instead. What House Rules adds is the decision on the phone of where each real value may be
+typed, so the model can plan with `<PHONE_1>` but cannot send the number somewhere it doesn't belong. (Sources: README,
+"What is new".)
+
 ## What works today
 
 All of this uses synthetic data.
