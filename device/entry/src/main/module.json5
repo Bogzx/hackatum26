@@ -3,7 +3,7 @@
     "name": "entry",
     "type": "entry",
     "description": "$string:module_desc",
-    "mainElement": "EntryAbility",
+    "mainElement": "HouseAbility",
     "deviceTypes": [
       "default"
     ],
@@ -35,11 +35,14 @@
         "exported": true,
         "skills": [
           {
-            "entities": [
-              "entity.system.home"
-            ],
             "actions": [
-              "ohos.want.action.home"
+              "ohos.want.action.viewData"
+            ],
+            "uris": [
+              {
+                "scheme": "blindfold",
+                "host": "agent"
+              }
             ]
           }
         ]

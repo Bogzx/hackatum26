@@ -1,0 +1,8 @@
+{
+  "string": [
+    { "name": "module_desc", "value": "Agent Assistant" },
+    { "name": "EntryAbility_desc", "value": "Opens the agent's screen" },
+    { "name": "EntryAbility_label", "value": "Agent Assistant" },
+    { "name": "needs_house_rules", "value": "Agent Assistant needs House Rules on this phone." }
+  ]
+}

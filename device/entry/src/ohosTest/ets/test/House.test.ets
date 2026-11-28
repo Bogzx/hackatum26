@@ -121,6 +121,16 @@ export default function houseTest() {
       expect(rig.notifier.posted.length).assertEqual(2);
     });
 
+    // The consent dialog would cover the approval dialog the phone opens House Rules for in the middle of a task.
+    it('asks_for_notification_consent_only_between_tasks', 0, () => {
+      const rig = new Rig();
+      expect(rig.house.mayAskConsent()).assertTrue();
+      rig.session.task = 'open settings';
+      rig.session.gateway = 'reachable';
+      rig.session.start();
+      expect(rig.house.mayAskConsent()).assertFalse();
+    });
+
     // The vault shows the owner what the phone typed in the cloud's place, and only for the current task.
     it('keeps_what_was_typed_back_with_the_placeholder_the_cloud_saw_until_the_next_task', 0, () => {
       const rig = new Rig();

@@ -10,8 +10,9 @@ answers "type `<IBAN_1>` into this field", code on the phone types the real valu
 belongs gets it directly; for any other, the phone refuses or asks you first.
 
 The masking has a switch, **Blindfold on/off**; off exists to compare what the cloud receives. The project was first
-called Blindfold. The agent app and the panel title now say House Rules; the code, the bundle names, the setup helper
-app, some messages in the agent app and the screenshots still use the old name.
+called Blindfold. On the phone it is now two icons, House Rules (the switch, the vault and the shade status) and Agent
+Assistant (the agent's screen), and the panel title says House Rules; the code, the bundle names and the screenshots
+still use the old name.
 
 Added on 2026-11-28 (details and gaps in [docs/KNOWN.md](docs/KNOWN.md)):
 
@@ -231,7 +232,7 @@ make ci                             # install, type check and test; needs no emu
 
 ### Run the demo
 
-One script starts an emulator, builds and signs the five HAPs into `dist/` (under a minute), installs them, turns on
+One script starts an emulator, builds and signs the six HAPs into `dist/` (under a minute), installs them, turns on
 the accessibility extension, resets the demo chat, starts the gateway with its panel and opens the agent app:
 
 ```bash
@@ -301,12 +302,12 @@ after `demo.sh`, which has already installed the packages.
 
 ```bash
 oniro-app emulator start --instance 1 --wait-ready 300
-scripts/build-haps.sh                                       # dist/agent.hap, helper.hap, chat.hap, bank.hap, shop.hap
+scripts/build-haps.sh                                       # dist/agent.hap, assistant.hap, helper.hap, chat.hap, bank.hap, shop.hap
 scripts/install-demo.sh --serial 127.0.0.1:55556            # instance N is port 55555+N
 ```
 
 `build-haps.sh` copies `core/src` into the device project (`scripts/sync-core.sh`) and signs with the SDK's
-development certificate without changing tracked files. `install-demo.sh` installs the five apps, runs the helper
+development certificate without changing tracked files. `install-demo.sh` installs the six apps, runs the helper
 that turns the extension on and checks that it is connected. Run it again after an emulator restart.
 
 There is no published release with prebuilt HAPs. `scripts/package-release.sh` builds them and packs them with

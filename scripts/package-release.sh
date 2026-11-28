@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Builds the five signed HAPs from a clean checkout and packs them for a GitHub release. It does not publish
+# Builds the six signed HAPs from a clean checkout and packs them for a GitHub release. It does not publish
 # anything: attaching the zip to a release is a separate, deliberate step.
 #
 #   scripts/package-release.sh [--version V] [--allow-dirty]
 #
-# Writes dist/release/blindfold-<V>/ (agent.hap, helper.hap, chat.hap, bank.hap, shop.hap, SIGNING.txt from
+# Writes dist/release/blindfold-<V>/ (agent.hap, assistant.hap, helper.hap, chat.hap, bank.hap, shop.hap, SIGNING.txt from
 # `oniro-app app verify`, INSTALL.txt, SHA256SUMS) and dist/release/blindfold-<V>-haps.zip with its .sha256.
 # V defaults to `git describe --tags --always`. The tree must have no uncommitted changes to tracked files, so the
 # HAPs match a commit (--allow-dirty skips that check and adds "-dirty" to V).
@@ -52,14 +52,15 @@ echo "package-release: building $NAME from $(git rev-parse --short HEAD)"
   echo "oniro-app $(oniro-app --version), built $(date -u +%Y-%m-%dT%H:%MZ)"
   echo
   # oniro-app prints absolute paths; keep only the file names (no build machine paths in the release).
-  for h in agent helper chat bank shop; do oniro-app app verify "$OUT/$h.hap" | sed "s|$OUT/||g"; echo; done
+  for h in agent assistant helper chat bank shop; do oniro-app app verify "$OUT/$h.hap" | sed "s|$OUT/||g"; echo; done
 } >"$OUT/SIGNING.txt"
 
 cat >"$OUT/INSTALL.txt" <<EOF
-Blindfold $VERSION: the five HAPs of the demo, for the Oniro emulator (OpenHarmony 7.0, API 26) or an
+Blindfold $VERSION: the six HAPs of the demo, for the Oniro emulator (OpenHarmony 7.0, API 26) or an
 OpenHarmony development device.
 
-  agent.hap   org.blindfold.agent         agent app and the accessibility extension
+  agent.hap   org.blindfold.agent         House Rules: the agent, its screens and the accessibility extension
+  assistant.hap  org.blindfold.assistant  the Agent Assistant icon (opens the agent's screen)
   helper.hap  org.blindfold.helper        turns the extension on (signed system_basic: emulator only)
   chat.hap    org.blindfold.fixture.chat  Demo Chat, synthetic data
   bank.hap    org.blindfold.fixture.bank  Demo Bank, synthetic data
@@ -68,12 +69,12 @@ OpenHarmony development device.
 Check:    sha256sum -c SHA256SUMS
 Install:  from a clone of the repository, with the emulator running:
             scripts/install-demo.sh --serial 127.0.0.1:55556 --dist <this folder>
-          or by hand: hdc install agent.hap (then helper, chat, bank, shop), then start org.blindfold.helper once
+          or by hand: hdc install agent.hap (then assistant, helper, chat, bank, shop), then start org.blindfold.helper once
           to turn the extension on (again after every emulator restart).
 Signing:  SIGNING.txt (OpenHarmony SDK development certificate; not for retail HarmonyOS devices).
 EOF
 
-(cd "$OUT" && sha256sum agent.hap helper.hap chat.hap bank.hap shop.hap INSTALL.txt SIGNING.txt >SHA256SUMS)
+(cd "$OUT" && sha256sum agent.hap assistant.hap helper.hap chat.hap bank.hap shop.hap INSTALL.txt SIGNING.txt >SHA256SUMS)
 (cd "$REL" && zip -q -r -X "$ZIP" "$NAME" && sha256sum "$(basename "$ZIP")" >"$(basename "$ZIP").sha256")
 
 echo "package-release: ${ZIP#"$ROOT"/} ($(du -h "$ZIP" | cut -f1))"

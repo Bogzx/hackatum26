@@ -25,6 +25,11 @@ export class HouseModel {
     });
   }
 
+  // Not during a task: the phone opens this screen for an approval, and the system's dialog would cover it.
+  mayAskConsent(): boolean {
+    return this.session !== undefined && !this.session.busy();
+  }
+
   // Reads the saved values again and brings the notification up to date. `again`: post even if nothing changed
   // (the owner may have swiped it away, or just allowed notifications).
   async refresh(again: boolean = false): Promise<void> {
