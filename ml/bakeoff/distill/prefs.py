@@ -55,6 +55,7 @@ def filter_pairs(hi: np.ndarray, lo: np.ndarray, w: np.ndarray, y: np.ndarray,
       all     every judge pair
       differ  drop pairs of two equally labelled generated rows (the judge may still reverse a labelled pair)
       agree   keep only pairs the labels do not contradict and do not tie: the judge as a confidence weight
+      real    keep only pairs with a real screen's candidate, where no construction label can say anything
     A pair with an unlabelled member has only the judge's opinion, so every mode keeps it.
     """
     if mode == "all":
@@ -63,6 +64,8 @@ def filter_pairs(hi: np.ndarray, lo: np.ndarray, w: np.ndarray, y: np.ndarray,
     unlabelled = (a < 0) | (b < 0)
     if mode == "differ":
         keep = unlabelled | (a != b)
+    elif mode == "real":
+        keep = unlabelled
     elif mode == "agree":
         keep = unlabelled | (a > b)
     else:

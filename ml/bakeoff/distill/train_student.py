@@ -7,7 +7,7 @@ construction labels for every row, plus (arms jrank / cpair) a ranking loss on s
 
 Usage: python train_student.py --data <data dir> --prep <prep dir> --run <dir> --arm jrank --size s --seed 0
          [--lam 0.5] [--exclude comms,media,orders,travel,wallet] [--drop-app <bundle>] --bundle <bakeoff bundle>
-Writes model.pt, config.json, metrics.json and {devpairs,realdev,heldout}.pred.jsonl in the run dir.
+Writes model.pt, config.json, metrics.json and {devpairs,realdev,heldout,devhard}.pred.jsonl in the run dir.
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ import train  # noqa: E402
 import prefs  # noqa: E402
 
 SEQ, VOCAB, SEP = 64, 8192, 2
-SIZES = {"xs": (16, 48), "s": (32, 64), "m": (48, 96)}  # (embedding width, model width), 2 layers, 4 heads
+SIZES = {"xxs": (8, 32), "xs": (16, 48), "s": (32, 64), "m": (48, 96)}  # (embedding width, model width), 2 layers, 4 heads
 
 
 class Student(nn.Module):
@@ -92,7 +92,7 @@ def main() -> None:
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--lam", type=float, default=0.5)
     ap.add_argument("--gap", type=float, default=2.0)
-    ap.add_argument("--pair-filter", default="all", choices=["all", "differ", "agree"], help="jrank only")
+    ap.add_argument("--pair-filter", default="all", choices=["all", "differ", "agree", "real"], help="jrank only")
     ap.add_argument("--struct-drop", type=float, default=0.5)
     ap.add_argument("--seg-drop", type=float, default=0.3)
     ap.add_argument("--exclude", default="", help="families the model must not see (comma separated)")
@@ -144,7 +144,7 @@ def main() -> None:
         else:
             hi, lo, w = prefs.make_pairs(word, t["y"][use].astype(float), 1.0, 8, a.seed, 1.0)
         n_pairs = len(hi)
-        assert n_pairs > 1000, f"only {n_pairs} pairs"
+        assert n_pairs > 200, f"only {n_pairs} pairs"
         px = torch.from_numpy(t["ids"][use]).to(dev)
         phi, plo = torch.from_numpy(hi).to(dev), torch.from_numpy(lo).to(dev)
         pw = torch.from_numpy(w).to(dev)
@@ -211,7 +211,7 @@ def main() -> None:
                "ops": train.operating_points(dv_s[seen], dv_y[seen])}
     if excluded:
         metrics["excluded_dev_auc"] = train.auc(dv_s[~seen], dv_y[~seen])
-    for name in ["devpairs", "realdev", "heldout"]:
+    for name in ["devpairs", "realdev", "heldout", "devhard"]:
         ids = np.fromfile(bundle / f"{name}.ids.bin", dtype="<i4").reshape(-1, SEQ)
         pred = spans(bundle / f"{name}.meta.jsonl", train.predict(model, ids, dev), run / f"{name}.pred.jsonl")
         if name == "devpairs":

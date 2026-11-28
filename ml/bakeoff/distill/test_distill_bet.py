@@ -57,7 +57,8 @@ def test_label_filters_keep_the_judges_real_screen_pairs_and_drop_what_they_prom
     y = np.array([1, 0, 0, -1])
     hi, lo, w = np.array([0, 1, 1, 3]), np.array([1, 0, 2, 2]), np.ones(4, np.float32)
     kept = {m: [(int(a), int(b)) for a, b in zip(*prefs.filter_pairs(hi, lo, w, y, m)[:2])]
-            for m in ("all", "differ", "agree")}
+            for m in ("all", "differ", "agree", "real")}
     assert len(kept["all"]) == 4
     assert kept["differ"] == [(0, 1), (1, 0), (3, 2)]
     assert kept["agree"] == [(0, 1), (3, 2)]
+    assert kept["real"] == [(3, 2)]

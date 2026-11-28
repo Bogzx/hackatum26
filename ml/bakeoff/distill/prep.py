@@ -5,7 +5,7 @@
   <out>/a1.npy         the structure-off view of every train row (struct dropout), computed once
 
 Usage: python prep.py --data <data dir> --judge <out/train.jsonl or .part.jsonl> --out <dir>
-         [--real <train-real ids prefix> <judge jsonl> <screens.jsonl>]
+         [--real <ids prefix> <judge jsonl> <screens.jsonl>]...   (train-real, train-mate)
 """
 
 from __future__ import annotations
@@ -44,7 +44,8 @@ def main() -> None:
     ap.add_argument("--data", required=True)
     ap.add_argument("--judge", required=True)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--real", nargs=3, metavar=("IDS_PREFIX", "JUDGE", "SCREENS"))
+    ap.add_argument("--real", nargs=3, action="append", default=[], metavar=("IDS_PREFIX", "JUDGE", "SCREENS"),
+                    help="judged real screens; repeat per source")
     a = ap.parse_args()
     data, out = Path(a.data), Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -67,19 +68,18 @@ def main() -> None:
     t_ids, words = ids[idx], [r["word"].lower() for r in recs]
     z, t_y = prefs.logit(np.array([r["p"] for r in recs])), y[idx].astype(np.int8)
     t_fam, app = fam[idx].astype(np.int16), [""] * len(recs)
-    if a.real:
-        prefix, jpath, screens = a.real
+    for prefix, jpath, screens in a.real:
         apps = {}
         with open(screens, encoding="utf-8") as fh:
             for line in fh:
-                s = json.loads(line)
-                apps[s["screen"]] = s["raw"]["app"]
+                rec = json.loads(line)
+                apps[rec["screen"]] = rec["raw"]["app"]
         rj = judged(jpath)
         r_ids = np.fromfile(prefix + ".ids.bin", dtype="<i4").reshape(-1, SEQ)
         with open(prefix + ".meta.jsonl", encoding="utf-8") as fh:
             meta = [json.loads(line) for line in fh]
         have = [i for i, m in enumerate(meta) if key(m) in rj and rj[key(m)]["word"] == m["word"]]
-        print(f"real: {len(have)} of {len(rj)} judged real candidates match this encoding's {len(meta)}")
+        print(f"real {prefix}: {len(have)} of {len(rj)} judged candidates match this encoding's {len(meta)}")
         t_ids = np.concatenate([t_ids, r_ids[have]])
         words += [meta[i]["word"].lower() for i in have]
         z = np.concatenate([z, prefs.logit(np.array([rj[key(meta[i])]["p"] for i in have]))])
