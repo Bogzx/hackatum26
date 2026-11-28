@@ -1,4 +1,5 @@
 import { CONTACTS, ChatStore, Contact, MAX_TEXT_LENGTH, Message, REVISION_KEY } from '../model/ChatStore';
+import { randomDemoIban } from '../model/DemoIban';
 import { Theme } from '../model/Theme';
 
 function two(n: number): string {
@@ -68,6 +69,12 @@ struct Index {
     if (ChatStore.add(this.openId, false, this.draft)) {
       this.draft = '';
     }
+  }
+
+  // Puts a made-up IBAN that passes Demo Bank's check into the demo message, so a judge can invent the rest.
+  private insertDemoIban(): void {
+    const text = this.demoText.trimEnd();
+    this.demoText = (text.length > 0 ? text + ' ' : '') + randomDemoIban(Math.random);
   }
 
   private receive(): void {
@@ -190,6 +197,14 @@ struct Index {
           .onChange((value: string) => {
             this.demoText = value;
           })
+        Button('DEMO: valid random IBAN')
+          .id('demo_iban')
+          .fontSize(14)
+          .height(36)
+          .width('100%')
+          .fontColor(Theme.demoText)
+          .backgroundColor(Theme.surface)
+          .onClick(() => this.insertDemoIban())
         Button('Add incoming message')
           .id('demo_add')
           .fontSize(14)
