@@ -4,7 +4,7 @@
 const VOICE_TAIL = 0.4;
 const INTRO_MAX = 8;
 
-// Applies the storyboard's variant switches (Mate or emulator, vault or invoice photo).
+// Applies the storyboard's variant switches: what was filmed, and which features made the freeze.
 export function resolveBeats(storyboard, overrides = {}) {
   const switches = { ...storyboard.variants, ...overrides };
   return storyboard.beats.map((beat) => {

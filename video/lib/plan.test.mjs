@@ -58,6 +58,14 @@ test('a final render is refused with a placeholder, a missing voice take or an o
   assert.deepEqual(problems.map((p) => p.kind).sort(), ['intro_too_long', 'missing_footage', 'missing_voice', 'too_long']);
 });
 
+test('no planned beat asks the owner to speak faster than 3 words a second', () => {
+  const all = [resolveBeats(storyboard), resolveBeats(storyboard, { mate: false, photo: 'invoice', shade: false, ask: false })];
+  for (const beat of all.flat()) {
+    const rate = beat.voice.split(/\s+/).length / beat.seconds;
+    assert.ok(rate <= 3, `${beat.id}: ${rate.toFixed(1)} words a second`);
+  }
+});
+
 test('the planned beats fit the length limit', () => {
   const total = resolveBeats(storyboard).reduce((sum, b) => sum + b.seconds, 0);
   assert.ok(total >= 75 && total <= storyboard.maxSeconds, `${total}s`);

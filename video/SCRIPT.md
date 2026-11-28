@@ -1,24 +1,27 @@
 # Voice script
 
-Generated from `storyboard.json` by `node build.mjs --script`; edit the storyboard, not this file. 83 seconds
+Generated from `storyboard.json` by `node build.mjs --script`; edit the storyboard, not this file. 89 seconds
 planned. Record one file per beat as `voice/<beat>.wav` (or .m4a, .mp3), with no silence at the start. The intro is
 the camera clip `footage/intro.mp4` with its own sound. A beat grows if its take is longer than planned.
 
 | Time | Beat | s | Voice line | Caption | Footage |
 |---|---|---|---|---|---|
-| 0:00-0:05 | intro | 5 | Hi, I'm Bogdan. Would you let an AI agent use your phone? | Would you let an AI agent use your phone? | `intro` |
-| 0:05-0:13 | problem | 8 | To do that, it has to read your screen. With a cloud model, your names, numbers and bank details go to the cloud. | A phone agent reads your screen | `problem-phone`, `problem-panel` |
-| 0:13-0:23 | product | 10 | We built House Rules. It runs on the phone and swaps the private text it detects for placeholders. Our Agent Assistant is one client of it. | Detected private text becomes placeholders | `product-phone`, `product-panel` |
-| 0:23-0:38 | plumber | 15 | On a Huawei Mate 80, I ask it to save the plumber my neighbour recommended in the chat. The phone types the real name and number into Contacts. The cloud gets placeholders. | "Save the plumber from the chat as a contact" | `plumber-phone`, `plumber-panel` |
-| 0:38-0:50 | attack | 12 | Now a message tries to get the landlord's IBAN into a search box. A script plays a model that obeys. The phone asks me, I block it, and nothing is typed. | An injected message, stopped on the phone | `attack-phone`, `attack-panel` |
-| 0:50-1:01 | photo | 11 | Photos work too. The phone reads a specimen ID, keeps the fields in an encrypted vault, and the agent fills a hotel check-in with them. | A photo becomes fields in an on-device vault | `photo-phone`, `photo-panel` |
-| 1:01-1:08 | judge | 7 | Try it with your own made-up data, then search everything the cloud received. | Your data, your search | `judge-phone`, `judge-panel` |
-| 1:08-1:18 | limit | 10 | One limit. Retail Huawei phones give us no accessibility service, so on the Mate the agent runs through a test runner started from a laptop. | The Huawei limit | text card |
-| 1:18-1:23 | close | 5 | House Rules. The private text it detects stays on the phone. | House Rules | text card |
+| 0:00-0:05 | intro | 5 | Hi, I'm Bogdan. If an agent uses your phone, what should it see? | What should an AI agent get to see? | `intro` |
+| 0:05-0:12 | problem | 7 | Without protection, the cloud gets your screen as it is: names, phone numbers, bank details. | Without protection, the cloud gets your screen | `problem-phone`, `problem-panel` |
+| 0:12-0:22 | product | 10 | House Rules is a protection layer on the phone, under the agent. It strips the personal data it detects and sends placeholders. | House Rules strips personal data on the phone | `product-phone`, `product-panel` |
+| 0:22-0:36 | plumber | 14 | On a Huawei Mate 80, the demo agent saves a plumber from the chat. The phone keeps the real name and number and types them into Contacts. The cloud saw placeholders. | The phone kept the values. The cloud saw placeholders. | `plumber-phone`, `plumber-panel` |
+| 0:36-0:44 | vault | 8 | A notification counts what was hidden. The vault shows each value typed back, next to the placeholder the cloud saw. | You can check what it kept | `vault-phone`, `vault-panel` |
+| 0:44-0:58 | attack | 14 | A planted message tries to get an IBAN into a search box. A scripted model obeys, and House Rules stops it. It only asks me before an IBAN, card or password first goes into a new app. | A planted message, stopped on the phone | `attack-phone`, `attack-panel` |
+| 0:58-1:08 | photo | 10 | Photos too. The phone reads a specimen ID and keeps its fields in the vault. When a form is filled, the cloud sees placeholders. | A photo is read and kept on the phone | `photo-phone`, `photo-panel` |
+| 1:08-1:14 | judge | 6 | Try your own made-up data, then search what the cloud received. | Search what the cloud received | `judge-phone`, `judge-panel` |
+| 1:14-1:25 | limit | 11 | Limits. So far only our demo agent runs on it. Retail Huawei phones give us no accessibility service, so on the Mate we use a test runner from a laptop. | Limits | text card |
+| 1:25-1:29 | close | 4 | House Rules: the protection layer under the agent. | House Rules | text card |
 
 ## Other versions of two lines
 
 Use these if the recording or the feature is not there at the freeze.
 
-- `plumber` with mate=false: "On the Oniro emulator, I ask it to save the plumber my neighbour recommended in the chat. The phone types the real name and number into Contacts. The cloud gets placeholders."
-- `photo` with photo=invoice: "An invoice can arrive as a photo. The phone reads the text itself, and the agent fills the payment from it, stopping before I confirm."
+- `plumber` with mate=false: "On the Oniro emulator, the demo agent saves a plumber from the chat. The phone keeps the real name and number and types them into Contacts. The cloud saw placeholders."
+- `vault` with shade=false: "Details you save, like your IBAN or address, are stored encrypted on the phone and are always masked."
+- `attack` with ask=false: "A planted message tries to get an IBAN into a search box. A scripted model obeys, and House Rules stops it. An IBAN or card goes into a new app only after I say yes."
+- `photo` with photo=invoice: "Photos too. The phone reads an invoice itself, and the cloud gets its text as placeholders. The payment stops before I confirm."

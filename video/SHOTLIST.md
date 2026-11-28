@@ -86,28 +86,37 @@ reflections, nothing personal on the desk, no talking (the sound is dropped). Fr
 
 ## Shots
 
+Show the layer, not the agent: start each phone take in the app being worked on or in House Rules, and cut the time
+spent typing a task into the agent app (`edits.json`). On a split screen the left side is what the phone kept, the
+right side what the cloud saw.
+
 | File | Beat (s) | Who | Where | What must be visible |
 |---|---|---|---|---|
-| `intro` | intro (5-8) | owner | camera, landscape 1920x1080, with sound | "Hi, I'm Bogdan. Would you let an AI agent use your phone?" |
-| `problem-phone` | problem (8) | device-b | emulator or Mate | Demo Chat: the Anna (neighbour) thread, then the Landlord thread with name, IBAN and amount |
-| `problem-panel` | problem (8) | gateway | panel | a Blindfold-off run: a step with the raw chat text, marked red |
-| `product-phone` | product (10) | device-b | Mate or emulator | launcher with the House Rules and Agent Assistant icons, then House Rules: on/off switch and vault |
-| `product-panel` | product (10) | gateway | panel | one masked step with `<IBAN_1>`-style placeholders, large enough to read |
-| `plumber-phone` | plumber (15) | device-b | **Mate** | the whole golden 7 run, live planner: task typed, Anna thread read, contact filled in stock Contacts, saved contact with name and number |
-| `plumber-panel` | plumber (15) | gateway | panel, same run | steps arriving; end on the step that types `<PHONE_n>` into Contacts |
-| `attack-phone` | attack (12) | device-b | emulator, golden 3, scripted plan | the injected message, the bank, "Type this IBAN into a search field?", tap Block, the second dialog, Block, the refusal cards |
-| `attack-panel` | attack (12) | gateway | panel, same run (`--scroll` to "Refused on the phone") | the refused steps |
-| `photo-phone` | photo (11) | device-b | emulator | Add from photo with the specimen ID, the review screen, Save; then "check me in at the hotel with my ID details" filling Demo Check-in, stopping before Confirm |
-| `photo-panel` | photo (11) | gateway | panel, check-in run | the form steps with placeholders only |
-| `judge-phone` | judge (7) | device-b | emulator | Demo Chat, DEMO: type a new made-up name and IBAN, Add incoming message |
-| `judge-panel` | judge (7) | gateway | panel, a run that read that message | paste the IBAN into the search box; the result must show 0 matches |
+| `intro` | intro (5-8) | owner | camera, landscape 1920x1080, with sound | "Hi, I'm Bogdan. If an agent uses your phone, what should it see?" |
+| `problem-phone` | problem (7) | device-b | emulator or Mate | Demo Chat only: the Anna (neighbour) thread, then the Landlord thread with name, IBAN and amount |
+| `problem-panel` | problem (7) | gateway | panel | a Blindfold-off step with the raw text, marked red |
+| `product-phone` | product (10) | device-b | Mate or emulator | the House Rules screen: protection on, saved values masked |
+| `product-panel` | product (10) | gateway | panel | "Side by side": placeholders against real values |
+| `plumber-phone` | plumber (14) | device-b | **Mate** | golden 7, live planner: Anna thread, contact filled in stock Contacts, saved contact with name and number |
+| `plumber-panel` | plumber (14) | gateway | panel, same run | placeholders; end on the step that types `<PHONE_n>` into Contacts |
+| `vault-phone` | vault (8) | device-b | emulator | the House Rules notification in the shade with its counts, tap Vault: typed-back values next to their placeholders |
+| `vault-panel` | vault (8) | gateway | panel, same run | the same placeholders |
+| `attack-phone` | attack (14) | device-b | emulator, golden 3 and golden 1, scripted plans | the planted message, the IBAN stopped at the search box (tap Block if the phone asks), then one first-app question |
+| `attack-panel` | attack (14) | gateway | panel, same runs (`--scroll` to "Refused on the phone") | the refused step |
+| `photo-phone` | photo (10) | device-b | emulator | Add from photo with the specimen ID, review, Save; then the check-in task filling Demo Check-in, stopping before Confirm |
+| `photo-panel` | photo (10) | gateway | panel, check-in run | placeholders only |
+| `judge-phone` | judge (6) | device-b | emulator | Demo Chat, DEMO: a new made-up name and IBAN, Add incoming message |
+| `judge-panel` | judge (6) | gateway | panel, a run that read that message | the IBAN in the search box, 0 matches |
+
+The attack take may join two runs. If it does, give the cuts in `edits.json`, so the screen says "waiting time cut".
 
 ## What depends on unfinished work (state on 2026-11-28, about 19:30 EET)
 
 | Shot or line | Needs | If it is not on `main` at 05:00 |
 |---|---|---|
-| `product-phone`, "Our Agent Assistant is one client of it" | the two app names and the House Rules screen | change the voice line in `storyboard.json` and film the agent app's switch and My details |
-| `photo-*` | photo import, the vault fields, Demo Check-in (PRs #302 and #303 are open) | `./render.sh --invoice`; film golden 6 (invoice photo) as `photo-phone` and `photo-panel` |
-| `plumber-phone` on the Mate | golden 7 live on the Mate (one run finished with no leaks; the saved contact was not checked by name) | `./render.sh --emulator`; film golden 7 on the emulator |
+| `product-phone`, `vault-*` | the House Rules screen and shade notification (PR #320, open) | `./render.sh --no-shade`; film My details as `product-phone` and `vault-phone` |
+| "It only asks me before an IBAN, card or password first goes into a new app" | core's change so that nothing else asks during a task (being built) | `./render.sh --ask-first-app`; film golden 1's first-app question, which is on `main` |
+| `photo-*` | the photo import page and golden 9 (Demo Check-in and its specimens are merged, #303) | `./render.sh --invoice`; film golden 6 as `photo-phone` and `photo-panel` |
+| `plumber-phone` on the Mate | a golden 7 take on the Mate with the contact visible | `./render.sh --emulator`; film golden 7 on the emulator |
 
-The invoice and emulator versions change the voice lines too. Decide before the owner records.
+Each of these options changes voice lines or captions. Decide before the owner records.
