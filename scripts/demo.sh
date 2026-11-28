@@ -11,7 +11,7 @@
 #   --instance N      emulator pool instance (default 1): hdc 127.0.0.1:55555+N, VNC 127.0.0.1:5900+N; reused if it
 #                     is already running
 #   --memory SIZE     guest RAM when demo.sh starts the instance (default 2048M)
-#   --build           rebuild the HAPs (default: use dist/*.hap if all six exist, else build them)
+#   --build           rebuild the HAPs (default: use dist/*.hap if all seven exist, else build them)
 #   --planner P       deepseek if the repo-root .env (or ENV_FILE) has DEEPSEEK_API_KEY, else script: the scripted
 #                     plan of golden path 1, labelled "Scripted planner, no model", whatever task is typed
 #   --seed TEXT       add an incoming Landlord message to the fresh chat (e.g. a made-up invoice or an injection)
@@ -91,7 +91,7 @@ fi
 for tool in oniro-app node npm curl; do
   command -v "$tool" >/dev/null || die 2 "$tool is not on PATH (see the README, Toolchain)"
 done
-HAPS=(agent assistant helper chat bank shop)
+HAPS=(agent assistant helper chat bank shop checkin)
 missing=0
 for h in "${HAPS[@]}"; do [ -f "$ROOT/dist/$h.hap" ] || missing=1; done
 # Building and signing run java (oniro-app and hvigor); without it they fail late with "spawn java ENOENT".
