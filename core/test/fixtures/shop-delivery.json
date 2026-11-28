@@ -1,0 +1,243 @@
+{
+  "display": {
+    "width": 360,
+    "height": 720
+  },
+  "tree": {
+    "b": [
+      0,
+      0.054,
+      1,
+      1
+    ],
+    "c": [
+      0.5,
+      0.527
+    ],
+    "type": "root",
+    "bundle": "org.blindfold.fixture.shop",
+    "focus": true,
+    "windowId": 59,
+    "children": [
+      {
+        "b": [
+          0,
+          0.054,
+          1,
+          0.093
+        ],
+        "c": [
+          0.5,
+          0.074
+        ],
+        "type": "Text",
+        "text": "Demo app, synthetic data",
+        "id": "demo_notice"
+      },
+      {
+        "b": [
+          0.022,
+          0.104,
+          0.186,
+          0.16
+        ],
+        "c": [
+          0.104,
+          0.132
+        ],
+        "type": "Button",
+        "text": "‹ Back",
+        "id": "delivery_back",
+        "click": true
+      },
+      {
+        "b": [
+          0.208,
+          0.117,
+          0.428,
+          0.149
+        ],
+        "c": [
+          0.318,
+          0.133
+        ],
+        "type": "Text",
+        "text": "Delivery",
+        "id": "delivery_title"
+      },
+      {
+        "b": [
+          0,
+          0.165,
+          1,
+          0.961
+        ],
+        "c": [
+          0.5,
+          0.563
+        ],
+        "id": "delivery_scroll",
+        "type": "Scroll",
+        "children": [
+          {
+            "b": [
+              0.044,
+              0.176,
+              0.219,
+              0.199
+            ],
+            "c": [
+              0.132,
+              0.188
+            ],
+            "type": "Text",
+            "text": "Full name"
+          },
+          {
+            "b": [
+              0.044,
+              0.207,
+              0.956,
+              0.268
+            ],
+            "c": [
+              0.5,
+              0.237
+            ],
+            "type": "TextInput",
+            "hint": "Full name",
+            "id": "field_name",
+            "click": true,
+            "scroll": true,
+            "longClick": true
+          },
+          {
+            "b": [
+              0.044,
+              0.276,
+              0.158,
+              0.299
+            ],
+            "c": [
+              0.101,
+              0.287
+            ],
+            "type": "Text",
+            "text": "Phone"
+          },
+          {
+            "b": [
+              0.044,
+              0.307,
+              0.956,
+              0.368
+            ],
+            "c": [
+              0.5,
+              0.338
+            ],
+            "type": "TextInput",
+            "hint": "Phone",
+            "id": "field_phone",
+            "click": true,
+            "scroll": true,
+            "longClick": true
+          },
+          {
+            "b": [
+              0.044,
+              0.376,
+              0.383,
+              0.399
+            ],
+            "c": [
+              0.214,
+              0.388
+            ],
+            "type": "Text",
+            "text": "Street and number"
+          },
+          {
+            "b": [
+              0.044,
+              0.407,
+              0.956,
+              0.468
+            ],
+            "c": [
+              0.5,
+              0.438
+            ],
+            "type": "TextInput",
+            "hint": "Street and number",
+            "id": "field_street",
+            "click": true,
+            "scroll": true,
+            "longClick": true
+          },
+          {
+            "b": [
+              0.044,
+              0.476,
+              0.375,
+              0.499
+            ],
+            "c": [
+              0.21,
+              0.487
+            ],
+            "type": "Text",
+            "text": "Post code and city"
+          },
+          {
+            "b": [
+              0.044,
+              0.507,
+              0.956,
+              0.568
+            ],
+            "c": [
+              0.5,
+              0.537
+            ],
+            "type": "TextInput",
+            "hint": "Post code and city",
+            "id": "field_city",
+            "click": true,
+            "scroll": true,
+            "longClick": true
+          },
+          {
+            "b": [
+              0.044,
+              0.576,
+              0.956,
+              0.585
+            ],
+            "c": [
+              0.5,
+              0.581
+            ],
+            "type": "Blank"
+          },
+          {
+            "b": [
+              0.044,
+              0.593,
+              0.956,
+              0.654
+            ],
+            "c": [
+              0.5,
+              0.624
+            ],
+            "type": "Button",
+            "text": "Review order",
+            "id": "review_order_button",
+            "click": true
+          }
+        ]
+      }
+    ]
+  }
+}
