@@ -43,6 +43,13 @@ emulator only; run it and `check` on the Mate well before showing it. Say that o
 test runner started from the laptop, because retail HarmonyOS gives third-party apps no accessibility service
 ([KNOWN.md](KNOWN.md#on-a-huawei-phone)).
 
+Once per Mate install, by hand: Settings > Notifications & status bar > House Rules: notifications on and tick
+**Banners**. House Rules then asks for a value (an IBAN or card number going into an app for the first time) in a
+banner over the app, with Block and Allow once. Answer it within about 5 s: then it folds into the pull-down shade,
+where its buttons show only when the notification is expanded (not checked yet; a scripted swipe there dismissed it,
+and no answer in 120 s blocks the value). With banners off it switches to its own screen to ask, and back. The
+emulator gets this from install-demo.
+
 Emulator fallback: `scripts/demo.sh`, then type the same task in the phone app. With no key, run
 `scripts/e2e-emulator.sh --golden 7 --serial 127.0.0.1:55556` and say that a script chooses the actions.
 
