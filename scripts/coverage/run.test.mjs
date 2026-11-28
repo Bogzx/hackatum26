@@ -12,6 +12,8 @@ import {
   mediaUri,
   parseArgs,
   missingTexts,
+  missingWholeTexts,
+  presentTexts,
   privateCounts,
   runMarker,
   runnerEndOf,
@@ -107,6 +109,19 @@ test('an everyday task stopped one screen short fails its check', () => {
     'settings-bluetooth': 'short-settings-1.json',
     'settings-storage': 'short-settings-1.json',
     'files-find': 'short-files-2.json',
+    'contacts-edit-number': 'short-contacts-5.json',
+    'contacts-email': 'short-contacts-5.json',
+    'contacts-dentist': 'short-contacts-5.json',
+    'messages-draft-new': 'short-messages-5.json',
+    'notes-todo': 'short-note-1.json',
+    'chat-dinner-note': 'short-note-1.json',
+    'chat-anna-list': 'short-note-1.json',
+    'chat-plumber-sms': 'short-messages-5.json',
+    'settings-battery': 'short-settings-1.json',
+    'settings-timezone': 'short-settings-1.json',
+    'settings-ringtone': 'short-settings-1.json',
+    'settings-notifications': 'short-settings-1.json',
+    'settings-text-size': 'short-settings-1.json',
   };
   for (const [id, dump] of Object.entries(short)) {
     const task = TASKS.find((t) => t.id === id);
@@ -196,6 +211,50 @@ test('every task has a plan file and an app screen to check afterwards', () => {
   }
 });
 
+// Scripted run on the emulator: typing the new number into the filled field put it after the old one, and the saved
+// contact showed "+4915100000001+4915100000013". The new number is in there, so a substring check would pass.
+test('a contact number typed after the old one instead of replacing it fails the edit-number task', () => {
+  const task = withMarker(TASKS.find((t) => t.id === 'contacts-edit-number'), { marker: 'frozen apples', digits: '0013' });
+  const appended = JSON.parse(data('./testdata/contacts-edit-appended-nodes.json'));
+  assert.deepEqual(missingWholeTexts(appended, task.expect.whole), task.expect.whole);
+  const replaced = appended.map((n) => (n.text === '+4915100000001+4915100000013' ? { ...n, text: '+49 151 9000 0013' } : n));
+  assert.deepEqual(missingWholeTexts(replaced, task.expect.whole), []);
+});
+
+// Live run on the emulator: the model saved the new number, but the contact page had an email row from an earlier
+// task, which pushed "Ringtone" below the fold.
+test('a contact saved with the new number passes the edit-number task wherever its page ends', () => {
+  const task = withMarker(TASKS.find((t) => t.id === 'contacts-edit-number'), { marker: 'green pears', digits: '0017' });
+  // The run asked for +49 151 0000 0017, shown as "+49 1510 0000017"; the task now asks for 9000 instead of 0000.
+  const page = JSON.parse(data('./testdata/contacts-edited-email-row-nodes.json')).map((n) =>
+    n.text === '+49 1510 0000017' ? { ...n, text: '+49 1519 0000017' } : n,
+  );
+  assert.deepEqual(missingTexts(page, task.expect.texts), []);
+  assert.deepEqual(missingWholeTexts(page, task.expect.whole), []);
+  assert.deepEqual(presentTexts(page, task.expect.absent), []);
+});
+
+// device-b on the Mate, marker digits 0001: the "new" number was the seeded one, so Contacts kept Save off.
+test('the edit-number task always asks for a number the seeded contact does not have already', () => {
+  const task = TASKS.find((t) => t.id === 'contacts-edit-number');
+  const seeded = task.seed.task.match(/\+[\d ]+$/)[0];
+  for (let n = 0; n < 512; n++) {
+    const asked = withMarker(task, runMarker(n)).task.match(/\+[\d ]+(?=:)/)[0];
+    assert.notEqual(asked.replace(/\s/g, ''), seeded.replace(/\s/g, ''), `run ${n} asks for the seeded number`);
+  }
+});
+
+// The edit sheet lies over the contact page, and the dump keeps the covered page: its "Ringtone" is there too.
+test('a contact edit left open without saving fails the edit tasks', () => {
+  const sheet = JSON.parse(data('./testdata/contacts-edit-sheet-nodes.json'));
+  for (const id of ['contacts-edit-number', 'contacts-email']) {
+    const { absent } = TASKS.find((t) => t.id === id).expect;
+    assert.notDeepEqual(presentTexts(sheet, absent), [], `${id} passes with the edit sheet open`);
+  }
+  const page = JSON.parse(data('./testdata/contacts-detail-nodes.json'));
+  assert.deepEqual(presentTexts(page, ['Edit contact']), []);
+});
+
 test('through the UiTest runner a task ends at the first task_end after its start, not at an earlier task\'s end', () => {
   const log = readFileSync(new URL('../e2e/testdata/runner-log.txt', import.meta.url), 'utf8');
   // The log holds an earlier task that ended planner_error, then this task's done.
@@ -210,4 +269,12 @@ test('a task on a real phone is sent the gateway address the phone can reach, an
   const base = ['--serial', '127.0.0.1:55557', '--out', 'out', '--port', '8115'];
   assert.equal(parseArgs(base).deviceGateway, 'http://10.0.2.2:8115');
   assert.equal(parseArgs([...base, '--device-gateway', 'http://127.0.0.1:8115']).deviceGateway, 'http://127.0.0.1:8115');
+});
+
+// On the Mate one step (typing a field, then reading the next screen) can take longer than the emulator's 30 s of
+// silence, so a working task was ended 'quiet' mid-step.
+test('a slow phone can be given a longer quiet limit, so a long type step is not ended as quiet', () => {
+  const base = ['--serial', '127.0.0.1:55557', '--out', 'out', '--port', '8115'];
+  assert.equal(parseArgs(base).quietS, 30);
+  assert.equal(parseArgs([...base, '--quiet-s', '90']).quietS, 90);
 });

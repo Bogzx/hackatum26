@@ -19,7 +19,7 @@
         "type": "root",
         "bundle": "org.blindfold.fixture.chat",
         "focus": true,
-        "windowId": 37,
+        "windowId": 36,
         "children": [
           {
             "b": [
@@ -120,7 +120,7 @@
                       0.214
                     ],
                     "type": "Text",
-                    "text": "14:40"
+                    "text": "17:19"
                   },
                   {
                     "b": [
@@ -193,7 +193,7 @@
                       0.315
                     ],
                     "type": "Text",
-                    "text": "13:40"
+                    "text": "16:19"
                   },
                   {
                     "b": [
@@ -266,7 +266,7 @@
                       0.417
                     ],
                     "type": "Text",
-                    "text": "26.11. 15:40"
+                    "text": "26.11. 18:19"
                   },
                   {
                     "b": [
@@ -339,7 +339,7 @@
                       0.518
                     ],
                     "type": "Text",
-                    "text": "12:40"
+                    "text": "15:19"
                   },
                   {
                     "b": [
@@ -412,7 +412,7 @@
                       0.619
                     ],
                     "type": "Text",
-                    "text": "10:40"
+                    "text": "13:19"
                   },
                   {
                     "b": [
@@ -426,7 +426,7 @@
                       0.649
                     ],
                     "type": "Text",
-                    "text": "Dinner for Lena's birthday, Friday 19:30 at Trattoria Sole, Landsberger Str. 12"
+                    "text": "Dinner for Lena's birthday, tomorrow 19:30 at Trattoria Sole, Landsberger Str. 12"
                   }
                 ]
               }
@@ -573,7 +573,7 @@
                                           0.103,
                                           0.028
                                         ],
-                                        "text": "16, :, 46",
+                                        "text": "19, :, 19",
                                         "id": "ClockStatusView",
                                         "type": "Flex",
                                         "children": [
@@ -603,7 +603,7 @@
                                                   0.028
                                                 ],
                                                 "type": "Text",
-                                                "text": "16"
+                                                "text": "19"
                                               }
                                             ]
                                           },
@@ -648,7 +648,7 @@
                                                   0.028
                                                 ],
                                                 "type": "Text",
-                                                "text": "46"
+                                                "text": "19"
                                               }
                                             ]
                                           }

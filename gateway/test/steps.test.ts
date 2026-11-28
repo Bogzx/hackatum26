@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { appName, approvedOnPhone, layoutScreen, nodeLabel, requestBlocks, screenBounds, shownText, switchState, vaultRows } from '../public/steps.js';
+import { appName, approvedOnPhone, layoutScreen, nodeLabel, requestBlocks, screenBounds, sessionTask, shownText, switchState, vaultRows } from '../public/steps.js';
 
 // Screens cut from real emulator runs (Blindfold on): the home screen, the chat list, the bank's empty form and
 // three Settings screens.
@@ -315,10 +315,38 @@ describe('requestBlocks', () => {
     expect(logTitles(requestBlocks(withNext)[3])).toContain('Refused by House Rules on the phone');
   });
 
-  it('shows a Blindfold-off request, which has no handles, as read and sent with no recognised or stored values', () => {
+  it('shows a Blindfold-off request, which has no handles, as read and sent raw with no recognised or stored values', () => {
     const blocks = requestBlocks(session('pay-invoice-off.jsonl'));
     expect(blocks).toHaveLength(13);
-    for (const block of blocks) expect(logTitles(block)).toEqual(['Read the screen text', 'Sent the masked request']);
+    for (const block of blocks) expect(logTitles(block)).toEqual(['Read the screen text', 'Sent the raw request']);
+  });
+
+  it('marks every Blindfold-off block and its card as off, with no green badge anywhere, so raw text never looks masked', () => {
+    const blocks = requestBlocks(session('pay-invoice-off.jsonl'));
+    for (const block of blocks) {
+      expect(block.off).toBe(true);
+      expect(block.card.off).toBe(true);
+      expect(block.logs.map((l) => l.badge.tone)).not.toContain('ok');
+      expect(block.logs.at(-1)?.badge.tone).toBe('bad');
+    }
+  });
+
+  it('keeps Blindfold-on blocks on, with the masked request sent as ok', () => {
+    for (const block of requestBlocks(session('pay-invoice-on.jsonl'))) {
+      expect(block.off).toBe(false);
+      expect(block.card.off).toBe(false);
+      expect(block.logs.find((l) => l.title === 'Sent the masked request')?.badge.tone).toBe('ok');
+    }
+  });
+
+  it('carries the complete request the cloud received in every block, so a search of the page covers all of it', () => {
+    for (const name of ['pay-invoice-on.jsonl', 'pay-invoice-off.jsonl', 'injection-refused.jsonl']) {
+      const records = session(name) as Array<{ kind: string; received?: string }>;
+      const received = records.filter((r) => r.kind === 'request').map((r) => JSON.parse(r.received ?? ''));
+      expect(requestBlocks(records).map((b) => JSON.parse(b.full))).toEqual(received);
+    }
+    const off = requestBlocks(session('pay-invoice-off.jsonl'));
+    expect(off.some((b) => b.full.includes('PL61 1090 1014 0000 0712 1981 2874'))).toBe(true);
   });
 
   it('lists each handle in the vault log only for the request that first sent it', () => {
@@ -328,14 +356,31 @@ describe('requestBlocks', () => {
     expect(stored).toEqual(vaultRows(session('pay-invoice-on.jsonl')).map((r) => r.tag));
   });
 
-  it("never puts the planner's thought into any log", () => {
+  // The full request is exempt: it is the cloud's input verbatim, and its history notes carry earlier thoughts.
+  it("never puts the planner's thought into any card or log", () => {
     for (const name of ['injection-refused.jsonl', 'notepad-approved-on.jsonl', 'pay-invoice-on.jsonl', 'pay-invoice-sources-on.jsonl', 'shop-order-on.jsonl']) {
       const records = session(name) as Array<{ kind: string; response?: { thought?: string } }>;
       const thoughts = records.map((r) => r.response?.thought ?? '').filter((t) => t.length > 0);
       expect(thoughts.length).toBeGreaterThan(0);
-      const shown = JSON.stringify(requestBlocks(records));
+      const shown = JSON.stringify(requestBlocks(records).map((b) => [b.card, b.logs]));
       for (const thought of thoughts) expect(shown).not.toContain(thought);
     }
+  });
+});
+
+describe('sessionTask', () => {
+  it('shows the task as the cloud received it, with the names the phone masked as tags', () => {
+    const task = sessionTask(session('shop-order-on.jsonl'));
+    expect(task).toMatchObject({ kind: 'ok', off: false });
+    expect(task.kind === 'ok' && task.task.some((s) => 'tag' in s && s.tag === '<TEXT_1>')).toBe(true);
+  });
+
+  it('marks the task of a Blindfold-off session as off', () => {
+    expect(sessionTask(session('pay-invoice-off.jsonl'))).toMatchObject({ kind: 'ok', off: true });
+  });
+
+  it('has no task before the first request arrives', () => {
+    expect(sessionTask([])).toEqual({ kind: 'none' });
   });
 });
 

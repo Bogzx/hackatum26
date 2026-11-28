@@ -87,7 +87,11 @@ const GOLDENS = {
 // element): the owner allows the bank on paths 1 and 6. Path 3's injection prompts (search box, chat) stay blocked.
 // A path with `approvals: 0` (path 5: the shop's name, phone and address fields all have a field kind) fails if any
 // dialog appears.
-const APPROVAL_PROBE_MS = 3000;
+// House Rules' banner folds into the shade about 5 s after it drops down, and a dump plus a tap take about 1.5 s, so
+// the probe starts after 1 s; it only reads the screen.
+const APPROVAL_PROBE_MS = 1000;
+// A cancelled task ends once its step in flight returns: the agent's planner call times out after 60 s.
+const HELD_TASK_WAIT_MS = 75_000;
 // How long the screen stays on after the driver unlocks it (scripts/install-demo.sh keeps the same value).
 const SCREEN_ON_MS = 86_400_000;
 // The agent reads the text in a photo from a screen capture. In the demo the owner grants it with the My details
@@ -440,6 +444,18 @@ export function taskEndOf(log, session) {
   return ends.at(-1)?.[1] ?? '';
 }
 
+/**
+ * The session of a task the agent still holds: the last "task start" in its log with no task_end for that session,
+ * logged by a process `ps -ef` still lists as the agent's ('' when none). A process that is gone holds nothing.
+ */
+export function heldTaskOf(log, ps) {
+  const pids = new Set(ps.split('\n').filter((l) => /\sorg\.blindfold\.agent(:\S+)?\s*$/.test(l))
+    .map((l) => l.trim().split(/\s+/)[1]));
+  const ended = new Set([...log.matchAll(/task_end result=\S+ steps=\d+ session=(\S+)/g)].map((m) => m[1]));
+  const last = [...log.matchAll(/^\S+ \S+\s+(\d+)\s+\d+ \w [^:]+: task start session=(\S+)/gm)].at(-1);
+  return last !== undefined && !ended.has(last[2]) && pids.has(last[1]) ? last[2] : '';
+}
+
 /** The results of the tasks the UiTest runner reported in its log ("blindfold-runner: task_end result=done steps=9"), oldest first. */
 export function runnerTaskEnds(log) {
   return [...log.matchAll(/blindfold-runner: task_end result=(\S+) steps=\d+/g)].map((m) => m[1]);
@@ -465,10 +481,58 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * tapped ('allow' | 'block'), or '' when no dialog was answered.
  */
 function answerApproval() {
-  const nodes = frontNodesOf(AGENT);
-  if (!nodes.some((n) => n.id === 'approval_dialog')) return '';
+  const run = oniro(['dump', 'layout']);
+  if (!run.ok) return '';
+  const nodes = frontNodes(run.out, AGENT);
+  if (!nodes.some((n) => n.id === 'approval_dialog')) return answerBanner(run.out);
   const firstApp = nodes.some((n) => n.id === 'approval_reason_first_app');
   return tap(firstApp ? 'approval_allow' : 'approval_block') ? (firstApp ? 'allow' : 'block') : '';
+}
+
+// House Rules' banner (device ui/house/ApprovalBanner.ets): when the system shows its banners, the phone asks over
+// the app in front instead of bringing its dialog forward. Its title, question and buttons are SceneBoard nodes.
+const BANNER = { title: 'House Rules', allow: 'Allow once', block: 'Block', firstApp: 'Type your ' };
+
+/** Nodes of every SceneBoard window (the banner and the shade live there), with their centres. */
+export function sceneBoardNodes(text) {
+  let tree;
+  try {
+    tree = JSON.parse(text.slice(text.indexOf('{'))).tree;
+  } catch {
+    return [];
+  }
+  const windows = tree?.bundle !== undefined ? [tree] : (tree?.children ?? []);
+  const nodes = [];
+  const walk = (n) => {
+    nodes.push({ text: n.text ?? '', c: n.c ?? [] });
+    for (const child of n.children ?? []) walk(child);
+  };
+  for (const w of windows.filter((w) => w.bundle === 'com.ohos.sceneboard')) walk(w);
+  return nodes;
+}
+
+/** The banner's question and buttons in a layout dump, or undefined when no House Rules banner shows its buttons. */
+export function bannerIn(text) {
+  const nodes = sceneBoardNodes(text);
+  const at = nodes.findIndex((n) => n.text === BANNER.title);
+  if (at === -1) return undefined;
+  const after = nodes.slice(at);
+  const allow = after.find((n) => n.text === BANNER.allow);
+  const block = after.find((n) => n.text === BANNER.block);
+  if (allow === undefined || block === undefined) return undefined;
+  return { firstApp: after.some((n) => n.text.startsWith(BANNER.firstApp)), allow, block };
+}
+
+/**
+ * Answers House Rules' banner as the owner would (Allow for an IBAN's or card number's first app, Block otherwise)
+ * while it is down over the app (`layout`: an `oniro-app dump layout`). Returns 'allow' | 'block', or '' when no banner shows its buttons.
+ */
+function answerBanner(layout) {
+  const banner = bannerIn(layout);
+  if (banner === undefined) return '';
+  const button = banner.firstApp ? banner.allow : banner.block;
+  const ok = oniro(['input', '--type', 'click', '--fx', String(button.c[0]), '--fy', String(button.c[1])]).ok;
+  return ok ? (banner.firstApp ? 'allow' : 'block') : '';
 }
 
 /** The runner's log as written so far ('' before it exists). */
@@ -619,6 +683,30 @@ async function lightMode() {
 /** The phone's log lines of the agent, where it logs task_end. */
 const agentLog = () => dev('hilog -x -T BlindfoldAgent');
 
+/** A task the agent still holds ('' when none), from its log (task start, task_end) and the running processes. */
+const heldTask = () => heldTaskOf(dev('hilog -x | grep A0b1f0/'), dev('ps -ef'));
+
+/**
+ * Ends a task the agent still holds from an earlier path, as the user would: the agent app in front, Block on a
+ * dialog it shows, then Cancel. Returns 'none' when nothing was held, 'ended' once the agent logged its task_end,
+ * 'still_running' when it did not within HELD_TASK_WAIT_MS.
+ */
+async function endHeldTask() {
+  const held = heldTask();
+  if (held === '') return 'none';
+  console.log(`    ending task ${held}, still held from an earlier path`);
+  start(AGENT);
+  await pause(1500);
+  if (frontNodesOf(AGENT).some((n) => n.id === 'approval_dialog')) {
+    tap('approval_block');
+    await pause(1000);
+  }
+  tap('cancel_button');
+  const t0 = Date.now();
+  while (heldTask() === held && Date.now() - t0 < HELD_TASK_WAIT_MS) await pause(2000);
+  return heldTask() === held ? 'still_running' : 'ended';
+}
+
 function resetStage(args, golden) {
   forceStop(BANK);
   forceStop(SHOP);
@@ -746,6 +834,14 @@ async function runGolden(args, key) {
   const check = (name, pass, detail) => checks.push({ name, verdict: pass ? 'pass' : 'fail', detail });
 
   resetStage(args, golden);
+  if (!args.runnerLog) {
+    const held = await endHeldTask();
+    check('no task from an earlier path still holds the agent', held !== 'still_running', held);
+    if (held === 'still_running') {
+      return { golden: Number(key), title: golden.title, task: golden.task, passed: false, session: '',
+        end: 'previous_task_running', steps: 0, approvals: 0, checks };
+    }
+  }
   const before = await chatIbanView(forms);
   forceStop(CHAT);
   if (golden.expect === 'dark_mode_on') {

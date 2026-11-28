@@ -121,6 +121,9 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
 - The owner is asked nothing else (owner, 2026-11-28: one popup, risky case only). A value read from a screen is
   refused without a question in a search, message, password or unknown field; a value the owner wrote into the task
   goes there as the task says. An IBAN read from a photo whose checksum fails is refused.
+- Saved details, such as a name read from an ID photo, get one question per app, before the first one goes in. Core is
+  still changing how a detail's label is matched to a field, so which field counts as the detail's own is not final.
+  Measured in a host simulation on Demo Check-in, not yet on a phone.
 - A word on the common-word list passes even when it is private in context. The words that pass can reveal what a
   message is about.
 - Some names still reach the cloud. Runs of capitalised words in running text are now masked even when the words are
@@ -164,6 +167,11 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
 
 ## Limits of the agent
 
+- Date and time pickers are set by tapping their items, two rows from the selected one at most per tap. Golden path 8
+  needs one day forward and two hours ("tomorrow 19:30"); a date several days or weeks away takes many taps in the
+  right column, which a live model gets wrong easily. The Mate's day column does not wrap: below the month's last day
+  it shows empty rows. Golden path 8 runs only on the Mate (the emulator has no calendar); its host e2e uses the
+  Mate's real Calendar dumps, with the states after a picker tap and after OK derived from them, not captured.
 - Apps with no usable accessibility tree are invisible to the agent. The one exception is large pictures on the
   Oniro emulator: the phone reads up to two per screen with on-device text recognition (#168, #179, #180), which needs
   the screen capture permission. Small images are not read.

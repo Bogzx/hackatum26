@@ -1,0 +1,5 @@
+{"thought": "open Settings", "action": {"type": "open_app", "app": "com.ohos.settings"}}
+{"thought": "open Display & brightness", "action": {"type": "tap", "target": {"text": "Display & brightness", "role": "Text"}}}
+{"thought": "Text & display size is at the bottom of the page", "action": {"type": "scroll", "target": -1, "direction": "down"}}
+{"thought": "open Text & display size", "action": {"type": "tap", "target": {"text": "Text & display size", "role": "Text"}}}
+{"thought": "the text size setting is open", "action": {"type": "done", "summary": "The text size setting is open."}}

@@ -1,5 +1,7 @@
 // Reads the frozen test set and prediction files, and runs the floor over its screens.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { defaultWords } from '../../../core/src/masker';
+import { frozenCandidates } from '../../../scripts/ml/frozen_candidates';
 import { join } from 'node:path';
 import { TESTSET_DIR } from './build';
 import { floorHidden } from './floor';
@@ -68,4 +70,42 @@ export function parsePredictions(text: string, nodes: TestNode[]): PredictionsRe
     out.set(p.id, p);
   }
   return { kind: 'ok', predictions: out };
+}
+
+export type PredictionFileResult =
+  | { kind: 'ok'; predictions: Map<string, Prediction>; meta: Record<string, unknown> }
+  | { kind: 'invalid'; reason: string }
+  | { kind: 'stale_candidates'; missing: number; extra: number; encodedAt: string | undefined };
+
+// A prediction file and its optional <file minus .jsonl>.meta.json. A file encoded on the phone's candidates (its meta
+// names an "encoding_core", or `check` is set) must hold exactly the candidates core makes for this set now
+// (scripts/ml/frozen_candidates.ts); one encoded at another core commit is refused with the counts that differ.
+export function loadPredictionFile(file: string, set: TestSet, check = false): PredictionFileResult {
+  const parsed = parsePredictions(readFileSync(file, 'utf8'), set.nodes);
+  if (parsed.kind !== 'ok') return parsed;
+  let meta: Record<string, unknown> = {};
+  const metaFile = file.replace(/\.jsonl$/, '') + '.meta.json';
+  if (existsSync(metaFile)) {
+    try {
+      meta = JSON.parse(readFileSync(metaFile, 'utf8')) as Record<string, unknown>;
+    } catch {
+      return { kind: 'invalid', reason: `${metaFile}: not JSON` };
+    }
+  }
+  const encodedAt = typeof meta.encoding_core === 'string' ? meta.encoding_core : undefined;
+  if (!check && encodedAt === undefined) return { kind: 'ok', predictions: parsed.predictions, meta };
+  const key = (id: string, start: number, end: number): string => `${id}:${start}:${end}`;
+  const ids = new Set(set.nodes.map((n) => n.id));
+  const current = new Set(frozenCandidates(set.screens, ids, defaultWords()).lines.map((c) => key(c.id, c.start, c.end)));
+  const given = new Set<string>();
+  for (const p of parsed.predictions.values()) for (const sp of p.spans) given.add(key(p.id, sp.start, sp.end));
+  const missing = [...current].filter((k) => !given.has(k)).length;
+  const extra = [...given].filter((k) => !current.has(k)).length;
+  if (missing > 0 || extra > 0) return { kind: 'stale_candidates', missing, extra, encodedAt };
+  return { kind: 'ok', predictions: parsed.predictions, meta };
+}
+
+export function staleReason(r: { missing: number; extra: number; encodedAt: string | undefined }): string {
+  const at = r.encodedAt === undefined ? '' : ` (encoded at core ${r.encodedAt})`;
+  return `encoded on other candidates than this commit's${at}: ${r.missing} current candidates missing, ${r.extra} spans that are no candidate now; re-encode with scripts/ml/frozen_candidates.ts`;
 }

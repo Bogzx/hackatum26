@@ -1,4 +1,5 @@
 import unittest
+import gzip
 from pathlib import Path
 import shutil
 import subprocess
@@ -6,10 +7,93 @@ import sys
 import tempfile
 from unittest.mock import Mock
 
-from check import Row, evaluate, numeric_tokens, parse_tables, summarize
+from check import Context, Row, Skip, e7_summary, evaluate, named_baselines, numeric_tokens, parse_tables, summarize
 
 
 class LedgerTests(unittest.TestCase):
+    def test_score_columns_follow_headers_when_clock_free_column_is_added(self):
+        from check import score_table
+        old = '''system               threshold  values leaked  free-text leaked  nodes leaked  word-names leaked  harmless hidden  rate
+floor (today)        -          4/76           4/40              4/56          3/7                88/571           15.4%
+'''
+        new = old.replace('free-text leaked', 'excl. clock times  free-text leaked').replace('4/40', '3/58              4/40')
+        for table in (old, new):
+            row = score_table(table)[('floor (today)', '-')]
+            self.assertEqual(row['values leaked'], '4/76')
+            self.assertEqual(row['harmless hidden'], '88/571')
+
+    def test_duplicate_score_rows_cannot_overwrite_evidence(self):
+        from check import score_table
+        table = '''system  threshold  values leaked
+floor   -          4/76
+floor   -          5/76
+'''
+        with self.assertRaisesRegex(ValueError, 'duplicate'):
+            score_table(table)
+
+    def test_named_paper_models_leave_every_omitted_prediction_in_the_other_runs_group(self):
+        with tempfile.TemporaryDirectory(prefix='paper-table-') as temporary:
+            root = Path(temporary)
+            (root / 'paper').mkdir()
+            (root / 'paper/paper.typ').write_text('''table.header(
+    [nothing (the floor alone)], [rules], [4], [3], [n/a], [n/a],
+    [GLiNER2, screen], [1.23 GB], [1], [0], [1], [94],
+    [GLiNER-PII large, span], [1.76 GB], [1], [0], [1], [94],
+    [other systems#super[c]], [0.3 to 501 MB], [4], [3], [1 to 4], [90 to 133],
+) <tab-dev>
+''')
+            predictions = root / 'ml/baselines/preds/realdev'
+            predictions.mkdir(parents=True)
+            for name in ('gliner2-screen', 'gliner-large-span', 'newmean-large-span'):
+                (predictions / f'{name}-cuda.jsonl.gz').write_bytes(gzip.compress(b'{}\n'))
+            ctx = Context(root)
+            try:
+                named, other = named_baselines(ctx)
+                self.assertEqual(named, ['gliner2-screen', 'gliner-large-span'])
+                self.assertEqual(other, ['newmean-large-span'])
+            finally:
+                ctx.close()
+
+    def test_exhausted_command_budget_skips_without_starting_the_command(self):
+        ctx = Context(Path(tempfile.gettempdir()))
+        ctx.deadline = 0
+        with self.assertRaisesRegex(Skip, 'budget'):
+            ctx.run([sys.executable, '-c', 'raise RuntimeError("must not execute")'], Path(tempfile.gettempdir()))
+
+    def test_a_timed_out_shared_measurement_is_not_retried_for_every_ledger_row(self):
+        ctx = Context(Path(tempfile.gettempdir()))
+        attempts = []
+        def slow():
+            attempts.append(1)
+            raise Skip('CPU command exceeded budget')
+        for _ in range(2):
+            with self.assertRaises(Skip):
+                ctx.once('slow', slow)
+        self.assertEqual(len(attempts), 1)
+
+    def test_e8_replays_committed_replies_despite_the_section_gpu_provenance_and_detects_a_changed_claim(self):
+        root = Path(__file__).resolve().parents[2]
+        rows = parse_tables((root / 'paper/NUMBERS.md').read_text())
+        row = next(r for r in rows if r.number == 'Values asked about; values with an attribute, by kind')
+        self.assertIn('not from a clone', row.prologue.lower())
+        ctx = Context(root)
+        self.addCleanup(ctx.close)
+        result = evaluate(row, ctx)
+        self.assertEqual(result.status, 'OK', result.detail)
+        self.assertIn('CPU replay', result.detail)
+        changed = Row(row.number, '999; 47 = 21 + 14 + 5 + 7', row.source, row.section, row.prologue, row.line)
+        self.assertEqual(evaluate(changed, ctx).status, 'DIFF')
+        frozen = Row(row.number, row.value, 'eval/pairs/nodes.jsonl', row.section, row.prologue, row.line)
+        self.assertEqual(evaluate(frozen, ctx).detail, 'frozen set: masker re-scores')
+
+    def test_e7_timeout_fallback_is_labelled_as_transcription_not_a_completed_rerun(self):
+        ctx = Context(Path(__file__).resolve().parents[2])
+        ctx.e7 = Mock(side_effect=Skip('CPU command exceeded 120s budget'))
+        result = e7_summary(ctx)
+        self.assertEqual(result['policies']['sink-deny']['leaked'], 0)
+        self.assertIn('committed-result transcription only', result['note'])
+        self.assertIn('no completed E7 rerun', result['note'])
+
     def test_code_and_escaped_pipes_do_not_shift_the_source_cell(self):
         rows = parse_tables('''## Constants
 | Number | Value | Source | In the paper |

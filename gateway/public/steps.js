@@ -341,11 +341,11 @@ export function approvedOnPhone(entry) {
  * @typedef {{ text: string } | { tag: string }} Segment
  * @typedef {{ kind: 'field', label: string, value: Segment[] } | { kind: 'paragraph', value: Segment[] }} Item
  * @typedef {{ x: number, y: number, w: number, h: number, tag: string | null }} Box
- * @typedef {{ kind: 'image', aspect: number, summary: string, boxes: Box[] }
- *   | { kind: 'text', title: string | null, summary: string, items: Item[] }} Card
+ * @typedef {{ kind: 'image', aspect: number, summary: string, off: boolean, boxes: Box[] }
+ *   | { kind: 'text', title: string | null, summary: string, off: boolean, items: Item[] }} Card
  * @typedef {{ k: string, v: string, rule?: boolean }} Row
  * @typedef {{ title: string, detail: string, badge: { text: string, tone: 'ok' | 'bad' | 'neutral' }, rows: Row[], code?: string }} Log
- * @typedef {{ id: string, kind: 'image' | 'text', card: Card, logs: Log[] }} Block
+ * @typedef {{ id: string, kind: 'image' | 'text', off: boolean, card: Card, logs: Log[], full: string }} Block
  * @typedef {{ tag: string, type: string, source: string }} VaultRow
  */
 
@@ -368,6 +368,7 @@ const RULES = {
   DETAIL: "one of the owner's saved details",
 };
 const OTHER_RULE = 'fixed rule on the phone';
+const OFF_SUMMARY = 'House Rules OFF · raw values sent';
 const EXCERPT_LINES = 4;
 
 /** The placeholders in a text, in order, repeats kept. @param {string} text */
@@ -589,6 +590,7 @@ export function requestBlocks(records) {
     const handles = handlesOf(request.body);
     const types = new Map(handles.map((h) => [str(h.handle), str(h.type) || typeOfTag(str(h.handle))]));
     const photo = readPhoto(nodes);
+    const off = request.body.blindfold === 'off';
     /** @type {Log[]} */
     const logs = [];
     /** @type {Card} */
@@ -611,7 +613,7 @@ export function requestBlocks(records) {
         return [{ x, y, w: percent(right - x), h: percent(bottom - y), tag: tagsIn(str(n.text))[0] ?? null }];
       });
       const tags = new Set(lines.flatMap(tagsIn));
-      card = { kind: 'image', aspect: w / h, summary: `0 pixels · ${count(tags.size, 'tag')}`, boxes };
+      card = { kind: 'image', aspect: w / h, summary: off ? OFF_SUMMARY : `0 pixels · ${count(tags.size, 'tag')}`, off, boxes };
       logs.push({
         title: 'Read the photo on the device',
         detail: 'Text recognition on the phone',
@@ -628,7 +630,8 @@ export function requestBlocks(records) {
       card = {
         kind: 'text',
         title: appName(request.body, request.body?.screen?.app) || null,
-        summary: `${count(tags.size, 'tag')} · labels kept`,
+        summary: off ? OFF_SUMMARY : `${count(tags.size, 'tag')} · labels kept`,
+        off,
         items,
       };
       const texts = nodes.map((n) => `${str(n.text)} ${str(n.hint)}`).filter((t) => t.trim());
@@ -673,17 +676,30 @@ export function requestBlocks(records) {
     const size = byteSize(new TextEncoder().encode(request.received).length);
     const code = excerpt(lines);
     logs.push({
-      title: 'Sent the masked request',
-      detail: 'Tags in place of values',
-      badge: { text: size, tone: 'ok' },
+      title: off ? 'Sent the raw request' : 'Sent the masked request',
+      detail: off ? 'House Rules OFF: real values, no tags' : 'Tags in place of values',
+      badge: { text: size, tone: off ? 'bad' : 'ok' },
       rows: [{ k: 'Size', v: size }],
       ...(code ? { code } : {}),
     });
 
     const restore = restoreLog(request, requests[index + 1]?.body, types);
     if (restore) logs.push(restore);
-    return { id: request.id, kind: card.kind, card, logs };
+    return { id: request.id, kind: card.kind, off, card, logs, full: JSON.stringify(request.body, null, 2) };
   });
+}
+
+/**
+ * The task as the cloud received it in the session's first request, split into words and tags, and whether
+ * Blindfold was off for any request of the session.
+ * @param {unknown[]} records a session's records as `/api/sessions/<id>` returns them
+ * @returns {{ kind: 'ok', task: Segment[], off: boolean } | { kind: 'none' }}
+ */
+export function sessionTask(records) {
+  const requests = planRequests(records);
+  const first = requests[0];
+  if (!first) return { kind: 'none' };
+  return { kind: 'ok', task: segments(str(first.body.task)), off: requests.some((r) => r.body.blindfold === 'off') };
 }
 
 /**

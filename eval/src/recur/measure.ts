@@ -6,7 +6,7 @@ import { candidateSet, controlLabels } from '../../../core/src/pii-encode';
 import type { RawScreen } from '../../../core/src/result';
 import { floorHidden } from '../testset/floor';
 import { runFloor, type TestSet } from '../testset/load';
-import { atBudget, type Hidden, type Score, scoreNodes, type System, utf16Offsets, words } from '../testset/score';
+import { atBudget, type Hidden, type Operating, type Score, scoreNodes, type System, utf16Offsets, words } from '../testset/score';
 import type { Prediction, TestNode } from '../testset/types';
 import { indexScreen, normText, occurrences, type Occurrence, recurrence, type Rule, RULES, rng, sample, type ScreenIndex, wordKey } from './recur';
 
@@ -213,9 +213,9 @@ export interface Systems {
   hideAll: Score; // floor + every candidate hidden
   hideAllVeto: Score; // floor + every candidate hidden unless it recurs
   unhide: Score; // floor, minus the letter-only words it hides that recur
-  model?: Score; // floor + detector at the floor's budget
-  modelVeto?: Score; // floor + detector minus recurring candidates, at the floor's budget
-  modelVetoUnhide?: Score; // the same on top of the un-hiding floor, at the floor's budget
+  model?: Operating; // floor + detector at the floor's budget
+  modelVeto?: Operating; // floor + detector minus recurring candidates, at the floor's budget
+  modelVetoUnhide?: Operating; // the same on top of the un-hiding floor, at the floor's budget
 }
 
 export function systems(
@@ -242,9 +242,9 @@ export function systems(
     const byId = new Map(set.nodes.map((n) => [n.id, n]));
     const plain: System = { name: 'model', withFloor: true, predictions: model };
     const vetoed: System = { name: 'model-veto', withFloor: true, predictions: vetoPredictions(model, byId, veto) };
-    out.model = atBudget(set.nodes, plain, floor, budget).score;
-    out.modelVeto = atBudget(set.nodes, vetoed, floor, budget).score;
-    out.modelVetoUnhide = atBudget(set.nodes, vetoed, unhidden, budget).score;
+    out.model = atBudget(set.nodes, plain, floor, budget);
+    out.modelVeto = atBudget(set.nodes, vetoed, floor, budget);
+    out.modelVetoUnhide = atBudget(set.nodes, vetoed, unhidden, budget);
   }
   return out;
 }

@@ -1,0 +1,5 @@
+{"thought": "open Settings", "action": {"type": "open_app", "app": "com.ohos.settings"}}
+{"thought": "it is further down the list", "action": {"type": "scroll", "target": -1, "direction": "down"}}
+{"thought": "open System", "action": {"type": "tap", "target": {"text": "System", "role": "Text"}}}
+{"thought": "open Date & time", "action": {"type": "tap", "target": {"text": "Date & time", "role": "Text"}}}
+{"thought": "the Date & time page shows the time zone", "action": {"type": "done", "summary": "The time zone is on the Date & time page."}}

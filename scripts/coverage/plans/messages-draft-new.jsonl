@@ -1,0 +1,6 @@
+{"thought": "Messaging is not in the app list; go to the home screen", "action": {"type": "home"}}
+{"thought": "open Messaging from the dock", "action": {"type": "tap", "target": {"text": "Messaging"}}}
+{"thought": "start a new message", "action": {"type": "tap", "target": {"text": "New message", "role": "Button"}}}
+{"thought": "the field after To: takes the number", "action": {"type": "type", "target": 39, "text": {"capture": "text to (<PHONE_[0-9]+>) saying"}}}
+{"thought": "write the message", "action": {"type": "type", "target": {"hint": "Text message", "flag": "editable"}, "text": {"capture": "saying (.+), but"}}}
+{"thought": "the message is written and not sent", "action": {"type": "done", "summary": "The text is written, not sent."}}
