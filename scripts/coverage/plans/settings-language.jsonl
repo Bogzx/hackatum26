@@ -1,0 +1,6 @@
+{"thought": "open Settings", "action": {"type": "open_app", "app": "com.ohos.settings"}}
+{"thought": "System is further down the list", "action": {"type": "scroll", "target": -1, "direction": "down"}}
+{"thought": "further down", "action": {"type": "scroll", "target": -1, "direction": "down"}}
+{"thought": "open System", "action": {"type": "tap", "target": {"text": "System", "role": "Text"}}}
+{"thought": "open the language settings", "action": {"type": "tap", "target": {"text": "Language & region"}}}
+{"thought": "the page lists the languages", "action": {"type": "done", "summary": "The language list is open."}}

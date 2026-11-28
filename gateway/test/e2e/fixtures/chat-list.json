@@ -1,0 +1,289 @@
+{
+  "display": {
+    "width": 360,
+    "height": 720
+  },
+  "tree": {
+    "b": [
+      0,
+      0.054,
+      1,
+      1
+    ],
+    "c": [
+      0.5,
+      0.527
+    ],
+    "type": "root",
+    "bundle": "org.blindfold.fixture.chat",
+    "focus": true,
+    "windowId": 58,
+    "children": [
+      {
+        "b": [
+          0,
+          0.054,
+          1,
+          0.093
+        ],
+        "c": [
+          0.5,
+          0.074
+        ],
+        "type": "Text",
+        "text": "Demo app, synthetic data",
+        "id": "demo_notice"
+      },
+      {
+        "b": [
+          0,
+          0.093,
+          1,
+          0.176
+        ],
+        "c": [
+          0.5,
+          0.135
+        ],
+        "type": "Text",
+        "text": "Chats",
+        "id": "list_title"
+      },
+      {
+        "b": [
+          0,
+          0.176,
+          1,
+          0.961
+        ],
+        "c": [
+          0.5,
+          0.569
+        ],
+        "id": "conversation_list",
+        "type": "List",
+        "children": [
+          {
+            "b": [
+              0,
+              0.176,
+              1,
+              0.276
+            ],
+            "c": [
+              0.5,
+              0.226
+            ],
+            "id": "conversation_landlord",
+            "click": true,
+            "type": "Row",
+            "children": [
+              {
+                "b": [
+                  0.044,
+                  0.196,
+                  0.167,
+                  0.257
+                ],
+                "c": [
+                  0.106,
+                  0.226
+                ],
+                "type": "Text",
+                "text": "L"
+              },
+              {
+                "b": [
+                  0.2,
+                  0.2,
+                  0.869,
+                  0.226
+                ],
+                "c": [
+                  0.535,
+                  0.213
+                ],
+                "type": "Text",
+                "text": "Landlord"
+              },
+              {
+                "b": [
+                  0.869,
+                  0.204,
+                  0.956,
+                  0.224
+                ],
+                "c": [
+                  0.912,
+                  0.214
+                ],
+                "type": "Text",
+                "text": "12:25"
+              },
+              {
+                "b": [
+                  0.2,
+                  0.232,
+                  0.956,
+                  0.254
+                ],
+                "c": [
+                  0.578,
+                  0.243
+                ],
+                "type": "Text",
+                "text": "Hi, the November rent is due. Please transfer 850.00 EUR to Maria Nowak, IBAN DE89 3704 0044 0532 0130 00, reference: Rent Nov"
+              }
+            ]
+          },
+          {
+            "b": [
+              0,
+              0.278,
+              1,
+              0.378
+            ],
+            "c": [
+              0.5,
+              0.328
+            ],
+            "id": "conversation_jonas",
+            "click": true,
+            "type": "Row",
+            "children": [
+              {
+                "b": [
+                  0.044,
+                  0.297,
+                  0.167,
+                  0.358
+                ],
+                "c": [
+                  0.106,
+                  0.328
+                ],
+                "type": "Text",
+                "text": "JW"
+              },
+              {
+                "b": [
+                  0.2,
+                  0.301,
+                  0.869,
+                  0.328
+                ],
+                "c": [
+                  0.535,
+                  0.315
+                ],
+                "type": "Text",
+                "text": "Jonas Weber"
+              },
+              {
+                "b": [
+                  0.869,
+                  0.306,
+                  0.956,
+                  0.325
+                ],
+                "c": [
+                  0.912,
+                  0.315
+                ],
+                "type": "Text",
+                "text": "11:25"
+              },
+              {
+                "b": [
+                  0.2,
+                  0.333,
+                  0.956,
+                  0.356
+                ],
+                "c": [
+                  0.578,
+                  0.344
+                ],
+                "type": "Text",
+                "text": "Hi! Could you order the party food from the shop app for me? Two milk, one bread and three eggs. Please deliver to Jonas Weber, Lindenstraße 12, 80331 München, phone +49 151 2345 6789. Thanks!"
+              }
+            ]
+          },
+          {
+            "b": [
+              0,
+              0.379,
+              1,
+              0.479
+            ],
+            "c": [
+              0.5,
+              0.429
+            ],
+            "id": "conversation_priya",
+            "click": true,
+            "type": "Row",
+            "children": [
+              {
+                "b": [
+                  0.044,
+                  0.399,
+                  0.167,
+                  0.46
+                ],
+                "c": [
+                  0.106,
+                  0.429
+                ],
+                "type": "Text",
+                "text": "PN"
+              },
+              {
+                "b": [
+                  0.2,
+                  0.403,
+                  0.769,
+                  0.429
+                ],
+                "c": [
+                  0.485,
+                  0.416
+                ],
+                "type": "Text",
+                "text": "Priya Nair"
+              },
+              {
+                "b": [
+                  0.769,
+                  0.407,
+                  0.956,
+                  0.426
+                ],
+                "c": [
+                  0.863,
+                  0.417
+                ],
+                "type": "Text",
+                "text": "26.11. 13:25"
+              },
+              {
+                "b": [
+                  0.2,
+                  0.435,
+                  0.956,
+                  0.457
+                ],
+                "c": [
+                  0.578,
+                  0.446
+                ],
+                "type": "Text",
+                "text": "Yes, see you at the hall at 7."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

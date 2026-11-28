@@ -16,6 +16,9 @@
     "testset:score": "tsx src/testset/cli.ts",
     "testset:overlap": "tsx src/testset/overlap-cli.ts",
     "testset:board": "tsx src/testset/board-cli.ts",
+    "pairs:build": "tsx src/pairs/main.ts",
+    "pairs:score": "tsx src/pairs/cli.ts",
+    "pairs:overlap": "tsx src/pairs/overlap-cli.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "ci": "npm run typecheck && npm run test"

@@ -15,14 +15,18 @@ import {
   TapAction,
 } from 'blindfold_core';
 import {
-  activeRoot, centreOf, errorText, findLive, globalAction, hasArea, hideKeyboard, readBool, readBounds, readString,
-  sleep, swipeGesture, tapGesture
+  activeRoot, centreOf, errorText, findLive, globalAction, hasArea, hideKeyboard, readBool, readBounds, readChildren,
+  readString, sleep, swipeGesture, tapGesture
 } from './A11yRead';
 import { ScreenCache } from './ScreenCache';
 
 const TAP_MS = 80;
 const LONG_PRESS_MS = 1200;
 const SWIPE_MS = 400;
+// A fling keeps moving and an overscroll at the end of a list bounces back after the swipe: the content is read
+// again every SCROLL_POLL_MS until two reads agree, at most SCROLL_POLLS times.
+const SCROLL_POLL_MS = 200;
+const SCROLL_POLLS = 8;
 // Time for the app to react before the next observe (navigation, animations, onChange).
 const SETTLE_MS = 500;
 // A text field only accepts setText once it has focus (EMULATOR-FINDINGS 3.5).
@@ -97,6 +101,55 @@ async function sameField(el: AccessibilityElement, node: RawNode): Promise<boole
 
 // The tree walk that re-finds a target stops after this many elements (the reader keeps at most 400).
 const FIND_LIMIT = 800;
+// Elements whose positions tell whether a scroll moved the content.
+const MOVE_LIMIT = 150;
+// A list settles up to a pixel away from where it was after bouncing at its end; a real scroll moves it much more.
+const MOVE_MIN_PX = 8;
+
+// The bounds of the first elements under `el`.
+async function positions(el: AccessibilityElement): Promise<number[][]> {
+  const out: number[][] = [];
+  const queue: AccessibilityElement[] = [el];
+  while (queue.length > 0 && out.length < MOVE_LIMIT) {
+    const e = queue.shift() as AccessibilityElement;
+    out.push(await readBounds(e));
+    for (const c of await readChildren(e)) {
+      queue.push(c);
+    }
+  }
+  return out;
+}
+
+function moved(a: number[][], b: number[][], minPx: number): boolean {
+  if (a.length !== b.length) {
+    return true;
+  }
+  for (let i = 0; i < a.length; i++) {
+    if (a[i].length !== b[i].length) {
+      return true;
+    }
+    for (let j = 0; j < a[i].length; j++) {
+      if (Math.abs(a[i][j] - b[i][j]) > minPx) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+// The positions once the content has stopped moving.
+async function settledPositions(el: AccessibilityElement): Promise<number[][]> {
+  let last = await positions(el);
+  for (let i = 0; i < SCROLL_POLLS; i++) {
+    await sleep(SCROLL_POLL_MS);
+    const now = await positions(el);
+    if (!moved(now, last, 0)) {
+      break;
+    }
+    last = now;
+  }
+  return last;
+}
 
 // ActionPerformer over the accessibility API. Targets are node ids of the last observed screen (ScreenCache).
 // Before acting on one, the node is found again in the live tree: if the app in front changed or the node is
@@ -294,7 +347,12 @@ export class A11yActionPerformer implements ActionPerformer {
   private async scroll(id: number, direction: Direction): Promise<ActionOutcome> {
     const targetId = id === SCREEN_TARGET ? this.mainScrollNode() : id;
     let bounds: number[] = this.cache.screenBounds;
+    // The content's positions are read before the last check, so nothing is awaited between it and the swipe.
+    let content: AccessibilityElement;
+    let before: number[][];
     if (targetId === SCREEN_TARGET) {
+      content = await activeRoot(this.ctx);
+      before = await positions(content);
       const changed = await this.sameApp();
       if (changed !== undefined) {
         return changed;
@@ -304,6 +362,8 @@ export class A11yActionPerformer implements ActionPerformer {
       if (!(r instanceof LiveTarget)) {
         return r as OutcomeNotFound;
       }
+      content = (r as LiveTarget).el;
+      before = await positions(content);
       const moved = await this.lastCheck(r as LiveTarget);
       if (moved !== undefined) {
         return moved;
@@ -316,6 +376,9 @@ export class A11yActionPerformer implements ActionPerformer {
     const pts = swipeFor(bounds, direction);
     swipeGesture(this.ctx, pts[0], pts[1], SWIPE_MS);
     await sleep(SWIPE_MS);
+    if (!moved(await settledPositions(content), before, MOVE_MIN_PX)) {
+      return failed(`nothing moved: the content cannot scroll further ${direction}`);
+    }
     return ok();
   }
 

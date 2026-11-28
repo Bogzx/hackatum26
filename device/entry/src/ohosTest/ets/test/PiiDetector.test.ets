@@ -1,8 +1,8 @@
 import { describe, it, expect } from '@ohos/hypium';
 import { abilityDelegatorRegistry } from '@kit.TestKit';
-import { DetectorUnavailable, PiiCandidate, PiiDetected, PiiResult } from 'blindfold_core';
+import { DetectorUnavailable, EncodeResult, PiiCandidate, PiiDetected, PiiResult } from 'blindfold_core';
 import { MsLitePiiDetector } from '../../../main/ets/ml/MsLitePiiDetector';
-import { CandidateEncoder, CandidateIds, parsePiiManifest } from '../../../main/ets/ml/PiiModel';
+import { CandidateEncoder, parsePiiManifest } from '../../../main/ets/ml/PiiModel';
 import { RawFileModelFiles } from '../../../main/ets/ml/RawFileModelFiles';
 
 // Test models in ohosTest/resources/rawfile/mltest, made by the repo's ML scripts (see the device-a11y report):
@@ -17,7 +17,7 @@ class TestEncoder implements CandidateEncoder {
   readonly name: string = 'test-v1';
   readonly seqLen: number = 64;
 
-  encode(c: PiiCandidate, vocab: number): CandidateIds {
+  encode(c: PiiCandidate, vocab: number): EncodeResult {
     if (c.start > c.nodeText.length) {
       return { kind: 'no_word', message: 'start is not a word' };
     }

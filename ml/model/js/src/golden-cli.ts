@@ -1,10 +1,10 @@
-// Writes the pii-encode-v2 golden vectors: hand-made synthetic screens -> candidates -> keys and ids, plus raw
+// Writes the pii-encode-v3 golden vectors: hand-made synthetic screens -> candidates -> keys and ids, plus raw
 // FNV-1a values. Core's encoder and the phone test against this file. Usage: tsx src/golden-cli.ts <out.json>
 
 import { writeFileSync } from 'node:fs';
 import { defaultWords } from '../../../../core/src/masker';
 import { screenCandidates } from './candidates';
-import { goldenScreens } from './golden';
+import { goldenScreensV3 } from './golden';
 import { candidateKeys, ENCODER_NAME, encodeCandidate, fnv1a32, PiiCandidateV2, SEQ_LEN, VOCAB } from './encode';
 
 interface GoldenCase {
@@ -16,7 +16,7 @@ interface GoldenCase {
 function main(out: string): void {
   const words = defaultWords();
   const cases: GoldenCase[] = [];
-  for (const screen of goldenScreens()) {
+  for (const screen of goldenScreensV3()) {
     for (const c of screenCandidates(screen, words)) {
       const k = candidateKeys(c, words);
       const e = encodeCandidate(c, words, VOCAB);
