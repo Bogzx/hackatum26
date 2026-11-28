@@ -35,7 +35,7 @@ export function describeAction(action: Action, appName: AppNames, targetLabel?: 
     case 'open_app':
       return `Open ${appLabel === undefined || appLabel.length === 0 ? appName((action as OpenAppAction).app) : appLabel}`;
     case 'wait':
-      return `Wait ${(action as WaitAction).ms} ms`;
+      return `Wait ${(action as WaitAction).ms / 1000} s`;
     case 'ask_user':
       return 'Ask you a question';
     case 'done':
@@ -128,6 +128,11 @@ export function approvalTitle(valueType: string, fieldKind: string): string {
   return `Type this ${valueName(valueType)} into ${fieldName(fieldKind)}?`;
 }
 
+// A refusal's reason as a sentence.
+export function sentence(words: string): string {
+  return words.length === 0 ? '' : words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 export function refusalTitle(notice: RefusalNotice): string {
   const value = valueName(notice.valueType);
   return `Blocked: ${value} into ${fieldName(notice.fieldKind)}`;
@@ -184,6 +189,33 @@ function failedTitle(cause: TaskFailCause): string {
   }
 }
 
+// What the owner can do about a failure. The error's own message is for the logs and the panel, not for this screen.
+function plannerAdvice(code: string): string {
+  switch (code) {
+    case 'unavailable':
+      return 'Check that the cloud planner is running, then start again.';
+    case 'invalid_plan':
+      return 'Start the task again, or word it differently.';
+    case 'spend_cap':
+      return 'No more model calls until the limit is raised.';
+    case 'bad_request':
+      return 'The app and the cloud planner may be different versions.';
+    default:
+      return 'Start the task again.';
+  }
+}
+
+function failedAdvice(cause: TaskFailCause): string {
+  switch (cause) {
+    case 'observe_failed':
+      return 'Leave the agent to work in the other app, then start again.';
+    case 'invalid_actions':
+      return 'Start the task again, or word it differently.';
+    default:
+      return 'Start the task again.';
+  }
+}
+
 // The summary and a give-up reason are the planner's own claim, which Blindfold doesn't check.
 function agentSays(words: string): string {
   return words.length === 0 ? '' : `The agent says: ${words}`;
@@ -224,13 +256,13 @@ function describeEnd(result: TaskResult): ResultView {
       return new ResultView(result.kind, 'danger', 'Stopped at the step limit', 'The task is not finished.');
     case 'planner_error': {
       const error = result as TaskPlannerError;
-      return new ResultView(result.kind, 'danger', plannerTitle(error.code), error.message);
+      return new ResultView(result.kind, 'danger', plannerTitle(error.code), plannerAdvice(error.code));
     }
     default: {
       const failed = result as TaskFailed;
-      const reason = failed.displayReason ?? failed.reason;
       return new ResultView(result.kind, 'danger', failedTitle(failed.cause),
-        failed.cause === 'agent_gave_up' ? agentSays(reason) : reason);
+        failed.cause === 'agent_gave_up' ? agentSays(failed.displayReason ?? failed.reason) :
+        failedAdvice(failed.cause));
     }
   }
 }

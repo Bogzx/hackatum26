@@ -78,7 +78,7 @@ export struct StepRow {
         .id(`blocked_title_${this.entry.step}`)
         .fontSize(15)
         .fontWeight(FontWeight.Bold)
-        .fontColor(Theme.danger)
+        .fontColor(Theme.accent)
       if (this.entry.detail.length > 0) {
         Text(this.entry.detail).fontSize(13).fontColor(Theme.text)
       }
@@ -91,9 +91,9 @@ export struct StepRow {
     .alignItems(HorizontalAlign.Start)
     .width('100%')
     .padding({ left: 12, right: 12, top: 10, bottom: 10 })
-    .backgroundColor(Theme.dangerSurface)
+    .backgroundColor(Theme.successSurface)
     .borderRadius(Theme.radius)
-    .border({ width: 1, color: Theme.danger })
+    .border({ width: 1, color: Theme.accent })
   }
 
   @Builder
@@ -125,10 +125,12 @@ export struct StepRow {
       }
       .alignItems(HorizontalAlign.Start)
       .layoutWeight(1)
-      Text(outcomeLabel(this.entry.outcome as StepOutcome))
-        .id(`step_outcome_${this.entry.step}`)
-        .fontSize(12)
-        .fontColor(this.entry.outcome === 'ok' ? Theme.accent : Theme.warning)
+      if (this.entry.outcome.length > 0) {
+        Text(outcomeLabel(this.entry.outcome as StepOutcome))
+          .id(`step_outcome_${this.entry.step}`)
+          .fontSize(12)
+          .fontColor(this.entry.outcome === 'ok' ? Theme.accent : Theme.warning)
+      }
     }
     .id(`step_${this.entry.step}`)
     .width('100%')
