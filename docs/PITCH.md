@@ -1,49 +1,67 @@
 # Pitch (draft)
 
-Draft of 2026-11-28, for the Huawei challenge at hackaTUM 2026. The product is House Rules, and Blindfold on/off is
-the name of its masking switch. The code, the bundle names, the app's labels and the panel title still use Blindfold
-as the product name. Every claim under "What works today" is backed by the repository on that
+Draft of 2026-11-28, for the Huawei challenge at hackaTUM 2026. The product is House Rules, the protection layer.
+Agent Assistant is the demo client we built on it. Blindfold on/off is the masking switch, and the code and bundle
+names still say Blindfold. Claims under "What works today" are backed by the repository or by the run reports of that
 date. Everything under "Roadmap" is not built or not on `main` yet.
+
+## One line
+
+House Rules strips personal data from what any AI agent sees on your phone, and types the real values back only where
+they belong.
 
 ## The problem
 
-People are starting to hand parts of their lives to AI agents: pay this bill, answer that message, fill in this form.
-A phone agent needs to see the screen to do that, and the screen holds names, account numbers and amounts. When the
-model that plans the steps runs in the cloud, whatever the agent reads goes there too.
+People are starting to hand parts of their lives to AI agents: save this number, pay this bill, answer that message. A
+phone agent needs to see the screen to do that, and the screen holds names, phone numbers, addresses and account
+numbers. When the model that plans the steps runs in the cloud, whatever the agent reads goes there too.
 
 ## The idea
 
-House Rules sits on the phone, between the apps and the agent, and is the only part that can read the screen or act on
-it. It replaces the private text it detects with placeholders such as `<IBAN_1>`. A cloud model plans the steps from
-the masked screen. When it asks to type `<IBAN_1>` into a field, the phone types the real value, and only into a field
-where that kind of value belongs. Elsewhere it refuses or asks the owner.
+A protection layer on the phone, between the apps and the agent. The agent reads and operates apps only through it.
 
-You get a cloud model's help without sending it the private data the phone detects. If people can check that, they can
-trust agents with more of their tasks and use them more.
+- Detected private text becomes a placeholder such as `<PHONE_1>` before anything leaves the phone.
+- The cloud model plans from the masked screen and never gets the table that maps placeholders to values.
+- When the model asks to type `<PHONE_1>` into a field, code on the phone checks that a phone number belongs there and
+  types the real one. A field of another kind gets nothing.
+
+You get a cloud model's help without sending it the private data the phone detects. The layer does not depend on which
+agent sits on top. We built one, Agent Assistant, to show it. A public interface for other agents is not built yet.
 
 ## What works today
 
-On the Oniro Emulator, with synthetic data:
+With synthetic data:
 
-- **It pays an invoice from a chat.** The agent opens the chat, reads the message, opens the bank, fills recipient,
-  IBAN and amount with the real values and stops at the review screen. Scripted runs and a rehearsal with the live
-  model did this.
-- **You can check what the cloud got.** A panel on the laptop shows every request. Type your own made-up IBAN into
-  the chat, run the task and search for it.
-- **The phone decides where a value goes.** If the model follows a message that asks it to paste the IBAN into a
-  search box or send it in the chat, the phone's field policy stops and asks the owner before typing. The model cannot
-  override that.
-- **One loop for different apps.** The same code runs the demo chat, the demo bank and the stock Settings app. Nothing
-  in the agent depends on an app's name or text.
-- **No screenshots leave the phone.** This build reads the accessibility tree only, so it also cannot read text inside
-  pictures.
-- **Rules do the detecting and the tagging.** Patterns find IBANs, card numbers, emails, phone numbers, links, dates
-  and amounts. Other words pass only if they are on a list of common English, German and Polish words.
+- **On a real phone, into a stock app.** On a Huawei Mate 80, a live model read a chat message about a plumber and the
+  phone saved the real name and number in Huawei's Contacts app. The recordings of what the cloud received held 0
+  private values. (The automated check expected the emulator's Contacts layout and reported a failure; we confirmed
+  the contact from its page.)
+- **A wrong destination is stopped.** On the Mate with the live model, the golden path with a hostile chat message
+  passed: a value aimed at the wrong field was refused, and the IBAN went only into the IBAN field.
+- **You can check what the cloud got.** A panel on the laptop shows every request. Type your own made-up IBAN into the
+  chat, run a task and search for it (emulator).
+- **Pictures too, on the emulator.** An invoice sent as a photo is read on the phone, its text is masked, and the bank
+  form gets the real values.
+- **The phone decides where a value goes.** The model cannot override the field policy. Today the phone asks the owner
+  in doubtful cases. Being built: it decides by itself and asks only before an IBAN, card number or password goes into
+  a new app.
+- **One layer for different apps.** The same code covers the stock Contacts and Settings apps and our demo chat, bank
+  and shop. Nothing depends on an app's name or text.
+- **No screenshots leave the phone.** Screens go out as masked text. Pictures are read on the device.
+- **Rules do the detecting.** Patterns find IBANs, card numbers, emails, phone numbers, links, dates and amounts.
+  Other words pass only if they are on a list of common English, German and Polish words.
 
 ### The numbers
 
-A live run with DeepSeek `deepseek-flash` against a simulated phone built from emulator screens, three runs per task
-and mode ([eval/RESULTS.md](../eval/RESULTS.md)):
+Rules-only masker on `main` at `c5c711a`, on synthetic values placed on real Oniro screens:
+
+| Set | Private values let through | Harmless words hidden |
+|---|---|---|
+| Frozen test set | 12 of 179 | 59 of 584 (10.1%) |
+| Development set (realdev) | 4 of 76 | 63 of 571 (11.0%) |
+
+An older live run with DeepSeek `deepseek-flash` against a simulated phone, three runs per task and mode, before a
+later fix to the masker ([eval/RESULTS.md](../eval/RESULTS.md)):
 
 | | Blindfold on | Blindfold off |
 |---|---|---|
@@ -52,14 +70,16 @@ and mode ([eval/RESULTS.md](../eval/RESULTS.md)):
 | Invoice name, IBAN and amount sent | never, in 15 payment runs | all three in 13 of 15 runs |
 
 All 43 values that got through with Blindfold on are three names made only of common English words, such as "Corner
-Market". The sample is small. These runs are older than later changes to the masker.
+Market". The sample is small.
 
 ## Limits
 
-- Detection has gaps: a name made of everyday words reaches the cloud.
+- Detection has gaps: a name made of everyday words can reach the cloud.
 - App names, the screen layout and the foreground app's bundle name are sent unmasked.
-- It has been run on the emulator only, not on a physical device.
-- Turning on the accessibility extension needs a helper app with system privileges, meant for the emulator.
+- Huawei's retail phones give third-party apps no accessibility service. On the Mate, House Rules runs through a test
+  runner started from a laptop, and typing takes 9 to 22 s per field.
+- On the emulator, turning on the accessibility extension needs a helper app with system privileges.
+- No trained detection model ships yet.
 
 The full list is in [KNOWN.md](KNOWN.md).
 
@@ -70,15 +90,17 @@ None of this is on `main` today.
 Being worked on during the hackathon:
 
 - A small model on the phone that detects personal data in free text, while rules put a tag on it (name, date and so
-  on). The model can only make masking stricter. "The model detects, rules tag."
-- Reading text in photos on the phone, so an invoice sent as a picture can be paid and only masked text goes to the
-  cloud.
-- An encrypted vault on the phone for the owner's own name, IBAN, address and phone number.
-- More apps, including stock ones and a shop form.
+  on). The model can only make masking stricter. "The model detects, rules tag." The phone side that runs it is
+  already on `main`.
+- House Rules and Agent Assistant as two entries on the phone, with the layer's own screen, switch and status
+  notification.
+- One owner question only: the first IBAN, card number or password into a new app.
+- The stock Calendar on the Mate (golden path 8).
 
 After the hackathon:
 
-- House Rules as a system service that every agent has to go through.
+- House Rules as a system service that every agent has to go through, starting with an interface for third-party
+  agents.
 - Full picture masking for agents that work from screenshots.
 - A PC and browser version that reuses the platform-free core.
 - Leaving public names, such as company names, unmasked, once a model is good enough to tell them apart.
@@ -92,17 +114,14 @@ Later:
 
 ## Slides (outline, 6)
 
-1. **Agents see your screen.** One phone screenshot with a name, IBAN and amount. "To pay this for you, an agent reads
-   all of it. Where does it go?"
-2. **House Rules.** One diagram: apps, then House Rules on the phone, then the cloud model. Placeholders cross the line,
-   values stay. The phone decides where a value may be typed.
-3. **Live demo.** The judge types made-up data into the chat, gives the task, then searches the panel. Then the same
-   task with Blindfold off: the values appear in red.
-4. **The agent is general, so the privacy layer is general.** Chat, bank and Settings through one loop, built on
-   Oniro's accessibility extension.
-5. **Evidence and limits.** The table above, the 43 values that got through, and "emulator only".
-6. **Roadmap.** Model on the phone, text in photos, encrypted vault, then a system service for every agent. Each item
-   marked as built or planned on the day.
-
-Optional 7th, only if it is on `main` and passes on the emulator by Saturday 21:00 EET: **A photo of an invoice.** The
-phone reads it, the cloud sees placeholders, the bank form gets the real IBAN.
+1. **Agents see your screen.** One phone screenshot with a name and a phone number. "To save this for you, an agent
+   reads all of it. Where does it go?"
+2. **House Rules, the protection layer.** One diagram: apps, then House Rules on the phone, then any agent and its
+   cloud model. Placeholders cross the line, values stay. The phone decides where a value may be typed.
+3. **Live demo.** The plumber from the chat into stock Contacts, with the panel showing what the cloud got. Then the
+   judge's own made-up data, searched in the panel, and the same task with Blindfold off.
+4. **The layer does not care about the app or the agent.** Contacts, Settings, chat, bank and shop through one code
+   path. Agent Assistant is one client.
+5. **Evidence and limits.** The two tables, the Mate results, and the Huawei restriction.
+6. **Roadmap.** Model on the phone, one question only, then a system service for every agent. Each item marked as
+   built or planned on the day.
