@@ -15,8 +15,9 @@ own made-up data. Design: `docs/idea/BLINDFOLD.md`.
   "Evaluation Criteria". The judges' printed sheet (photo, 2026-11-27) is the same text word for word; the
   annotated copy for agents is `private/judges/CRITERIA.md` (gitignored). The golden paths below come from them.
 - Demo: the Oniro Emulator on a laptop plus the gateway panel on the same laptop; nothing is served publicly.
-- LLM: DeepSeek API, model `deepseek-flash`, called only by the gateway. Hard spend cap $2.00 in total (gateway
-  `SPEND_CAP_USD`). Key in `DEEPSEEK_API_KEY` in the gitignored `.env` of the main clone; never on the device.
+- LLM: DeepSeek API, model `deepseek-flash`, called only by the gateway. Hard spend cap $5.00 in total (user,
+  2026-11-28; gateway `SPEND_CAP_USD`). Key in `DEEPSEEK_API_KEY` in the gitignored `.env` of the main clone; never
+  on the device.
 
 Hackathon rules for every agent. The global rules (~/.claude/CLAUDE.md) apply too. The reasons behind each rule
 are in docs/HACKATHON.md (written for a Python kit; where it names Python tools, the rules below win).

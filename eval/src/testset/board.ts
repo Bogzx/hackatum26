@@ -1,0 +1,103 @@
+// The leaderboard of the report: the floor, then every system alone and on top of the floor (the product), at a
+// fixed threshold and at matched over-masking, as one markdown table.
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { parsePredictions } from './load';
+import { atBudget, type Hidden, type Score, scoreNodes, type System, systemHidden } from './score';
+import type { Prediction, TestNode } from './types';
+
+export interface Entry {
+  name: string;
+  size: string; // as the system's meta file states it ("1.2 MB", "350M params"), '?' when it has none
+  predictions: Map<string, Prediction>;
+}
+
+export interface BoardRow {
+  system: string;
+  size: string;
+  mode: 'rules only' | 'alone' | 'floor + model';
+  point: string; // the operating point: "t = 0.5", "matched, t = 0.873", "matched, none" (no span of its own)
+  score: Score;
+}
+
+export type EntriesResult = { kind: 'ok'; entries: Entry[] } | { kind: 'invalid'; reason: string };
+
+// A directory of prediction files: <name>.jsonl, each with an optional <name>.meta.json {"size": "..."}.
+export function loadEntries(dir: string, nodes: TestNode[]): EntriesResult {
+  const files = readdirSync(dir)
+    .filter((f) => f.endsWith('.jsonl'))
+    .sort();
+  if (files.length === 0) return { kind: 'invalid', reason: `${dir} holds no .jsonl prediction file` };
+  const entries: Entry[] = [];
+  for (const f of files) {
+    const name = f.slice(0, -'.jsonl'.length);
+    const parsed = parsePredictions(readFileSync(join(dir, f), 'utf8'), nodes);
+    if (parsed.kind !== 'ok') return { kind: 'invalid', reason: `${f}: ${parsed.reason}` };
+    let size = '?';
+    const metaFile = join(dir, `${name}.meta.json`);
+    if (existsSync(metaFile)) {
+      let meta: unknown;
+      try {
+        meta = JSON.parse(readFileSync(metaFile, 'utf8'));
+      } catch {
+        return { kind: 'invalid', reason: `${name}.meta.json: not JSON` };
+      }
+      const s = (meta as { size?: unknown }).size;
+      if (typeof s !== 'string') return { kind: 'invalid', reason: `${name}.meta.json: needs a "size" string` };
+      size = s;
+    }
+    entries.push({ name, size, predictions: parsed.predictions });
+  }
+  return { kind: 'ok', entries };
+}
+
+export function leaderboard(
+  nodes: TestNode[],
+  floor: Hidden,
+  entries: Entry[],
+  threshold: number,
+  budget: number,
+): BoardRow[] {
+  const rows: BoardRow[] = [
+    { system: 'floor (today)', size: 'rules', mode: 'rules only', point: '-', score: scoreNodes(nodes, floor) },
+  ];
+  for (const e of entries) {
+    for (const withFloor of [false, true]) {
+      const system: System = { name: e.name, withFloor, predictions: e.predictions };
+      const mode = withFloor ? 'floor + model' : 'alone';
+      const fixed = scoreNodes(nodes, systemHidden(system, floor, threshold));
+      rows.push({ system: e.name, size: e.size, mode, point: `t = ${threshold}`, score: fixed });
+      const op = atBudget(nodes, system, floor, budget);
+      const t = op.threshold === Infinity ? 'none' : `t = ${op.threshold.toFixed(3)}`;
+      rows.push({ system: e.name, size: e.size, mode, point: `matched, ${t}`, score: op.score });
+    }
+  }
+  return rows;
+}
+
+const ratio = (a: number, b: number): string => `${a}/${b} (${b === 0 ? '-' : ((100 * a) / b).toFixed(1) + '%'})`;
+
+export function boardMarkdown(rows: BoardRow[], threshold: number, budget: number): string {
+  const head = [
+    'System',
+    'Size',
+    'Mode',
+    'Operating point',
+    'Values leaked',
+    'Common-word names leaked',
+    'Harmless words hidden',
+  ];
+  const lines = [
+    `Fixed threshold ${threshold}; matched over-masking: at most ${budget} harmless words hidden.`,
+    '',
+    `| ${head.join(' | ')} |`,
+    `|${head.map(() => '---').join('|')}|`,
+  ];
+  for (const r of rows) {
+    const s = r.score;
+    const leaks = [ratio(s.leaked, s.values), ratio(s.wordNames.leaked, s.wordNames.of)];
+    const cells = [r.system, r.size, r.mode, r.point, ...leaks, ratio(s.harmlessHidden, s.harmless)];
+    lines.push(`| ${cells.join(' | ')} |`);
+  }
+  return lines.join('\n') + '\n';
+}

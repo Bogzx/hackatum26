@@ -4,7 +4,20 @@
 
 import { displayLabel } from './fieldkind';
 import { CommonWords, maskScreen, maskTask, maskText, unmaskedScreen } from './masker';
-import { ActionPerformer, AppCatalog, Clock, DeviceAction, Planner, ProgressEvent, ProgressStage, ScreenReader, UserChannel } from './ports';
+import {
+  ActionPerformer,
+  AppCatalog,
+  Clock,
+  DeviceAction,
+  ImageText,
+  OwnerSecrets,
+  PiiDetector,
+  Planner,
+  ProgressEvent,
+  ProgressStage,
+  ScreenReader,
+  UserChannel,
+} from './ports';
 import { Destinations, displayText, restoreType } from './restore';
 import {
   ActionOutcome,
@@ -42,6 +55,10 @@ export interface AgentDeps {
   user: UserChannel;
   clock: Clock;
   words: CommonWords;
+  // Not called yet; the runtimes wire NoPiiDetector, NoImageText and NoOwnerSecrets (defaults.ts) until real ones.
+  detector: PiiDetector;
+  imageText: ImageText;
+  secrets: OwnerSecrets;
 }
 
 export interface TaskOptions {

@@ -81,7 +81,7 @@ export interface AppEntry {
 
 export interface HandleInfo {
   handle: string; // e.g. <IBAN_1>
-  type: string; // IBAN, EMAIL, PHONE, CARD, AMOUNT, DATE, NUM, URL, TEXT
+  type: string; // IBAN, EMAIL, PHONE, CARD, AMOUNT, DATE, NUM, URL, TEXT, NAME, ADDRESS (free text: <TEXT_n>)
   originApp: string;
 }
 
