@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
-  amountValue, bankFields, bankScreenOf, canaryForms, captureGrantOf, confirmTaps, darkModeOf, deliveryCanaryForms, frontNodes,
+  amountValue, bankFields, bankScreenOf, canaryForms, captureGrantOf, confirmTaps, contactCanaryForms, contactDetail, darkModeOf, deliveryCanaryForms, frontNodes,
   leakCounts, lockStateOf, parseLayout, placeOrderTaps, requestsOf, screenOffOverrideOf, shopOrder, shopScreenOf,
   taskEndOf,
 } from './golden.mjs';
@@ -178,4 +178,21 @@ test('agent holding the screen capture grant is not granted again, so photo text
 
 test('a missing agent is reported instead of granting to no token', () => {
   assert.deepEqual(captureGrantOf("Error: BundleName 'org.blindfold.agent' does not exist."), { kind: 'no_app' });
+});
+
+const PLUMBER = { name: 'Marek Zielinski', phone: '+49 171 3920017' };
+
+test('stock Contacts\' saved-contact page is read as the name and number path 7 must show', () => {
+  assert.deepEqual(contactDetail(parseLayout(data('contacts-saved.json'))), PLUMBER);
+});
+
+test('a Contacts page that is not a saved contact gives no name, so path 7 fails there', () => {
+  assert.deepEqual(contactDetail(parseLayout(data('settings-home.json'))), { name: '', phone: '' });
+});
+
+test('the contact\'s name and number count as leaked where they show raw, and not in a blindfolded path 7 recording', () => {
+  const forms = contactCanaryForms(PLUMBER);
+  const raw = leakCounts(data('contacts-saved.json'), forms);
+  assert.ok(raw.name > 0 && raw.phone > 0, JSON.stringify(raw));
+  assert.equal(total(leakCounts(JSON.stringify(records('contacts-run.jsonl')), forms)), 0);
 });
