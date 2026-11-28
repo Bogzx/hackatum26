@@ -182,6 +182,25 @@ async function resetStage(apps) {
   await pause(1000);
 }
 
+/**
+ * Stops the agent and switches its accessibility extension on again, as scripts/install-demo.sh does. Needed after a
+ * task that did not end (quiet, timeout, no session): the extension still runs it and ignores the next task's start.
+ */
+async function restartAgent() {
+  dev(`aa force-stop ${AGENT}`);
+  dev('aa force-stop org.blindfold.helper');
+  dev('aa start -b org.blindfold.helper -a EntryAbility');
+  const said = oniro(['wait', '--log', 'BlindfoldHelper: result=', '--since', '1', '--timeout', '20000']);
+  if (!/result=enabled/.test(said.out)) throw new Error(`the helper did not enable the extension: ${said.out.trim()}`);
+  for (let i = 0; i < 40; i++) {
+    const caps = dev('hidumper -s AccessibilityManagerService -a -c');
+    const block = caps.slice(caps.indexOf(`bundleName: ${AGENT}`));
+    if (/capabilities:.*retrieve\/.*gesture\//.test(block.split('\n').slice(0, 12).join('\n'))) return;
+    await pause(500);
+  }
+  throw new Error('the agent extension did not connect after the restart');
+}
+
 function nodesOf(bundle) {
   const run = oniro(['dump', 'layout', '--bundle', bundle]);
   return run.ok ? parseLayout(run.out) : [];
@@ -307,6 +326,7 @@ async function runTask(args, task, apps) {
   }
   await pause(1500);
   const nodes = nodesOf(task.expect.bundle);
+  if (['quiet', 'timeout', 'no_session'].includes(run.end)) await restartAgent();
   writeFileSync(join(out, 'final-layout.json'), JSON.stringify(nodes, null, 1));
   const { steps, failure } = stepsOf(run.records, run.end);
   const missing = missingTexts(nodes, task.expect.texts);

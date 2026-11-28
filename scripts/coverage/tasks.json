@@ -119,7 +119,8 @@
   "expect": {
    "bundle": "com.ohos.contacts",
    "texts": [
-    "0151"
+    "0151",
+    "Save to existing contact"
    ]
   }
  },
