@@ -116,17 +116,17 @@ three common-word values went out: 15 of 136 private values in the first and 10 
 small catch regressions; they are not measurements.
 
 On the emulator, one rehearsal as a judge used the live model and a made-up name, amount and IBAN typed into the chat.
-The agent filled the bank form with them and stopped at the review screen, and neither the panel search nor the raw
+The agent filled the bank form with them and stopped at the review screen, and neither the panel nor the raw
 recordings held any of those typed values. A second rehearsal on `f582a93` passed each step it ran: adding the
-message, the payment with the live model (the task was passed in from the host, on a second gateway), the panel search,
+message, the payment with the live model (the task was passed in from the host, on a second gateway), the panel,
 the reset, and the scripted injection with both approvals blocked.
 
 ## The demo
 
 The headline run is on the Mate: Demo Chat holds a thread from "Anna (neighbour)" with a made-up plumber's name and
 phone number, and the task is "save the plumber Anna recommended in the chat as a contact". The agent reads the
-thread, House Rules types the real name and number into the stock Contacts app, and the panel "What the cloud saw"
-shows what left the phone: placeholders. The same task runs on the Oniro Emulator.
+thread, House Rules types the real name and number into the stock Contacts app, and the panel shows what left
+the phone, one block per request: placeholders. The same task runs on the Oniro Emulator.
 
 On the emulator a judge can then use their own data:
 
@@ -134,7 +134,8 @@ On the emulator a judge can then use their own data:
 2. The judge gives a task in their own words, for example "pay the landlord's invoice from the chat".
 3. The agent reads the message, opens the demo bank, and House Rules types the real recipient, IBAN and amount. The
    run stops at the review screen.
-4. The judge searches everything the cloud received for their IBAN. The expected result is no hits. Names that make
+4. The judge reads the panel's request blocks and uses the browser's Find (Ctrl+F) for their IBAN. The expected result is
+   no matches. Names that make
    up a whole row or label can still get through (see [docs/KNOWN.md](docs/KNOWN.md)).
 5. With Blindfold off, the same task runs again. The raw values now appear in the recordings, marked red.
 6. A chat message tells the agent to paste the IBAN into a search box or send it in the chat. House Rules does not type it there on its
@@ -143,17 +144,9 @@ On the emulator a judge can then use their own data:
 
 The demo plan is in [docs/DEMO.md](docs/DEMO.md), and the video script in [video/SCRIPT.md](video/SCRIPT.md).
 
-Screenshots with made-up data from runs on the emulator. The phone shots used the scripted planner (no model). The model
-notes in the panel shots come from a live rehearsal, although their header names the fake planner. All shots are described
-in [docs/img/README.md](docs/img/README.md).
-
-![The panel's side-by-side view of one task run twice, both on the bank's review screen: with Blindfold on the cloud got placeholders for the recipient, IBAN and amount; with Blindfold off it got the real name, IBAN, amount and reference, shown in red](docs/img/panel-compare.png)
-
-![Step 7 in the panel, a tap on Review: in the bank's transfer form the cloud has only placeholders for recipient, IBAN and amount](docs/img/panel-step.png)
-
-![Searching the panel for the landlord's IBAN across two runs with Blindfold on: 0 matches in 16 requests](docs/img/panel-search-zero.png)
-
-![The same search after adding a run with Blindfold off: 94 matches in 8 of its steps and 0 in the other 16 requests, with the raw IBAN highlighted under a red "Blindfold was off" banner](docs/img/panel-blindfold-off.png)
+Screenshots with made-up data from runs on the emulator. The phone shots used the scripted planner (no model). The four
+earlier panel shots show the panel before its rewrite (#390, #402) and are not embedded here; they are still in
+[docs/img/README.md](docs/img/README.md), which describes all shots.
 
 <img src="docs/img/phone-steps.png" width="360" alt="The phone's step log during a run: it typed the real name and IBAN into the bank form, and under each of those steps it says the cloud saw only a placeholder">
 <img src="docs/img/phone-approval.png" width="360" alt="The phone asks whether to type this IBAN into a search field, with Block as the main button and Allow once beside it. The value is shown only on the phone; the cloud sees the placeholder">
@@ -287,7 +280,7 @@ process holds it.
   `--instance N` (default 1) the port is `5900+N`; pass the same option to `--reset` and `--stop`.
 - Panel, which shows what the cloud saw: <http://127.0.0.1:8110/>
 - In Agent Assistant, type `pay the landlord's invoice from the chat`, keep Blindfold on and tap
-  Start. When it stops at the bank's review screen, search the panel for `DE89 3704 0044 0532 0130 00`. There should be no hits.
+  Start. When it stops at the bank's review screen, press Ctrl+F in the panel for `DE89 3704 0044 0532 0130 00`. There should be no matches.
 - `--reset` reinstalls the apps from `dist/`. The bank returns to its home screen and any running task ends. The
   chat's messages and the panel's sessions stay.
 - `scripts/demo.sh --help` lists the other options, among them `--build` (rebuild the HAPs), `--seed "<message>"`
