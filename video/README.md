@@ -5,7 +5,7 @@ HTML page to MP4 with headless Chrome and ffmpeg. `build.mjs` writes that page f
 recordings in `footage/` and the voice takes in `voice/`. A missing recording shows as a yellow PLACEHOLDER card.
 
 - Voice lines: [SCRIPT.md](SCRIPT.md)
-- What to record: [SHOTLIST.md](SHOTLIST.md)
+- What to record, and how: [SHOTLIST.md](SHOTLIST.md) (recorders in `tools/`)
 
 ## Render
 
