@@ -24,7 +24,7 @@ interface Loaded {
   kind: 'ok';
   model: mindSporeLite.Model;
   input: mindSporeLite.MSTensor;
-  ids: Int32Array; // the one input buffer, refilled for every candidate
+  ids: Int32Array; // the one input buffer, overwritten for every candidate
   manifest: PiiManifest;
 }
 
@@ -63,6 +63,7 @@ export class MsLitePiiDetector implements PiiDetector {
   private async score(m: Loaded, candidates: PiiCandidate[]): Promise<PiiResult> {
     const start = Date.now();
     const verdicts: PiiVerdict[] = [];
+    let noWord = 0;
     try {
       for (let i = 0; i < candidates.length; i++) {
         const c = candidates[i];
@@ -70,8 +71,13 @@ export class MsLitePiiDetector implements PiiDetector {
           verdicts.push({ id: c.id, personal: false, score: 0 });
           continue;
         }
-        m.ids.fill(0);
-        this.encoder.encode(c, m.ids);
+        const enc = this.encoder.encode(c, m.manifest.vocab);
+        if (enc.kind !== 'ok' || enc.ids.length !== m.ids.length) {
+          noWord++;
+          verdicts.push({ id: c.id, personal: false, score: 0 });
+          continue;
+        }
+        m.ids.set(enc.ids);
         const score = await this.predict(m);
         verdicts.push({ id: c.id, personal: score >= m.manifest.threshold, score: score });
       }
@@ -79,8 +85,8 @@ export class MsLitePiiDetector implements PiiDetector {
       const r: DetectorFailed = { kind: 'failed', message: `model run failed: ${JSON.stringify(e)}` };
       return r;
     }
-    hilog.info(DOMAIN, TAG, 'scored %{public}d of %{public}d candidates in %{public}d ms',
-      Math.min(candidates.length, this.maxCandidates), candidates.length, Date.now() - start);
+    hilog.info(DOMAIN, TAG, 'scored %{public}d of %{public}d candidates (%{public}d not encodable) in %{public}d ms',
+      Math.min(candidates.length, this.maxCandidates) - noWord, candidates.length, noWord, Date.now() - start);
     const r: PiiDetected = { kind: 'ok', verdicts: verdicts };
     return r;
   }

@@ -2,7 +2,7 @@ import { describe, it, expect } from '@ohos/hypium';
 import { abilityDelegatorRegistry } from '@kit.TestKit';
 import { DetectorUnavailable, PiiCandidate, PiiDetected, PiiResult } from 'blindfold_core';
 import { MsLitePiiDetector } from '../../../main/ets/ml/MsLitePiiDetector';
-import { CandidateEncoder, parsePiiManifest } from '../../../main/ets/ml/PiiModel';
+import { CandidateEncoder, CandidateIds, parsePiiManifest } from '../../../main/ets/ml/PiiModel';
 import { RawFileModelFiles } from '../../../main/ets/ml/RawFileModelFiles';
 
 // Test models in ohosTest/resources/rawfile/mltest, made by the repo's ML scripts (see the device-a11y report):
@@ -11,16 +11,23 @@ import { RawFileModelFiles } from '../../../main/ets/ml/RawFileModelFiles';
 const SECRET_ID = 5;
 const OTHER_ID = 9;
 
+// Id 1 (CLS), then per space-separated word: SECRET_ID for "secret", OTHER_ID otherwise. A candidate whose
+// start is past its node text is not a word (core's encoder answers no_word for that).
 class TestEncoder implements CandidateEncoder {
   readonly name: string = 'test-v1';
   readonly seqLen: number = 64;
 
-  encode(c: PiiCandidate, out: Int32Array): void {
-    out[0] = 1;
-    const words = c.text.split(' ');
-    for (let i = 0; i < words.length && i + 1 < out.length; i++) {
-      out[i + 1] = words[i] === 'secret' ? SECRET_ID : OTHER_ID;
+  encode(c: PiiCandidate, vocab: number): CandidateIds {
+    if (c.start > c.nodeText.length) {
+      return { kind: 'no_word', message: 'start is not a word' };
     }
+    const ids: number[] = new Array<number>(this.seqLen).fill(0);
+    ids[0] = 1;
+    const words = c.text.split(' ');
+    for (let i = 0; i < words.length && i + 1 < ids.length; i++) {
+      ids[i + 1] = words[i] === 'secret' ? SECRET_ID : OTHER_ID;
+    }
+    return { kind: 'ok', ids: ids };
   }
 }
 
@@ -72,6 +79,16 @@ export default function piiDetectorTest() {
       expect(r.kind).assertEqual('unavailable');
     })
 
+    it('a_candidate_the_encoder_cannot_place_keeps_the_rules_decision_and_the_rest_are_scored', 0, async () => {
+      const broken: PiiCandidate = {
+        id: 3, text: 'secret', nodeText: 'secret', start: 99, role: 'Text', label: '', neighbours: [],
+      };
+      const r = verdicts(await detector('mltest/probe').detect([broken, candidate(4, 'secret')]));
+      expect(r.verdicts[0].id).assertEqual(3);
+      expect(r.verdicts[0].personal).assertFalse();
+      expect(r.verdicts[1].personal).assertTrue();
+    })
+
     it('candidates_past_the_per_screen_cap_keep_the_rules_decision', 0, async () => {
       const r = verdicts(await detector('mltest/probe', 1).detect([candidate(1, 'secret'), candidate(2, 'secret')]));
       expect(r.verdicts[0].personal).assertTrue();
@@ -85,16 +102,18 @@ export default function piiDetectorTest() {
       const bad = [
         '',
         '[]',
-        '{"seqLen":64,"threshold":0.5,"version":"x"}',
-        '{"encoder":"pii-encode-v1","seqLen":0,"threshold":0.5,"version":"x"}',
-        '{"encoder":"pii-encode-v1","seqLen":64,"threshold":1.5,"version":"x"}',
-        '{"encoder":"pii-encode-v1","seqLen":64,"threshold":"0.5","version":"x"}',
+        '{"seqLen":64,"vocab":8192,"threshold":0.5,"version":"x"}',
+        '{"encoder":"pii-encode-v2","seqLen":0,"vocab":8192,"threshold":0.5,"version":"x"}',
+        '{"encoder":"pii-encode-v2","seqLen":64,"threshold":0.5,"version":"x"}',
+        '{"encoder":"pii-encode-v2","seqLen":64,"vocab":4,"threshold":0.5,"version":"x"}',
+        '{"encoder":"pii-encode-v2","seqLen":64,"vocab":8192,"threshold":1.5,"version":"x"}',
+        '{"encoder":"pii-encode-v2","seqLen":64,"vocab":8192,"threshold":"0.5","version":"x"}',
       ];
       for (const text of bad) {
         expect(parsePiiManifest(text).kind).assertEqual('invalid');
       }
-      expect(parsePiiManifest('{"encoder":"pii-encode-v1","seqLen":64,"threshold":0.5,"version":"p1"}').kind)
-        .assertEqual('ok');
+      const ok = parsePiiManifest('{"encoder":"pii-encode-v2","seqLen":64,"vocab":8192,"threshold":0.5,"version":"p1"}');
+      expect(ok.kind).assertEqual('ok');
     })
   })
 }

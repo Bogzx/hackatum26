@@ -3,18 +3,32 @@ import { PiiCandidate } from 'blindfold_core';
 // The contract between the phone and a PII model file (.agents report "Model interface proposal v1"): one input
 // of int32 [1, seqLen] token ids, one output of float32 [1, 2] = softmax(not personal, personal).
 
-// Turns one candidate into token ids. `name` must equal the manifest's `encoder`, so a model trained on other
-// ids is refused instead of scoring garbage.
+// Turns one candidate into token ids (core's pii-encode). `name` must equal the manifest's `encoder`, so a model
+// trained on other ids is refused instead of scoring garbage.
 export interface CandidateEncoder {
   readonly name: string;
   readonly seqLen: number;
-  encode(candidate: PiiCandidate, out: Int32Array): void; // fills all of `out` (PAD = 0)
+  encode(candidate: PiiCandidate, vocab: number): CandidateIds;
 }
+
+export interface CandidateIdsOk {
+  kind: 'ok';
+  ids: number[]; // exactly seqLen, PAD = 0
+}
+
+// The candidate's `start` is not a word of its node text: core's bug, scored as "not personal".
+export interface CandidateNoWord {
+  kind: 'no_word';
+  message: string;
+}
+
+export type CandidateIds = CandidateIdsOk | CandidateNoWord;
 
 // pii.json next to pii.ms.
 export interface PiiManifest {
   encoder: string;
   seqLen: number;
+  vocab: number;
   threshold: number; // personal = score >= threshold
   version: string;
 }
@@ -43,6 +57,7 @@ export function parsePiiManifest(text: string): ManifestResult {
   }
   const encoder = raw['encoder'];
   const seqLen = raw['seqLen'];
+  const vocab = raw['vocab'];
   const threshold = raw['threshold'];
   const version = raw['version'];
   if (typeof encoder !== 'string' || encoder === '') {
@@ -50,6 +65,9 @@ export function parsePiiManifest(text: string): ManifestResult {
   }
   if (typeof seqLen !== 'number' || !Number.isInteger(seqLen) || seqLen <= 0) {
     return { kind: 'invalid', message: 'pii.json: seqLen must be a positive integer' };
+  }
+  if (typeof vocab !== 'number' || !Number.isInteger(vocab) || vocab <= 4) {
+    return { kind: 'invalid', message: 'pii.json: vocab must be an integer above the 4 reserved ids' };
   }
   if (typeof threshold !== 'number' || !(threshold >= 0 && threshold <= 1)) {
     return { kind: 'invalid', message: 'pii.json: threshold must be in [0, 1]' };
@@ -60,6 +78,7 @@ export function parsePiiManifest(text: string): ManifestResult {
   const m: PiiManifest = {
     encoder: encoder as string,
     seqLen: seqLen as number,
+    vocab: vocab as number,
     threshold: threshold as number,
     version: version as string,
   };
