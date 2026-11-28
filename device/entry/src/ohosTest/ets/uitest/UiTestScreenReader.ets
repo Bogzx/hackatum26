@@ -1,0 +1,88 @@
+import { ObserveError, ObserveResult, RawNode, RawScreen, ScreenReader } from 'blindfold_core';
+import { LayoutRead, LayoutResult } from './LayoutScreen';
+
+// ScreenReader over UiTest, for a phone where the accessibility extension cannot read other apps. Only a test HAP
+// started with `aa test` may use UiTest. How one read is taken is a ScreenSource (dumpLayout on the emulator; the
+// Mate needs another), so the strategy can change without touching the reader or the performer. Reading every
+// property of every component through the Driver API is not a source: one call at a time, ~0.42 s a node on the
+// Mate.
+
+// One read of the screen as it is now: the front app's nodes (breadth-first ids, the accessibility reader's flags),
+// a key per node that stays the same while its component lives, and whether the keyboard is shown.
+export interface ScreenSource {
+  read(): Promise<LayoutResult>;
+}
+
+// As the accessibility reader: settled once two reads this far apart are the same and no node sticks out sideways
+// (a page sliding in); a screen not settled within the budget is published as last read.
+const SETTLE_GAP_MS = 100;
+const SETTLE_BUDGET_MS = 1500;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise<void>((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+function same(a: RawScreen, b: RawScreen): boolean {
+  return a.app === b.app && JSON.stringify(a.nodes) === JSON.stringify(b.nodes);
+}
+
+// A node that sticks out past the window's left or right edge: a page sliding in or out.
+function sideways(nodes: RawNode[]): boolean {
+  if (nodes.length === 0 || nodes[0].bounds.length !== 4) {
+    return false;
+  }
+  const w = nodes[0].bounds;
+  for (const n of nodes) {
+    const b = n.bounds;
+    const hasArea = b.length === 4 && b[2] > b[0] && b[3] > b[1];
+    if (hasArea && ((b[0] < w[0] && b[2] > w[0]) || (b[0] < w[2] && b[2] > w[2]))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export class UiTestScreenReader implements ScreenReader {
+  private source: ScreenSource;
+  private last: LayoutRead | undefined = undefined;
+
+  constructor(source: ScreenSource) {
+    this.source = source;
+  }
+
+  // The last published read, for the action performer (node ids refer to it).
+  lastRead(): LayoutRead | undefined {
+    return this.last;
+  }
+
+  async observe(): Promise<ObserveResult> {
+    const until = Date.now() + SETTLE_BUDGET_MS;
+    let prev: LayoutRead | undefined = undefined;
+    let now: LayoutRead | undefined = undefined;
+    for (let i = 0; i === 0 || Date.now() < until; i++) {
+      if (i > 0) {
+        await sleep(SETTLE_GAP_MS);
+      }
+      const r = await this.readNow();
+      if (!(r instanceof LayoutRead)) {
+        return r as ObserveError;
+      }
+      now = r as LayoutRead;
+      const settled = prev !== undefined && same(now.screen, (prev as LayoutRead).screen) &&
+        !sideways(now.screen.nodes);
+      prev = now;
+      if (settled) {
+        break;
+      }
+    }
+    this.last = now;
+    return (now as LayoutRead).screen;
+  }
+
+  // One read of the screen as it is now, not settled and not published (the performer's live check).
+  readNow(): Promise<LayoutResult> {
+    return this.source.read();
+  }
+}
