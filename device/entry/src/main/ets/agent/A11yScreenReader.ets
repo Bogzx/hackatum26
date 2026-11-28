@@ -2,7 +2,9 @@ import { AccessibilityElement, AccessibilityExtensionContext } from '@kit.Access
 import {
   CommonWords, NO_PARENT, ObserveError, ObserveErrorCode, ObserveResult, RawNode, RawScreen, ScreenReader, withKeyHints
 } from 'blindfold_core';
-import { activeRoot, errorText, readBool, readBounds, readChildren, readNumber, readString, sleep } from './A11yRead';
+import {
+  activeRoot, errorText, hasArea, readBool, readBounds, readChildren, readNumber, readString, sleep
+} from './A11yRead';
 import { ScreenCache } from './ScreenCache';
 
 // Upper bound on nodes per screen: keeps a PlanRequest well under the gateway's 256 KB limit.
@@ -11,7 +13,9 @@ const OBSERVE_TIMEOUT_MS = 4000;
 // During a page transition the tree holds both pages, the outgoing one pushed partly past the window's side, and
 // its bounds can stay unchanged for most of a second. The screen counts as settled once two reads this far apart
 // are the same and no node sticks out sideways. A screen not settled after SETTLE_BUDGET_MS (live content, or a
-// sideways-scrolling strip at rest) is published as last read, well inside the observe timeout.
+// sideways-scrolling strip at rest) is published as last read, well inside the observe timeout. A window still
+// drawing (right after open_app: one root with no area) is never settled, and one still empty after the budget is
+// no window, so core reads again instead of sending an empty screen to the planner.
 const SETTLE_GAP_MS = 100;
 const SETTLE_BUDGET_MS = 1500;
 export const OWN_WINDOW = "the agent's own window is in front";
@@ -39,6 +43,11 @@ class Snapshot {
     this.nodes = nodes;
     this.elements = elements;
     this.componentIds = componentIds;
+  }
+
+  // Some node has an area: the window has drawn its content.
+  drawn(): boolean {
+    return this.nodes.some((n: RawNode) => hasArea(n.bounds));
   }
 
   same(other: Snapshot): boolean {
@@ -130,13 +139,16 @@ export class A11yScreenReader implements ScreenReader {
         return r as ObserveError;
       }
       const now = r as Snapshot;
-      const settled = last !== undefined && now.same(last as Snapshot) && !now.sideways();
+      const settled = last !== undefined && now.same(last as Snapshot) && !now.sideways() && now.drawn();
       last = now;
       if (settled) {
         break;
       }
     }
     const s = last as Snapshot;
+    if (!s.drawn()) {
+      return observeError('no_window', `${s.app} has drawn nothing yet`);
+    }
     const nodes = withKeyHints(s.nodes, await iconKeys(s), this.words);
     const screenBounds = nodes.length > 0 ? nodes[0].bounds : [];
     if (!this.cache.publish(generation, s.app, nodes, s.elements, s.componentIds, screenBounds)) {
