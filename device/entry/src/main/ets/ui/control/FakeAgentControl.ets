@@ -75,7 +75,7 @@ export class FakeAgentControl implements AgentControl {
       });
     } else {
       const openThread: TapAction = { type: 'tap', target: 4 };
-      this.step(2, openThread, 'ok', '');
+      this.step(2, openThread, 'ok', '', 'Invoice sender');
       this.pause(() => {
         const ask: AskMessage = { kind: 'ask', question: 'Two invoices from <TEXT_2>. Which one should I pay?' };
         this.emit(ask);
@@ -83,9 +83,9 @@ export class FakeAgentControl implements AgentControl {
       const openBank: OpenAppAction = { type: 'open_app', app: BANK };
       this.step(3, openBank, 'ok', '');
       const name: TypeAction = { type: 'type', target: 7, text: '<TEXT_2>' };
-      this.step(4, name, 'ok', '');
+      this.step(4, name, 'ok', '', 'Recipient name');
       const iban: TypeAction = { type: 'type', target: 9, text: '<IBAN_1>' };
-      this.step(5, iban, 'ok', '');
+      this.step(5, iban, 'ok', '', 'IBAN');
       this.pause(() => {
         const approval: ApprovalMessage = {
           kind: 'approval',
@@ -105,7 +105,7 @@ export class FakeAgentControl implements AgentControl {
   private afterApproval(approved: boolean): void {
     const send: TypeAction = { type: 'type', target: 12, text: '<IBAN_1>' };
     if (approved) {
-      this.step(6, send, 'ok', '');
+      this.step(6, send, 'ok', '', 'Message');
     } else {
       this.refuse(6, send, 'message', CHAT, 'You blocked it');
     }
@@ -114,7 +114,7 @@ export class FakeAgentControl implements AgentControl {
     const scroll: TapAction = { type: 'tap', target: 15 };
     this.step(8, scroll, 'not_found', 'Element 15 is gone');
     const review: TapAction = { type: 'tap', target: 11 };
-    this.step(9, review, 'ok', '');
+    this.step(9, review, 'ok', '', 'Review');
     this.beats.push(() => {
       const result: TaskDone = {
         kind: 'done', summary: 'The transfer of <AMOUNT_1> to <TEXT_2> is ready on the review screen.', history: []
@@ -123,7 +123,7 @@ export class FakeAgentControl implements AgentControl {
     });
   }
 
-  private step(step: number, action: Action, outcome: StepOutcome, note: string): void {
+  private step(step: number, action: Action, outcome: StepOutcome, note: string, targetLabel?: string): void {
     this.beats.push(() => {
       const planning: ProgressMessage = { kind: 'progress', step: step, stage: 'plan', note: '' };
       this.emit(planning);
@@ -133,6 +133,9 @@ export class FakeAgentControl implements AgentControl {
         kind: 'progress', step: step, stage: 'act', note: note,
         record: { step: step, action: action, outcome: outcome, note: note }
       };
+      if (targetLabel !== undefined) {
+        done.targetLabel = targetLabel;
+      }
       this.emit(done);
     });
   }
