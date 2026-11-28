@@ -1,0 +1,639 @@
+{
+ "protocol": 1,
+ "sessionId": "dev-mx0jqs1m-cvlh",
+ "step": 7,
+ "task": "write a note: meet <TEXT_1> at <TEXT_2>, <NUM_1> <TEXT_3>, bring small apples",
+ "blindfold": "on",
+ "screen": {
+  "app": "com.ohos.note",
+  "nodes": [
+   {
+    "id": 0,
+    "role": "root",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [
+     "focused"
+    ],
+    "parent": -1
+   },
+   {
+    "id": 1,
+    "role": "Flex",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [
+     "focused"
+    ],
+    "parent": 0
+   },
+   {
+    "id": 2,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [
+     "focused"
+    ],
+    "parent": 1
+   },
+   {
+    "id": 3,
+    "role": "Flex",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [
+     "focused"
+    ],
+    "parent": 2
+   },
+   {
+    "id": 4,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     24,
+     0,
+     336,
+     129
+    ],
+    "flags": [],
+    "parent": 3
+   },
+   {
+    "id": 5,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     24,
+     145,
+     336,
+     720
+    ],
+    "flags": [
+     "focused"
+    ],
+    "parent": 3
+   },
+   {
+    "id": 6,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     39
+    ],
+    "flags": [],
+    "parent": 4
+   },
+   {
+    "id": 7,
+    "role": "Flex",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     24,
+     39,
+     336,
+     79
+    ],
+    "flags": [],
+    "parent": 4
+   },
+   {
+    "id": 8,
+    "role": "__Common__",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     24,
+     79,
+     336,
+     161
+    ],
+    "flags": [],
+    "parent": 4
+   },
+   {
+    "id": 9,
+    "role": "Web",
+    "text": "resource:/<TEXT_15>/editor.<TEXT_16>",
+    "hint": "",
+    "bounds": [
+     24,
+     145,
+     336,
+     720
+    ],
+    "flags": [
+     "clickable",
+     "focused"
+    ],
+    "parent": 5
+   },
+   {
+    "id": 10,
+    "role": "Image",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     24,
+     47,
+     48,
+     71
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 7
+   },
+   {
+    "id": 11,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     264,
+     47,
+     336,
+     71
+    ],
+    "flags": [],
+    "parent": 7
+   },
+   {
+    "id": 12,
+    "role": "Flex",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     24,
+     79,
+     336,
+     161
+    ],
+    "flags": [],
+    "parent": 8
+   },
+   {
+    "id": 13,
+    "role": "rootWebArea",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     24,
+     145,
+     336,
+     720
+    ],
+    "flags": [
+     "focused"
+    ],
+    "parent": 9
+   },
+   {
+    "id": 14,
+    "role": "Image",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     264,
+     47,
+     288,
+     71
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 11
+   },
+   {
+    "id": 15,
+    "role": "Image",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     312,
+     47,
+     336,
+     71
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 11
+   },
+   {
+    "id": 16,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     24,
+     79,
+     336,
+     119
+    ],
+    "flags": [],
+    "parent": 12
+   },
+   {
+    "id": 17,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     24,
+     121,
+     336,
+     161
+    ],
+    "flags": [],
+    "parent": 12
+   },
+   {
+    "id": 18,
+    "role": "genericContainer",
+    "text": "<TEXT_20>",
+    "hint": "",
+    "bounds": [
+     24,
+     145,
+     336,
+     663
+    ],
+    "flags": [
+     "clickable",
+     "editable"
+    ],
+    "parent": 13
+   },
+   {
+    "id": 19,
+    "role": "Text",
+    "text": "<TEXT_7>",
+    "hint": "",
+    "bounds": [
+     24,
+     82,
+     144,
+     117
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 16
+   },
+   {
+    "id": 20,
+    "role": "Text",
+    "text": "<TEXT_8> <DATE_2>",
+    "hint": "",
+    "bounds": [
+     24,
+     121,
+     149,
+     143
+    ],
+    "flags": [],
+    "parent": 17
+   },
+   {
+    "id": 21,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     157,
+     121,
+     251,
+     143
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 17
+   },
+   {
+    "id": 22,
+    "role": "Text",
+    "text": "No category",
+    "hint": "",
+    "bounds": [
+     165,
+     125,
+     233,
+     139
+    ],
+    "flags": [],
+    "parent": 21
+   },
+   {
+    "id": 23,
+    "role": "Image",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     237,
+     126,
+     243,
+     138
+    ],
+    "flags": [],
+    "parent": 21
+   }
+  ]
+ },
+ "apps": [
+  {
+   "app": "org.blindfold.fixture.chat",
+   "label": "Demo Chat"
+  },
+  {
+   "app": "org.blindfold.fixture.shop",
+   "label": "Demo Shop"
+  },
+  {
+   "app": "org.blindfold.fixture.bank",
+   "label": "Demo Bank"
+  },
+  {
+   "app": "org.blindfold.helper",
+   "label": "House Rules setup"
+  },
+  {
+   "app": "com.ohos.contacts",
+   "label": "Contacts"
+  },
+  {
+   "app": "org.oniroproject.oniro_appstore",
+   "label": "Oniro App Store"
+  },
+  {
+   "app": "ohos.samples.distributedmusicplayer",
+   "label": "music"
+  },
+  {
+   "app": "dev.patrickgold.florisboard",
+   "label": "FlorisBoard"
+  },
+  {
+   "app": "com.ohos.note",
+   "label": "Notepad"
+  },
+  {
+   "app": "com.ohos.calculator",
+   "label": "Calculator"
+  },
+  {
+   "app": "com.huawei.ohos.superbrightflashlight",
+   "label": "Flashlight"
+  },
+  {
+   "app": "com.ohos.filemanager",
+   "label": "Files Service"
+  },
+  {
+   "app": "com.ohos.photos",
+   "label": "Gallery"
+  },
+  {
+   "app": "com.ohos.settings",
+   "label": "Settings"
+  },
+  {
+   "app": "com.ohos.camera",
+   "label": "Camera"
+  },
+  {
+   "app": "com.ohos.mms",
+   "label": "Messaging"
+  }
+ ],
+ "history": [
+  {
+   "step": 1,
+   "action": {
+    "type": "tap",
+    "target": 57
+   },
+   "outcome": "ok",
+   "note": "Need to open Notepad to write the note. Notes: text to write = meet <TEXT_1> at <TEXT_2>, <NUM_1> <TEXT_3>, bring small apples. Tap Notepad icon."
+  },
+  {
+   "step": 2,
+   "action": {
+    "type": "tap",
+    "target": 13
+   },
+   "outcome": "ok",
+   "note": "Notepad is open showing All notes list. I need to create a new note. The + icon is likely node #13 (top right). Tap it to create a new note."
+  },
+  {
+   "step": 3,
+   "action": {
+    "type": "type",
+    "target": 18,
+    "text": "meet <TEXT_1> at <TEXT_2>, <NUM_1> <TEXT_3>, bring small apples"
+   },
+   "outcome": "ok",
+   "note": "approved: the user approved typing <TEXT_1> <TEXT_2> <NUM_1> <TEXT_3> into an unknown field | The note editor is open with an editable area #18. I'll type the note text using the handles from the task."
+  },
+  {
+   "step": 4,
+   "action": {
+    "type": "back"
+   },
+   "outcome": "ok",
+   "note": "The note text is already typed into the editor (#18 shows the full text). I need to save the note. There's no visible save button; typically the back arrow (#10) saves. Let me tap back to save and return to the list."
+  },
+  {
+   "step": 5,
+   "action": {
+    "type": "tap",
+    "target": 42
+   },
+   "outcome": "ok",
+   "note": "The note text was typed and I pressed back to save. Now I'm on the All notes list. I should verify the new note appears in the list. The list shows notes; the new note may be at top. Let me check the list — but the top item is <TEXT_7>/<TEXT_8>. I need to confirm the note was saved. Let me scroll or look. Actually the new note should appear. Let me tap the first item to verify content, or just check. Better: verify by opening the top note."
+  },
+  {
+   "step": 6,
+   "action": {
+    "type": "type",
+    "target": 18,
+    "text": "meet <TEXT_1> at <TEXT_2>, <NUM_1> <TEXT_3>, bring small apples"
+   },
+   "outcome": "not_found",
+   "note": "approved: the user approved typing <TEXT_1> <TEXT_2> <NUM_1> <TEXT_3> into an unknown field | The editor is open again with the note text in #18. The text was typed earlier; I should verify it's complete and then save. The editor shows <TEXT_20> as content. I'll tap into the editor to confirm content, but better to just ensure text is present. Since text was typed in step 3 and back saved it, but now we're back in editor. Let me re-type to ensure full text, then save via back."
+  }
+ ],
+ "handles": [
+  {
+   "handle": "<TEXT_1>",
+   "type": "TEXT",
+   "originApp": "",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_2>",
+   "type": "ADDRESS",
+   "originApp": "",
+   "source": "rule"
+  },
+  {
+   "handle": "<NUM_1>",
+   "type": "NUM",
+   "originApp": "",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_3>",
+   "type": "TEXT",
+   "originApp": "",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_4>",
+   "type": "TEXT",
+   "originApp": "com.ohos.sceneboard",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_5>",
+   "type": "TEXT",
+   "originApp": "com.ohos.sceneboard",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_6>",
+   "type": "TEXT",
+   "originApp": "com.ohos.sceneboard",
+   "source": "name-run"
+  },
+  {
+   "handle": "<TEXT_7>",
+   "type": "TEXT",
+   "originApp": "com.ohos.note",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_8>",
+   "type": "TEXT",
+   "originApp": "com.ohos.note",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_9>",
+   "type": "TEXT",
+   "originApp": "com.ohos.note",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_10>",
+   "type": "TEXT",
+   "originApp": "com.ohos.note",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_11>",
+   "type": "TEXT",
+   "originApp": "com.ohos.note",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_12>",
+   "type": "TEXT",
+   "originApp": "com.ohos.note",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_13>",
+   "type": "TEXT",
+   "originApp": "com.ohos.note",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_14>",
+   "type": "TEXT",
+   "originApp": "com.ohos.note",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_15>",
+   "type": "TEXT",
+   "originApp": "com.ohos.note",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_16>",
+   "type": "TEXT",
+   "originApp": "com.ohos.note",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_17>",
+   "type": "TEXT",
+   "originApp": "com.ohos.note",
+   "source": "rule"
+  },
+  {
+   "handle": "<DATE_1>",
+   "type": "DATE",
+   "originApp": "com.ohos.note",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_18>",
+   "type": "TEXT",
+   "originApp": "com.ohos.note",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_19>",
+   "type": "TEXT",
+   "originApp": "com.ohos.note",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_20>",
+   "type": "TEXT",
+   "originApp": "com.ohos.note",
+   "source": "rule"
+  },
+  {
+   "handle": "<DATE_2>",
+   "type": "DATE",
+   "originApp": "com.ohos.note",
+   "source": "rule"
+  }
+ ]
+}
