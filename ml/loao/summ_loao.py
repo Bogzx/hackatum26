@@ -49,7 +49,7 @@ def clock_only(data: Path) -> list[bool]:
 def realdev_report(rows: list[dict], app: str, rd_fpr: float) -> dict:
     s = np.array([r["score"] for r in rows])
     y = np.array([r["personal"] for r in rows], dtype=np.uint8)
-    mine = np.array([r["app"] == app for r in rows])
+    mine = np.array([r["app"] in app.split("+") for r in rows])
     thr = lofo.threshold_at(s[~mine], y[~mine], rd_fpr)
     harm, pers = mine & (y == 0), mine & (y == 1)
     out = {"harmless": int(harm.sum()), "personal": int(pers.sum()), "threshold": thr,

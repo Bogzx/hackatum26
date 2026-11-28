@@ -8,7 +8,8 @@ then one training set per fold.
 
 Dev, devpairs and split files are symlinks into base/. The x30 repeat is ml-model's v10r/v11r recipe.
 
-Usage: python ml/loao/build.py --v11 <dir> --oh <dir> --out <dir> --fold oh_store=org.oniroproject.oniro_appstore ...
+Usage: python ml/loao/build.py --v11 <dir> --oh <dir> [--oh <dir>] --out <dir> --fold oh_store=org.oniroproject.oniro_appstore ...
+A fold's app may name several bundles joined by + (oh_system: the permission dialogs and Notes).
 """
 
 from __future__ import annotations
@@ -74,13 +75,14 @@ def write_train(out: Path, base: Path, ids: np.ndarray, y: np.ndarray, fam: np.n
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--v11", required=True)
-    ap.add_argument("--oh", required=True)
+    ap.add_argument("--oh", action="append", required=True, help="make_oh.sh output (repeatable)")
     ap.add_argument("--out", required=True)
-    ap.add_argument("--fold", action="append", default=[], help="<family>=<app bundle>")
+    ap.add_argument("--fold", action="append", default=[], help="<family>=<app bundle>[+<app bundle>...]")
     a = ap.parse_args()
-    v11, oh, out = Path(a.v11), Path(a.oh), Path(a.out)
-    for f in ["CORE_COMMIT", "split.json"]:
-        assert (v11 / f).read_text() == (oh / f).read_text(), f"{f} differs between v11 and the oh_* data"
+    v11, ohs, out = Path(a.v11), [Path(p) for p in a.oh], Path(a.out)
+    for oh in ohs:
+        for f in ["CORE_COMMIT", "split.json"]:
+            assert (v11 / f).read_text() == (oh / f).read_text(), f"{f} differs between v11 and {oh}"
     old = json.load(open(v11 / "families.json"))
     names = lofo.family_names()
     assert set(old) <= set(names), "v11 has a family this branch's registry lacks"
@@ -92,14 +94,15 @@ def main() -> None:
 
     parts = {}
     for split in ["train", "dev"]:
-        ids_a = np.fromfile(v11 / f"{split}.ids.bin", dtype="<i4").reshape(-1, SEQ)
-        y_a = np.fromfile(v11 / f"{split}.labels.bin", dtype=np.uint8)
-        fam_a = remap(np.fromfile(v11 / f"{split}.family.bin", dtype=np.uint8), old, names)
-        ids_b = np.fromfile(oh / f"{split}.ids.bin", dtype="<i4").reshape(-1, SEQ)
-        y_b = np.fromfile(oh / f"{split}.labels.bin", dtype=np.uint8)
-        fam_b = oh_family(read_meta(oh / f"{split}.meta.jsonl"), names)
-        assert len(ids_a) == len(y_a) == len(fam_a) and len(ids_b) == len(y_b) == len(fam_b), split
-        ids, y, fam = np.concatenate([ids_a, ids_b]), np.concatenate([y_a, y_b]), np.concatenate([fam_a, fam_b])
+        ids_l = [np.fromfile(v11 / f"{split}.ids.bin", dtype="<i4").reshape(-1, SEQ)]
+        y_l = [np.fromfile(v11 / f"{split}.labels.bin", dtype=np.uint8)]
+        fam_l = [remap(np.fromfile(v11 / f"{split}.family.bin", dtype=np.uint8), old, names)]
+        for oh in ohs:
+            ids_l.append(np.fromfile(oh / f"{split}.ids.bin", dtype="<i4").reshape(-1, SEQ))
+            y_l.append(np.fromfile(oh / f"{split}.labels.bin", dtype=np.uint8))
+            fam_l.append(oh_family(read_meta(oh / f"{split}.meta.jsonl"), names))
+        assert all(len(i) == len(y) == len(f) for i, y, f in zip(ids_l, y_l, fam_l)), split
+        ids, y, fam = np.concatenate(ids_l), np.concatenate(y_l), np.concatenate(fam_l)
         parts[split] = (ids, y, fam)
         counts = {n: int(c) for n, c in zip(names, np.bincount(fam, minlength=len(names))) if c}
         print(split, len(ids), counts, flush=True)
@@ -108,7 +111,7 @@ def main() -> None:
     y.tofile(base / "dev.labels.bin")
     fam.tofile(base / "dev.family.bin")
     with open(base / "dev.meta.jsonl", "w", encoding="utf-8") as fh:
-        for p in [v11 / "dev.meta.jsonl", oh / "dev.meta.jsonl"]:
+        for p in [v11 / "dev.meta.jsonl"] + [oh / "dev.meta.jsonl" for oh in ohs]:
             fh.write(p.read_text(encoding="utf-8"))
 
     rn_ids = np.fromfile(v11 / "realneg.ids.bin", dtype="<i4").reshape(-1, SEQ)
@@ -122,7 +125,7 @@ def main() -> None:
     manifest = {}
     for name, held, app in folds:
         assert not held or held in names, held
-        keep = rn_app != app
+        keep = ~np.isin(rn_app, app.split("+"))
         r_ids = np.repeat(rn_ids[keep], REAL_REPEAT, axis=0)
         write_train(out / name, base, np.concatenate([tr_ids, r_ids]),
                     np.concatenate([tr_y, np.zeros(len(r_ids), np.uint8)]),

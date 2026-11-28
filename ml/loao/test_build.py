@@ -61,10 +61,13 @@ def test_unseen_app_fold_holds_none_of_the_apps_real_screens_and_families_surviv
     v11, oh = make_inputs(tmp_path)
     out = tmp_path / "out"
     subprocess.run([sys.executable, str(HERE / "build.py"), "--v11", str(v11), "--oh", str(oh), "--out", str(out),
-                    "--fold", "oh_store=org.oniroproject.oniro_appstore"], check=True, capture_output=True)
+                    "--fold", "oh_store=org.oniroproject.oniro_appstore",
+                    "--fold", "oh_settings=com.ohos.settings+org.oniroproject.oniro_appstore"],
+                   check=True, capture_output=True)
     names = json.load(open(out / "base" / "families.json"))
     folds = json.load(open(out / "folds.json"))
     assert folds["no-oh_store"]["realneg_rows_dropped"] == 2 and folds["all"]["realneg_rows_dropped"] == 0
+    assert folds["no-oh_settings"]["realneg_rows_dropped"] == 3, "a fold naming two apps drops both apps' screens"
 
     def train(fold: str) -> tuple[np.ndarray, list[str]]:
         ids = np.fromfile(out / fold / "train.ids.bin", "<i4").reshape(-1, SEQ)[:, 0]
