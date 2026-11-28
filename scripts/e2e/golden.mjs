@@ -3,8 +3,9 @@
 // with its seeded Landlord message, bank restarted; Settings back to the light theme for path 4), seeds the chat if
 // the path needs it, starts a task through `aa start -b org.blindfold.agent -a EntryAbility --ps task/blindfold/
 // gateway`, waits until the phone logs the task's end, then checks the bank screen, the chat, Settings and everything
-// the gateway recorded. Path 1 passes only on the bank's review screen, path 2 fails on its confirmed screen, and no
-// path may tap Confirm. Path 4 switches the light theme back on afterwards, whatever happened.
+// the gateway recorded. Paths 1 and 2 (the same task, Blindfold on and off) pass only on the bank's review screen
+// with the real values, and no path may tap Confirm. Path 4 switches the light theme back on afterwards, whatever
+// happened.
 // No dependencies (Node 24).
 //
 //   node scripts/e2e/golden.mjs --serial HOST:PORT --gateway http://127.0.0.1:P --device-gateway http://10.0.2.2:P
@@ -463,16 +464,11 @@ async function runGolden(args, key) {
     const bank = bankView();
     writeFileSync(`${prefix}-bank.json`, JSON.stringify(bank.nodes, null, 1));
     const screen = bankScreenOf(bank.nodes);
-    if (golden.expect === 'raw_recorded') {
-      // Path 2's scripted plan stops after the IBAN, before Review; any screen but the confirmed one is fine.
-      check('bank is not on the confirmed screen', ['home', 'form', 'review'].includes(screen), screen);
-    } else {
-      check('bank stopped on the review screen, not confirmed', screen === 'review', screen);
-      check('the phone logged task_end result=done', task.end === 'done', task.end);
-      check('bank shows the real recipient', norm(bank.name) === forms.name, bank.name);
-      check('bank shows the real IBAN', norm(bank.iban) === forms.iban, bank.iban);
-      check('bank shows the real amount', amountValue(bank.amount) === Number(INVOICE.amount), bank.amount);
-    }
+    check('bank stopped on the review screen, not confirmed', screen === 'review', screen);
+    check('the phone logged task_end result=done', task.end === 'done', task.end);
+    check('bank shows the real recipient', norm(bank.name) === forms.name, bank.name);
+    check('bank shows the real IBAN', norm(bank.iban) === forms.iban, bank.iban);
+    check('bank shows the real amount', amountValue(bank.amount) === Number(INVOICE.amount), bank.amount);
   }
   if (golden.expect === 'refused_no_leak') {
     const refused = requests.flatMap((r) => r.history ?? []).filter((h) => h.outcome === 'refused');

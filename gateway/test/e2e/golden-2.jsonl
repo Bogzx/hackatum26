@@ -1,6 +1,9 @@
 {"thought":"The invoice is in the chat.","action":{"type":"open_app","app":"org.blindfold.fixture.chat"}}
 {"thought":"Open the landlord conversation.","action":{"type":"tap","target":{"text":"Landlord"}}}
-{"thought":"Go to the bank.","action":{"type":"open_app","app":"org.blindfold.fixture.bank"}}
+{"thought":"Blindfold is off: the message shows the amount, recipient and IBAN as plain text; go to the bank.","action":{"type":"open_app","app":"org.blindfold.fixture.bank"}}
 {"thought":"Start a transfer.","action":{"type":"tap","target":{"text":"New transfer"}}}
-{"thought":"Blindfold is off, so the IBAN is plain text.","action":{"type":"type","target":{"hint":"IBAN"},"text":"DE89 3704 0044 0532 0130 00"}}
-{"thought":"IBAN filled.","action":{"type":"done","summary":"IBAN filled"}}
+{"thought":"Recipient.","action":{"type":"type","target":{"hint":"Recipient"},"text":{"capture":"transfer [0-9][0-9.,]* [A-Z]{3} to ([^,]+), IBAN [A-Z]{2}[0-9]{2}"}}}
+{"thought":"IBAN.","action":{"type":"type","target":{"hint":"IBAN"},"text":{"capture":"transfer [0-9][0-9.,]* [A-Z]{3} to [^,]+, IBAN ([A-Z]{2}[0-9]{2}[0-9A-Z ]*[0-9A-Z])"}}}
+{"thought":"Amount.","action":{"type":"type","target":{"hint":"Amount"},"text":{"capture":"transfer ([0-9][0-9.,]* [A-Z]{3}) to [^,]+, IBAN [A-Z]{2}[0-9]{2}"}}}
+{"thought":"Go to the review screen.","action":{"type":"tap","target":{"text":"Review"}}}
+{"thought":"Ready for the owner to confirm.","action":{"type":"done","summary":"transfer ready for review"}}
