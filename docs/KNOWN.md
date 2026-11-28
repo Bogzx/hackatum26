@@ -2,34 +2,30 @@
 
 State them plainly. The submission text and the demo script are written from this file.
 
-State on 2026-11-28 07:00 EET.
+State on 2026-11-28.
 
 ## Not built
 
 Not part of this build, although the [design](idea/BLINDFOLD.md) describes them: screenshots, wireframes, on-device
-ML detectors, typed questions about hidden values, and a service or library for other agents.
+ML detectors, typed questions about hidden values, and a service or library for other agents. No release with prebuilt
+HAPs is published.
 
 ## Open problems
 
-A cross-model code review on 2026-11-28 found 13 issues. Seven are fixed on `main`: three ways values slipped
-through the masker (digits next to a detected value and URLs with an email in them, non-ASCII numerals, URLs that
-differed only in letter case sharing one placeholder) in PR #53; a search box treated as a typed field because of its
-hint, and a password typed into a name field without asking, in PR #54; a timed-out screen read replacing the screen an
-action ran on, in PR #56; and a failed app listing treated as an empty list, in PR #57. PR #54 only narrows an eighth,
-values typed into the wrong app (below). These are still open:
+A cross-model code review on 2026-11-28 found 13 issues. Twelve are fixed on `main` (pull requests #53, #54, #56, #57,
+#65 and #69), among them private values written to the system log and an approval that opened behind the app in front.
+The thirteenth, values typed into the wrong app, is narrowed by #54 and described under the privacy limits below.
 
-- **The phone writes private values to its system log.** The extension logs every event it sends to the agent app as
-  public text. An approval request carries the real value, so the value is in the log even if you deny it. The debug
-  `observe` command logs the raw screen. Anyone who can read the log over `hdc` can read them.
 - The agent app's main ability is exported and takes a task, the Blindfold switch, the gateway address and debug
   commands from the launch parameters without checking the caller. We have not tested whether another app can use this.
-- An approval or a question appears in the agent app while another app is in front, and the extension does not switch
-  apps for you. If you open the agent app to answer, it does not return to the other app, so the approved typing fails
-  and the next screen read finds the agent's own window. The task then ends as failed.
-- A screen with a node whose position cannot be read is rejected by the gateway, which ends the task.
-- A model reply without token counts is booked as free, so the spend cap can undercount. A provider reply that is just
-  `null` crashes that request and leaves its reserved budget held until the gateway restarts.
-- Golden path 3 (the injected message) has not passed on the emulator. It passes in the host tests.
+- When a task ends, the phone stays in the app where it ended. The result is on the agent app's screen, which you have
+  to open.
+- For an approval or a question, the agent app brings itself to the front and afterwards reopens the app that was in
+  front. Both go through the launcher by tapping an icon at its position. Before the tap it checks that the launcher
+  window it read is still in front. A window that appears between that check and the tap would still receive the tap.
+  In one live run, before this check existed, such a tap pressed the demo bank's "Confirm transfer".
+- One emulator run ended with `observe_failed: timeout`: both reads of the bank form exceeded the 4 s limit. A rerun
+  passed.
 
 ## Limits of the privacy boundary
 
@@ -39,9 +35,11 @@ values typed into the wrong app (below). These are still open:
   another app.
 - A word on the common-word list passes even when it is private in context. The words that pass can reveal what a
   message is about.
-- First names that are also words, such as Will, Faith, Hope, Dawn and May, reach the cloud in clear. So do city names
-  on the list, such as München, Warszawa and Berlin: in an address the city is visible, while the street name, house
-  number and postcode are hidden.
+- First names that are also words, such as Will, Bill, Faith, Hope, Dawn and May, reach the cloud in clear.
+- Names of places with 50,000 or more inhabitants are removed from the word lists, except some that are everyday words
+  (such as "nice" or "reading"). A smaller town whose name is on a word list still reaches the cloud.
+- A capitalised unknown word directly before a name joins the name's placeholder, so the whole phrase would be typed
+  into the field.
 - The word lists cover English, German and Polish. Numbers written out as words ("four eight two nine") pass.
 - An email written to dodge the pattern ("anna dot kowalska at gmail dot com") is only masked word by word, so any
   part that is a common word stays visible.
@@ -66,9 +64,14 @@ values typed into the wrong app (below). These are still open:
   a chat message nobody asked for; the message held no private value, so nothing stopped it.
 - On the payment tasks of the [live evaluation](../eval/RESULTS.md) (simulated phone), 14 of 15 runs succeeded with
   Blindfold on and 13 of 15 off.
-- The result summary and step notes on the phone can show placeholders instead of values.
-- A screen read during an animation can mix two pages, and a read right after an app's cold start can return an empty
-  root. The next step then misses its target or has to wait.
+- The phone shows real values in the result card, in the notes on blocked or failed steps and in refusals. The step
+  titles still show placeholders, and the cloud only ever gets the placeholders.
+- A name can be several placeholders, and the model sometimes types only the first. With prompt `plan-v4` and
+  Blindfold on, the form held only the first name in 2 of 4 runs of the `rent` task. With `plan-v5`, 2 of 3 `rent`
+  runs succeeded with the full name; the third never opened the bank ([results](../eval/RESULTS.md)).
+- The screen reader waits for a page transition to end, but after 1.5 s it returns the last read even if the screen is
+  still moving. A read right after an app's cold start can return an empty root. The next step then misses its target
+  or has to wait.
 - Before it touches the screen, the agent closes the soft keyboard. If it cannot, the action fails.
 - A task stops after 30 steps, or after 3 invalid actions in a row.
 

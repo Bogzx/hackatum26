@@ -4,8 +4,8 @@ The AI feature in Blindfold is a phone agent whose planner is a cloud language m
 model, how one step runs, what leaves the phone, how data is handled, the limits and the validation. How we used AI
 tools to build the project is in [AI_WORKFLOW.md](../AI_WORKFLOW.md).
 
-Status on 2026-11-28 07:00 EET: the core, the gateway, the phone app, the extension and the scripts are on `main`.
-Open problems are listed in [KNOWN.md](KNOWN.md). Where this differs from the earlier design in
+Status on 2026-11-28: the core, the gateway, the phone app, the extension and the scripts are on `main`. Open
+problems are listed in [KNOWN.md](KNOWN.md). Where this differs from the earlier design in
 [BLINDFOLD.md](idea/BLINDFOLD.md) (for example screenshots and on-device ML models, which this build does not
 include), this document describes the build.
 
@@ -13,7 +13,7 @@ include), this document describes the build.
 
 The planner is DeepSeek `deepseek-flash`, called through DeepSeek's OpenAI-compatible chat completions API. We chose
 it because it is cheap and fast, and the loop calls it at every step. Thinking is disabled, temperature is 0, a reply
-is capped at 512 tokens, and the prompt version is `plan-v3`. Only the gateway calls the model; the API key is in the
+is capped at 512 tokens, and the prompt version is `plan-v5`. Only the gateway calls the model; the API key is in the
 gateway's environment and never on the phone.
 
 The model sits behind the gateway's `LlmClient` interface, so another model can replace it without changing the
@@ -34,7 +34,12 @@ phone side. A custom model is a possible later step. Tests use a `FakeLlm` adapt
    exist, the values are legal.
 8. For `type`, the sink policy on the phone decides whether each real value may go into that field. If so, the value
    is restored on the phone and typed. If not, the step is recorded as refused and shown to the user. The phone also
-asks before it types a value that was read from a password field, or a value that already went into another app.
+   asks before it types a value that was read from a password field, or a value that already went into another app.
+   For an approval or a question the agent app comes to the front, and the previous app is reopened after the answer.
+
+When the task ends, the phone stays in the last app and the result is on the agent app's screen. The phone's own
+result card, the notes on blocked or failed steps and the refusals show the real values, filled in from the vault. The
+requests to the cloud, including the step history, keep the placeholders.
 
 The model proposes; code on the phone decides. The model never sees the mapping from placeholders to values and
 cannot override the sink policy.
@@ -112,7 +117,7 @@ The gateway runs on the demo laptop and binds to `127.0.0.1`. The emulator reach
 | Unit tests: masker, vault, sink policy, action validator, agent loop errors | `core/test/` | on `main`, run by CI |
 | Gateway tests: request validation, bad model output, timeouts, spend cap | `gateway/test/` | on `main`, run by CI |
 | Host end-to-end tests for the golden paths, with scripted plans and a check that no private value is recorded | `gateway/test/e2e/` (paths 1-3), `core/test/e2e.test.ts` (path 4) | on `main`, run by CI |
-| Golden paths on the emulator, scripted plans | `scripts/e2e-emulator.sh` | paths 1, 2 and 4 passed; no passing run of path 3 yet |
+| Golden paths on the emulator, scripted plans | `scripts/e2e-emulator.sh` | paths 1, 2 and 4 passed (#46), path 3 passed with #65; re-run on final main pending |
 | Live model against a simulated phone | `eval/` | numbers below |
 | Latency per step | | not measured |
 
@@ -140,6 +145,16 @@ the "Dark mode" row, which every run tapped.
 Three runs per task and mode with one model is a small sample, so a difference of one or two runs is noise. The
 simulated phone's owner denies every approval and answers no question. The main run is also older than the later changes to
 the masker and the sink policy.
+
+After the prompt changed to `plan-v4`, a check ran each task once per mode (07:08 EET, commit `14d0bef`): 11 of 12
+runs succeeded, 5 of 6 with Blindfold on and 6 of 6 off, for $0.0773. No private value reached the cloud with
+Blindfold on. The failed run, `rent` with Blindfold on, typed only the first part of a name. One run per task is a
+regression check, not a measurement. Three more `rent` runs with Blindfold on all ended at their $0.01 run cap before
+the review screen, so they give no success rate; one of the three had typed only the first name.
+
+`plan-v5` tells the model that the name in the task can be only the first part of the name on the screen. In its check
+(07:21 EET), `rent` with Blindfold on succeeded 2 of 3 times, both with the full name typed; the third run never opened
+the bank. `gp1` with Blindfold on succeeded 1 of 1. No private value was sent in these 4 runs, which cost $0.0337.
 
 History:
 

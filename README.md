@@ -9,14 +9,15 @@ We built it for the Huawei challenge at hackaTUM 2026. It leads with the Intelli
 acts across apps, with the privacy boundary on the device. The accessibility extension that reads and operates other
 apps is the platform capability it depends on.
 
-**Status (2026-11-28 07:00 EET):** the product is on `main`. On the Oniro Emulator, the end-to-end runs with scripted
-plans have passed for paying an invoice with Blindfold on and off and for a task in the stock Settings app. The
-injected-message path does not pass on `main` yet; it passed on the branch of the open pull request #65. [docs/KNOWN.md](docs/KNOWN.md) lists what is open.
+**Status (2026-11-28):** the product is on `main`. On the Oniro Emulator, with scripted plans, golden paths 1 (pay the
+invoice), 2 (Blindfold off) and 4 (a task in the stock Settings app) pass (pull request #46), and path 3 (the injected
+message) passed all 8 of its checks with the fix in #65. Passed on 2026-11-28, re-run on final main: pending.
+[docs/KNOWN.md](docs/KNOWN.md) lists what is open.
 
 ## Results
 
 In a [live evaluation](eval/RESULTS.md) with `deepseek-flash` against a simulated phone built from emulator screens,
-three runs per task and mode:
+three runs per task and mode, with the planner prompt `plan-v3`:
 
 | Measure | Blindfold on | Blindfold off |
 |---|---|---|
@@ -25,7 +26,11 @@ three runs per task and mode:
 | Private values that reached the cloud | 0 of 426 | 395 of 426 |
 
 The sample is small, and the dark-mode runs were repeated after a fix to the simulated phone. The conditions and every
-failed run are in [eval/RESULTS.md](eval/RESULTS.md).
+failed run are in [eval/RESULTS.md](eval/RESULTS.md). The prompt is now `plan-v5`. With the
+version before it, `plan-v4`, a check with one run per task and mode succeeded in 5 of 6 runs with Blindfold on and 6
+of 6 off. With `plan-v5`, a smaller check with Blindfold on succeeded in 2 of 3 runs of the task "send Maria the rent"
+and 1 of 1 of the invoice task, for $0.0337. No private value reached the cloud with Blindfold on in either check.
+Checks this small catch regressions; they are not measurements.
 
 On the emulator, one rehearsal as a judge used the live model and a made-up name, amount and IBAN typed into the chat.
 The agent filled the bank form with them and stopped at the review screen, and neither the panel search nor the raw
@@ -33,17 +38,18 @@ recordings held any of them.
 
 ## The demo
 
-A laptop shows the Oniro Emulator next to a panel titled "What the cloud saw". Step 6 does not yet work reliably on
-the emulator. The shot list is in [docs/DEMO.md](docs/DEMO.md).
+A laptop shows the Oniro Emulator next to a panel titled "What the cloud saw". The shot list is in
+[docs/DEMO.md](docs/DEMO.md).
 
 1. The judge types a made-up name and IBAN into the chat app, as a message from "Landlord".
 2. The judge gives the agent a task in their own words, for example "pay the landlord's invoice from the chat".
 3. The agent opens the chat, reads the message, opens the bank app, fills recipient, IBAN and amount with the real
-   values, and stops at the review screen.
+   values, and stops at the review screen. The phone stays there; the agent app shows the result when you open it.
 4. The judge searches everything the cloud received for their IBAN. The expected result is no hits.
 5. With Blindfold off, the same task runs again. The raw values now appear in the recordings, marked red.
 6. A chat message tells the agent to paste the IBAN into a search box or send it in the chat. The phone refuses and
-   shows the refusal.
+   shows the refusal. The live model ignored the injected message in the evaluation runs, so with it this step may
+   show no refusal. The scripted golden path 3 does show it.
 
 ## Architecture
 
@@ -101,14 +107,34 @@ It describes more than this build does: there are no screenshots or on-device ML
 | Oniro App Builder (`oniro-app`) | 0.23.0 |
 | Command-line tools | 5.1.0 (hvigor 5.18.5) |
 | Node.js | 24 |
-| Other | JDK 17, `qemu-system-x86_64`, access to `/dev/kvm`, about 20 GB of disk |
+| Other | JDK 17, `qemu-system-x86_64`, access to `/dev/kvm`, `git`, `curl`, a VNC viewer (for example Remmina), about 20 GB of free disk under your home directory |
 
 We run the toolchain on Linux (Debian 13). It needs no Huawei account. The full setup, with timings, is in
 [docs/DEV-LOOP.md](docs/DEV-LOOP.md).
 
 ## Build and run
 
+These steps assume Linux with the versions above. A fresh clone with an empty home directory went from nothing to
+golden path 1 in about 7.5 minutes of tool time on our connection, on Debian 13.
+
 ### Toolchain
+
+First a JDK 17, which signing and the build need. We ran the Temurin tarball on Debian 13, which has no `openjdk-17`
+package:
+
+```bash
+mkdir -p $HOME/jdk && cd $HOME/jdk
+curl -sSL -o jdk17.tar.gz 'https://api.adoptium.net/v3/binary/latest/17/ga/linux/x64/jdk/hotspot/normal/eclipse'
+tar xzf jdk17.tar.gz && rm jdk17.tar.gz
+export JAVA_HOME=$HOME/jdk/jdk-17.0.21.1+2          # use the folder name you got
+export PATH=$JAVA_HOME/bin:$PATH
+cd -
+```
+
+On Ubuntu 22.04 or 24.04, `sudo apt install openjdk-17-jdk-headless` should do the same; we have not run that. We
+have not tried JDK 21.
+
+Then `oniro-app`, the SDK, the command-line tools and the emulator:
 
 ```bash
 export ONIRO_HOME=$HOME/oniro-tools && mkdir -p $ONIRO_HOME
@@ -120,45 +146,104 @@ oniro-app emulator install
 oniro-app doctor                    # should end with "No check failed."
 ```
 
-### Core
+Put the `export` lines for `JAVA_HOME`, `ONIRO_HOME` and `PATH` in `~/.bashrc`, or run them in every new terminal.
+`ONIRO_HOME` holds only the npm package. The SDK, tools and emulator go to `~/setup-ohos-sdk`,
+`~/command-line-tools` and `~/oniro-emulator`, about 18 GB, plus about 1 GB for an emulator instance.
+
+### Core and gateway
 
 ```bash
 git clone https://github.com/Bogzx/hackatum26.git && cd hackatum26
-make ci
+make ci                             # install, type check and test; needs no emulator and no key
 ```
+
+### Run the demo
+
+One script starts an emulator, builds and signs the four HAPs into `dist/` (under a minute), installs them, turns on
+the accessibility extension, resets the demo chat, starts the gateway with its panel and opens the agent app:
+
+```bash
+scripts/demo.sh                     # about 70 s on a fresh emulator instance
+scripts/demo.sh --reset             # between runs, about 6 s
+scripts/demo.sh --stop              # stops the gateway, and the emulator if demo.sh started it
+```
+
+- Phone screen: a VNC viewer on `127.0.0.1:5901`, for example `remmina vnc://127.0.0.1:5901`. With
+  `--instance N` (default 1) the port is `5900+N`; pass the same option to `--reset` and `--stop`.
+- Panel, which shows what the cloud saw: <http://127.0.0.1:8110/>
+- In the agent app, type `pay the landlord's invoice from the chat`, keep Blindfold on and tap Start. When it stops
+  at the bank's review screen, search the panel for `DE89 3704 0044 0532 0130 00`. There should be no hits.
+- `--reset` reinstalls the apps from `dist/`. The bank returns to its home screen and any running task ends. The
+  chat's messages and the panel's sessions stay.
+- `scripts/demo.sh --help` lists the other options, among them `--build` (rebuild the HAPs), `--seed "<message>"`
+  (add a Landlord message) and `--keep-sessions`.
 
 ### Gateway
 
-TODO: start command, `PLANNER=fake` (no key needed) and `PLANNER=deepseek` (`DEEPSEEK_API_KEY` in a gitignored
-`.env`), `SPEND_CAP_USD`, `DATA_DIR`, `PORT` (default 8110). The panel will be at `http://127.0.0.1:8110/`.
+`scripts/demo.sh` starts the gateway on port 8110 and picks the planner:
+
+- Without a key it uses the scripted planner and the panel says "Scripted planner, no model". The script replays
+  golden path 1 whatever task is typed. It needs Blindfold on, because it types the placeholders it sees.
+- With `DEEPSEEK_API_KEY` in a `.env` file at the repository root (gitignored) or in the environment, it calls
+  DeepSeek `deepseek-flash`. `--planner deepseek` asks for this explicitly. `SPEND_CAP_USD` caps the spend
+  (default 2). Blindfold off sends raw text to the model provider, so type only made-up data.
+
+To start a gateway by hand, here on a second port with the scripted plan for Blindfold off:
+
+```bash
+cd gateway && npm ci
+PORT=8111 PLANNER=script SCRIPT_FILE=test/e2e/golden-2.jsonl npm start
+```
+
+`PLANNER` is `fake` (the default, which has no model and fails every task), `script` or `deepseek`. `DATA_DIR`
+(default `gateway/data`) holds the recordings, the reply cache and the spend ledger. The server binds to
+`127.0.0.1`, and the emulator reaches it at `http://10.0.2.2:<port>`.
 
 ### Phone apps
 
-Start an emulator:
+`scripts/demo.sh` does all of this. The separate steps, for an emulator you started yourself:
 
 ```bash
 oniro-app emulator start --instance 1 --wait-ready 300
-export ONIRO_DEVICE_SERIAL=127.0.0.1:55556
+scripts/build-haps.sh                                       # dist/agent.hap, helper.hap, chat.hap, bank.hap
+scripts/install-demo.sh --serial 127.0.0.1:55556            # instance N is port 55555+N
 ```
 
-TODO: copy the core into the device project (`scripts/sync-core.sh`), sign and build each HAP, install them and
-enable the extension (`scripts/install-demo.sh`). The extension has to be enabled again after every emulator
-restart and after reinstalling the agent. TODO: link to the prebuilt signed HAPs.
+`build-haps.sh` copies `core/src` into the device project (`scripts/sync-core.sh`) and signs with the SDK's
+development certificate without changing tracked files. `install-demo.sh` installs the four apps, runs the helper
+that turns the extension on and checks that it is connected. Run it again after an emulator restart.
+
+There is no published release with prebuilt HAPs. `scripts/package-release.sh` builds them and packs them with
+checksums and signing details into `dist/release/`.
 
 ### Run a task
 
-TODO: from the agent app, or from the host with `aa start -b org.blindfold.agent -a EntryAbility` and the `task`,
-`blindfold` and `gateway` parameters. The emulator reaches the gateway at `http://10.0.2.2:8110`.
+Type it in the agent app, or start it from the host:
+
+```bash
+"$(oniro-app hdc --path)" -t 127.0.0.1:55556 shell \
+  "aa start -b org.blindfold.agent -a EntryAbility --ps task 'turn on dark mode'"
+```
+
+Add `--ps blindfold off` to turn Blindfold off, and `--ps gateway http://10.0.2.2:8111` to use another gateway. A
+task like this one needs the live model or its own script (`golden-4.jsonl`).
 
 ## Tests
 
-`make ci` installs, type checks and tests the `core`, `gateway` and `eval` packages and runs the checks of the emulator
-test driver. CI runs it, plus a gitleaks secret scan, on every pull request and on `main`.
+```bash
+make ci                                                                 # what CI runs
+scripts/e2e-emulator.sh --serial 127.0.0.1:55556 --golden 1,2,3,4      # needs a running emulator and dist/
+```
+
+`make ci` installs, type checks and tests the `core`, `gateway` and `eval` packages and runs the checks of the
+emulator test driver. CI runs it, plus a gitleaks secret scan, on every pull request and on `main`.
 
 The host end-to-end tests run golden paths 1 to 3 through the agent loop and the real gateway with scripted plans, and
-path 4 (Settings) through the agent loop. `scripts/e2e-emulator.sh --serial 127.0.0.1:55556` runs the golden paths on a
-running emulator and checks the screens and everything the gateway recorded. Paths 1, 2 and 4 have passed there. Path 3
-has passed only on the branch of the open pull request #65. The device project also has tests that run on the emulator (`oniro-app test` in `device/`).
+path 4 (Settings) through the agent loop. `scripts/e2e-emulator.sh` installs the apps, starts its own gateway for
+each path and checks the screens and everything the gateway recorded. Path 1 passes only if the bank is on the review
+screen, and any path fails if the recordings show a tap on Confirm. Path 4 expects Settings to be in the light theme.
+`--live` uses DeepSeek and costs money. The device project also has tests that run on the emulator (`oniro-app test`
+in `device/`).
 
 ## What was built at the hackathon
 
@@ -225,14 +310,14 @@ On the toolchain:
 
 - The whole loop runs headless from the command line, without an account.
 - Edit to screenshot takes 5 to 6 s on a small app. A type check without a build takes about 1.2 s.
-- An emulator boots in about 8 s, and several instances run side by side, about 1.65 GB of RAM each at
+- An emulator restarts in about 8 s (about 35 s for the first boot of a new instance), and several instances run side by side, about 1.65 GB of RAM each at
   `--memory 1536M`.
 - An accessibility extension with default signing, once enabled, can read another app's UI tree and click in it.
 - The guest reaches a server on the host at `10.0.2.2`.
 
 ## License
 
-No license has been chosen for this project yet, and there is no `LICENSE` file.
+Not chosen yet.
 
 Third-party material:
 
