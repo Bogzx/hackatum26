@@ -106,6 +106,11 @@ export class FakeLauncher {
     const gate = this.gates[app];
     return gate === undefined ? Promise.resolve(outcome) : gate.promise.then(() => outcome);
   }
+
+  // Bringing a running app back from the recent tasks answers like opening it.
+  resume(app: string): Promise<Object> {
+    return this.launch(app);
+  }
 }
 
 // Cast to LauncherAppCatalog by the ArkTS caller (a .ts file cannot import the .ets class).
