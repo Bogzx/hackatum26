@@ -81,12 +81,13 @@ struct Index {
   Notice() {
     Text('Demo app, synthetic data')
       .id('demo_notice')
-      .fontSize(12)
+      .fontSize(14)
+      .fontWeight(FontWeight.Medium)
       .fontColor(Theme.demoText)
       .backgroundColor(Theme.demo)
       .textAlign(TextAlign.Center)
       .width('100%')
-      .padding({ top: 4, bottom: 4 })
+      .padding({ top: 6, bottom: 6 })
   }
 
   @Builder
