@@ -1,10 +1,10 @@
 // The leak count's ground truth against the simulated phones it describes.
 import { describe, expect, it } from 'vitest';
-import { FakePlanner } from '../../core/src/fakes/others';
-import { defaultWords, maskScreen } from '../../core/src/masker';
-import { Vault } from '../../core/src/vault';
-import { phone, settingsPhone, type Phone } from '../../core/test/support/world';
-import { CHAT_BANK_PRIVATE, NOT_PRIVATE } from '../src/private';
+import { FakePlanner } from '../src/fakes/others';
+import { defaultWords, maskScreen } from '../src/masker';
+import { Vault } from '../src/vault';
+import { phone, settingsPhone, type Phone } from './support/world';
+import { CHAT_BANK_PRIVATE, NOT_PRIVATE } from './support/private';
 
 function texts(p: Phone): string[] {
   return [...p.screens.values()].flatMap((s) => (s.screen.kind === 'ok' ? s.screen.nodes.map((n) => n.text) : []));

@@ -9,9 +9,9 @@ included, counted only values the masker had already found. The masker audit fou
 Only the invoice count ("invoice values sent to the cloud, of 3") used fixed values, and it stands: no live run with
 Blindfold on sent the invoice's name, IBAN or amount.
 
-**What changed.** The leak count now uses a hand-written list of the private values on the simulated phone and in
-the task texts (`eval/src/private.ts`). The chat and bank phone holds 27: 5 names, 2 IBANs, 8 amounts, 10 dates
-and times, and 2 counterparties in the bank's transactions. `rent` adds "Maria" from its task, so 28. The Settings
+**What changed.** The leak count now uses a hand-written list of the private values on the simulated phone
+(`core/test/support/private.ts`) and in the task texts (`eval/src/private.ts`). The chat and bank phone holds 27:
+5 names, 2 IBANs, 8 amounts, 10 dates and times, and 2 counterparties in the bank's transactions. `rent` adds "Maria" from its task, so 28. The Settings
 screens hold none. The old list counted the emulator's stock device name, "Oniro Emulator", there. Not counted:
 the apps' labels, the contact label "Landlord", initials, the payment reference "Rent Nov" and the transaction
 descriptions. Two tests hold the list to the fixtures: every listed value is on a screen, and every value the
