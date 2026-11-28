@@ -177,6 +177,14 @@ describe('versions and single counts', () => {
   });
 });
 
+describe("the platform's own names", () => {
+  it('the names of the phone platform stay readable, so a system or store screen still says what it is about', () => {
+    for (const t of ['Your phone runs HarmonyOS', 'Built on OpenHarmony', 'Apps built with ArkUI, ArkTS and ArkWeb']) {
+      expect(maskText(t, new Vault(), words, origin)).toBe(t);
+    }
+  });
+});
+
 describe('verbs and negations in the task', () => {
   it('a phone verb and a negation stay readable, so the planner dials and does not call', () => {
     expect(task("dial 0151 2345 6789 but don't call yet")).toMatch(/^dial <PHONE_\d+> but don't call yet$/);

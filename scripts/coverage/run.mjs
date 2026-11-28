@@ -21,18 +21,24 @@
 // No dependencies (Node 24).
 //
 //   node scripts/coverage/run.mjs --serial HOST:PORT --port 8112 --out DIR [--tasks id,id] [--timeout-s 180]
-//        [--live --data-dir DIR --env-file FILE --cap-usd 2.00]
+//        [--live --data-dir DIR --env-file FILE --cap-usd 2.00] [--runner-log FILE]
 //
 // --live plans with DeepSeek through the gateway instead of the scripted plans (costs money; the key is read by
 // the gateway from FILE, never by this script). Every task of the run shares DIR as the gateway's DATA_DIR, so
 // the spend ledger and its cap carry over between tasks and runs; each result records what its task cost.
 //
+// --runner-log: the agent runs in the UiTest runner (scripts/phone-runner.sh, started with --log FILE), and a task's
+// end is the first `blindfold-runner: task_end` the runner logs after the task started, instead of the phone's hilog,
+// which the Mate does not show for our app. A task that did not end leaves the runner busy (it ignores the next
+// start), so the driver restarts the runner with the source and gateway port it was started with, instead of
+// switching the accessibility extension on, which the runner must not run beside.
+//
 // Exit codes: 0 every selected task passed, 1 at least one failed, 2 usage or environment error.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { frontNodes, lockStateOf, parseLayout, requestsOf, taskEndOf } from '../e2e/golden.mjs';
+import { frontNodes, lockStateOf, parseLayout, requestsOf, runnerTaskEnds, taskEndOf } from '../e2e/golden.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
@@ -68,7 +74,7 @@ function usage(message) {
 function parseArgs(argv) {
   const args = {
     serial: process.env.ONIRO_DEVICE_SERIAL ?? '', port: 8112, out: '', tasks: [], timeoutS: 180,
-    live: false, dataDir: '', envFile: '', capUsd: '2.00',
+    live: false, dataDir: '', envFile: '', capUsd: '2.00', runnerLog: '',
   };
   for (let i = 0; i < argv.length; i++) {
     const value = argv[i + 1];
@@ -82,6 +88,7 @@ function parseArgs(argv) {
       case '--data-dir': args.dataDir = value; i++; break;
       case '--env-file': args.envFile = value; i++; break;
       case '--cap-usd': args.capUsd = value; i++; break;
+      case '--runner-log': args.runnerLog = value; i++; break;
       default: usage(`unknown argument ${argv[i]}`);
     }
   }
@@ -163,6 +170,14 @@ export function stepsOf(records, end) {
     failure = { step: last?.step ?? 0, what: `task ended ${end}`, screen: screenLines(screens.get(last?.step)) };
   }
   return { steps, failure };
+}
+
+/**
+ * The end of the task the UiTest runner was given after `endsBefore` task_end lines were already in its log ('' while
+ * it runs): the runner serves one task at a time, so the next task_end is this task's.
+ */
+export function runnerEndOf(log, endsBefore) {
+  return runnerTaskEnds(log)[endsBefore] ?? '';
 }
 
 /**
@@ -293,7 +308,11 @@ async function answerFirstStarts(apps) {
  * Stops the agent and switches its accessibility extension on again, as scripts/install-demo.sh does. Needed after a
  * task that did not end (quiet, timeout, no session): the extension still runs it and ignores the next task's start.
  */
-async function restartAgent() {
+async function restartAgent(args) {
+  if (args.runnerLog) {
+    restartRunner(args.runnerLog);
+    return;
+  }
   dev(`aa force-stop ${AGENT}`);
   dev('aa force-stop org.blindfold.helper');
   dev('aa start -b org.blindfold.helper -a EntryAbility');
@@ -306,6 +325,24 @@ async function restartAgent() {
     await pause(500);
   }
   throw new Error('the agent extension did not connect after the restart');
+}
+
+/** Stops the UiTest runner and starts it again with the source and gateway port its last start saved next to FILE. */
+function restartRunner(log) {
+  const state = existsSync(`${log}.state`) ? readFileSync(`${log}.state`, 'utf8') : '';
+  const saved = (key) => state.match(new RegExp(`^${key}=(.*)$`, 'm'))?.[1] ?? '';
+  const script = join(ROOT, 'scripts/phone-runner.sh');
+  const common = ['--serial', SERIAL, '--log', log];
+  const start = [...common, '--source', saved('source') || 'dump'];
+  if (saved('port') !== '') start.push('--gateway-port', saved('port'));
+  execFileSync(script, ['stop', ...common], { encoding: 'utf8' });
+  const run = spawnSync(script, ['start', ...start], { encoding: 'utf8' });
+  if (run.status !== 0) throw new Error(`the UiTest runner did not start again: ${run.stdout}${run.stderr}`);
+}
+
+/** The runner's log as written so far ('' before it exists). */
+function runnerLog(args) {
+  return existsSync(args.runnerLog) ? readFileSync(args.runnerLog, 'utf8') : '';
 }
 
 /** Starts `app` by its home-screen ability, as the launcher does. */
@@ -433,7 +470,7 @@ async function sessionIds(gateway) {
   return (await getJson(`${gateway}/api/sessions`)).sessions.map((s) => s.id).filter((s) => s !== '_rejected');
 }
 
-async function waitForTask(gateway, timeoutS, before) {
+async function waitForTask(gateway, timeoutS, before, phoneEnd) {
   const t0 = Date.now();
   let id = '';
   while (id === '') {
@@ -448,7 +485,7 @@ async function waitForTask(gateway, timeoutS, before) {
   let lastChange = Date.now();
   let approvals = 0;
   for (;;) {
-    const end = taskEndOf(dev('hilog -x -T BlindfoldAgent'), id);
+    const end = phoneEnd(id);
     records = (await getJson(`${gateway}/api/sessions/${encodeURIComponent(id)}`)).records;
     if (records.length !== lastCount) {
       lastCount = records.length;
@@ -486,10 +523,14 @@ async function runAgent(args, job, dataDir, out, live) {
   try {
     const before = await sessionIds(`http://127.0.0.1:${args.port}`);
     const spentBefore = await gateway.spent();
+    const endsBefore = args.runnerLog ? runnerTaskEnds(runnerLog(args)).length : 0;
+    const phoneEnd = args.runnerLog
+      ? () => runnerEndOf(runnerLog(args), endsBefore)
+      : (id) => taskEndOf(dev('hilog -x -T BlindfoldAgent'), id);
     const ps = [['task', job.task], ['blindfold', job.blindfold], ['gateway', `http://10.0.2.2:${args.port}`]];
     const started = dev(`aa start -b ${AGENT} -a EntryAbility ${ps.map(([k, v]) => `--ps ${k} ${quote(v)}`).join(' ')}`);
     if (!started.includes('start ability successfully')) throw new Error(`aa start failed: ${started.trim()}`);
-    run = await waitForTask(`http://127.0.0.1:${args.port}`, args.timeoutS, before);
+    run = await waitForTask(`http://127.0.0.1:${args.port}`, args.timeoutS, before, phoneEnd);
     costMicroUsd = (await gateway.spent()) - spentBefore;
   } finally {
     gateway.stop();
@@ -509,7 +550,7 @@ async function seed(args, task, apps, out) {
   mkdirSync(seedOut, { recursive: true });
   const job = { task: task.seed.task, blindfold: 'off', plan: join(HERE, 'plans', task.seed.plan) };
   const { run } = await runAgent(args, job, join(seedOut, 'gateway-data'), seedOut, false);
-  if (stalled(run)) await restartAgent();
+  if (stalled(run)) await restartAgent(args);
   await resetStage(apps);
   if (!(await shows(task.seed))) throw new Error(`seeding "${task.seed.text}" failed: the seed run ended ${run.end}`);
 }
@@ -541,7 +582,7 @@ async function runTask(args, task, apps) {
     ({ run, costMicroUsd } = await runAgent(args, job, dataDir, out, args.live));
     await pause(1500);
     nodes = nodesOf(task.expect.bundle);
-    if (stalled(run)) await restartAgent();
+    if (stalled(run)) await restartAgent(args);
   } finally {
     for (const file of task.files ?? []) dev(`rm -f ${quote(file.to)}`);
     for (const uri of photos) dev(`mediatool delete ${quote(uri)}`);
