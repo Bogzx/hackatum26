@@ -4,8 +4,9 @@
 #   ml/model/pod-data.sh encode <out dir>    ids at this copy's core (control labels left out), real negatives x30
 # Screens do not depend on the floor, so `screens` runs before a freeze and `encode` after it.
 # Recipe: 300k train steps in 32 shards (seeds 101-132), 30k dev steps in 8 shards (seeds 201-208, --allow-unseen),
-# split seed 1234; train negatives kept at 0.6 (seed = shard); real negatives = out/realneg.jsonl (value-free stock
-# screens) repeated 30 times.
+# split seed 1234; every shard then gets flat UiTest-lookup variants (py/lookup.py, rate $LOOKUP_RATE, sheet rate
+# 0.5, seed = shard) for the Mate's reader; train negatives kept at 0.6 (seed = shard); real negatives =
+# out/realneg.jsonl (value-free stock screens) repeated 30 times.
 set -euo pipefail
 STAGE=${1:?screens or encode}
 OUT=$(realpath -m "${2:?out dir}")
@@ -17,6 +18,7 @@ DEV_SHARDS=8
 TRAIN_STEPS=300000
 DEV_STEPS=30000
 REPEAT_REAL=30
+LOOKUP_RATE=${LOOKUP_RATE:-0.3}
 export PATH=/workspace/node/bin:$PATH
 mkdir -p "$OUT/shards"
 
@@ -30,6 +32,10 @@ screens() {
       echo "--out $OUT/shards/dev-$k.raw.jsonl --n $ds --start $((k * ds)) --seed $((201 + k)) --allow-unseen"
     done
   } | xargs -P "$JOBS" -L 1 nice -n 10 "$PY" "$HERE/py/gen.py" --split-seed 1234
+  # xargs appends "<shard prefix> <seed>": $0 = python, $1 = rate, $2 = prefix, $3 = seed.
+  (cd "$HERE/py" && ls "$OUT"/shards/*.raw.jsonl | sed 's/\.raw\.jsonl$//' | awk '{print $0, NR}' |
+    xargs -P "$JOBS" -L 1 sh -c 'nice -n 10 "$0" lookup.py --in "$2.raw.jsonl" --out "$2.lk.jsonl" --rate "$1" \
+      --sheet-rate 0.5 --seed "$3" > /dev/null && mv "$2.lk.jsonl" "$2.raw.jsonl"' "$PY" "$LOOKUP_RATE")
   cp "$OUT/shards/train-0.raw.jsonl.split.json" "$OUT/split.json"
   for f in "$OUT"/shards/*.raw.jsonl.split.json; do cmp -s "$f" "$OUT/split.json" || { echo "split differs: $f"; exit 1; }; done
   (cd "$HERE/js" && ls "$OUT"/shards/*.raw.jsonl | sed 's/\.raw\.jsonl$//' |
