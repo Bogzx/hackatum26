@@ -3,13 +3,16 @@
 // (ICAO 9303 specimen code UTO, TD1 machine-readable zone with real check digits) and a SPECIMEN health insurance
 // card. Every person, number and address is made up. Needs ImageMagick 7 (`magick`) and the Noto Sans fonts.
 //
-//   node fixtures/checkin/tools/make-specimens.mjs     writes fixtures/checkin/specimens/*.png
+//   node fixtures/checkin/tools/make-specimens.mjs     writes fixtures/checkin/specimens/*.png and the same files
+//                                                      into the agent's on-device test resources (rawfile/photo)
 import { execFileSync } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'specimens');
+const HERE = dirname(fileURLToPath(import.meta.url));
+const OUT = join(HERE, '..', 'specimens');
+const DEVICE_TEST = join(HERE, '..', '..', '..', 'device', 'entry', 'src', 'ohosTest', 'resources', 'rawfile', 'photo');
 const FONTS = '/usr/share/fonts/truetype/noto';
 const REG = `${FONTS}/NotoSans-Regular.ttf`;
 const BOLD = `${FONTS}/NotoSans-Bold.ttf`;
@@ -41,7 +44,8 @@ function td1(p) {
 
 function draw(file, args) {
   execFileSync('magick', [...args, '-strip', '-depth', '8', join(OUT, file)]);
-  console.log(`make-specimens: wrote ${join(OUT, file)}`);
+  copyFileSync(join(OUT, file), join(DEVICE_TEST, file));
+  console.log(`make-specimens: wrote ${join(OUT, file)} and its copy in ${DEVICE_TEST}`);
 }
 
 const text = (font, size, fill, x, y, s) => ['-font', font, '-pointsize', String(size), '-fill', fill,
@@ -115,6 +119,7 @@ function insuranceCard() {
 }
 
 mkdirSync(OUT, { recursive: true });
+mkdirSync(DEVICE_TEST, { recursive: true });
 const mrz = idCard();
 console.log('make-specimens: MRZ\n' + mrz.join('\n'));
 insuranceCard();

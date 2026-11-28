@@ -1,7 +1,7 @@
 # Demo Check-in (fixture app, synthetic data)
 
 Bundle `org.blindfold.fixture.checkin`. A made-up hotel booking (Hotel Alpenblick, booking DEMO-7Q4K) with an online
-check-in form: first name, surname, date of birth, nationality, document number and home address, each checked, a
+check-in form: given names, surname, date of birth, nationality, document number and home address, each checked, a
 review screen and a done screen. Nothing is sent. Golden path 9 uses it: the owner adds the fields of the specimen
 ID card to House Rules from a photo, then asks the agent to check in at the hotel with their ID details; the cloud
 sees only placeholders and the phone types the real values, stopping on the review screen.

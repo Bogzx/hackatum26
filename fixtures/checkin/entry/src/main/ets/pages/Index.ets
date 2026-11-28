@@ -170,10 +170,10 @@ struct Index {
           .fontColor(Theme.muted)
           .margin({ bottom: 4 })
 
-        this.Label('First name')
-        TextInput({ text: this.firstName, placeholder: 'First name' })
+        this.Label('Given names')
+        TextInput({ text: this.firstName, placeholder: 'Given names' })
           .id('field_first')
-          .accessibilityText('First name')
+          .accessibilityText('Given names')
           .fontSize(15)
           .height(44)
           .maxLength(60)
@@ -184,7 +184,7 @@ struct Index {
           })
         // Inline on purpose: a @Builder parameter passed by value does not re-render.
         if (this.isMissing('first')) {
-          Text('Enter your first name.').id('error_first').fontSize(13).fontColor(Theme.error)
+          Text('Enter your given names.').id('error_first').fontSize(13).fontColor(Theme.error)
         }
 
         this.Label('Surname')
