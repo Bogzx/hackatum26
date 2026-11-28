@@ -417,6 +417,32 @@ export function alignSteps(onRecords, offRecords) {
 }
 
 /**
+ * The kinds of placeholder a session used (`<NAME_1>` is a NAME) and how many handles of each, in the order the
+ * phone first used them. Read from the handles list of the session's latest request, which holds every handle so far.
+ * @param {unknown[]} records a session's records as `/api/sessions/<id>` returns them
+ * @returns {{ type: string, count: number }[]}
+ */
+export function handleTypes(records) {
+  let handles = [];
+  for (const record of records) {
+    const { kind, received } = /** @type {{ kind?: unknown, received?: unknown }} */ (record ?? {});
+    if (kind !== 'request') continue;
+    try {
+      const list = JSON.parse(str(received))?.handles;
+      if (Array.isArray(list)) handles = list;
+    } catch {
+      // an unreadable request keeps the list from the one before
+    }
+  }
+  const counts = new Map();
+  for (const h of handles) {
+    const type = str(h?.type);
+    if (type !== '') counts.set(type, (counts.get(type) ?? 0) + 1);
+  }
+  return [...counts].map(([type, count]) => ({ type, count }));
+}
+
+/**
  * How many steps the phone refused in a session (the sink policy or the user blocked the action). The outcome of a
  * step comes back in the history of the phone's later requests.
  * @param {unknown[]} records a session's records as `/api/sessions/<id>` returns them

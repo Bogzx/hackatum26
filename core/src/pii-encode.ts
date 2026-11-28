@@ -138,12 +138,23 @@ function wordTokens(text: string, from: number, to: number, words: CommonWords, 
 // The candidates of a raw screen: every allow-listed word outside rule spans in a node's text (not hints, not
 // password fields), in node order, at most MAX_CANDIDATES.
 export function screenCandidates(raw: RawScreen, words: CommonWords): PiiCandidate[] {
+  return candidateSet(raw, words).candidates;
+}
+
+// The candidates with the node each one is in (nodes[i] for candidates[i]), so verdicts can be put back.
+export interface CandidateSet {
+  candidates: PiiCandidate[];
+  nodes: number[];
+}
+
+export function candidateSet(raw: RawScreen, words: CommonWords): CandidateSet {
+  const set: CandidateSet = { candidates: [], nodes: [] };
   const byId = new Map<number, RawNode>();
   for (const n of raw.nodes) {
     byId.set(n.id, n);
   }
   const texts: RawNode[] = raw.nodes.filter((n: RawNode) => n.text.trim().length > 0);
-  const out: PiiCandidate[] = [];
+  const out: PiiCandidate[] = set.candidates;
   for (const n of raw.nodes) {
     if (n.text.trim().length === 0 || n.flags.indexOf('password') >= 0) {
       continue;
@@ -158,7 +169,7 @@ export function screenCandidates(raw: RawScreen, words: CommonWords): PiiCandida
         continue;
       }
       if (out.length >= MAX_CANDIDATES) {
-        return out;
+        return set;
       }
       const c: PiiCandidate = {
         id: out.length,
@@ -174,9 +185,10 @@ export function screenCandidates(raw: RawScreen, words: CommonWords): PiiCandida
         fieldKind: kind,
       };
       out.push(c);
+      set.nodes.push(n.id);
     }
   }
-  return out;
+  return set;
 }
 
 // The texts of the two text nodes before and the two after, in tree order, leaving out the node's ancestors and

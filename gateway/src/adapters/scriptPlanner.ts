@@ -6,7 +6,8 @@
 // node that is not clickable goes to its nearest clickable ancestor (a label inside a row). Script files live with
 // the tests that use them, never in product code. Every reply is labelled as scripted.
 // A handle the device numbers at run time is not written literally: `"text": {"capture": "<regex>"}` types the
-// first capture group of the first match in a node's text on this session's screens, newest screen first:
+// first capture group of the first match in a node's text on this session's screens, newest screen first, then in
+// the masked task (a value the user gave in the task, such as the phone number of a contact to add):
 //   {"action": {"type": "type", "target": {"hint": "IBAN"}, "text": {"capture": "IBAN (<IBAN_[0-9]+>)"}}}
 import type { PlanRequest, Screen, WireNode } from '../../../core/src/wire';
 import type { PlanScript, ScriptReply } from '../ports';
@@ -116,14 +117,13 @@ function clickTarget(nodes: WireNode[], node: WireNode): WireNode {
   return node;
 }
 
-/** The first capture group of the first match in a node's text, newest screen first. */
-function capture(screens: Screen[], pattern: string): string | undefined {
+/** The first capture group of the first match in a node's text, newest screen first, then in the task. */
+function capture(screens: Screen[], task: string, pattern: string): string | undefined {
   const regex = new RegExp(pattern);
-  for (const screen of [...screens].reverse()) {
-    for (const node of screen.nodes) {
-      const match = regex.exec(node.text);
-      if (match?.[1] !== undefined) return match[1];
-    }
+  const texts = [...screens].reverse().flatMap((screen) => screen.nodes.map((node) => node.text));
+  for (const text of [...texts, task]) {
+    const match = regex.exec(text);
+    if (match?.[1] !== undefined) return match[1];
   }
   return undefined;
 }
@@ -148,11 +148,11 @@ export class FileScript implements PlanScript {
     let action = line.action;
     if (isObject(action.text)) {
       const pattern = String(action.text.capture);
-      const text = capture(seen, pattern);
+      const text = capture(seen, request.task, pattern);
       if (text === undefined) {
         return {
           kind: 'no_match',
-          message: `${SCRIPTED}: step ${request.step} capture ${JSON.stringify(pattern)} matches no text on this session's screens`,
+          message: `${SCRIPTED}: step ${request.step} capture ${JSON.stringify(pattern)} matches no text on this session's screens or in the task`,
         };
       }
       action = { ...action, text };

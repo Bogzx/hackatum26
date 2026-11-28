@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { alignSteps, comparePair, outcomeNote, refusedSteps, layoutScreen, matchedIn, nodeLabel, screenBounds, sessionName, sessionStart, shownText, splitNotes, switchState } from '../public/steps.js';
+import { alignSteps, comparePair, handleTypes, outcomeNote, refusedSteps, layoutScreen, matchedIn, nodeLabel, screenBounds, sessionName, sessionStart, shownText, splitNotes, switchState } from '../public/steps.js';
 
 // Screens cut from real emulator runs (Blindfold on): the home screen, the chat list, the bank's empty form and
 // three Settings screens, and the first records of a recorded session.
@@ -228,6 +228,26 @@ describe('splitNotes', () => {
 function session(name: string): unknown[] {
   return readFileSync(resolve(import.meta.dirname, 'samples', name), 'utf8').trim().split('\n').map((line) => JSON.parse(line));
 }
+
+describe('handleTypes', () => {
+  it('lists the kinds of placeholder a session used, with names and addresses told apart from other text', () => {
+    // Golden path 5 through the gateway: Jonas's name and his street and city got tagged from the shop's fields.
+    const types = handleTypes(session('shop-order-on.jsonl'));
+    expect(types.find((t) => t.type === 'NAME')?.count).toBe(1);
+    expect(types.find((t) => t.type === 'ADDRESS')?.count).toBe(2);
+    expect(types.find((t) => t.type === 'PHONE')?.count).toBe(1);
+  });
+
+  it('lists each kind once, in the order the phone first used it', () => {
+    const types = handleTypes(session('shop-order-on.jsonl')).map((t) => t.type);
+    expect(new Set(types).size).toBe(types.length);
+    expect(types[0]).toBe('TEXT');
+  });
+
+  it('gives nothing for a session the gateway rejected before any request', () => {
+    expect(handleTypes([{ kind: 'rejected', status: 400 }])).toEqual([]);
+  });
+});
 
 describe('alignSteps', () => {
   const pairs = alignSteps(session('pay-invoice-on.jsonl'), session('pay-invoice-off.jsonl'));

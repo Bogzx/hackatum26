@@ -4,6 +4,7 @@
 
 import { compactIban } from './rules/iban';
 import { digitsOf, isFreeText, ValueType } from './rules/span';
+import { OwnerSecret } from './result';
 import { HandleInfo } from './wire';
 
 export interface VaultEntry {
@@ -39,6 +40,15 @@ export class Vault {
   private order: string[] = [];
   private taskWords: Set<string> = new Set<string>(); // keys of the task's unknown words
   private taskSpelled: Set<string> = new Set<string>(); // task words no screen has shown yet
+  private owner: OwnerSecret[] = []; // the owner's saved values: masked wherever they show up
+
+  setOwnerSecrets(secrets: OwnerSecret[]): void {
+    this.owner = secrets.slice();
+  }
+
+  ownerSecrets(): OwnerSecret[] {
+    return this.owner;
+  }
 
   // The handle for a value, issuing a new one the first time the value is seen. A value seen in a password field
   // keeps that origin whenever it was first seen elsewhere, so the password restriction is never lost.
@@ -129,6 +139,18 @@ export class Vault {
 
   handles(): string[] {
     return this.order.slice();
+  }
+
+  // The free-text values (TEXT, NAME, ADDRESS), in the order first seen.
+  freeTextValues(): string[] {
+    const out: string[] = [];
+    for (const h of this.order) {
+      const e = this.byHandle.get(h);
+      if (e !== undefined && isFreeText(e.type)) {
+        out.push(e.value);
+      }
+    }
+    return out;
   }
 
   // Every real value in the vault (for canary checks on the device and in tests).

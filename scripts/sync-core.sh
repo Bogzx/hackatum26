@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Copies core/src into the device HAR module (device/blindfold_core) as .ets files, so the ArkTS compiler checks
 # core with its strict rules when the device project builds. The copy is generated and gitignored (core-gen/);
-# run this before every device build. Test-only fakes stay out of the device bundle.
+# run this before every device build. Test-only fakes stay out of the device bundle. It also copies the pii-encode
+# golden vectors (ml/model/golden) into the device tests' rawfile folder (generated, gitignored).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -36,3 +37,9 @@ done < <(find "$SRC" -name '*.ts' -not -name '*.d.ts' -not -path "$SRC/fakes/*" 
 } > "$OUT/index.ets"
 
 echo "sync-core: copied $count file(s) from core/src to ${OUT#"$ROOT"/}"
+
+# The encoder's golden vectors, so an on-device test checks that the phone's runtime gives the trainer's ids.
+GOLDEN_SRC="$ROOT/ml/model/golden/pii-encode-v2.json"
+GOLDEN_DIR="$ROOT/device/entry/src/ohosTest/resources/rawfile/golden"
+mkdir -p "$GOLDEN_DIR"
+cp "$GOLDEN_SRC" "$GOLDEN_DIR/pii-encode-v2.json"

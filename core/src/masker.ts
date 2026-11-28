@@ -1,4 +1,5 @@
-// Token-level default-deny masker. Rules name typed spans first (IBAN, card, email, ...). Every other word
+// Token-level default-deny masker. The owner's saved values come first (owner.ts), then rules name typed spans
+// (IBAN, card, email, ...). Every other word
 // passes only if it is in the common-word allow-list; runs of other words become one <TEXT_n>. Punctuation and
 // whitespace are kept. Chrome is not special: labels, hints and titles go through the same filter.
 // The task is the exception: each of its unknown words gets its own handle, and a screen word the task named
@@ -9,9 +10,10 @@ import { WORDS_EN } from './data/words_en';
 import { WORDS_PL } from './data/words_pl';
 import { WORDS_UI } from './data/words_ui';
 import { classifyField, freeTextTag, FreeTextTag, isInputNode } from './fieldkind';
-import { RawScreen } from './result';
+import { RawNode, RawScreen } from './result';
+import { ownerSpans } from './owner';
 import { findSpans } from './rules/index';
-import { isInvisible, isLetter, Span } from './rules/span';
+import { isInvisible, isLetter, span, Span, ValueType } from './rules/span';
 import { Origin, Vault } from './vault';
 import { Screen, WireNode } from './wire';
 
@@ -51,19 +53,24 @@ export function defaultWords(): CommonWords {
 const RUN_JOINERS = " -'’ ";
 
 export function maskText(text: string, vault: Vault, words: CommonWords, origin: Origin): string {
-  return maskSpans(text, vault, words, origin, false, 'TEXT');
+  return maskSpans(text, vault, words, origin, false, 'TEXT', false, []);
 }
 
 // The task text, masked before any screen of the session.
 export function maskTask(text: string, vault: Vault, words: CommonWords): string {
   const origin: Origin = { app: '', node: -1, fieldKind: 'task' };
-  return maskSpans(text, vault, words, origin, true, 'TEXT');
+  return maskSpans(text, vault, words, origin, true, 'TEXT', false, []);
 }
 
 // `tag` is the type every run of unknown words gets (TEXT, or NAME/ADDRESS from the node's field or label).
+// `prose`: the text is running text (not a control's label), so runs of capitalised common words are names.
+// `personal`: [start, end) pairs, flattened, of words the PII detector judged personal; they only add masking.
 function maskSpans(text: string, vault: Vault, words: CommonWords, origin: Origin, isTask: boolean,
-  tag: FreeTextTag): string {
-  const spans: Span[] = findSpans(text);
+  tag: FreeTextTag, prose: boolean, personal: number[]): string {
+  const rules: Span[] = withSpans(ownerSpans(text, vault.ownerSecrets()), findSpans(text));
+  const known: Span[] = isTask ? rules : withSpans(rules, stickySpans(text, vault, words, tag));
+  const named: Span[] = prose ? withSpans(known, nameRuns(text, words, tag)) : known;
+  const spans: Span[] = withSpans(named, personalRuns(text, personal, tag));
   let out = '';
   let pos = 0;
   for (const s of spans) {
@@ -73,6 +80,176 @@ function maskSpans(text: string, vault: Vault, words: CommonWords, origin: Origi
   }
   out += maskWords(text.substring(pos), vault, words, origin, isTask, tag);
   return out;
+}
+
+// The spans found so far, plus each extra span that overlaps none of them.
+function withSpans(first: Span[], extra: Span[]): Span[] {
+  const out: Span[] = first.slice();
+  for (const n of extra) {
+    if (out.filter((r: Span) => n.start < r.end && r.start < n.end).length === 0) {
+      out.push(n);
+    }
+  }
+  return out.sort((a: Span, b: Span) => a.start - b.start);
+}
+
+// The words the detector judged personal, adjacent ones (only spaces or run joiners between them) merged into one
+// value ("Test" + "Person" -> "Test Person").
+function personalRuns(text: string, personal: number[], tag: FreeTextTag): Span[] {
+  const pairs: number[][] = [];
+  for (let k = 0; k + 1 < personal.length; k += 2) {
+    pairs.push([personal[k], personal[k + 1]]);
+  }
+  pairs.sort((a: number[], b: number[]) => a[0] - b[0]);
+  const out: Span[] = [];
+  let start = -1;
+  let end = -1;
+  for (const p of pairs) {
+    if (start >= 0 && onlyJoiners(text, end, p[0])) {
+      end = Math.max(end, p[1]);
+      continue;
+    }
+    if (start >= 0) {
+      out.push(span(start, end, tag, text));
+    }
+    start = p[0];
+    end = p[1];
+  }
+  if (start >= 0) {
+    out.push(span(start, end, tag, text));
+  }
+  return out;
+}
+
+function onlyJoiners(text: string, from: number, to: number): boolean {
+  for (let i = from; i < to; i++) {
+    if (RUN_JOINERS.indexOf(text.charAt(i)) < 0) {
+      return false;
+    }
+  }
+  return to - from <= 1;
+}
+
+// Sticky masking: a free-text value the session already masked is masked again wherever it shows up as whole
+// words, in any letter case, so a decision made on one screen (a name in a sentence) holds on the next (the same
+// name on a button). Only values with a common word need it; the word filter masks the others anyway.
+function stickySpans(text: string, vault: Vault, words: CommonWords, tag: FreeTextTag): Span[] {
+  const out: Span[] = [];
+  const lower = text.toLowerCase();
+  const values = vault.freeTextValues().filter((v: string) => hasCommonWord(v, words))
+    .sort((a: string, b: string) => b.length - a.length);
+  for (const v of values) {
+    const needle = v.toLowerCase();
+    let from = lower.indexOf(needle);
+    while (from >= 0) {
+      const end = from + needle.length;
+      const whole = (from === 0 || !isLetter(text.charCodeAt(from - 1))) &&
+        (end >= text.length || !isLetter(text.charCodeAt(end)));
+      if (whole && out.filter((s: Span) => from < s.end && s.start < end).length === 0) {
+        out.push(span(from, end, tag, text));
+      }
+      from = lower.indexOf(needle, from + 1);
+    }
+  }
+  return out;
+}
+
+function hasCommonWord(value: string, words: CommonWords): boolean {
+  let i = 0;
+  while (i < value.length) {
+    if (!isLetter(value.charCodeAt(i))) {
+      i++;
+      continue;
+    }
+    const j = wordEnd(value, i);
+    if (words.has(visible(value.substring(i, j)))) {
+      return true;
+    }
+    i = j;
+  }
+  return false;
+}
+
+// Words before a name in running text ("send 42 EUR to Test Person").
+const NAME_CUES: string[] = ['to', 'from', 'an', 'von', 'dla', 'od', 'do'];
+
+// Runs of two or more capitalised words ("Test Person", "Corner Market") joined by single separators, with at
+// least one common word (a run of only unknown words is masked anyway) and not counting a sentence's first word.
+// A run right after a cue word is a NAME; any other takes the node's tag.
+function nameRuns(text: string, words: CommonWords, tag: FreeTextTag): Span[] {
+  const out: Span[] = [];
+  const run: number[] = []; // start, end of each word in the current run
+  let i = 0;
+  while (i < text.length) {
+    if (!isLetter(text.charCodeAt(i))) {
+      i++;
+      continue;
+    }
+    const j = wordEnd(text, i);
+    const title = isTitleCase(visible(text.substring(i, j)));
+    const joined = run.length > 0 && i - run[run.length - 1] === 1 && RUN_JOINERS.indexOf(text.charAt(i - 1)) >= 0;
+    if (!title || !joined) {
+      closeRun(text, run, words, tag, out);
+      run.splice(0, run.length);
+    }
+    if (title) {
+      run.push(i);
+      run.push(j);
+    }
+    i = j;
+  }
+  closeRun(text, run, words, tag, out);
+  return out;
+}
+
+function closeRun(text: string, run: number[], words: CommonWords, tag: FreeTextTag, out: Span[]): void {
+  const first = opensSentence(text, run.length > 0 ? run[0] : 0) ? 2 : 0;
+  if (run.length - first < 4) {
+    return;
+  }
+  let common = false;
+  for (let k = first; k < run.length; k += 2) {
+    if (words.has(visible(text.substring(run[k], run[k + 1])))) {
+      common = true;
+    }
+  }
+  if (!common) {
+    return;
+  }
+  const start = run[first];
+  const type: ValueType = NAME_CUES.indexOf(wordBefore(text, start).toLowerCase()) >= 0 ? 'NAME' : tag;
+  out.push(span(start, run[run.length - 1], type, text));
+}
+
+// A capital letter, then only lower-case letters ("Market", not "IBAN" or "EUR").
+function isTitleCase(word: string): boolean {
+  if (word.length < 2 || caseOf(word) !== UPPER) {
+    return false;
+  }
+  const rest = word.substring(1);
+  return rest === rest.toLowerCase();
+}
+
+// Whether the word at i is the first of its text or of a sentence.
+function opensSentence(text: string, i: number): boolean {
+  let k = i - 1;
+  while (k >= 0 && text.charAt(k) === ' ') {
+    k--;
+  }
+  return k < 0 || '.!?'.indexOf(text.charAt(k)) >= 0;
+}
+
+// The word just before index i, skipping spaces ('' when there is none).
+function wordBefore(text: string, i: number): string {
+  let end = i;
+  while (end > 0 && text.charAt(end - 1) === ' ') {
+    end--;
+  }
+  let start = end;
+  while (start > 0 && isLetter(text.charCodeAt(start - 1))) {
+    start--;
+  }
+  return text.substring(start, end);
 }
 
 // Masks a piece of text that holds no rule span: words are kept, take the task's handle, or are merged into
@@ -183,6 +360,12 @@ export function visible(word: string): string {
 }
 
 export function maskScreen(raw: RawScreen, vault: Vault, words: CommonWords): Screen {
+  return maskScreenWith(raw, vault, words, new Map<number, number[]>());
+}
+
+// maskScreen plus the PII detector's verdicts: node id -> [start, end) pairs, flattened, of words in its text
+// judged personal. They are masked on top of what the rules mask, and as vault values they stay masked (sticky).
+export function maskScreenWith(raw: RawScreen, vault: Vault, words: CommonWords, personal: Map<number, number[]>): Screen {
   const nodes: WireNode[] = [];
   for (const n of raw.nodes) {
     const kind = isInputNode(n) ? classifyField(n, raw) : 'unknown';
@@ -192,7 +375,8 @@ export function maskScreen(raw: RawScreen, vault: Vault, words: CommonWords): Sc
     const node: WireNode = {
       id: n.id,
       role: n.role,
-      text: secret ? vault.handleFor('TEXT', n.text, origin) : maskSpans(n.text, vault, words, origin, false, tag),
+      text: secret ? vault.handleFor('TEXT', n.text, origin) : maskSpans(n.text, vault, words, origin, false, tag,
+        !isControl(n), personal.get(n.id) ?? []),
       hint: maskText(n.hint, vault, words, origin),
       bounds: n.bounds.slice(),
       flags: n.flags.slice(),
@@ -202,6 +386,11 @@ export function maskScreen(raw: RawScreen, vault: Vault, words: CommonWords): Sc
   }
   const screen: Screen = { app: raw.app, nodes: nodes };
   return screen;
+}
+
+// A button, field or other clickable node: its text names the control, not a person.
+function isControl(n: RawNode): boolean {
+  return n.flags.indexOf('clickable') >= 0 || n.flags.indexOf('editable') >= 0 || n.role.toLowerCase() === 'button';
 }
 
 // Blindfold off (the comparison run): the raw screen as is, except that password fields stay empty.

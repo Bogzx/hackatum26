@@ -2,7 +2,7 @@
 // any of its letters or digits stays visible; a harmless word (a run of letters or digits outside every private
 // value) counts as hidden when any of its characters is hidden.
 import { isWordChar } from './markup';
-import type { Prediction, TestNode } from './types';
+import { GOLD_TYPES, type GoldType, type Prediction, type TestNode } from './types';
 
 export interface Leak {
   id: string;
@@ -25,6 +25,38 @@ export interface Score {
   harmlessHidden: number;
   byType: Record<string, Tally>;
   wordNames: Tally; // the common-word-name slice
+}
+
+// A subset of gold types reported next to all values (`--types`). `free-text` names the types no pattern rule
+// finds, the only fair subset for a detector of free text (79 of the 179 values).
+export const FREE_TEXT: GoldType[] = ['NAME', 'ORG', 'ID', 'ADDRESS', 'SECRET', 'SENSITIVE'];
+
+export interface Subset {
+  label: string;
+  types: GoldType[];
+}
+
+export type SubsetResult = { kind: 'ok'; subset: Subset } | { kind: 'invalid'; reason: string };
+
+// `free-text`, or a comma-separated list of gold types ("NAME,ORG").
+export function parseSubset(arg: string): SubsetResult {
+  if (arg === 'free-text') return { kind: 'ok', subset: { label: 'free-text', types: FREE_TEXT } };
+  const types = arg.split(',').map((t) => t.trim());
+  const bad = types.filter((t) => !(GOLD_TYPES as readonly string[]).includes(t));
+  if (types.length === 0 || bad.length > 0) {
+    return { kind: 'invalid', reason: `--types: unknown type ${bad.join(', ') || '(none)'}; use free-text or ${GOLD_TYPES.join(',')}` };
+  }
+  return { kind: 'ok', subset: { label: types.join(','), types: types as GoldType[] } };
+}
+
+// Values of the subset's types and how many leaked.
+export function subsetTally(s: Score, subset: Subset): Tally {
+  const t: Tally = { of: 0, leaked: 0 };
+  for (const type of subset.types) {
+    t.of += s.byType[type]?.of ?? 0;
+    t.leaked += s.byType[type]?.leaked ?? 0;
+  }
+  return t;
 }
 
 // Hidden UTF-16 positions per node id.
@@ -92,7 +124,7 @@ export function scoreNodes(nodes: TestNode[], hidden: Hidden): Score {
 }
 
 // Code-point offsets (the prediction files') to UTF-16 offsets (the node text's).
-function utf16Offsets(text: string): number[] {
+export function utf16Offsets(text: string): number[] {
   const out: number[] = [];
   let u = 0;
   for (const ch of text) {
