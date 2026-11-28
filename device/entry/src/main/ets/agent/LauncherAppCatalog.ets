@@ -10,7 +10,10 @@ import {
   OutcomeNotFound,
   OutcomeOk,
 } from 'blindfold_core';
-import { centreOf, errorText, hasArea, readBounds, readChildren, readString, sleep, swipeGesture, tapGesture } from './A11yRead';
+import {
+  activeRoot, centreOf, errorText, globalAction, hasArea, readBounds, readChildren, readString, sleep, swipeGesture,
+  tapGesture
+} from './A11yRead';
 
 // A normal app has no public API to list or start other apps (EMULATOR-FINDINGS 3.5: 202/201), so the catalog
 // reads the home screen through the accessibility tree and opens an app by tapping its icon, as a person would.
@@ -46,6 +49,15 @@ export function bundleFromGridKey(key: string): string {
   const rest = key.substring(GRID_PREFIX.length);
   const end = rest.indexOf('___');
   return end > 0 ? rest.substring(0, end) : '';
+}
+
+// Icons of other launcher pages can be in the tree with off-screen bounds.
+function visibleOn(home: HomePage, point: number[]): boolean {
+  if (!hasArea(home.pager)) {
+    return true;
+  }
+  const b = home.pager;
+  return point[0] >= b[0] && point[0] <= b[2] && point[1] >= b[1] && point[1] <= b[3];
 }
 
 async function firstText(el: AccessibilityElement): Promise<string> {
@@ -108,11 +120,11 @@ export class LauncherAppCatalog implements AppCatalog {
       for (let page = 0; page < MAX_PAGES; page++) {
         const home = await this.readHome();
         const icon = home.icons.find((i: Icon) => i.app === app);
-        if (icon && hasArea(icon.bounds)) {
-          const c = centreOf(icon.bounds);
+        const c = icon ? centreOf(icon.bounds) : [];
+        if (icon && hasArea(icon.bounds) && visibleOn(home, c)) {
           tapGesture(this.ctx, c[0], c[1], TAP_MS);
           await sleep(OPEN_SETTLE_MS);
-          const front = await readString((await this.ctx.getWindowRootElement()).attributeValue('bundleName'));
+          const front = await readString((await activeRoot(this.ctx)).attributeValue('bundleName'));
           if (front === app) {
             const ok: OutcomeOk = { kind: 'ok' };
             return ok;
@@ -133,8 +145,7 @@ export class LauncherAppCatalog implements AppCatalog {
   }
 
   private async goHome(): Promise<void> {
-    const root = await this.ctx.getWindowRootElement();
-    await root.performAction('home');
+    await globalAction(this.ctx, 'home');
     await sleep(HOME_SETTLE_MS);
   }
 
@@ -151,7 +162,7 @@ export class LauncherAppCatalog implements AppCatalog {
 
   private async readHome(): Promise<HomePage> {
     const page = new HomePage();
-    const root = await this.ctx.getWindowRootElement();
+    const root = await activeRoot(this.ctx);
     const stack: AccessibilityElement[] = [root];
     while (stack.length > 0) {
       const el = stack.pop() as AccessibilityElement;

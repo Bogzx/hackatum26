@@ -14,7 +14,7 @@ import {
   SetTextAction,
   TapAction,
 } from 'blindfold_core';
-import { centreOf, errorText, hasArea, sleep, swipeGesture, tapGesture } from './A11yRead';
+import { centreOf, errorText, globalAction, hasArea, sleep, swipeGesture, tapGesture } from './A11yRead';
 import { ScreenCache } from './ScreenCache';
 
 const TAP_MS = 80;
@@ -201,8 +201,7 @@ export class A11yActionPerformer implements ActionPerformer {
   }
 
   private async global(kind: string): Promise<ActionOutcome> {
-    const root = await this.ctx.getWindowRootElement();
-    await root.performAction(kind);
+    await globalAction(this.ctx, kind);
     return ok();
   }
 }

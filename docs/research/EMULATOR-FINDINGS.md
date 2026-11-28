@@ -175,7 +175,7 @@ The probe code is `device/entry/src/main/ets/agentext/Probes.ets`.
 | Need | Result |
 |---|---|
 | Enable | `requireNapi('accessibility.config').enableAbility('org.blindfold.agent/AgentAccessibility', ['retrieve','gesture'])` from the helper; `onConnect` 0.5 s later |
-| Stay enabled | **reinstalling the agent HAP disables it** (`hidumper -s AccessibilityManagerService -a '-c'` -> `client num: 0`); running the helper again restores it (`client num: 1`) |
+| Stay enabled | **reinstalling the agent HAP disables it** (`hidumper -s AccessibilityManagerService -a '-c'` -> `client num: 0`), or leaves it connected with **empty capabilities** (`capabilities:` blank, reads fail with `9300003`, `enableAbility` answers `9300002 already enabled`). `disableAbility` then `enableAbility` fixes both (`capabilities: retrieve/gesture/`) |
 | Read a window | `getWindowRootElement()` + `children` walk: 27 nodes in 16 ms (target app), 95 nodes in 113 ms (launcher); `inspectorKey`, `componentType`, `text`, `hintText`, `rect`, `clickable`, `editable`, `scrollable`, `longClickable` all readable |
 | Type into another app | `performAction('setText', {setText: v})` **does nothing until the field has focus**; after `performAction('click')` on it, the value lands and the app's `onChange` fires. The attribute read right after still returns the old text |
 | Tap, long press | `performAction('click' / 'longClick')` works on app Buttons; so do `injectGestureSync` paths of 100 ms and 1200 ms at the node centre |
@@ -189,7 +189,11 @@ The probe code is `device/entry/src/main/ets/agentext/Probes.ets`.
 
 - An action on the window root taken while our own UI was still starting failed once with `9300000 The target
   application failed to connect to the accessibility service`: re-read the root before acting.
-- The emulator clock (hilog) is UTC.
+- The emulator clock (hilog) is UTC; hilog cuts a line at about 4 KB, so long payloads are logged in chunks.
+- A task started by `aa start` on our own UIAbility begins while our window is still connecting: reads and
+  global actions on it fail with `9300000` for a few hundred ms, so the adapters retry the root up to 5 x 300 ms.
+- The OpenHarmony launcher keys each icon cell `SwiperPage_GridItem_[<bundle>___<id>___...]`; the agent's
+  AppCatalog reads those cells (16 apps on the first page here) and opens an app with a gesture tap on its cell.
 
 ## 4. Distributed features between two emulators
 

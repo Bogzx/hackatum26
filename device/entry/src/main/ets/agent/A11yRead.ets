@@ -42,6 +42,47 @@ export async function readBounds(el: AccessibilityElement): Promise<number[]> {
   }
 }
 
+// A window that is still starting refuses the connection (9300000) for a few hundred ms: retry a bounded number
+// of times before giving up.
+const ROOT_ATTEMPTS = 5;
+const ROOT_RETRY_MS = 300;
+
+export async function activeRoot(ctx: AccessibilityExtensionContext): Promise<AccessibilityElement> {
+  let last: Error = new Error('no active window');
+  for (let i = 0; i < ROOT_ATTEMPTS; i++) {
+    if (i > 0) {
+      await sleep(ROOT_RETRY_MS);
+    }
+    try {
+      const root = await ctx.getWindowRootElement();
+      if (root) {
+        return root;
+      }
+    } catch (e) {
+      last = new Error(errorText(e as Object));
+    }
+  }
+  throw last;
+}
+
+// A global action (home, back) on the active window, with the same bounded retry while a window is starting.
+export async function globalAction(ctx: AccessibilityExtensionContext, action: string): Promise<void> {
+  let last: Error = new Error('global action failed');
+  for (let i = 0; i < ROOT_ATTEMPTS; i++) {
+    if (i > 0) {
+      await sleep(ROOT_RETRY_MS);
+    }
+    try {
+      const root = await activeRoot(ctx);
+      await root.performAction(action);
+      return;
+    } catch (e) {
+      last = new Error(errorText(e as Object));
+    }
+  }
+  throw last;
+}
+
 export function centreOf(bounds: number[]): number[] {
   return [Math.round((bounds[0] + bounds[2]) / 2), Math.round((bounds[1] + bounds[3]) / 2)];
 }

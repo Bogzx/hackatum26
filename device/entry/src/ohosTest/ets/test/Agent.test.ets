@@ -61,7 +61,9 @@ async function perform(action: DeviceAction): Promise<ActionOutcome | undefined>
   return payload === '' ? undefined : JSON.parse(payload) as ActionOutcome;
 }
 
+// Stops the app first so it opens on its start screen, whatever an earlier run left on screen.
 async function startApp(bundleName: string): Promise<void> {
+  await abilityDelegatorRegistry.getAbilityDelegator().executeShellCommand('aa force-stop ' + bundleName);
   const want: Want = { bundleName: bundleName, abilityName: 'EntryAbility' };
   try {
     await abilityDelegatorRegistry.getAbilityDelegator().startAbility(want);
@@ -112,8 +114,7 @@ export default function agentTest() {
   describe('AccessibilityAdapters', () => {
     beforeAll(async () => {
       // Installing the test HAPs reinstalled the agent, which turns its extension off: the helper turns it on
-      // when it starts (a helper that is still running only comes to the front, so stop it first).
-      await abilityDelegatorRegistry.getAbilityDelegator().executeShellCommand('aa force-stop ' + HELPER);
+      // when it starts (startApp stops it first; a running helper would only come to the front).
       await startApp(HELPER);
       for (let i = 0; i < 12; i++) {
         const r = await observe();

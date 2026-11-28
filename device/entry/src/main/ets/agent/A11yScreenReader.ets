@@ -1,14 +1,11 @@
 import { AccessibilityElement, AccessibilityExtensionContext } from '@kit.AccessibilityKit';
 import { NO_PARENT, ObserveError, ObserveErrorCode, ObserveResult, RawNode, RawScreen, ScreenReader } from 'blindfold_core';
-import { errorText, readBool, readBounds, readChildren, readString, sleep } from './A11yRead';
+import { activeRoot, errorText, readBool, readBounds, readChildren, readString } from './A11yRead';
 import { ScreenCache } from './ScreenCache';
 
 // Upper bound on nodes per screen: keeps a PlanRequest well under the gateway's 256 KB limit.
 const MAX_NODES = 400;
 const OBSERVE_TIMEOUT_MS = 4000;
-// A window that is still starting refuses the connection (9300000) for a few hundred ms.
-const ROOT_ATTEMPTS = 4;
-const ROOT_RETRY_MS = 300;
 
 class Pending {
   el: AccessibilityElement;
@@ -48,20 +45,11 @@ export class A11yScreenReader implements ScreenReader {
   }
 
   private async read(): Promise<ObserveResult> {
-    let root: AccessibilityElement | undefined = undefined;
-    let lastError = 'no active window';
-    for (let i = 0; i < ROOT_ATTEMPTS && root === undefined; i++) {
-      if (i > 0) {
-        await sleep(ROOT_RETRY_MS);
-      }
-      try {
-        root = await this.ctx.getWindowRootElement();
-      } catch (e) {
-        lastError = errorText(e as Object);
-      }
-    }
-    if (root === undefined) {
-      return observeError('no_window', lastError);
+    let root: AccessibilityElement;
+    try {
+      root = await activeRoot(this.ctx);
+    } catch (e) {
+      return observeError('no_window', errorText(e as Object));
     }
     try {
       const app = await readString(root.attributeValue('bundleName'));
