@@ -64,6 +64,16 @@ describe('masker: default-deny, so private values never reach the cloud', () => 
     expect(out).not.toContain('<IBAN_1>');
   });
 
+  it('a name in prose of a language without a word list gets its own handle, so the recipient field gets only the name', () => {
+    const vault = new Vault();
+    expect(mask('Bonjour, François Lefèvre ici', vault)).toBe('<TEXT_1>, <TEXT_2> <TEXT_3>');
+    expect(mask('Ciao, sono Giuseppe Bianchi', vault)).toBe('<TEXT_4>, <TEXT_5> <TEXT_6>');
+    expect(mask('Привет, меня зовут Дмитрий Иванов', vault)).toBe('<TEXT_7>, <TEXT_8> <TEXT_9>');
+    expect(vault.values()).toContain('François Lefèvre');
+    expect(vault.values()).toContain('Giuseppe Bianchi');
+    expect(vault.values()).toContain('Дмитрий Иванов');
+  });
+
   it('non-Latin scripts and emoji are masked', () => {
     expect(mask('Привет Анна')).toBe('<TEXT_1>');
   });
