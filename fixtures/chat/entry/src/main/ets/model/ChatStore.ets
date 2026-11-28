@@ -19,7 +19,9 @@ export interface Contact {
 export const CONTACTS: Contact[] = [
   { id: 'landlord', name: 'Landlord', initials: 'L' },
   { id: 'jonas', name: 'Jonas Weber', initials: 'JW' },
-  { id: 'priya', name: 'Priya Nair', initials: 'PN' }
+  { id: 'priya', name: 'Priya Nair', initials: 'PN' },
+  { id: 'anna', name: 'Anna (neighbour)', initials: 'A' },
+  { id: 'dinner', name: 'Birthday (group)', initials: 'B' }
 ];
 
 export const MAX_TEXT_LENGTH: number = 1000;
@@ -47,6 +49,19 @@ function seedMessages(now: number): Message[] {
       text: 'Hi! Could you order the party food from the shop app for me? Two milk, one bread and three eggs. ' +
         'Please deliver to Jonas Weber, Lindenstraße 12, 80331 München, phone +49 151 2345 6789. Thanks!',
       time: now - 3 * HOUR
+    },
+    // The number is from the range the German regulator keeps unassigned for films (0171 39200 00-99).
+    {
+      contact: 'anna',
+      incoming: true,
+      text: 'The plumber who fixed our boiler: Marek Zielinski, +49 171 3920017. Say I sent you!',
+      time: now - 4 * HOUR
+    },
+    {
+      contact: 'dinner',
+      incoming: true,
+      text: "Dinner for Lena's birthday, Friday 19:30 at Trattoria Sole, Landsberger Str. 12",
+      time: now - 6 * HOUR
     },
     { contact: 'landlord', incoming: false, text: 'Hello, the heating works again. Thanks.', time: now - 5 * HOUR },
     {
