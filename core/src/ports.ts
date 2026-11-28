@@ -68,6 +68,10 @@ export interface ProgressEvent {
   stage: ProgressStage;
   note: string;
   record?: StepRecord;
+  // For the phone's step log only, with the record; never in a PlanRequest. The opened app's label, and the
+  // target's real name on the raw screen (fieldkind's displayLabel).
+  appLabel?: string;
+  targetLabel?: string;
 }
 
 // The user on the phone: questions, approvals, refusals, progress and cancel.
