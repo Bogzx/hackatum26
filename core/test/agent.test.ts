@@ -121,4 +121,23 @@ describe('runTask stops for the right reason', () => {
     expect(next!.history[next!.history.length - 1].outcome).toBe('refused');
     expect(w.user.refusals.length).toBe(1);
   });
+
+  it('the planner remembers which handles it read: its thought comes back in later requests', async () => {
+    let later: PlanRequest | undefined;
+    const w = world([
+      () => act({ type: 'open_app', app: CHAT }),
+      (req) => act({ type: 'tap', target: byText(req, 'Landlord').parent }),
+      (req) => {
+        const h = invoiceHandles(req);
+        return { ...act({ type: 'open_app', app: BANK }), thought: `invoice: ${h.amount} to ${h.name}, IBAN ${h.iban}` };
+      },
+      (req) => act({ type: 'tap', target: byText(req, 'New transfer').id }),
+      (req) => {
+        later = req;
+        return done();
+      },
+    ]);
+    await w.run("pay the landlord's invoice from the chat");
+    expect(later!.history[2].note).toMatch(/^invoice: <AMOUNT_\d+> to <TEXT_\d+>, IBAN <IBAN_\d+>$/);
+  });
 });
