@@ -141,3 +141,46 @@ describe('runTask stops for the right reason', () => {
     expect(later!.history[2].note).toMatch(/^invoice: <AMOUNT_\d+> to <TEXT_\d+>, IBAN <IBAN_\d+>$/);
   });
 });
+
+describe("the phone's step log names what each step touched, and those names stay on the phone", () => {
+  const labels = (w: ReturnType<typeof world>) =>
+    w.user.events
+      .filter((e) => e.record !== undefined)
+      .map((e) => [e.record!.action?.type ?? 'not an action', e.appLabel ?? '', e.targetLabel ?? '']);
+
+  it('an opened app goes by its label, a row by its real texts and a field by its label; the cloud sees none of them', async () => {
+    const w = world([
+      () => act({ type: 'open_app', app: CHAT }),
+      (req: PlanRequest) => act({ type: 'tap', target: req.screen.nodes.filter((n) => n.role === 'Row')[1].id }),
+      () => act({ type: 'open_app', app: BANK }),
+      (req: PlanRequest) => act({ type: 'tap', target: byText(req, 'New transfer').id }),
+      (req: PlanRequest) => act({ type: 'type', target: byHint(req, 'Recipient name').id, text: 'rent' }),
+      done,
+    ]);
+    const r = await w.run('look at the chats, then start a transfer');
+    expect(r.kind).toBe('done');
+    expect(labels(w)).toEqual([
+      ['open_app', 'Chat', ''],
+      ['tap', '', 'JW, Jonas Weber, 27.11. 01:14, Great, thank you! The lake one is my favourite.'],
+      ['open_app', 'Bank', ''],
+      ['tap', '', 'New transfer'],
+      ['type', '', 'Recipient name'],
+      ['done', '', ''],
+    ]);
+    const sent = w.planner.sent.join('\n');
+    expect(sent).not.toContain('Jonas Weber');
+    expect(sent).not.toContain('targetLabel');
+    expect(sent).not.toContain('appLabel');
+  });
+
+  it('an invalid action is logged without names, whatever JSON the planner sent, and the run goes on', async () => {
+    const w = world([() => act(null as never), () => act({ type: 'tap', target: 999 }), done]);
+    const r = await w.run('x');
+    expect(r.kind).toBe('done');
+    expect(labels(w)).toEqual([
+      ['not an action', '', ''],
+      ['tap', '', ''],
+      ['done', '', ''],
+    ]);
+  });
+});

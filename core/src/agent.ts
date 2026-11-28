@@ -2,12 +2,14 @@
 // -> record, until done/fail, the step limit, a cancel or a typed error. App-agnostic: it knows only the
 // accessibility tree and the action set.
 
+import { displayLabel } from './fieldkind';
 import { CommonWords, maskScreen, maskTask, maskText, unmaskedScreen } from './masker';
 import { ActionPerformer, AppCatalog, Clock, DeviceAction, Planner, ProgressEvent, ProgressStage, ScreenReader, UserChannel } from './ports';
 import { restoreType } from './restore';
 import {
   ActionOutcome,
   ObserveResult,
+  RawNode,
   RawScreen,
   TaskCancelled,
   TaskDone,
@@ -126,7 +128,7 @@ class TaskRun {
     }
     const checked = validateAction(planned.action, scopeOf(request));
     if (checked.kind === 'invalid') {
-      this.record(step, planned.action, 'invalid', checked.code + ': ' + checked.message);
+      this.record(step, planned.action, 'invalid', checked.code + ': ' + checked.message, raw);
       this.invalidInARow++;
       if (this.invalidInARow >= MAX_INVALID_IN_A_ROW) {
         return this.failed('invalid_actions', MAX_INVALID_IN_A_ROW + ' invalid actions in a row');
@@ -141,47 +143,47 @@ class TaskRun {
     this.progress(step, 'act', action.type);
     switch (action.type) {
       case 'done': {
-        this.record(step, action, 'ok', thought);
+        this.record(step, action, 'ok', thought, raw);
         const done: TaskDone = { kind: 'done', summary: action.summary, history: this.history };
         return done;
       }
       case 'fail':
-        this.record(step, action, 'ok', thought);
+        this.record(step, action, 'ok', thought, raw);
         return this.failed('agent_gave_up', action.reason);
       case 'ask_user': {
         const answer = await this.deps.user.ask(action.question);
         if (answer.kind === 'cancelled') {
-          this.record(step, action, 'failed', 'the user cancelled');
+          this.record(step, action, 'failed', 'the user cancelled', raw);
           return this.cancelled();
         }
-        this.record(step, action, 'ok', 'user answered: ' + this.mask(answer.text, raw.app, -1, 'answer'));
+        this.record(step, action, 'ok', 'user answered: ' + this.mask(answer.text, raw.app, -1, 'answer'), raw);
         return continueLoop();
       }
       case 'wait':
         await this.deps.clock.sleep(action.ms);
-        this.record(step, action, 'ok', thought);
+        this.record(step, action, 'ok', thought, raw);
         return continueLoop();
       case 'open_app': {
         const opened = await this.deps.apps.open(action.app);
         await this.settle(opened);
-        this.record(step, action, outcomeOf(opened), thought);
+        this.record(step, action, outcomeOf(opened), thought, raw);
         return continueLoop();
       }
       case 'type': {
         const restored = await restoreType(action, raw, this.vault, this.deps.user);
         if (restored.kind === 'refused') {
-          this.record(step, action, 'refused', restored.code + ': ' + restored.note);
+          this.record(step, action, 'refused', restored.code + ': ' + restored.note, raw);
           return continueLoop();
         }
         const typed = await this.deps.performer.perform(restored.action);
         await this.settle(typed);
-        this.record(step, action, outcomeOf(typed), thought);
+        this.record(step, action, outcomeOf(typed), thought, raw);
         return continueLoop();
       }
       default: {
         const performed = await this.deps.performer.perform(toDeviceAction(action));
         await this.settle(performed);
-        this.record(step, action, outcomeOf(performed), thought);
+        this.record(step, action, outcomeOf(performed), thought, raw);
         return continueLoop();
       }
     }
@@ -201,11 +203,32 @@ class TaskRun {
     return maskText(text, this.vault, this.deps.words, origin);
   }
 
-  private record(step: number, action: Action, outcome: StepOutcome, note: string): void {
+  private record(step: number, action: Action, outcome: StepOutcome, note: string, raw: RawScreen): void {
     const rec: StepRecord = { step: step, action: action, outcome: outcome, note: note };
     this.history.push(rec);
     const event: ProgressEvent = { step: step, stage: 'act', note: outcome, record: rec };
+    if (outcome !== 'invalid') {
+      this.label(event, action, raw);
+    }
     this.deps.user.progress(event);
+  }
+
+  // The step log's names for a validated action (an invalid one can be any JSON).
+  private label(event: ProgressEvent, action: Action, raw: RawScreen): void {
+    if (action.type === 'open_app') {
+      for (const a of this.apps) {
+        if (a.app === action.app) {
+          event.appLabel = a.label;
+        }
+      }
+    }
+    const target = targetNode(action, raw);
+    if (target !== undefined) {
+      const label = displayLabel(target, raw);
+      if (label.length > 0) {
+        event.targetLabel = label;
+      }
+    }
   }
 
   private progress(step: number, stage: ProgressStage, note: string): void {
@@ -236,6 +259,27 @@ function continueLoop(): StepDone {
 
 function outcomeOf(outcome: ActionOutcome): StepOutcome {
   return outcome.kind;
+}
+
+// The raw node an action points at, if it has a target that is on the screen.
+function targetNode(action: Action, raw: RawScreen): RawNode | undefined {
+  let target = -1;
+  switch (action.type) {
+    case 'tap':
+    case 'long_press':
+    case 'type':
+    case 'scroll':
+      target = action.target;
+      break;
+    default:
+      return undefined;
+  }
+  for (const n of raw.nodes) {
+    if (n.id === target) {
+      return n;
+    }
+  }
+  return undefined;
 }
 
 // tap, long_press, scroll, back and home go to the device unchanged.

@@ -97,6 +97,59 @@ export function nearestLabel(node: RawNode, screen: RawScreen): string {
   return best.text;
 }
 
+// What the phone calls a field (the approval, the step log): its own hint, else the label next to it.
+export function fieldLabel(node: RawNode, screen: RawScreen): string {
+  return node.hint.length > 0 ? node.hint : nearestLabel(node, screen);
+}
+
+// What the phone's step log calls an action's target, from the raw screen (it never leaves the phone): a field
+// by its label, any other node by its own text or hint, else by the texts inside it, as a screen reader names a
+// row ("L, Landlord, 03:15, ...").
+export function displayLabel(node: RawNode, screen: RawScreen): string {
+  if (isInputNode(node)) {
+    return fieldLabel(node, screen);
+  }
+  if (node.text.trim().length > 0) {
+    return clip(node.text);
+  }
+  if (node.hint.trim().length > 0) {
+    return clip(node.hint);
+  }
+  const texts: string[] = [];
+  for (const other of screen.nodes) {
+    if (other.text.trim().length > 0 && isInside(other, node.id, screen)) {
+      texts.push(other.text.trim());
+    }
+  }
+  return clip(texts.join(', '));
+}
+
+const MAX_DISPLAY_LABEL = 80;
+
+function clip(text: string): string {
+  const t = text.trim();
+  return t.length > MAX_DISPLAY_LABEL ? t.substring(0, MAX_DISPLAY_LABEL - 1) + '…' : t;
+}
+
+// Whether a node lies under the node `ancestor` (parent links; a broken tree ends the walk).
+function isInside(node: RawNode, ancestor: number, screen: RawScreen): boolean {
+  let parent = node.parent;
+  for (let hops = 0; hops < screen.nodes.length && parent >= 0; hops++) {
+    if (parent === ancestor) {
+      return true;
+    }
+    let next = -1;
+    for (const n of screen.nodes) {
+      if (n.id === parent) {
+        next = n.parent;
+        break;
+      }
+    }
+    parent = next;
+  }
+  return false;
+}
+
 // Distance from a label's box to a field's box when the label sits above or to the left; otherwise large.
 function labelDistance(label: number[], field: number[]): number {
   if (label.length < 4 || field.length < 4) {

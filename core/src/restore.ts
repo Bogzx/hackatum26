@@ -1,7 +1,7 @@
 // Restore: turn a planner `type` action (literal words + handles) into the literal text the device types,
 // handle by handle under the sink policy. Literal text from the planner is typed as is.
 
-import { classifyField, FieldKind, nearestLabel } from './fieldkind';
+import { classifyField, FieldKind, fieldLabel } from './fieldkind';
 import { ApprovalRequest, RefusalNotice, SetTextAction, UserChannel } from './ports';
 import { RawNode, RawScreen } from './result';
 import { sinkVerdict } from './sink';
@@ -104,9 +104,4 @@ function findNode(screen: RawScreen, id: number): RawNode | undefined {
     }
   }
   return undefined;
-}
-
-// What the approval calls the field: its own hint, else the label next to it.
-function fieldLabel(node: RawNode, screen: RawScreen): string {
-  return node.hint.length > 0 ? node.hint : nearestLabel(node, screen);
 }
