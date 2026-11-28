@@ -8,7 +8,17 @@
 // floor (the product: floor + model), at --threshold (default 0.5) and at matched over-masking: the threshold at
 // which the system hides at most as many harmless words as the floor (or --budget words). No model calls.
 import { loadPredictionFile, loadTestSet, runFloor, staleReason } from './load';
-import { atBudget, parseSubset, type Score, scoreNodes, type Subset, subsetTally, type System, systemHidden } from './score';
+import {
+  atBudget,
+  parseSubset,
+  type Score,
+  scoreNodes,
+  type Subset,
+  subsetTally,
+  type System,
+  systemHidden,
+  thresholdText,
+} from './score';
 
 const args = process.argv.slice(2);
 const preds: [string, string][] = [];
@@ -80,7 +90,7 @@ for (const [name, file] of preds) {
     const label = withFloor ? `floor + ${name}` : `${name} alone`;
     row(label, String(threshold), scoreNodes(set.nodes, systemHidden(system, floor.hidden, threshold)));
     const op = atBudget(set.nodes, system, floor.hidden, budget);
-    row(label, `${op.threshold === Infinity ? 'none' : op.threshold.toFixed(3)} (matched)`, op.score);
+    row(label, op.kind === 'ok' ? `${thresholdText(op.threshold)} (matched)` : `over budget (least hiding)`, op.score);
   }
 }
 

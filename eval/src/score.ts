@@ -84,8 +84,6 @@ function describe(action: PlanResponse, request: PlanRequest | undefined): strin
       return `done ${JSON.stringify(a.summary)}`;
     case 'fail':
       return `fail ${JSON.stringify(a.reason)}`;
-    case 'ask_user':
-      return `ask_user ${JSON.stringify(a.question)}`;
     case 'scroll':
       return `scroll${label} ${a.direction}`;
     case 'wait':

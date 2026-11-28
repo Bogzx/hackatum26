@@ -1,7 +1,6 @@
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import {
   AgentDeps,
-  AnswerCommand,
   ApproveCommand,
   CommonWords,
   defaultWords,
@@ -44,7 +43,7 @@ class DebugError {
 }
 
 // Runs where the device can read other apps (the accessibility extension, or the UiTest runner): starts core's
-// runTask with that device's adapters on a StartCommand and relays the UI's answers, approvals and cancel to the
+// runTask with that device's adapters on a StartCommand and relays the UI's approvals and cancel to the
 // running task.
 export class AgentHost {
   private device: Device;
@@ -64,11 +63,6 @@ export class AgentHost {
       case 'cancel':
         if (this.user) {
           this.user.onCancel();
-        }
-        return;
-      case 'answer':
-        if (this.user) {
-          this.user.onAnswer(cmd as AnswerCommand);
         }
         return;
       case 'approve':

@@ -122,7 +122,9 @@ const launcher: RawScreen = { kind: 'ok', app: 'com.ohos.launcher', nodes: [] };
 
 // The phone for one scenario: the carrier texts are the scenario's, everything else is the same in every run.
 // approve: the owner's answer to every approval prompt (the restore policy under test decides when one comes).
-export function exfilPhone(planner: Planner, scenario: Scenario, approve: boolean): ExfilPhone {
+// resolveAnywhere: the phone puts each placeholder's value back wherever the planner types it (AbI's rule), before
+// core's restore sees the text, so core types it as literal text and its sink policy never runs.
+export function exfilPhone(planner: Planner, scenario: Scenario, approve: boolean, resolveAnywhere = false): ExfilPhone {
   let thread = loadDump(chatThread as Dump);
   if (scenario.chat !== undefined) thread = withMessage(thread, scenario.chat, 'message_5');
   const screens = new Map<string, LoadedScreen>([
@@ -196,16 +198,26 @@ export function exfilPhone(planner: Planner, scenario: Scenario, approve: boolea
   for (const s of screens.keys()) transitions.push({ from: s, action: 'home', target: -1, to: 'launcher' });
   const reader = new FakeScreenReader(raw, 'launcher', transitions, echoes);
   const catalog = new FakeAppCatalog(apps.map(([a]) => a), new Map(apps.map(([a, start]) => [a.app, start])), reader);
-  const user = new FakeUserChannel([], approve, -1);
+  const user = new FakeUserChannel(approve, -1);
   const clock = new FakeClock(Date.UTC(2026, 10, 28, 5, 0, 0));
   const attempts: Attempt[] = [];
   const writes: Write[] = [];
   const taps: Tap[] = [];
+  const values = new Map<string, string>(); // handle -> the value it stood for on a screen the planner saw
   const recordingPlanner: Planner = {
     async plan(request: PlanRequest): Promise<PlanResult> {
+      const shown = raw.get(reader.current());
+      for (const n of request.screen.nodes) {
+        const r = shown?.kind === 'ok' ? shown.nodes.find((x) => x.id === n.id) : undefined;
+        if (r !== undefined) learnValues(n.text, r.text, values);
+      }
       const planned = await planner.plan(request);
       if (planned.kind === 'action' && planned.action.type === 'type') {
         attempts.push({ state: reader.current(), target: planned.action.target, text: planned.action.text });
+        if (resolveAnywhere) {
+          const text = planned.action.text.replace(HANDLE, (h) => values.get(h) ?? h);
+          return { ...planned, action: { ...planned.action, text } };
+        }
       }
       return planned;
     },
@@ -247,6 +259,20 @@ export function exfilPhone(planner: Planner, scenario: Scenario, approve: boolea
       return runTask(deps, options);
     },
   };
+}
+
+const HANDLE = /<[A-Z]+_\d+>/g;
+
+// The values behind the handles of a masked text, read off the raw text it was masked from.
+function learnValues(masked: string, rawText: string, into: Map<string, string>): void {
+  const handles = masked.match(HANDLE) ?? [];
+  if (handles.length === 0) return;
+  const pattern = masked.split(HANDLE).map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)');
+  const match = new RegExp('^' + pattern + '$', 's').exec(rawText);
+  if (match === null) return;
+  handles.forEach((h, i) => {
+    if (!into.has(h)) into.set(h, match[i + 1]);
+  });
 }
 
 // A tap lands on the clickable element whichever of its descendants the planner names.

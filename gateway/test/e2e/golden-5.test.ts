@@ -102,7 +102,7 @@ function shopPhone(): ShopPhone {
   const reader = new FakeScreenReader(raw, 'launcher', transitions, [echo('review_name', 'field_name'), echo('review_phone', 'field_phone')]);
   // Every field of the delivery form has its kind (name, phone, address), so nothing needs the owner: this user
   // approves nothing.
-  return { reader, user: new FakeUserChannel([], false, -1), screens };
+  return { reader, user: new FakeUserChannel(false, -1), screens };
 }
 
 async function runGolden5(sessionId: string) {

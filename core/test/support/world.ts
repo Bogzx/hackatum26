@@ -65,7 +65,6 @@ export interface World extends Phone {
 export interface PhoneOptions {
   injection?: string;
   approve?: boolean;
-  answers?: string[];
   cancelAfter?: number;
   detector?: PiiDetector;
   secrets?: OwnerSecrets;
@@ -324,14 +323,14 @@ export function flatPhone(planner: Planner, read: LookupOptions, opts: PhoneOpti
 }
 
 // A tap lands on the clickable element whichever of its descendants the planner names (a tap at the centre).
-function tapInside(screens: Map<string, LoadedScreen>, from: string, element: number, to: string): FakeTransition[] {
+export function tapInside(screens: Map<string, LoadedScreen>, from: string, element: number, to: string): FakeTransition[] {
   const nodes = screens.get(from)!.screen.nodes;
   const inside = (n: number): boolean => n === element || (n >= 0 && inside(nodes[n].parent));
   return nodes.filter((n) => inside(n.id)).map((n) => ({ from, action: 'tap', target: n.id, to }));
 }
 
 // The phone around a set of screens: starts on the launcher, `home` returns to it from every screen.
-function boot(
+export function boot(
   planner: Planner,
   opts: PhoneOptions,
   screens: Map<string, LoadedScreen>,
@@ -348,7 +347,7 @@ function boot(
     new Map(apps.map(([a, start]) => [a.app, start])),
     reader,
   );
-  const user = new FakeUserChannel(opts.answers ?? [], opts.approve ?? false, opts.cancelAfter ?? -1, opts.destination ?? '');
+  const user = new FakeUserChannel(opts.approve ?? false, opts.cancelAfter ?? -1, opts.destination ?? '');
   const clock = new FakeClock(Date.UTC(2026, 10, 28, 5, 0, 0));
   const deps: AgentDeps = {
     screen: reader,

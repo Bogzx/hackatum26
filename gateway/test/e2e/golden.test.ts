@@ -100,7 +100,7 @@ describe('golden path 1: pay the landlord from the chat, blindfolded, through th
   it('fills the bank form with the real values while the gateway records only handles', async () => {
     const r = await run('golden-1.jsonl', 'gp1', 'on', undefined, true);
     expect(r.result.kind).toBe('done');
-    expect(r.w.user.approvals.map((a) => [a.reason, a.valueType, a.app])).toEqual([['first_app', 'IBAN', BANK]]);
+    expect(r.w.user.approvals.map((a) => [a.reason, a.values, a.app])).toEqual([['first_app', [{ type: 'IBAN', count: 1 }], BANK]]);
     expect(r.w.reader.current()).toBe('bank-review');
     expect(typed(r.w, 'field_name')).toBe(NAME);
     expect(typed(r.w, 'field_iban')).toBe(IBAN);

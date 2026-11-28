@@ -57,7 +57,9 @@ export class HouseModel {
     if (session === undefined || notifier === undefined) {
       return;
     }
-    const view: StatusView = statusView({ on: session.blindfold, hidden: session.hiddenCount(), saved: this.saved });
+    const view: StatusView = statusView({
+      on: session.activeBlindfold(), next: session.blindfold, hidden: session.hiddenCount(), saved: this.saved
+    });
     const key = `${view.title}\n${view.body}`;
     if (key === this.shown) {
       return;
