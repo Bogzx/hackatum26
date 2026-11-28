@@ -12,7 +12,8 @@ export function resolveBeats(storyboard, overrides = {}) {
     const chosen = beat.variant[String(switches[beat.variantOf])];
     if (!chosen) return beat;
     const { describe, ...fields } = chosen;
-    const slots = describe ? beat.slots.map((slot, i) => ({ ...slot, describe: describe[i] })) : beat.slots;
+    const own = fields.slots ?? beat.slots;
+    const slots = describe ? own.map((slot, i) => ({ ...slot, describe: describe[i] })) : own;
     return { ...beat, ...fields, slots };
   });
 }

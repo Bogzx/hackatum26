@@ -70,3 +70,10 @@ test('the planned beats fit the length limit', () => {
   const total = resolveBeats(storyboard).reduce((sum, b) => sum + b.seconds, 0);
   assert.ok(total >= 75 && total <= storyboard.maxSeconds, `${total}s`);
 });
+
+test('the ID-scan judge beat uses its own recordings, not the Demo Chat ones', () => {
+  const judge = resolveBeats(storyboard).find((b) => b.id === 'judge');
+  assert.deepEqual(judge.slots.map((s) => s.file), ['judge-laptop', 'judge-phone']);
+  const invoice = resolveBeats(storyboard, { photo: 'invoice' }).find((b) => b.id === 'judge');
+  assert.deepEqual(invoice.slots.map((s) => s.file), ['judge-phone', 'judge-panel']);
+});
