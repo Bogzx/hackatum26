@@ -2,6 +2,7 @@ import { describe, it, expect } from '@ohos/hypium';
 import { abilityDelegatorRegistry, Driver } from '@kit.TestKit';
 import { util } from '@kit.ArkTS';
 import { Want } from '@kit.AbilityKit';
+import { pasteboard } from '@kit.BasicServicesKit';
 import { ActionOutcome, DeviceAction, ObserveResult, RawNode, RawScreen, SCREEN_TARGET } from 'blindfold_core';
 import { AGENT_BUNDLE } from '../../../main/ets/bus/Bus';
 import { LayoutRead, LayoutResult, layoutScreen } from '../uitest/LayoutScreen';
@@ -161,6 +162,38 @@ export default function uiTestPerformTest() {
       expect((await rig.perform({ type: 'set_text', target: id, value: 'Second' })).kind).assertEqual('ok');
       s = await rig.observe();
       expect(text(s, idOf(s, composer))).assertEqual('Second');
+    });
+
+    // A typed value never stays on the system clipboard, where the keyboard's "From clipboard" strip offers it in
+    // every other app (on the Mate a to-do typed into Notepad showed up in Demo Bank's form). Several lines and
+    // umlauts are the values that leaked there.
+    it('a_typed_value_never_stays_on_the_clipboard', 0, async () => {
+      const rig = new Rig();
+      const board = pasteboard.getSystemPasteboard();
+      const s = await openLandlord(rig);
+      const leaked: string[] = [];
+      for (const value of ['plain 12', 'Grüße ß', 'call the dentist\nrenew my passport']) {
+        board.clearDataSync();
+        expect((await rig.perform({ type: 'set_text', target: idOf(s, composer), value: value })).kind)
+          .assertEqual('ok');
+        if (board.hasDataSync()) {
+          leaked.push(value);
+        }
+      }
+      expect(JSON.stringify(leaked)).assertEqual('[]');
+    });
+
+    // What the owner copied stays on the clipboard when the value is typed as keys: only UiTest's own paste is
+    // cleared.
+    it('a_value_typed_as_keys_leaves_the_owners_clipboard_alone', 0, async () => {
+      const rig = new Rig();
+      const board = pasteboard.getSystemPasteboard();
+      const s = await openLandlord(rig);
+      board.setDataSync(pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, 'copied by the owner'));
+      expect((await rig.perform({ type: 'set_text', target: idOf(s, composer), value: 'plain 12' })).kind)
+        .assertEqual('ok');
+      expect(board.hasDataSync()).assertTrue();
+      board.clearDataSync();
     });
 
     // Typing closes the keyboard again, so the form's Review button below the fields is on the next screen.
