@@ -393,7 +393,8 @@ it matched over-masking (@method).
 
 @formula extends the rule in three steps: a weight for the word that depends on the kind of slot, what the
 phone has itself seen of the word, and a threshold that depends on what hiding costs in that kind of slot. Its
-constants are not fitted yet.
+constants were fitted on devhard (@devhard) and frozen before its one scoring on the frozen sets, which has not
+been run yet. On devhard only the first step lowered leaks, so that scoring tests the first step alone.
 
 = Measuring the two terms <method>
 
@@ -1410,7 +1411,8 @@ word-blind input, and a run on a physical phone. The sets are small and were lab
 // The formal version of the theory section, with its symbol table. Its checks: paper/repro/test_theory.py.
 #include "theory.typ"
 
-// An extension of the rule of the theory section; its constants are not frozen yet. Code: ml/formula/.
+// An extension of the rule of the theory section. Its constants are frozen (ml/formula/constants.json,
+// ml/formula/PREREG.md); its score on the frozen sets is pending. Code: ml/formula/.
 #include "formula.typ"
 
 = The layer in detail <app-layer>
