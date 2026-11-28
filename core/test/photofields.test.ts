@@ -1,11 +1,15 @@
 // "Add from photo": the owner photographs a document and the phone turns its text into fields to save. The lines are
-// the synthetic specimens (fixtures/checkin/specimens) as a PP-OCR reader returns them (RapidOCR, PP-OCRv4 det):
-// bold print loses its spaces ("LIANAMAREN", "Documentnumber") and the zone's X comes back as a multiplication sign.
+// the synthetic specimens (fixtures/checkin/specimens) as the phone reads them (device PhotoText on the emulator:
+// PP-OCRv4 det in tiles + PP-OCRv6 rec), and as another PP-OCR reader reads them (*.host.json: RapidOCR on the
+// host), which drops the spaces of bold print ("LIANAMAREN", "Documentnumber") and reads the zone's X as a
+// multiplication sign.
 import { describe, expect, it } from 'vitest';
 import { checkDigit, PhotoField, photoFields, PhotoFieldsRead } from '../src/photofields';
 import { ImageTextLine } from '../src/result';
 import idLines from './fixtures/photo-specimen-id.json';
 import insuranceLines from './fixtures/photo-specimen-insurance.json';
+import idHostLines from './fixtures/photo-specimen-id.host.json';
+import insuranceHostLines from './fixtures/photo-specimen-insurance.host.json';
 
 function read(lines: ImageTextLine[]): PhotoFieldsRead {
   const r = photoFields(lines);
@@ -25,19 +29,31 @@ describe('fields from a photo', () => {
       ['Given names', 'LIANA MAREN', 'NAME'],
       ['Date of birth', '12.03.1994', 'DATE'],
       ['Nationality', 'UTOPIAN', 'TEXT'],
-      ['Documentnumber', 'L7X4K2P9R', 'TEXT'],
+      ['Document number', 'L7X4K2P9R', 'TEXT'],
       ['Date of expiry', '30.08.2031', 'DATE'],
       ['Address', 'Kastanienweg 14, 80331 Musterstadt', 'ADDRESS'],
     ]);
     expect(r.mrz).toBe('valid');
     expect(r.fields.filter((f) => f.checked).map((f) => f.label)).toEqual(
-      ['Surname', 'Given names', 'Date of birth', 'Documentnumber', 'Date of expiry']);
+      ['Surname', 'Given names', 'Date of birth', 'Document number', 'Date of expiry']);
   });
 
-  it('names whose spaces the OCR dropped get them back from the zone', () => {
-    const r = read(idLines as ImageTextLine[]);
-    expect(idLines.some((l) => l.text === 'LIANAMAREN')).toBe(true);
-    expect(r.fields.find((f) => f.label === 'Given names')?.value).toBe('LIANA MAREN');
+  it('a reader that drops spaces and misreads the zone\'s X still gets the fields, names spaced again by the zone', () => {
+    const r = read(idHostLines as ImageTextLine[]);
+    expect(idHostLines.some((l) => l.text === 'LIANAMAREN')).toBe(true);
+    expect(r.mrz).toBe('valid');
+    expect(pairs(r.fields).map((p) => p.slice(0, 2))).toEqual([
+      ['Surname', 'VOSSBERG'],
+      ['Given names', 'LIANA MAREN'],
+      ['Date of birth', '12.03.1994'],
+      ['Nationality', 'UTOPIAN'],
+      ['Documentnumber', 'L7X4K2P9R'],
+      ['Date of expiry', '30.08.2031'],
+      ['Address', 'Kastanienweg 14, 80331 Musterstadt'],
+    ]);
+    const insurance = read(insuranceHostLines as ImageTextLine[]);
+    expect(insurance.fields.map((f) => f.label)).toEqual(['Member', 'Member ID', 'Policy number', 'Date of birth',
+      'Valid until', 'Insurer', 'Emergency line', 'Email']);
   });
 
   it('the title, the notice and the empty photo box are not taken as fields but reported as unused', () => {
@@ -55,8 +71,8 @@ describe('fields from a photo', () => {
       ['Policy number', 'HP-5520-0931', 'TEXT'],
       ['Date of birth', '12.03.1994', 'DATE'],
       ['Valid until', '31.12.2028', 'DATE'],
-      ['Insurer', 'DemoHealthMutual', 'TEXT'],
-      ['Emergency line', '+493055501847', 'PHONE'],
+      ['Insurer', 'Demo Health Mutual', 'TEXT'],
+      ['Emergency line', '+49 30 5550 1847', 'PHONE'],
       ['Email', 'claims@demo-health.example', 'EMAIL'],
     ]);
     expect(r.mrz).toBe('none');
@@ -65,12 +81,11 @@ describe('fields from a photo', () => {
 
   it('a misread zone confirms nothing, and the fields are still read from their labels', () => {
     const lines = (idLines as ImageTextLine[]).map((l) =>
-      l.text.startsWith('I<UT') ? { text: l.text.replace('L7\u00d74K2P9R', 'L7X4K2P8R'), bounds: l.bounds } : l);
+      l.text.startsWith('I<UT') ? { text: l.text.replace('L7X4K2P9R', 'L7X4K2P8R'), bounds: l.bounds } : l);
     const r = read(lines);
     expect(r.mrz).toBe('invalid');
     expect(r.fields.every((f) => !f.checked)).toBe(true);
-    expect(r.fields.find((f) => f.label === 'Documentnumber')?.value).toBe('L7X4K2P9R');
-    expect(r.fields.find((f) => f.label === 'Given names')?.value).toBe('LIANAMAREN');
+    expect(r.fields.find((f) => f.label === 'Document number')?.value).toBe('L7X4K2P9R');
   });
 
   it('"Label: value" on one line is a field; a clock time or a sentence is not', () => {
