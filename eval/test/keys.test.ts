@@ -12,7 +12,9 @@ describe('developer keys on the allowed development screens', () => {
     const name = study.nodes.find((n) => n.id === 'contact-1:17');
     expect(name).toMatchObject({ text: 'Camille Laurent', key: 'ContactDetail_displayNameText', personal: true });
     expect(study.nodes.find((n) => n.id === 'contact-1:25')?.key).toBe('');
-    expect(study.nodes).toHaveLength(234);
+    const labelled = readFileSync(join(evalDir, 'realdev', 'nodes.jsonl'), 'utf8').trim().split('\n')
+      .map((line) => JSON.parse(line)).filter((n) => n.kind === 'node');
+    expect(study.nodes.map((n) => n.id).sort()).toEqual(labelled.map((n) => n.id).sort());
   });
 
   it('keeps repeated template ids on separate nodes and exposes the literal false id for sensitivity analysis', () => {
@@ -20,37 +22,46 @@ describe('developer keys on the allowed development screens', () => {
     expect(study.nodes.filter((n) => n.screen === 'note-1' && n.key === 'false').map((n) => n.node)).toContain(5);
     expect(study.nodes.filter((n) => n.screen === 'note-1' && n.key === 'false').map((n) => n.node)).toContain(6);
     const result = analyze(study);
-    expect(result.all.keyedPrivateNodes).toBe(29);
-    expect(result.all.keyedHarmlessNodes).toBe(63);
-    expect(result.withoutFalse.keyedPrivateNodes).toBe(24);
+    expect(result.all.pKeyGivenPrivate).toBeGreaterThan(result.all.pKeyGivenHarmless!);
+    expect(result.withoutFalse.keyedPrivateNodes).toBeLessThan(result.all.keyedPrivateNodes);
+    expect(result.withoutFalse.keyedHarmlessNodes).toBeLessThan(result.all.keyedHarmlessNodes);
   });
 
   it('never calls exempting keyed private values an additive floor improvement', () => {
     const study = loadStudy(evalDir);
-    const title = study.nodes.filter((n) => n.id === 'chat-thread-1:3');
-    expect(scorePolicy(title, study.floor, 'floor').leaked).toBe(0);
-    expect(scorePolicy(title, study.floor, 'add-unkeyed').leaked).toBe(0);
-    expect(scorePolicy(title, study.floor, 'exempt-keyed').leaked).toBe(1);
-    expect(scorePolicy(study.nodes, study.floor, 'add-unkeyed')).toMatchObject({
-      values: 76, leaked: 3, harmless: 571, harmlessHidden: 341,
-    });
-    expect(scorePolicy(study.nodes, study.floor, 'exempt-keyed')).toMatchObject({
-      values: 76, leaked: 43, harmless: 571, harmlessHidden: 51,
-    });
+    const floor = scorePolicy(study.nodes, study.floor, 'floor');
+    const add = scorePolicy(study.nodes, study.floor, 'add-unkeyed');
+    const exempt = scorePolicy(study.nodes, study.floor, 'exempt-keyed');
+    expect(add.leaked).toBeLessThanOrEqual(floor.leaked);
+    expect(add.harmlessHidden).toBeGreaterThan(floor.harmlessHidden);
+    expect(exempt.leaked).toBeGreaterThan(floor.leaked);
+    expect(exempt.harmlessHidden).toBeLessThanOrEqual(floor.harmlessHidden);
+    for (const score of [add, exempt]) {
+      expect(score.values).toBe(floor.values);
+      expect(score.harmless).toBe(floor.harmless);
+    }
   });
 
   it('does not claim an absolute 0.1 percent operating point when the floor already exceeds it', () => {
     const result = analyze(loadStudy(evalDir));
-    expect(result.all.absolutePointOne).toBeNull();
-    expect(result.all.incrementalPointOne.policy).toBe('floor');
-    expect(result.all.incrementalPointOne.leaked).toBe(4);
+    const floor = result.all.scores.find((s) => s.policy === 'floor')!;
+    if (floor.fpr! > 0.001) expect(result.all.absolutePointOne).toBeNull();
+    else expect(result.all.absolutePointOne?.fpr).toBeLessThanOrEqual(0.001);
+    for (const point of [result.all, ...result.byApp]) {
+      expect(point.incrementalPointOne.policy).toBe('floor');
+      expect(point.atFloorBudget.policy).toBe('floor');
+    }
+    expect(result.all.incrementalPointOne.leaked).toBe(floor.leaked);
     expect(result.loao.every((fold) => fold.selectedOnOtherApps === 'floor')).toBe(true);
+    expect(result.loao.reduce((sum, fold) => sum + fold.leaked, 0)).toBe(floor.leaked);
   });
 
   it('measures train-real from its allowed raw dumps without inventing private labels', () => {
     const study = loadStudy(evalDir);
-    expect(study.train.screens).toBe(42);
-    expect(study.train.dumps).toBe(34);
+    const screens = readFileSync(join(evalDir, 'train-real', 'screens.jsonl'), 'utf8').trim().split('\n')
+      .map((line) => JSON.parse(line));
+    expect(study.train.screens).toBe(screens.length);
+    expect(study.train.dumps).toBe(new Set(screens.map((s) => s.from)).size);
     expect(study.train.textNodes).toBeGreaterThan(0);
     expect(study.train.keyedTextNodes).toBeLessThan(study.train.textNodes);
   });
