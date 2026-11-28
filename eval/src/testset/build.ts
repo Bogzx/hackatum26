@@ -4,14 +4,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fieldLabel, isInputNode } from '../../../core/src/fieldkind';
-import { defaultWords } from '../../../core/src/masker';
 import type { RawNode, RawScreen } from '../../../core/src/result';
 import { type Dump, loadDump } from '../../../core/test/support/dump';
 import { parseMarkup } from './markup';
-import { words } from './score';
 import { sourceOf } from './sources';
 import { HARMLESS, LABELS, SCREENS, type ScreenSpec } from './spec';
 import type { GoldSpan, TestNode, TestScreen, TestSetMeta } from './types';
+import type { OnWordList } from './wordlist';
 
 export const TESTSET_DIR = join(import.meta.dirname, '..', '..', 'testset');
 
@@ -122,13 +121,12 @@ function buildScreen(
   return { screen: { kind: 'screen', screen: spec.screen, from: spec.from, note: spec.note, raw }, marks };
 }
 
-export function build(): BuildResult {
+export function build(onWordList: OnWordList): BuildResult {
   const errors: string[] = [];
   const screens: TestScreen[] = [];
   const nodes: TestNode[] = [];
   const seen = new Set<string>();
   const used = new Set<string>();
-  const common = defaultWords();
   for (const spec of SCREENS) {
     const { screen, marks } = buildScreen(spec, errors, used);
     screens.push(screen);
@@ -158,7 +156,7 @@ export function build(): BuildResult {
           ...s,
           source,
           wordName: source === 'common-word-names',
-          onWordList: words(s.value).every(([a, b]) => common.has(s.value.slice(a, b))),
+          onWordList: onWordList(s.value),
         };
       });
       for (const s of spans) if (s.source === '') errors.push(`${spec.screen}: "${s.value}" is on no source list`);
