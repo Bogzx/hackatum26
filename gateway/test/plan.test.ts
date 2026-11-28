@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Server } from 'node:http';
 import { readFile, readdir } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import type { PlanRequest, PlanResponse } from '../../core/src/wire';
+import type { PlanResponse } from '../../core/src/wire';
 import { FakeClock } from '../src/adapters/clock';
 import { MemoryCostLedger } from '../src/adapters/costLedger';
 import { DeepSeekClient } from '../src/adapters/deepseek';
@@ -13,45 +13,8 @@ import { createServer } from '../src/http/server';
 import { plan } from '../src/planner/plan';
 import type { LlmClient } from '../src/ports';
 import { PROMPT_VERSION } from '../src/prompt/v1';
+import { request } from './fixtures';
 import { close, completion, fakeProvider, listen, tempDir, TEST_KEY } from './helpers';
-
-// A masked bank form, in the shape the device sends (CONTRACT wire format, protocol 1).
-function request(overrides: Partial<PlanRequest> = {}): PlanRequest {
-  return {
-    protocol: 1,
-    sessionId: 'sess-1',
-    step: 4,
-    task: "pay the landlord's invoice from the chat",
-    blindfold: 'on',
-    screen: {
-      app: 'org.example.bank',
-      nodes: [
-        { id: 0, role: 'Column', text: '', hint: '', bounds: [0, 0, 720, 1280], flags: [], parent: -1 },
-        { id: 1, role: 'Text', text: 'New transfer', hint: '', bounds: [24, 80, 696, 140], flags: [], parent: 0 },
-        { id: 2, role: 'Text', text: 'IBAN', hint: '', bounds: [24, 180, 696, 220], flags: [], parent: 0 },
-        {
-          id: 3, role: 'TextInput', text: '', hint: 'IBAN', bounds: [24, 220, 696, 300],
-          flags: ['clickable', 'editable'], parent: 0,
-        },
-        { id: 4, role: 'Button', text: 'Continue', hint: '', bounds: [24, 1100, 696, 1180], flags: ['clickable'], parent: 0 },
-      ],
-    },
-    apps: [
-      { app: 'org.example.chat', label: 'Chat' },
-      { app: 'org.example.bank', label: 'Bank' },
-    ],
-    history: [
-      { step: 1, action: { type: 'open_app', app: 'org.example.chat' }, outcome: 'ok', note: '' },
-      { step: 2, action: { type: 'tap', target: 7 }, outcome: 'ok', note: '' },
-      { step: 3, action: { type: 'open_app', app: 'org.example.bank' }, outcome: 'ok', note: '' },
-    ],
-    handles: [
-      { handle: '<IBAN_1>', type: 'IBAN', originApp: 'org.example.chat' },
-      { handle: '<AMOUNT_1>', type: 'AMOUNT', originApp: 'org.example.chat' },
-    ],
-    ...overrides,
-  };
-}
 
 const TYPE_IBAN = JSON.stringify({
   thought: 'The IBAN field is empty; fill it.',
@@ -78,7 +41,7 @@ async function gateway(llm: LlmClient, capMicroUsd = 2_000_000): Promise<Gateway
   const cache = new FileReplyCache(join(dataDir, 'cache'));
   const logs: string[] = [];
   const server = createServer({
-    plan: (body) => plan({ llm, cache, ledger, recorder }, body),
+    plan: (body) => plan({ planner: { kind: 'model', llm, cache, ledger }, recorder }, body),
     recorder,
     ledger,
     clock,
