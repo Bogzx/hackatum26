@@ -61,7 +61,7 @@ def main():
         rows = json.loads(output)
     target = Path(__file__).with_name("sink.csv")
     with target.open("w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=["commit", *rows[0]])
+        writer = csv.DictWriter(f, fieldnames=["commit", *rows[0]], lineterminator="\n")
         writer.writeheader()
         writer.writerows({"commit": COMMIT, **row} for row in rows)
     print(f"wrote {target}: {len(rows)} computed restore decisions")

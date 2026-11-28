@@ -61,7 +61,7 @@ def main():
         raise RuntimeError("development dataset differs across commits")
     target = Path(__file__).with_name("leaks.csv")
     with target.open("w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=rows[0].keys())
+        writer = csv.DictWriter(f, fieldnames=rows[0].keys(), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
     print(f"wrote {target}")
