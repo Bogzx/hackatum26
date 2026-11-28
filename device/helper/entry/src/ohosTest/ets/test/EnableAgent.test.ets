@@ -21,13 +21,18 @@ class CodedError extends Error {
   }
 }
 
+const ALREADY_ENABLED: number = 9300002;
+
+// Behaves like accessibility.config: enabling a listed extension answers ALREADY_ENABLED and changes nothing.
 // Enabled ids appear in enabledIds() after `listDelay` calls of waitForChange (0 = at once).
 class FakeConfig implements A11yConfig {
   exts: ExtensionInfo[] = [];
   enabled: string[] = [];
+  granted: Map<string, string[]> = new Map<string, string[]>();
   enableError: number = 0;
+  disableError: number = 0;
   listDelay: number = 0;
-  enableCalls: string[] = [];
+  calls: string[] = [];
   private pending: string[] = [];
   private waits: number = 0;
 
@@ -39,11 +44,25 @@ class FakeConfig implements A11yConfig {
     return this.enabled;
   }
 
+  disable(id: string): Promise<void> {
+    this.calls.push('disable ' + id);
+    if (this.disableError !== 0) {
+      return Promise.reject(new CodedError(this.disableError));
+    }
+    this.enabled = this.enabled.filter((e: string) => e !== id);
+    this.granted.delete(id);
+    return Promise.resolve();
+  }
+
   enable(id: string, capabilities: string[]): Promise<void> {
-    this.enableCalls.push(id);
+    this.calls.push('enable ' + id);
     if (this.enableError !== 0) {
       return Promise.reject(new CodedError(this.enableError));
     }
+    if (this.enabled.indexOf(id) >= 0) {
+      return Promise.reject(new CodedError(ALREADY_ENABLED));
+    }
+    this.granted.set(id, capabilities);
     if (this.listDelay === 0) {
       this.enabled.push(id);
     } else {
@@ -60,6 +79,10 @@ class FakeConfig implements A11yConfig {
     }
     return Promise.resolve();
   }
+
+  grantedTo(id: string): string {
+    return (this.granted.get(id) ?? []).join(',');
+  }
 }
 
 function ext(id: string): ExtensionInfo {
@@ -73,7 +96,7 @@ export default function enableAgentTest() {
       config.exts = [ext(OTHER_EXT)];
       const report: EnableReport = await enableAgent(config);
       expect(report.kind).assertEqual(ReportKind.NotInstalled);
-      expect(config.enableCalls.length).assertEqual(0);
+      expect(config.calls.length).assertEqual(0);
     });
 
     it('onlyTheAgentBundleIsEnabled', 0, async () => {
@@ -81,16 +104,37 @@ export default function enableAgentTest() {
       config.exts = [ext(OTHER_EXT), ext(AGENT_EXT)];
       const report: EnableReport = await enableAgent(config);
       expect(report.kind).assertEqual(ReportKind.Enabled);
-      expect(config.enableCalls.join(',')).assertEqual(AGENT_EXT);
+      expect(config.calls.join(',')).assertEqual('enable ' + AGENT_EXT);
     });
 
     it('rerunWhenAlreadyEnabledReportsEnabled', 0, async () => {
       const config = new FakeConfig();
       config.exts = [ext(AGENT_EXT)];
       config.enabled = [AGENT_EXT];
-      config.enableError = 9300002;
+      config.granted.set(AGENT_EXT, ['retrieve', 'gesture']);
       const report: EnableReport = await enableAgent(config);
       expect(report.kind).assertEqual(ReportKind.Enabled);
+      expect(config.grantedTo(AGENT_EXT)).assertEqual('retrieve,gesture');
+    });
+
+    it('agentLeftOnWithoutCapabilitiesAfterReinstallGetsThemBack', 0, async () => {
+      const config = new FakeConfig();
+      config.exts = [ext(AGENT_EXT)];
+      config.enabled = [AGENT_EXT];
+      config.granted.set(AGENT_EXT, []);
+      const report: EnableReport = await enableAgent(config);
+      expect(report.kind).assertEqual(ReportKind.Enabled);
+      expect(config.grantedTo(AGENT_EXT)).assertEqual('retrieve,gesture');
+    });
+
+    it('disableRefusalIsReportedWithItsCode', 0, async () => {
+      const config = new FakeConfig();
+      config.exts = [ext(AGENT_EXT)];
+      config.enabled = [AGENT_EXT];
+      config.disableError = 201;
+      const report: EnableReport = await enableAgent(config);
+      expect(report.kind).assertEqual(ReportKind.Failed);
+      expect(report.code).assertEqual(201);
     });
 
     it('systemRefusalIsReportedWithItsCode', 0, async () => {

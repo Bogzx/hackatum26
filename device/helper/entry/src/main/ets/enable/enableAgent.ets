@@ -4,9 +4,6 @@ import { BusinessError } from '@kit.BasicServicesKit';
 // accessibility service.
 export const AGENT_BUNDLE: string = 'org.blindfold.agent';
 
-// accessibility.config error: the ability is already enabled.
-const ALREADY_ENABLED: number = 9300002;
-
 export class ExtensionInfo {
   id: string;
   bundleName: string;
@@ -23,6 +20,7 @@ export class ExtensionInfo {
 export interface A11yConfig {
   installed(): ExtensionInfo[];
   enabledIds(): string[];
+  disable(id: string): Promise<void>;
   enable(id: string, capabilities: string[]): Promise<void>;
   // Resolves when the enabled list changes or after timeoutMs.
   waitForChange(timeoutMs: number): Promise<void>;
@@ -77,7 +75,9 @@ function missingIds(config: A11yConfig, ids: string[]): string[] {
 }
 
 // Enables every accessibility extension of AGENT_BUNDLE with the capabilities it declares, then checks the
-// system's enabled list. Safe to run again: an extension that is already on counts as enabled.
+// system's enabled list. An extension that is already on is turned off first: after an agent reinstall the system
+// can keep it connected with no capabilities, and enableAbility then only answers "already enabled". Safe to run
+// again.
 export async function enableAgent(config: A11yConfig): Promise<EnableReport> {
   let installed: ExtensionInfo[] = [];
   try {
@@ -91,12 +91,12 @@ export async function enableAgent(config: A11yConfig): Promise<EnableReport> {
   const ids: string[] = installed.map((info: ExtensionInfo) => info.id);
   for (const info of installed) {
     try {
+      if (config.enabledIds().indexOf(info.id) >= 0) {
+        await config.disable(info.id);
+      }
       await config.enable(info.id, info.capabilities);
     } catch (e) {
-      const code = errorCode(e as Object);
-      if (code !== ALREADY_ENABLED) {
-        return new EnableReport(ReportKind.Failed, [info.id], code, errorMessage(e as Object));
-      }
+      return new EnableReport(ReportKind.Failed, [info.id], errorCode(e as Object), errorMessage(e as Object));
     }
   }
   let missing: string[] = [];
