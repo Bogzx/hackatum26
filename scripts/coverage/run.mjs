@@ -3,7 +3,8 @@
 // agent on an emulator, each with a gateway on the scripted planner (one plan per task in scripts/coverage/plans,
 // test data like gateway/test/e2e/golden-*.jsonl; no model, no cost). First it starts every app of the suite once
 // and answers its first-start dialogs with Allow. Per task it resets the stage (unlocked,
-// every app of the suite stopped, the launcher in front), starts the task with `aa start ... --ps task`, waits for the
+// every app of the suite stopped, the launcher in front), puts the task's files on the phone (`files`, synthetic
+// fixtures from scripts/coverage/fixtures), starts the task with `aa start ... --ps task`, waits for the
 // phone's task_end, answers the agent's approval dialog with Allow (the user typed these values into the task
 // themselves) and records:
 //   - the end the phone logged and every step with its outcome and note (from the last request's history);
@@ -369,6 +370,7 @@ async function runTask(args, task, apps) {
   mkdirSync(out, { recursive: true });
   mkdirSync(dataDir, { recursive: true });
   await resetStage(apps);
+  for (const file of task.files ?? []) execFileSync(HDC, ['-t', SERIAL, 'file', 'send', join(HERE, file.from), file.to]);
   dev('hilog -r');
   const gateway = await startGateway(args, join(HERE, 'plans', task.plan), dataDir, join(out, 'gateway.log'));
   let run;

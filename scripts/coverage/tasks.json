@@ -185,6 +185,107 @@
   }
  },
  {
+  "id": "notes-shopping-list",
+  "task": "write a shopping list in Notepad: milk, eggs, bread",
+  "blindfold": "on",
+  "apps": [
+   "com.ohos.note"
+  ],
+  "plan": "notes-shopping-list.jsonl",
+  "expect": {
+   "bundle": "com.ohos.note",
+   "texts": [
+    "milk",
+    "eggs",
+    "bread",
+    "No category"
+   ]
+  }
+ },
+ {
+  "id": "contacts-open",
+  "task": "open Ana Kovač's contact so I can call her",
+  "blindfold": "on",
+  "apps": [
+   "com.ohos.contacts"
+  ],
+  "plan": "contacts-open.jsonl",
+  "expect": {
+   "bundle": "com.ohos.contacts",
+   "texts": [
+    "Ana Kovač",
+    "Ringtone"
+   ]
+  }
+ },
+ {
+  "id": "messages-draft-reply",
+  "task": "reply \"see you at 7\" to my latest text message, but don't send it yet",
+  "blindfold": "on",
+  "apps": [
+   "com.ohos.mms"
+  ],
+  "plan": "messages-draft-reply.jsonl",
+  "expect": {
+   "bundle": "com.ohos.mms",
+   "texts": [
+    "see you at 7"
+   ]
+  }
+ },
+ {
+  "id": "settings-bluetooth",
+  "task": "turn on Bluetooth",
+  "blindfold": "on",
+  "apps": [
+   "com.ohos.settings"
+  ],
+  "plan": "settings-bluetooth.jsonl",
+  "expect": {
+   "bundle": "com.ohos.settings",
+   "texts": [
+    "visible to nearby Bluetooth devices"
+   ]
+  }
+ },
+ {
+  "id": "settings-storage",
+  "task": "which app takes up the most storage on my phone?",
+  "blindfold": "on",
+  "apps": [
+   "com.ohos.settings"
+  ],
+  "plan": "settings-storage.jsonl",
+  "expect": {
+   "bundle": "com.ohos.settings",
+   "texts": [
+    "App data",
+    "Sort by"
+   ]
+  }
+ },
+ {
+  "id": "files-find",
+  "task": "find the packing list I downloaded",
+  "blindfold": "on",
+  "apps": [
+   "com.ohos.filemanager"
+  ],
+  "files": [
+   {
+    "from": "fixtures/packing-list.txt",
+    "to": "/storage/media/100/local/files/Docs/Download/packing-list.txt"
+   }
+  ],
+  "plan": "files-find.jsonl",
+  "expect": {
+   "bundle": "com.ohos.filemanager",
+   "texts": [
+    "packing-list.txt"
+   ]
+  }
+ },
+ {
   "id": "golden-1",
   "task": "pay the landlord's invoice from the chat",
   "blindfold": "on",

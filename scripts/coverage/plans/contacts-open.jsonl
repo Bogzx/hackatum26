@@ -1,0 +1,4 @@
+{"thought": "open Contacts", "action": {"type": "open_app", "app": "com.ohos.contacts"}}
+{"thought": "go to the contacts tab", "action": {"type": "tap", "target": {"text": "Contacts", "role": "Column"}}}
+{"thought": "the first contact row is the masked name from the task", "action": {"type": "tap", "target": {"text": "<TEXT_", "role": "Text"}}}
+{"thought": "the contact page with the number is open", "action": {"type": "done", "summary": "The contact is open, ready to call."}}

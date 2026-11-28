@@ -1,0 +1,5 @@
+{"thought": "open Settings", "action": {"type": "open_app", "app": "com.ohos.settings"}}
+{"thought": "Storage is further down the list", "action": {"type": "scroll", "target": -1, "direction": "down"}}
+{"thought": "further down", "action": {"type": "scroll", "target": -1, "direction": "down"}}
+{"thought": "open Storage", "action": {"type": "tap", "target": {"text": "Storage", "role": "Text"}}}
+{"thought": "the apps are sorted by size; the first one uses the most", "action": {"type": "done", "summary": "The Storage page lists the apps by size."}}

@@ -1,0 +1,4 @@
+DEMO packing list (synthetic test file)
+- tent
+- torch
+- water

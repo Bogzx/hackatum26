@@ -1,0 +1,4 @@
+{"thought": "open Settings", "action": {"type": "open_app", "app": "com.ohos.settings"}}
+{"thought": "open Bluetooth", "action": {"type": "tap", "target": {"text": "Bluetooth", "role": "Text"}}}
+{"thought": "switch Bluetooth on", "action": {"type": "tap", "target": {"role": "Toggle"}}}
+{"thought": "Bluetooth is on and the phone is visible", "action": {"type": "done", "summary": "Bluetooth is on."}}
