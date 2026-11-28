@@ -1,0 +1,4 @@
+{"thought": "open Files", "action": {"type": "open_app", "app": "com.ohos.filemanager"}}
+{"thought": "open the phone storage", "action": {"type": "tap", "target": {"text": "My phone"}}}
+{"thought": "open Documents", "action": {"type": "tap", "target": {"text": "Documents"}}}
+{"thought": "the Documents folder is open", "action": {"type": "done", "summary": "The Documents folder is open."}}

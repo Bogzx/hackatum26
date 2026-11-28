@@ -1,0 +1,3 @@
+{"thought": "open Notepad", "action": {"type": "open_app", "app": "com.ohos.note"}}
+{"thought": "the icon at the top right starts a new note", "action": {"type": "tap", "target": 13}}
+{"thought": "look", "action": {"type": "wait", "ms": 1000}}

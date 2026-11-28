@@ -1,0 +1,4 @@
+{"thought": "open Settings", "action": {"type": "open_app", "app": "com.ohos.settings"}}
+{"thought": "open the display settings", "action": {"type": "tap", "target": {"text": "Display & brightness", "role": "Text"}}}
+{"thought": "raise the brightness", "action": {"type": "tap", "target": {"text": "Increase brightness"}}}
+{"thought": "the brightness is higher", "action": {"type": "done", "summary": "The screen is brighter."}}
