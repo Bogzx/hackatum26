@@ -1,7 +1,7 @@
 import { Theme } from '../ui/view/Theme';
 import { MAX_LABEL_CHARS, MAX_SECRET_CHARS, SecretFailure } from './OwnerSecrets';
 import { photoImport, PhotoDraft, PhotoImportModel } from './PhotoImportModel';
-import { ScanBox } from './ScanBoxes';
+import { fadedBoxes, ScanBox } from './ScanBoxes';
 
 class Copy {
   static readonly title: string = 'Add from photo';
@@ -57,6 +57,24 @@ function storeText(reason: SecretFailure): string {
 @ComponentV2
 export struct PhotoImportScreen {
   @Local model: PhotoImportModel = photoImport;
+  @Local sweep: number = 0;
+
+  private ratio(): number {
+    return this.model.photoRatio > 0 ? this.model.photoRatio : 1.6;
+  }
+
+  private faded(): ScanBox[] {
+    const kept: ScanBox[] = [];
+    for (const d of this.model.drafts) {
+      if (d.keep && d.box !== undefined) {
+        kept.push(d.box);
+        if (d.labelBox !== undefined) {
+          kept.push(d.labelBox);
+        }
+      }
+    }
+    return fadedBoxes(this.model.seen, kept);
+  }
 
   @Builder
   Top() {
@@ -76,9 +94,23 @@ export struct PhotoImportScreen {
     .backgroundColor(Theme.surface)
   }
 
-  // The picked photo with a box over every line read so far (while reading) or over each kept field's value, with
-  // the field's label as a chip above it (when done). Boxes and chips only fade in (0.2 s); every box is on screen
-  // without the motion. The SDK has no call for the system's reduce-motion setting, so the fade is the only motion.
+  // A box on the photo: a 2 px accent outline with a light tint, brighter while its line is the one being read.
+  @Builder
+  Box(b: ScanBox, tint: number, fadeMs: number) {
+    Stack() {
+      Row().width('100%').height('100%').backgroundColor(Theme.accent).opacity(tint)
+    }
+    .position({ x: pct(b.x), y: pct(b.y) })
+    .width(pct(b.w))
+    .height(pct(b.h))
+    .border({ width: 2, color: Theme.accent, radius: 2 })
+    .transition(TransitionEffect.OPACITY.animation({ duration: fadeMs }))
+  }
+
+  // The picked photo. While reading: a box over every line read so far (the newest brighter) and a sweep line. When
+  // done: the lines no kept field uses fade back, each kept value has its tinted box, and its label sits as a chip
+  // over the printed label it replaces. Everything only fades in (0.2 s); every box is on screen without the
+  // motion. The SDK has no call for the system's reduce-motion setting, so the fade is the only motion.
   @Builder
   Photo(done: boolean) {
     Column() {
@@ -88,48 +120,74 @@ export struct PhotoImportScreen {
           .width('100%')
           .height('100%')
           .objectFit(ImageFit.Contain)
-          .borderRadius(6)
           .accessibilityText('The photo you picked')
         if (!done) {
-          ForEach(this.model.seen, (b: ScanBox, i: number) => {
+          ForEach(this.model.seen.slice(0, -1), (b: ScanBox, i: number) => {
+            this.Box(b, 0.2, 220)
+          }, (_b: ScanBox, i: number) => `seen${i}`)
+          if (this.model.seen.length > 0) {
+            this.Box(this.model.seen[this.model.seen.length - 1], 0.5, 120)
+          }
+          Row()
+            .width('100%')
+            .height(3)
+            .backgroundColor(Theme.accent)
+            .opacity(0.8)
+            .position({ x: 0, y: pct(this.sweep) })
+        } else {
+          ForEach(this.faded(), (b: ScanBox, i: number) => {
             Row()
               .position({ x: pct(b.x), y: pct(b.y) })
               .width(pct(b.w))
               .height(pct(b.h))
-              .border({ width: 1.5, color: Theme.accent, radius: 2 })
-              .transition(TransitionEffect.OPACITY.animation({ duration: 220 }))
-          }, (_b: ScanBox, i: number) => `seen${i}`)
-        } else {
+              .backgroundColor(Color.White)
+              .opacity(0.75)
+              .transition(TransitionEffect.OPACITY.animation({ duration: 400 }))
+          }, (_b: ScanBox, i: number) => `faded${i}`)
           ForEach(this.model.drafts, (d: PhotoDraft) => {
             if (d.box !== undefined && d.keep) {
-              Row()
-                .position({ x: pct(d.box.x), y: pct(d.box.y) })
-                .width(pct(d.box.w))
-                .height(pct(d.box.h))
-                .border({ width: 1.5, color: Theme.accent, radius: 2 })
-                .transition(TransitionEffect.OPACITY.animation({ duration: 260 }))
-              Text(d.label.length > 0 ? d.label : Copy.label)
-                .fontSize(10)
-                .fontColor(Theme.onAccent)
-                .backgroundColor(Theme.accent)
-                .borderRadius(3)
-                .padding({ left: 4, right: 4 })
-                .height(15)
-                .maxLines(1)
-                .position({ x: pct(d.box.x), y: pct(d.box.y) })
-                .markAnchor({ x: 0, y: 15 })
-                .transition(TransitionEffect.OPACITY.animation({ duration: 260, delay: 120 }))
+              this.Box(d.box, 0.1, 260)
+              this.Chip(d)
             }
           }, (d: PhotoDraft) => `${d.key}:${d.keep}:${d.label}`)
         }
       }
-      .width(`${Math.min(100, (this.model.photoRatio > 0 ? this.model.photoRatio : 1.6) * 68)}%`)
-      .aspectRatio(this.model.photoRatio > 0 ? this.model.photoRatio : 1.6)
+      .width(done ? `${Math.min(100, this.ratio() * 68)}%` : `${Math.min(100, this.ratio() * 125)}%`)
+      .aspectRatio(this.ratio())
+      .onAppear(() => {
+        if (!done) {
+          this.sweep = 0;
+          animateTo({ duration: 1600, curve: Curve.Linear, iterations: -1 }, () => {
+            this.sweep = 1;
+          });
+        }
+      })
     }
     .width('100%')
     .flexShrink(0)
     .alignItems(HorizontalAlign.Center)
-    .padding({ left: 12, right: 12, top: 8, bottom: 4 })
+    .padding(done ? { left: 12, right: 12, top: 8, bottom: 4 } : { left: 0, right: 0, top: 4, bottom: 4 })
+  }
+
+  // The field's label over the printed label it replaces (a chip about as tall as that line);
+  // without a printed label on the photo, just above the value.
+  @Builder
+  Chip(d: PhotoDraft) {
+    Text(d.label.length > 0 ? d.label : Copy.label)
+      .fontSize(9)
+      .fontWeight(FontWeight.Medium)
+      .fontColor(Theme.onAccent)
+      .backgroundColor(Theme.accent)
+      .borderRadius(3)
+      .padding({ left: 3, right: 3 })
+      .height(10)
+      .maxLines(1)
+      .textAlign(TextAlign.Center)
+      .constraintSize({ minWidth: d.labelBox !== undefined ? pct(d.labelBox.w) : 0 })
+      .position(d.labelBox !== undefined ? { x: pct(d.labelBox.x), y: pct(d.labelBox.y) } :
+        { x: pct((d.box as ScanBox).x), y: pct((d.box as ScanBox).y) })
+      .markAnchor({ x: 0, y: d.labelBox !== undefined ? 1 : 11 })
+      .transition(TransitionEffect.OPACITY.animation({ duration: 260, delay: 120 }))
   }
 
   @Builder

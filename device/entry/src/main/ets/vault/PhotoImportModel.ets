@@ -1,6 +1,6 @@
 import { ImageTextLine, ImageTextRead, PhotoField, photoFields, PhotoFieldsRead } from 'blindfold_core';
 import { PhotoPick, PhotoSource } from './PhotoSource';
-import { PhotoProgress, ScanBox, scanBoxOf, valueBoxOf } from './ScanBoxes';
+import { labelBoxOf, PhotoProgress, ScanBox, scanBoxOf, valueBoxOf } from './ScanBoxes';
 import { MAX_LABEL_CHARS, MAX_SECRET_CHARS, OwnerSecretStore, SecretFailed, SecretFailure, SecretSaveResult } from './OwnerSecrets';
 
 // closed: not shown. picking: the system picker is open. reading: OCR runs. review: the owner checks the fields.
@@ -23,15 +23,17 @@ export class PhotoDraft {
   readonly keep: boolean;
   readonly checked: boolean;
   readonly box: ScanBox | undefined; // where the value is on the photo, when a line of the photo matched
+  readonly labelBox: ScanBox | undefined; // where its label is printed, when a line of the photo matched
 
   constructor(key: string, label: string, value: string, keep: boolean, checked: boolean,
-    box: ScanBox | undefined = undefined) {
+    box: ScanBox | undefined = undefined, labelBox: ScanBox | undefined = undefined) {
     this.key = key;
     this.label = label;
     this.value = value;
     this.keep = keep;
     this.checked = checked;
     this.box = box;
+    this.labelBox = labelBox;
   }
 
   saveable(): boolean {
@@ -148,25 +150,27 @@ export class PhotoImportModel {
     }
     this.drafts = (fields as PhotoFieldsRead).fields.map((f: PhotoField) => {
       this.made += 1;
-      return new PhotoDraft(`photo${this.made}`, f.label, f.value, true, f.checked, valueBoxOf(f, lines, width, height));
+      const value = valueBoxOf(f, lines, width, height);
+      return new PhotoDraft(`photo${this.made}`, f.label, f.value, true, f.checked, value,
+        labelBoxOf(f, lines, width, height, value));
     });
     this.phase = 'review';
   }
 
   setLabel(key: string, label: string): void {
     this.drafts = this.drafts.map((d: PhotoDraft) => d.key === key ?
-      new PhotoDraft(d.key, label.slice(0, MAX_LABEL_CHARS), d.value, d.keep, d.checked, d.box) : d);
+      new PhotoDraft(d.key, label.slice(0, MAX_LABEL_CHARS), d.value, d.keep, d.checked, d.box, d.labelBox) : d);
   }
 
   // An edited value is no longer what the zone confirmed.
   setValue(key: string, value: string): void {
     this.drafts = this.drafts.map((d: PhotoDraft) => d.key === key && d.value !== value ?
-      new PhotoDraft(d.key, d.label, value.slice(0, MAX_SECRET_CHARS), d.keep, false, d.box) : d);
+      new PhotoDraft(d.key, d.label, value.slice(0, MAX_SECRET_CHARS), d.keep, false, d.box, d.labelBox) : d);
   }
 
   toggle(key: string): void {
     this.drafts = this.drafts.map((d: PhotoDraft) => d.key === key ?
-      new PhotoDraft(d.key, d.label, d.value, !d.keep, d.checked, d.box) : d);
+      new PhotoDraft(d.key, d.label, d.value, !d.keep, d.checked, d.box, d.labelBox) : d);
   }
 
   keptCount(): number {

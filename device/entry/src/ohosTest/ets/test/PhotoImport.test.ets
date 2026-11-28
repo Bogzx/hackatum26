@@ -3,7 +3,7 @@ import { DetectorFailed, ImageTextLine, ImageTextRead, ImageTextResult, OwnerSec
 import { FakeOwnerSecrets } from '../../../main/ets/vault/FakeOwnerSecrets';
 import { PhotoDraft, PhotoImportModel, StoreDetailSaver } from '../../../main/ets/vault/PhotoImportModel';
 import { PhotoPick, PhotoPickCancelled, PhotoPicked, PhotoSource } from '../../../main/ets/vault/PhotoSource';
-import { PhotoProgress, ScanBox } from '../../../main/ets/vault/ScanBoxes';
+import { fadedBoxes, PhotoProgress, ScanBox } from '../../../main/ets/vault/ScanBoxes';
 import { SecretList } from '../../../main/ets/vault/OwnerSecrets';
 
 // Lines of the synthetic specimen ID card as the phone's OCR read them (PhotoText on the emulator).
@@ -161,6 +161,25 @@ export default function photoImportTest() {
       m.setValue(d.key, 'Elsewhere 1');
       m.setLabel(d.key, 'Home');
       expect((m.drafts[0].box as ScanBox).h).assertEqual(box.h);
+    })
+
+    // A chip sits on the printed label it replaces, never on another value; lines no field uses fade back.
+    it('each_field_knows_its_printed_label_and_only_the_unused_lines_fade_back', 0, async () => {
+      const m = await model(new ScriptedSource(picked(), lines(SPECIMEN)), new FakeOwnerSecrets());
+      const surname = m.drafts.find((x: PhotoDraft) => x.label === 'Surname') as PhotoDraft;
+      const label = surname.labelBox as ScanBox;
+      expect(Math.round(label.y * 660)).assertEqual(95);
+      expect(Math.round(label.x * 1050)).assertEqual(268);
+      const birth = m.drafts.find((x: PhotoDraft) => x.label === 'Date of birth') as PhotoDraft;
+      expect(Math.round((birth.labelBox as ScanBox).y * 660)).assertEqual(231);
+      const kept: ScanBox[] = [];
+      for (const d of m.drafts) {
+        kept.push(d.box as ScanBox);
+        kept.push(d.labelBox as ScanBox);
+      }
+      const faded = fadedBoxes(m.seen, kept);
+      expect(faded.length).assertEqual(1); // SPECIMEN, the title
+      expect(Math.round(faded[0].x * 1050)).assertEqual(697);
     })
 
     it('closing_drops_the_photo_and_its_boxes', 0, async () => {

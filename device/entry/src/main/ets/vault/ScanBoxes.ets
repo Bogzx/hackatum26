@@ -68,3 +68,42 @@ export function valueBoxOf(field: PhotoField, lines: ImageTextLine[], width: num
   }
   return box;
 }
+
+function normal(text: string): string {
+  return text.trim().replace(/:$/, '').trim().toLowerCase();
+}
+
+function centerIn(inner: ScanBox, outer: ScanBox): boolean {
+  const cx = inner.x + inner.w / 2;
+  const cy = inner.y + inner.h / 2;
+  return cx >= outer.x && cx <= outer.x + outer.w && cy >= outer.y && cy <= outer.y + outer.h;
+}
+
+// The printed label of a field: the line that reads as its label, nearest to its value's box.
+export function labelBoxOf(field: PhotoField, lines: ImageTextLine[], width: number, height: number,
+  value: ScanBox | undefined): ScanBox | undefined {
+  const want = normal(field.label);
+  let best: ScanBox | undefined = undefined;
+  let bestDistance = Number.MAX_VALUE;
+  for (const l of lines) {
+    if (normal(l.text) !== want) {
+      continue;
+    }
+    const b = scanBoxOf(l.bounds, width, height);
+    if (b === undefined) {
+      continue;
+    }
+    const d = value === undefined ? 0 : Math.abs(b.x + b.w / 2 - value.x - value.w / 2) +
+      Math.abs(b.y + b.h / 2 - value.y - value.h / 2);
+    if (d < bestDistance) {
+      best = b;
+      bestDistance = d;
+    }
+  }
+  return best;
+}
+
+// The lines read that no kept field uses (a title, the machine-readable lines, "NO PHOTO"): they fade back.
+export function fadedBoxes(seen: ScanBox[], kept: ScanBox[]): ScanBox[] {
+  return seen.filter((b: ScanBox) => !kept.some((k: ScanBox) => centerIn(b, k)));
+}
