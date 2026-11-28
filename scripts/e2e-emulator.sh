@@ -8,7 +8,8 @@
 # Serial: --serial, else ONIRO_DEVICE_SERIAL. HAPs from DIR (default dist/, see scripts/build-haps.sh).
 # Planner: by default PLANNER=script with SCRIPT_FILE=gateway/test/e2e/golden-<n>.jsonl, the same plans the
 # gateway's host e2e runs (no key, no cost; the gateway restarts per path to load its plan). --live uses
-# PLANNER=deepseek with the key from ~/Repo/hackatum26/.env, which costs money: about 15 model calls per path.
+# PLANNER=deepseek with the key from the repo-root .env (gitignored; from a worktree, set ENV_FILE to the main
+# clone's .env), which costs money: about 15 model calls per path.
 # Gateway data: a fresh folder per run with the script planner; with --live, gateway/data (or --data-dir), so the
 # spend ledger and its SPEND_CAP_USD carry over between runs. All paths of one run share it.
 # Artifacts (gateway logs and data, session copies, screenshots, bank dumps, summary.json per path) go to
@@ -37,7 +38,7 @@ while [ $# -gt 0 ]; do
     --skip-install) SKIP_INSTALL=1; shift ;;
     --timeout-s) TIMEOUT_S=${2:?}; shift 2 ;;
     --quiet-s) QUIET_S=${2:?}; shift 2 ;;
-    -h|--help) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "e2e: unknown argument: $1" >&2; exit 2 ;;
   esac
 done
