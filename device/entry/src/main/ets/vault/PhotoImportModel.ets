@@ -1,5 +1,6 @@
 import { ImageTextLine, ImageTextRead, PhotoField, photoFields, PhotoFieldsRead } from 'blindfold_core';
 import { PhotoPick, PhotoSource } from './PhotoSource';
+import { knownLabel } from './KnownLabels';
 import { fadesBack, labelBoxOf, PhotoProgress, ScanBox, scanBoxOf, valueBoxOf } from './ScanBoxes';
 import { MAX_LABEL_CHARS, MAX_SECRET_CHARS, OwnerSecret, OwnerSecretStore, SecretFailed, SecretFailure, SecretList, SecretSaveResult } from './OwnerSecrets';
 
@@ -91,6 +92,7 @@ export class PhotoImportModel {
   @Trace seen: ScanBox[] = []; // the lines read so far, as boxes on the photo
   @Trace photoRatio: number = 0; // width / height of the photo as read; 0 until the read has started
   @Trace readMs: number = 0;
+  @Trace retake: boolean = false; // nothing was confirmed: the owner is told to take a straight, sharp photo
   private source: PhotoSource | undefined = undefined;
   private saver: PhotoDetailSaver | undefined = undefined;
   private visit: number = 0; // answers that arrive after the screen was closed are dropped
@@ -119,6 +121,7 @@ export class PhotoImportModel {
     this.photoUri = '';
     this.photoRatio = 0;
     this.readMs = 0;
+    this.retake = false;
     this.saved = 0;
     this.failure = 'unreadable';
     this.phase = 'picking';
@@ -164,19 +167,21 @@ export class PhotoImportModel {
     const fields = photoFields(lines);
     this.unused = fields.leftover.length;
     if (fields.kind !== 'ok') {
+      this.retake = true;
       this.phase = 'nothing';
       return;
     }
     this.drafts = (fields as PhotoFieldsRead).fields.map((f: PhotoField) => {
       this.made += 1;
       const value = valueBoxOf(f, lines, width, height);
-      return new PhotoDraft(`photo${this.made}`, f.label, f.value, true, f.checked, value,
+      return new PhotoDraft(`photo${this.made}`, f.label, f.value, knownLabel(f.label), f.checked, value,
         labelBoxOf(f, lines, width, height, value));
     });
     this.already = this.saver === undefined ? [] : await this.saver.saved();
     if (visit !== this.visit) {
       return;
     }
+    this.retake = !this.drafts.some((d: PhotoDraft) => d.keep);
     this.phase = 'review';
   }
 
@@ -262,7 +267,8 @@ export class StoreDetailSaver implements PhotoDetailSaver {
   }
 
   async saveDetail(label: string, value: string): Promise<SecretSaveResult> {
-    const r = await this.store.save('detail', value, label);
+    const v = value.trim();
+    const r = await this.store.save('detail', v, label);
     if (r.kind !== 'ok') {
       return r;
     }
@@ -270,7 +276,7 @@ export class StoreDetailSaver implements PhotoDetailSaver {
     const listed = await this.store.list();
     if (listed.kind === 'ok') {
       for (const x of (listed as SecretList).secrets) {
-        if (x.kind === 'detail' && sameLabel(x.label ?? '', label) && x.value !== value) {
+        if (x.kind === 'detail' && sameLabel(x.label ?? '', label) && x.value !== v) {
           await this.store.remove('detail', x.value, x.label);
         }
       }

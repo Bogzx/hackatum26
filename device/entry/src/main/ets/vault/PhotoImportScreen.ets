@@ -21,7 +21,8 @@ class Copy {
   static readonly checked: string = 'Matches the machine-readable lines';
   static readonly nothing: string = 'No labelled fields found in this photo.';
   static readonly replaces: string = 'Replaces the value saved under this label.';
-  static readonly nothingHint: string = 'Fields are read as a label with its value next to it or under it.';
+  static readonly retake: string = 'Use a straight, sharp photo of the whole card.';
+  static readonly unsure: string = 'Fields the phone is not sure about are not ticked.';
   static readonly unreadable: string = 'This photo could not be read.';
   static readonly another: string = 'Choose another photo';
   static readonly saving: string = 'Saving';
@@ -105,7 +106,8 @@ export struct PhotoImportScreen {
     .backgroundColor(Theme.surface)
   }
 
-  // A box on the photo: a 2 px accent outline with a light tint, brighter while its line is the one being read.
+  // A box on the photo: while reading, a 2 px accent outline with a light tint (brighter for the line being read now);
+  // for a kept value (tint 0), a 1.5 px outline only, so the text under it stays readable.
   @Builder
   Box(b: ScanBox, tint: number, fadeMs: number) {
     Stack() {
@@ -121,7 +123,7 @@ export struct PhotoImportScreen {
   }
 
   // The picked photo. While reading: a box over every line read so far (the newest brighter) and a sweep line. When
-  // done: the lines no kept field uses fade back, each kept value has its tinted box, and its label sits as a chip
+  // done: the lines no kept field uses fade back, each kept value has an outline box (no tint), and its label sits as a chip
   // beside its value. What moves: boxes and chips fade in (0.2 s), and while reading a 3 px line sweeps from the
   // top of the photo to the bottom every 1.6 s. Both stop when the read is done; every box is on screen without the
   // motion. The SDK has no call for the system's reduce-motion setting, so nothing here turns off with it.
@@ -329,6 +331,14 @@ export struct PhotoImportScreen {
       .fontColor(Theme.text)
       .width('100%')
       .padding({ left: 16, right: 16, top: 2, bottom: 2 })
+    if (this.model.retake) {
+      Text(Copy.retake).id('photo_retake').fontSize(13).fontColor(Theme.danger).width('100%')
+        .padding({ left: 16, right: 16, top: 2, bottom: 2 })
+    }
+    if (!this.model.retake && this.model.drafts.some((d: PhotoDraft) => !d.keep)) {
+      Text(Copy.unsure).id('photo_unsure').fontSize(13).fontColor(Theme.muted).width('100%')
+        .padding({ left: 16, right: 16, top: 2, bottom: 2 })
+    }
     Text(Copy.reviewHint)
       .id('photo_hint')
       .fontSize(13)
@@ -404,7 +414,7 @@ export struct PhotoImportScreen {
       } else if (this.model.phase === 'review' || this.model.phase === 'saving') {
         this.Review()
       } else if (this.model.phase === 'nothing') {
-        this.Message(Copy.nothing, Copy.nothingHint)
+        this.Message(Copy.nothing, Copy.retake)
       } else if (this.model.phase === 'failed') {
         this.Message(Copy.unreadable, '')
       } else if (this.model.phase === 'saved') {

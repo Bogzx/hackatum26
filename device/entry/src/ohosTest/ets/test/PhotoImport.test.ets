@@ -4,7 +4,7 @@ import { FakeOwnerSecrets } from '../../../main/ets/vault/FakeOwnerSecrets';
 import { PhotoDraft, PhotoImportModel, StoreDetailSaver } from '../../../main/ets/vault/PhotoImportModel';
 import { PhotoPick, PhotoPickCancelled, PhotoPicked, PhotoSource } from '../../../main/ets/vault/PhotoSource';
 import { chipSpot, fadedBoxes, fadesBack, PhotoProgress, ScanBox } from '../../../main/ets/vault/ScanBoxes';
-import { SecretList } from '../../../main/ets/vault/OwnerSecrets';
+import { MAX_SECRET_CHARS, SecretList } from '../../../main/ets/vault/OwnerSecrets';
 
 // Lines of the synthetic specimen ID card as the phone's OCR read them (PhotoText on the emulator).
 function line(text: string, b: number[]): ImageTextLine {
@@ -232,6 +232,26 @@ export default function photoImportTest() {
       await b.save();
       expect(await saved(store)).assertEqual(
         'detail(Surname)=MUELLER|detail(Date of birth)=01.02.1980|detail(Document number)=Z9Y8X7W6V');
+    })
+
+    it('a_refused_value_in_the_second_card_keeps_the_first_cards_value_under_that_label', 0, async () => {
+      const store = new FakeOwnerSecrets();
+      const a = await model(new ScriptedSource(picked(), lines(SPECIMEN)), store);
+      await a.save();
+      const tooLong = 'X'.repeat(MAX_SECRET_CHARS + 1);
+      const cardB = [
+        line('Surname', [268, 95, 350, 118]),
+        line('MUELLER', [268, 121, 414, 150]),
+        line('Date of birth', [269, 231, 380, 255]),
+        line(tooLong, [268, 255, 417, 288]),
+      ];
+      const b = await model(new ScriptedSource(picked(), lines(cardB)), store);
+      expect(b.drafts.length).assertEqual(2);
+      await b.save();
+      expect(b.failure).assertEqual('not_saved');
+      const kept = await saved(store);
+      expect(kept.indexOf('detail(Date of birth)=12.03.1994') >= 0).assertTrue(); // A's value is still there
+      expect(kept.indexOf('detail(Surname)=MUELLER') >= 0).assertTrue(); // the saved field before it was replaced
     })
 
     it('importing_the_same_card_again_says_nothing_is_replaced_and_keeps_one_copy', 0, async () => {

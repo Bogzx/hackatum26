@@ -18,6 +18,7 @@ import ownerSecretsTest from './OwnerSecrets.test';
 import ownerSecretsSeedTest from './OwnerSecretsSeed.test';
 import photoImportTest from './PhotoImport.test';
 import photoTextTest from './PhotoText.test';
+import photoJunkTest from './PhotoJunk.test';
 import pictureTextTest from './PictureText.test';
 import piiDetectorTest from './PiiDetector.test';
 import piiEncodeGoldenTest from './PiiEncodeGolden.test';
@@ -70,6 +71,7 @@ export default function testsuite() {
   ownerSecretsTest();
   photoImportTest();
   photoTextTest();
+  photoJunkTest();
   nameMemoryTest();
   pictureTextTest();
   const seed = abilityDelegatorRegistry.getArguments().parameters['-s vault_seed'];
