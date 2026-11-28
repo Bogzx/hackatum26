@@ -79,6 +79,7 @@ export interface RefusalNotice {
   app: string;
   reason: string; // with handles, as the step's note in the history
   displayReason?: string; // the same with the real values, for the phone only
+  code?: string; // why: wrong_field | misread | denied (restore.ts RefusalCode), so the phone can say it in its own words
 }
 
 export type ProgressStage = 'observe' | 'plan' | 'act' | 'finished';
