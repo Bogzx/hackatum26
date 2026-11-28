@@ -1,0 +1,568 @@
+{
+ "kind": "ok",
+ "app": "com.ohos.note",
+ "nodes": [
+  {
+   "id": 0,
+   "role": "",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "flags": [],
+   "parent": -1
+  },
+  {
+   "id": 1,
+   "role": "root",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    0,
+    39,
+    360,
+    720
+   ],
+   "flags": [],
+   "parent": 0
+  },
+  {
+   "id": 2,
+   "role": "Image",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    24,
+    47,
+    48,
+    71
+   ],
+   "flags": [
+    "clickable"
+   ],
+   "parent": 1
+  },
+  {
+   "id": 3,
+   "role": "Image",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    264,
+    47,
+    288,
+    71
+   ],
+   "flags": [
+    "clickable"
+   ],
+   "parent": 1
+  },
+  {
+   "id": 4,
+   "role": "Image",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    312,
+    47,
+    336,
+    71
+   ],
+   "flags": [
+    "clickable"
+   ],
+   "parent": 1
+  },
+  {
+   "id": 5,
+   "role": "Text",
+   "text": "UX会议纪要",
+   "hint": "",
+   "bounds": [
+    24,
+    82,
+    187,
+    117
+   ],
+   "flags": [
+    "clickable"
+   ],
+   "parent": 1
+  },
+  {
+   "id": 6,
+   "role": "Text",
+   "text": "2022年01月01日 01:08",
+   "hint": "",
+   "bounds": [
+    24,
+    121,
+    149,
+    143
+   ],
+   "flags": [],
+   "parent": 1
+  },
+  {
+   "id": 7,
+   "role": "Row",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    157,
+    121,
+    208,
+    143
+   ],
+   "flags": [
+    "clickable"
+   ],
+   "parent": 1
+  },
+  {
+   "id": 8,
+   "role": "Text",
+   "text": "工作",
+   "hint": "",
+   "bounds": [
+    165,
+    125,
+    190,
+    139
+   ],
+   "flags": [],
+   "parent": 7
+  },
+  {
+   "id": 9,
+   "role": "Image",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    194,
+    126,
+    200,
+    138
+   ],
+   "flags": [],
+   "parent": 7
+  },
+  {
+   "id": 10,
+   "role": "Web",
+   "text": "resource:/RAWFILE/editor.html",
+   "hint": "",
+   "bounds": [
+    24,
+    145,
+    336,
+    720
+   ],
+   "flags": [
+    "clickable"
+   ],
+   "parent": 1
+  },
+  {
+   "id": 11,
+   "role": "rootWebArea",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    24,
+    145,
+    336,
+    720
+   ],
+   "flags": [],
+   "parent": 10
+  },
+  {
+   "id": 12,
+   "role": "genericContainer",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    24,
+    145,
+    336,
+    663
+   ],
+   "flags": [
+    "clickable"
+   ],
+   "parent": 11
+  },
+  {
+   "id": 13,
+   "role": "WindowScene",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    0,
+    0,
+    360,
+    39
+   ],
+   "flags": [],
+   "parent": 0
+  },
+  {
+   "id": 14,
+   "role": "__Common__",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    0,
+    0,
+    360,
+    39
+   ],
+   "flags": [],
+   "parent": 13
+  },
+  {
+   "id": 15,
+   "role": "__Common__",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    0,
+    0,
+    360,
+    39
+   ],
+   "flags": [
+    "clickable"
+   ],
+   "parent": 14
+  },
+  {
+   "id": 16,
+   "role": "Stack",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    0,
+    0,
+    360,
+    39
+   ],
+   "flags": [],
+   "parent": 15
+  },
+  {
+   "id": 17,
+   "role": "EffectComponent",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    0,
+    0,
+    360,
+    39
+   ],
+   "flags": [],
+   "parent": 16
+  },
+  {
+   "id": 18,
+   "role": "Stack",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    0,
+    0,
+    360,
+    39
+   ],
+   "flags": [],
+   "parent": 17
+  },
+  {
+   "id": 19,
+   "role": "Row",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    0,
+    0,
+    360,
+    39
+   ],
+   "flags": [],
+   "parent": 18
+  },
+  {
+   "id": 20,
+   "role": "Stack",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    16,
+    8,
+    360,
+    32
+   ],
+   "flags": [],
+   "parent": 18
+  },
+  {
+   "id": 21,
+   "role": "Stack",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    16,
+    8,
+    58,
+    32
+   ],
+   "flags": [],
+   "parent": 20
+  },
+  {
+   "id": 22,
+   "role": "Flex",
+   "text": "14, :, 02",
+   "hint": "",
+   "bounds": [
+    16,
+    8,
+    58,
+    32
+   ],
+   "flags": [],
+   "parent": 21
+  },
+  {
+   "id": 23,
+   "role": "TextClock",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    17,
+    11,
+    35,
+    29
+   ],
+   "flags": [],
+   "parent": 22
+  },
+  {
+   "id": 24,
+   "role": "Text",
+   "text": "14",
+   "hint": "",
+   "bounds": [
+    17,
+    11,
+    35,
+    29
+   ],
+   "flags": [],
+   "parent": 23
+  },
+  {
+   "id": 25,
+   "role": "Text",
+   "text": ":",
+   "hint": "",
+   "bounds": [
+    35,
+    13,
+    39,
+    28
+   ],
+   "flags": [],
+   "parent": 22
+  },
+  {
+   "id": 26,
+   "role": "TextClock",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    39,
+    11,
+    57,
+    29
+   ],
+   "flags": [],
+   "parent": 22
+  },
+  {
+   "id": 27,
+   "role": "Text",
+   "text": "02",
+   "hint": "",
+   "bounds": [
+    39,
+    11,
+    57,
+    29
+   ],
+   "flags": [],
+   "parent": 26
+  },
+  {
+   "id": 28,
+   "role": "RelativeContainer",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    0,
+    8,
+    344,
+    32
+   ],
+   "flags": [],
+   "parent": 18
+  },
+  {
+   "id": 29,
+   "role": "Stack",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    258,
+    8,
+    283,
+    32
+   ],
+   "flags": [],
+   "parent": 28
+  },
+  {
+   "id": 30,
+   "role": "Image",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    260,
+    12,
+    283,
+    28
+   ],
+   "flags": [],
+   "parent": 29
+  },
+  {
+   "id": 31,
+   "role": "Stack",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    283,
+    8,
+    305,
+    32
+   ],
+   "flags": [],
+   "parent": 28
+  },
+  {
+   "id": 32,
+   "role": "Image",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    285,
+    12,
+    306,
+    28
+   ],
+   "flags": [],
+   "parent": 31
+  },
+  {
+   "id": 33,
+   "role": "Image",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    285,
+    12,
+    306,
+    28
+   ],
+   "flags": [],
+   "parent": 31
+  },
+  {
+   "id": 34,
+   "role": "Stack",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    305,
+    8,
+    344,
+    32
+   ],
+   "flags": [],
+   "parent": 28
+  },
+  {
+   "id": 35,
+   "role": "Row",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    307,
+    8,
+    343,
+    32
+   ],
+   "flags": [],
+   "parent": 34
+  },
+  {
+   "id": 36,
+   "role": "Image",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    307,
+    13,
+    336,
+    29
+   ],
+   "flags": [],
+   "parent": 35
+  },
+  {
+   "id": 37,
+   "role": "Text",
+   "text": "100",
+   "hint": "",
+   "bounds": [
+    306,
+    13,
+    335,
+    29
+   ],
+   "flags": [],
+   "parent": 35
+  },
+  {
+   "id": 38,
+   "role": "Image",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    336,
+    12,
+    344,
+    28
+   ],
+   "flags": [],
+   "parent": 35
+  }
+ ]
+}
