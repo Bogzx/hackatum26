@@ -6,6 +6,21 @@ this file and will not change. I never opened the frozen sets or E6's per-candid
 
 constants sha256: `59669e013d488acacc071bf8bccfccaaffd946ffa42179817b2ae2b110a1ad35` (ml/formula/constants.json)
 
+## Timing and exposure
+
+- E6's frozen-set and pairs aggregates were shared at 21:53 EET and were on main in `eval/gates/e6.md` from 22:00.
+  This rule's constants were published later: commit f7f3553 at 22:26:49 EET, PR #465 at 22:27.
+- The constants were fitted only on development data: devhard (leave-one-app-out over its five apps), realdev as a
+  check, the recorded agent sessions for r_kappa, and eval/train-real for the dropped device term. I never opened
+  eval/testset, eval/pairs, or E6's per-candidate scores on them.
+- Before f7f3553 I had not seen any E6 frozen-set or pairs result. My branch's base (main at 15d1b0c) already held
+  `eval/gates/e6.md` and the paper's E6 text, but I did not open them. After publishing, at about 22:30, I read
+  E6's test-set result in `paper/paper.typ` and `paper/common.typ` on main while starting the paper section.
+  Nothing in this rule was changed after that, and the code and constants masker runs are those of f7f3553.
+- The selection protocol and its grid were written down at 20:40 EET (`.agents/reports/paper-formula.md`), before
+  E6's development scores existed. The grid finished at 22:24 EET, and the selection rule, applied to it, chose the
+  constants.
+
 ## The rule
 
     s*(w, c) = beta_kappa(c) * (logit - g) + alpha * g + b - ln(1 + eta * r_kappa(c));   hide <=> s* > tau
