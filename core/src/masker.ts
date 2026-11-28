@@ -642,9 +642,17 @@ function isAsciiDigits(value: string): boolean {
 
 // A node whose whole text is one or two digits and that is not a field: a keypad key, a quantity, a badge, a
 // slider value. What was typed into a field stays masked (a code, a house number).
+// So is a lone percentage up to 100 ("100%", the flashlight's level) and a lone rating of one or two digits and a
+// plus ("23+").
 function isLoneNumber(text: string): boolean {
   const t = text.trim();
-  return t.length <= MAX_SMALL_DIGITS && isAsciiDigits(t);
+  const last = t.charAt(t.length - 1);
+  if (t.length > 1 && last === '%') {
+    const n = t.substring(0, t.length - 1);
+    return n.length <= 3 && isAsciiDigits(n) && parseInt(n, 10) <= 100;
+  }
+  const digits = last === '+' ? t.substring(0, t.length - 1) : t;
+  return digits.length > 0 && digits.length <= MAX_SMALL_DIGITS && isAsciiDigits(digits);
 }
 
 // A slider's text is its position ("101.655586" for brightness, "7.000000" for volume): a setting, not a value.
