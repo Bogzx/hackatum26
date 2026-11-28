@@ -26,6 +26,7 @@ def main(argv: list[str]) -> int:
     src = ap.add_mutually_exclusive_group(required=True)
     src.add_argument("--testset", type=Path, help="dir with screens.jsonl and nodes.jsonl")
     src.add_argument("--dumps", type=Path, nargs="+", help="raw emulator dumps (sanity runs)")
+    src.add_argument("--devpairs", type=Path, help="ml-model's generated dev pairs (screens + pairs.jsonl)")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--name", default="", help="run name (default <system>-<context>-<device>)")
     ap.add_argument("--limit", type=int, default=0, help="first N screens only (for CPU timing)")
@@ -38,7 +39,7 @@ def main(argv: list[str]) -> int:
 
     from baselines.systems import SYSTEMS
     from common.predictions import RunMeta, write_run
-    from common.screens import load_dumps, load_test_screens
+    from common.screens import load_dev_pairs, load_dumps, load_test_screens
 
     if args.system not in SYSTEMS:
         ap.error(f"unknown system {args.system!r}; one of {sorted(SYSTEMS)}")
@@ -49,6 +50,8 @@ def main(argv: list[str]) -> int:
 
     if args.testset:
         screens, node_ids = load_test_screens(args.testset)
+    elif args.devpairs:
+        screens, node_ids = load_dev_pairs(args.devpairs)
     else:
         screens = load_dumps(args.dumps)
         node_ids = [s.span_id for sc in screens for s in sc.spans]

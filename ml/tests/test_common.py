@@ -204,3 +204,20 @@ def test_text_only_mode_ties_on_identical_node_texts_even_when_batches_differ():
     a = sys_.score_screen(two[0], "span")[priv["id"]]
     b = sys_.score_screen(two[1], "span")[harm["id"]]
     assert a == b
+
+
+def test_dev_pairs_load_both_members_with_the_same_node_text():
+    from common.screens import load_dev_pairs
+
+    screens, scored = load_dev_pairs(DATA / "devpairs-cut")
+    assert scored == ["pair-L0-a:3", "pair-L0-b:3", "pair-S0-a:3", "pair-S0-b:3"]
+    spans = {s.span_id: s for sc in screens for s in sc.spans}
+    assert spans["pair-L0-a:3"].text == spans["pair-L0-b:3"].text == "Rita Marks"
+
+
+def test_prompt_tuning_refuses_the_frozen_sets():
+    from baselines.tune_judge import main
+
+    for frozen in ("/workspace/shared/testset", "/workspace/shared/pairs"):
+        with pytest.raises(SystemExit):
+            main(["--devpairs", frozen, "--out", "/tmp/x", "--variants", "judge-v3"])
