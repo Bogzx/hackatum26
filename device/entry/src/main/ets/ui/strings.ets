@@ -45,4 +45,10 @@ export class Strings {
   static readonly confirmRemove: string = 'Remove?';
   static readonly nothingSaved: string = 'Nothing saved yet';
   static readonly detailsUnreadable: string = 'Could not read your details.';
+  static readonly pictures: string = 'Read text in pictures';
+  static readonly picturesOff: string = 'Needs screen capture permission';
+  static readonly picturesAsking: string = 'Waiting for your answer';
+  static readonly picturesOn: string = 'Screen capture allowed. Turn off in Settings.';
+  static readonly picturesDenied: string = 'Not allowed. Change this in Settings.';
+  static readonly picturesFailed: string = 'Could not ask for the permission.';
 }
