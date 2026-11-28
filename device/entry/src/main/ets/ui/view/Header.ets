@@ -1,4 +1,4 @@
-import { agentSession, AgentSession } from '../session/AgentSession';
+import { agentSession, AgentSession, DEFAULT_GATEWAY } from '../session/AgentSession';
 import { Strings } from '../strings';
 import { Theme } from './Theme';
 
@@ -15,6 +15,11 @@ export struct Header {
 
   private ink(): string {
     return this.session.blindfold ? Theme.text : Theme.onDanger;
+  }
+
+  // The default address says nothing to the user; another one, or one that does not answer, is worth showing.
+  private showUrl(): boolean {
+    return this.session.gateway === 'unreachable' || this.session.gatewayUrl !== DEFAULT_GATEWAY;
   }
 
   private dot(): string {
@@ -49,12 +54,14 @@ export struct Header {
             .id('gateway_status')
             .fontSize(13)
             .fontColor(this.ink())
-          Text(this.session.gatewayUrl)
-            .id('gateway_url')
-            .fontSize(11)
-            .fontColor(this.session.blindfold ? Theme.muted : Theme.onDanger)
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
+          if (this.showUrl()) {
+            Text(this.session.gatewayUrl)
+              .id('gateway_url')
+              .fontSize(11)
+              .fontColor(this.session.blindfold ? Theme.muted : Theme.onDanger)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+          }
         }
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)

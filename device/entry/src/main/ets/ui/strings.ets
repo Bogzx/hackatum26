@@ -2,9 +2,9 @@ export class Strings {
   static readonly title: string = 'Blindfold agent';
   static readonly demoBuild: string = 'Demo build';
   static readonly blindfoldOffBanner: string = 'Blindfold OFF: the cloud sees raw text';
-  static readonly gatewayChecking: string = 'Checking gateway';
-  static readonly gatewayReachable: string = 'Gateway reachable';
-  static readonly gatewayUnreachable: string = 'Gateway not reachable';
+  static readonly gatewayChecking: string = 'Connecting to the cloud planner';
+  static readonly gatewayReachable: string = 'Cloud planner connected';
+  static readonly gatewayUnreachable: string = 'Cloud planner not reachable';
   static readonly retry: string = 'Retry';
   static readonly taskPlaceholder: string = 'What should the agent do?';
   static readonly blindfold: string = 'Blindfold';
@@ -16,7 +16,7 @@ export class Strings {
   static readonly cancel: string = 'Cancel';
   static readonly cancelling: string = 'Cancelling';
   static readonly needTask: string = 'Write a task first';
-  static readonly needGateway: string = 'Start the gateway, then retry';
+  static readonly needGateway: string = 'Start the cloud planner, then retry';
   static readonly emptyTitle: string = 'No steps yet';
   static readonly emptyBody: string = 'Each action of the agent appears here.';
   static readonly starting: string = 'Starting';

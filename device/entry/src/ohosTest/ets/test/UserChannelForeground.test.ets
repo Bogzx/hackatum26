@@ -1,5 +1,7 @@
 import { describe, it, expect } from '@ohos/hypium';
-import { Approval, ApprovalMessage, ApprovalRequest, ApproveCommand, UserAnswer } from 'blindfold_core';
+import {
+  Approval, ApprovalMessage, ApprovalRequest, ApproveCommand, ProgressEvent, ProgressMessage, UserAnswer
+} from 'blindfold_core';
 import { BusUserChannel } from '../../../main/ets/agent/BusUserChannel';
 import { Foreground } from '../../../main/ets/agent/Foreground';
 import { LauncherAppCatalog } from '../../../main/ets/agent/LauncherAppCatalog';
@@ -45,6 +47,14 @@ function drain(): Promise<void> {
 
 export default function userChannelForegroundTest() {
   describe('UserChannelForeground', () => {
+    // Dropped here, the step log would show the placeholder where the owner expects the value that was typed.
+    it('sends_the_phone_the_typed_text_with_the_real_values', 0, () => {
+      const rig = new Rig();
+      const progress: ProgressEvent = { step: 5, stage: 'act', note: 'ok', displayText: 'Maria Nowak' };
+      rig.channel.progress(progress);
+      expect((rig.sent.events[0] as ProgressMessage).displayText).assertEqual('Maria Nowak');
+    })
+
     it('a_cancel_during_bring_forward_shows_no_approval_dialog_and_denies_at_once', 0, async () => {
       const rig = new Rig();
       const gate = new Gate();

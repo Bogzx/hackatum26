@@ -10,8 +10,10 @@ function targetName(id: number, label: string | undefined): string {
   return label === undefined || label.length === 0 ? `#${id}` : label;
 }
 
-// `targetLabel` and `appLabel` are the progress message's display names (shown on the phone only).
-export function describeAction(action: Action, appName: AppNames, targetLabel?: string, appLabel?: string): string {
+// `targetLabel`, `appLabel` and `displayText` (the typed text with the real values) are the progress message's
+// display copies, shown on the phone only.
+export function describeAction(action: Action, appName: AppNames, targetLabel?: string, appLabel?: string,
+  displayText?: string): string {
   switch (action.type) {
     case 'tap':
       return `Tap ${targetName((action as TapAction).target, targetLabel)}`;
@@ -19,7 +21,7 @@ export function describeAction(action: Action, appName: AppNames, targetLabel?: 
       return `Long-press ${targetName((action as LongPressAction).target, targetLabel)}`;
     case 'type': {
       const typed = action as TypeAction;
-      return `Type ${typed.text} into ${targetName(typed.target, targetLabel)}`;
+      return `Type ${displayText ?? typed.text} into ${targetName(typed.target, targetLabel)}`;
     }
     case 'scroll': {
       const scroll = action as ScrollAction;
@@ -43,6 +45,16 @@ export function describeAction(action: Action, appName: AppNames, targetLabel?: 
     default:
       return 'Unknown action';
   }
+}
+
+// What the cloud wrote for a type step, when the phone typed something else (its placeholders filled in); ''
+// otherwise.
+export function cloudSaw(action: Action, displayText?: string): string {
+  if (action.type !== 'type' || displayText === undefined) {
+    return '';
+  }
+  const text = (action as TypeAction).text;
+  return text === displayText ? '' : `cloud saw ${text}`;
 }
 
 export function outcomeLabel(outcome: StepOutcome): string {
@@ -135,7 +147,7 @@ export class ResultView {
 function plannerTitle(code: string): string {
   switch (code) {
     case 'unavailable':
-      return 'Gateway not reachable';
+      return 'Cloud planner not reachable';
     case 'llm_timeout':
       return 'The model took too long';
     case 'llm_failed':
@@ -145,7 +157,7 @@ function plannerTitle(code: string): string {
     case 'spend_cap':
       return 'Spending limit reached';
     case 'bad_request':
-      return 'The gateway rejected the request';
+      return 'The cloud planner rejected the request';
     default:
       return 'Planning failed';
   }
