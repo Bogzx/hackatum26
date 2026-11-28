@@ -1,6 +1,6 @@
 // The agent messages and core types the UI uses. This is the UI's only import of core.
 export {
-  Action, AskUserAction, BackAction, Blindfold, DoneAction, FailAction, HomeAction, LongPressAction, OpenAppAction,
+  Action, BackAction, Blindfold, DoneAction, FailAction, HomeAction, LongPressAction, OpenAppAction,
   ScrollAction, StepOutcome, StepRecord, TapAction, TypeAction, WaitAction
 } from 'blindfold_core';
 export { ApprovalRequest, ApprovalValue, ProgressStage, RefusalNotice } from 'blindfold_core';

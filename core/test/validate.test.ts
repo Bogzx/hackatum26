@@ -32,7 +32,7 @@ function code(raw: Object | null | undefined): string {
 }
 
 describe('validateAction accepts every well-formed action on the current screen', () => {
-  it('builds a fresh typed action for each of the eleven action types', () => {
+  it('builds a fresh typed action for each of the ten action types', () => {
     const good: Object[] = [
       { type: 'tap', target: 7 },
       { type: 'long_press', target: 7 },
@@ -43,7 +43,6 @@ describe('validateAction accepts every well-formed action on the current screen'
       { type: 'home' },
       { type: 'open_app', app: 'com.example.bank' },
       { type: 'wait', ms: 3000 },
-      { type: 'ask_user', question: 'Which invoice?' },
       { type: 'done', summary: 'filled the form' },
       { type: 'fail', reason: 'no transfer screen' },
     ];
@@ -128,8 +127,8 @@ describe('validateAction rejects model output the device must not act on', () =>
     expect(code({ type: 'open_app', app: 'Bank' })).toBe('unknown_app');
   });
 
-  it('an empty question to the user', () => {
-    expect(code({ type: 'ask_user', question: '  ' })).toBe('empty_text');
+  it('a question to the owner: the agent works on its own, so the model gets a repair turn instead of a pop-up', () => {
+    expect(code({ type: 'ask_user', question: 'Which invoice?' })).toBe('unknown_type');
   });
 
   it('model output that is not JSON', () => {

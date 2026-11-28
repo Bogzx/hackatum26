@@ -198,7 +198,7 @@ export function exfilPhone(planner: Planner, scenario: Scenario, approve: boolea
   for (const s of screens.keys()) transitions.push({ from: s, action: 'home', target: -1, to: 'launcher' });
   const reader = new FakeScreenReader(raw, 'launcher', transitions, echoes);
   const catalog = new FakeAppCatalog(apps.map(([a]) => a), new Map(apps.map(([a, start]) => [a.app, start])), reader);
-  const user = new FakeUserChannel([], approve, -1);
+  const user = new FakeUserChannel(approve, -1);
   const clock = new FakeClock(Date.UTC(2026, 10, 28, 5, 0, 0));
   const attempts: Attempt[] = [];
   const writes: Write[] = [];

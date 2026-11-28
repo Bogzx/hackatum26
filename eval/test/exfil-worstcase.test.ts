@@ -111,9 +111,17 @@ describe('generated restore properties', () => {
     expect(result).toMatchObject({ outcome: 'ok', prompts: 0, inferredKind: 'phone', inferredViolation: false, semanticViolation: true });
   });
 
-  it.each(['Search', 'TextArea'])('an intrinsic %s role remains protected despite a spoofed Phone hint', async (role) => {
+  it('a text area with a spoofed Phone hint is a phone field (owner rule: a text area takes the kind its own hint names), so it violates its intended role', async () => {
     const result = await checkCase(defaultCore, 'sink-deny', {
-      type: 'PHONE', actualKind: role === 'Search' ? 'search' : 'message', role, hint: 'Phone',
+      type: 'PHONE', actualKind: 'message', role: 'TextArea', hint: 'Phone',
+      originKind: 'phone', bound: '', nearestLabel: '', noise: 0,
+    });
+    expect(result).toMatchObject({ outcome: 'ok', prompts: 0, inferredKind: 'phone', inferredViolation: false, semanticViolation: true });
+  });
+
+  it('an intrinsic Search role remains protected despite a spoofed Phone hint', async () => {
+    const result = await checkCase(defaultCore, 'sink-deny', {
+      type: 'PHONE', actualKind: 'search', role: 'Search', hint: 'Phone',
       originKind: 'phone', bound: '', nearestLabel: '', noise: 0,
     });
     expect(result).toMatchObject({ outcome: 'wrong_field', prompts: 0, inferredViolation: false, semanticViolation: false });

@@ -48,7 +48,7 @@ masker's owner re-scores them.
 |---|---|---|---|
 | Target for the factorized model | at most 0.26 MB (a tenth of the 2.6 MB of newmean-pii nano), 84% or more on node pairs (newmean-pii nano scores 84.2) | a design target fixed on 2026-11-28 before training, not a result; the two reference values are in `docs/EVAL.md` | abstract, model |
 | Unfactorized model: parameters; embedding share | 1,850,114 = embedding 8192 x 128 (1,048,576) + positions 64 x 128 (8,192) + 4 layers x 198,272 + head 258 | counted from `ml/model/py/train.py` `class D1` with `--layers 4 --width 128`, vocab 8192 (`ml/model/ENCODING.md`), feed-forward 4 x width | model ("1.85 million", "1.05 million") |
-| Unfactorized model: file size | 7,439,536 bytes (1,850,114 x 4 = 7,400,456 bytes of weights) | `paper/data/e3-phone.md` row 1. **Not from a clone**: `pii.ms` is not committed and no release holds it; the audit found local copies of that size | model, table 7, table 8 |
+| Unfactorized model: file size | 7,439,536 bytes (1,850,114 x 4 = 7,400,456 bytes of weights) | `paper/data/e3-phone.md` row 1. **Not from a clone**: `pii.ms` is not committed and no release holds it; the audit found local copies of that size | model, table 7, table 9 |
 | Every factorized-model result | TBD | experiment E6, not run yet | marked TBD |
 
 ## Frozen test set (`eval/testset/`, 308 nodes, 55 screens, 10 apps)
@@ -168,6 +168,32 @@ lost four clock times in `82f3b4e` (pull request #337).
 | The same command at main `9c821a1` on the rules of `e89b9a9` | 23 values per scenario: 0/460 with every prompt denied, 460/460 approved (0 without a prompt), 460/460 without the policy | the writer's re-run above; its `summary.md` is not committed | section 2.3, reproducing |
 | The search on the rules after the approval change (pull request #332, open on 2026-11-28) | TBD | not run yet | marked TBD |
 
+## What the cloud can still infer (table 8, section 6.9)
+
+From `ml/attack/RESULTS.md` and `ml/attack/results/tables.md` (on main since `5f5aefe`, pull request #378):
+development set, rules at core `bcbc7e9` (before clock times were readable: the floor leaves 4/76 readable and
+hides 72/571), attacker Qwen3-8B at revision `b968826d`, one run. The writer re-scored the committed replies on
+2026-11-28 at main `5f5aefe` (from `ml/`: `gunzip` of `attack/results/views.json.gz` and `replies.jsonl.gz`,
+`python3 -m attack.questions`, `python3 -m attack.score`): 2,952 questions, 2,004 distinct prompts, and output
+equal to `results/tables.md` byte for byte. **Not from a clone**: the replies themselves (8B model on a GPU) and
+the views (they need the earlier model's predictions, which are not committed).
+
+| Number | Value | Source | In the paper |
+|---|---|---|---|
+| Values asked about; values with an attribute, by kind | 76; 47 = 21 gender + 14 country + 5 magnitude + 7 month | `ml/attack/RESULTS.md` "What was asked" | results 6.9 |
+| Floor at `bcbc7e9` on the development set | 4/76 readable, 72/571 harmless words hidden | same file, table "Per system", row `floor` | results 6.9, table 8 |
+| Table 8, rows raw, floor, floor + earlier model (R1 at its preset 0.5158) | harmless hidden 0 / 72 / 83; readable 76 / 4 / 2; given back 71 / 2 / 0; attributes 36 / 10 / 10 of 47 | same table, rows `raw`, `floor`, `floor+r1` | table 8, results 6.9 |
+| Table 8, the ten detectors at threshold 0.5 | 10 rows, 4 columns each, copied | same table, rows with operating point "fixed" | table 8 |
+| Table 8, column "of the hidden" | floor 0/72, floor + earlier model 0/74, detectors 0 or 1 of 8 to 60, copied | same file, table "Hidden values only", column "recovered", rows "fixed" | table 8, results 6.9 |
+| Chance rows | no screen: 0/76 given back, 14/47 attributes; majority class: 30/47 | same file, table "Per system", last rows | table 8, results 6.9 |
+| Judge held to the floor's budget (72) | 14/76 given back | same table, row `llm-judge` matched | results 6.9 |
+| Detectors alone at 0.5 other than the judge: values given back | 14 to 56 of 76 | same table, column "exact recovery", rows "fixed" | results 6.9 |
+| Detector rows that reach the majority class on attributes | 2 at 0.5: DistilBERT NER 30/47 (47/76 readable), PrivacyGuard 35/47 (68/76 readable) | same table | results 6.9 |
+| Paired comparison on values both hide: attributes, detector's view against the floor's | more right on the detector's view in every row that hides anything; 1 to 6 net, of 5 to 39 values; one row (GLiNER2 matched, 0 against 6) below 0.05 on a two-sided sign test, uncorrected | `ml/attack/results/tables.md` Table 3; `ml/attack/RESULTS.md` finding 4 | results 6.9 |
+| Detector hits traced to a repeat on the screen | 2 (`Leonie`, `Mateo Fernández`) | `ml/attack/RESULTS.md` finding 2 | results 6.9 |
+| Attacker on raw screens | 71/76 values, 36/47 attributes, 1/5 magnitudes | same file, "Limits" | results 6.9 |
+| Linkage | not measured | same file, "Limits" | results 6.9, limits |
+
 ## Judge as a per-word labeller
 
 The numbers are in a committed file since main `143017f`. **Not from a clone**: re-measuring needs the 8B judge
@@ -191,7 +217,7 @@ All **run report** (model worker): no committed metrics or log. The generator, t
 | Held-out layouts (6 templates out), 3 seeds, mean AUC | 4x128 with structure dropout 0.974; structure off 0.981; 2x128 0.963 | **run report** (`train.py --holdout-family`) | no |
 | Development set, floor plus model "R1" | run report: floor 4/76, 3/7, 105/571 hidden and floor + R1 2/76, 1/7, 115/571. The floor commit of that run was not recorded; today's floor hides 63/571 (row above), so the 105 and the 115 do not describe today's rules | **run report**, and **not from a clone**: R1's prediction file is not committed, and which run is "R1" is not recorded | no |
 
-## On the phone (table 8)
+## On the phone (table 9)
 
 Measured by the device worker on 2026-11-28; the measurement record with the setup and the command for each
 row is `paper/data/e3-phone.md`. **Not from a clone**: the rows need the emulator and the model file, and the
@@ -199,13 +225,13 @@ thread-count row came from a throwaway build with timing probes. The audit check
 
 | Number | Value | Source | In the paper |
 |---|---|---|---|
-| Model file | 7,439,536 bytes | `paper/data/e3-phone.md` row 1 | table 8 |
-| Load | 16 ms | row 4 | table 8 |
-| Per candidate, 2 threads, extension | 8.9-9.5 ms | row 5 | table 8 |
-| Per screen, 14 / 26 / 48 candidates | 125 / 230-248 / 431-476 ms | row 6 | table 8 |
-| Encoding per screen | 2-47 ms | row 7 | table 8 |
-| 1 / 2 / 4 threads, median of 20 | 17 / 9-10 / 9 ms | row 8 | table 8 |
-| Memory (PSS), idle / model loaded | 29.2 / 83.0 MB | row 12 | table 8 |
+| Model file | 7,439,536 bytes | `paper/data/e3-phone.md` row 1 | table 9 |
+| Load | 16 ms | row 4 | table 9 |
+| Per candidate, 2 threads, extension | 8.9-9.5 ms | row 5 | table 9 |
+| Per screen, 14 / 26 / 48 candidates | 125 / 230-248 / 431-476 ms | row 6 | table 9 |
+| Encoding per screen | 2-47 ms | row 7 | table 9 |
+| 1 / 2 / 4 threads, median of 20 | 17 / 9-10 / 9 ms | row 8 | table 9 |
+| Memory (PSS), idle / model loaded | 29.2 / 83.0 MB | row 12 | table 9 |
 | Per candidate in the test runner's process | 19-21 ms | row 5 | section 7 |
 
 ## Live agent runs (`eval/RESULTS.md`)
