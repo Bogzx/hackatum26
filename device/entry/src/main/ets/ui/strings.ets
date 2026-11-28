@@ -1,8 +1,8 @@
 export class Strings {
   static readonly title: string = 'Agent Assistant';
   static readonly houseTitle: string = 'House Rules';
-  static readonly houseOn: string = 'Blindfold on';
-  static readonly houseOff: string = 'Blindfold off';
+  static readonly houseOn: string = 'House Rules on';
+  static readonly houseOff: string = 'House Rules off';
   static readonly switchNextTask: string = 'A change applies to the next task';
   static readonly vault: string = 'Vault';
   static readonly open: string = 'Open';
@@ -14,17 +14,17 @@ export class Strings {
   static readonly noticeOff: string = 'Allow notifications in Settings to see the status in the pull-down shade.';
   static readonly noticeFailed: string = 'The status notification could not be shown.';
   static readonly demoBuild: string = 'Demo build';
-  static readonly blindfoldOffBanner: string = 'Blindfold OFF: the cloud sees raw text';
+  static readonly blindfoldOffBanner: string = 'House Rules OFF: the cloud sees raw text';
   static readonly gatewayChecking: string = 'Connecting to the cloud planner';
   static readonly gatewayReachable: string = 'Cloud planner connected';
   static readonly gatewayUnreachable: string = 'Cloud planner not reachable';
   static readonly retry: string = 'Retry';
   static readonly taskPlaceholder: string = 'What should the agent do?';
-  static readonly blindfold: string = 'Blindfold';
+  static readonly blindfold: string = 'House Rules';
   static readonly blindfoldOnHint: string = 'Private text stays on the phone';
   static readonly blindfoldOffHint: string = 'Private text is sent to the cloud';
-  static readonly runningOn: string = 'Blindfold on';
-  static readonly runningOff: string = 'Blindfold off';
+  static readonly runningOn: string = 'House Rules on';
+  static readonly runningOff: string = 'House Rules off';
   static readonly start: string = 'Start';
   static readonly cancel: string = 'Cancel';
   static readonly cancelling: string = 'Cancelling';
