@@ -23,3 +23,7 @@ gateway/data/
 device/**/core-gen/
 *.hap
 coverage/
+
+# oniro-app check arkts cache
+device/**/.cache/
+fixtures/**/.cache/
