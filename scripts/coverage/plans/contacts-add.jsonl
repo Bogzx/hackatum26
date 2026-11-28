@@ -1,8 +1,8 @@
 {"thought": "open Contacts", "action": {"type": "open_app", "app": "com.ohos.contacts"}}
-{"thought": "go to the contacts tab", "action": {"type": "tap", "target": {"text": "Contacts", "role": "Column"}}}
-{"thought": "the first icon button in the title bar adds a contact", "action": {"type": "tap", "target": 73}}
+{"thought": "go to the contacts tab", "action": {"type": "tap", "target": {"text": "Contacts"}}}
+{"thought": "the add button in the title bar", "action": {"type": "tap", "target": {"hint": "title guide"}}}
 {"thought": "type the name from the task", "action": {"type": "type", "target": {"hint": "Name", "flag": "editable"}, "text": {"capture": "contact (<TEXT_[0-9]+> <TEXT_[0-9]+>)"}}}
 {"thought": "add a phone number field", "action": {"type": "tap", "target": {"text": "Phone number", "role": "Button"}}}
 {"thought": "type the number from the task", "action": {"type": "type", "target": {"hint": "Phone number", "flag": "editable"}, "text": {"capture": "(<PHONE_[0-9]+>)"}}}
-{"thought": "the icon button at the top right of the sheet saves", "action": {"type": "tap", "target": 18}}
+{"thought": "save the contact", "action": {"type": "tap", "target": {"hint": "save"}}}
 {"thought": "the contact page shows the new contact", "action": {"type": "done", "summary": "The contact is saved."}}
