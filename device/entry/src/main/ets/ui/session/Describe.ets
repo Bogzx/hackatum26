@@ -166,12 +166,35 @@ function failedTitle(cause: TaskFailCause): string {
   }
 }
 
-export function describeResult(result: TaskResult): ResultView {
+// The summary and a give-up reason are the planner's own claim, which Blindfold doesn't check.
+function agentSays(words: string): string {
+  return words.length === 0 ? '' : `The agent says: ${words}`;
+}
+
+function blockedLine(blocked: number): string {
+  return `${blocked} ${blocked === 1 ? 'value' : 'values'} blocked`;
+}
+
+// `blocked` counts this task's refusals: values Blindfold's policy or the owner kept from being typed. With any,
+// the card never reads as a success.
+export function describeResult(result: TaskResult, blocked: number): ResultView {
+  const view = describeEnd(result);
+  if (blocked === 0) {
+    return view;
+  }
+  if (result.kind === 'done') {
+    return new ResultView(view.kind, 'danger', `Task ended, ${blockedLine(blocked)}`, view.detail);
+  }
+  const detail = view.detail.length === 0 ? blockedLine(blocked) : `${blockedLine(blocked)}. ${view.detail}`;
+  return new ResultView(view.kind, view.tone, view.title, detail);
+}
+
+function describeEnd(result: TaskResult): ResultView {
   switch (result.kind) {
     case 'done': {
       // The display copies hold the real values: this screen is the owner's phone.
       const done = result as TaskDone;
-      return new ResultView(result.kind, 'success', 'Task finished', done.displaySummary ?? done.summary);
+      return new ResultView(result.kind, 'success', 'Task finished', agentSays(done.displaySummary ?? done.summary));
     }
     case 'cancelled':
       return new ResultView(result.kind, 'neutral', 'Task cancelled', '');
@@ -183,7 +206,9 @@ export function describeResult(result: TaskResult): ResultView {
     }
     default: {
       const failed = result as TaskFailed;
-      return new ResultView(result.kind, 'danger', failedTitle(failed.cause), failed.displayReason ?? failed.reason);
+      const reason = failed.displayReason ?? failed.reason;
+      return new ResultView(result.kind, 'danger', failedTitle(failed.cause),
+        failed.cause === 'agent_gave_up' ? agentSays(reason) : reason);
     }
   }
 }
