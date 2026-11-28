@@ -19,6 +19,8 @@ import {
 // reads the home screen through the accessibility tree and opens an app by tapping its icon, as a person would.
 // The OpenHarmony launcher keys each icon cell `SwiperPage_GridItem_[<bundle>___...]` with the label in a Text.
 const GRID_PREFIX = 'SwiperPage_GridItem_[';
+// The system launcher. Only its window is read as the home screen: any app can name its views like icon cells.
+const LAUNCHER_BUNDLE = 'com.ohos.sceneboard';
 const HOME_SETTLE_MS = 900;
 const PAGE_SETTLE_MS = 700;
 const OPEN_SETTLE_MS = 1200;
@@ -187,6 +189,9 @@ export class LauncherAppCatalog implements AppCatalog {
     const page = new HomePage();
     const root = await activeRoot(this.ctx);
     page.app = await readString(root.attributeValue('bundleName'));
+    if (page.app !== LAUNCHER_BUNDLE) {
+      return page;
+    }
     const stack: AccessibilityElement[] = [root];
     while (stack.length > 0) {
       const el = stack.pop() as AccessibilityElement;
