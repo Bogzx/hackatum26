@@ -25,7 +25,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ ${#WANT[@]} -gt 0 ] || WANT=(agent helper chat bank)
-for tool in oniro-app node; do
+for tool in oniro-app node java; do
   command -v "$tool" >/dev/null || { echo "build-haps: $tool is not on PATH (see docs/DEV-LOOP.md)" >&2; exit 2; }
 done
 mkdir -p "$OUT"
