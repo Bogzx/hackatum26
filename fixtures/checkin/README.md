@@ -11,6 +11,24 @@ ImageMagick 7 and the Noto Sans fonts): `specimen-id.png`, an identity card of t
 specimen code UTO, a machine-readable zone with real check digits), and `specimen-insurance.png`, a health insurance
 card. Both are printed SPECIMEN; the person, numbers and address are made up.
 
+`tools/make-id.mjs` draws the same Utopia SPECIMEN card with anyone's made-up details (the ID-scan demo: a judge
+types theirs) and pushes it into an emulator's Download folder, where Add from photo > My phone > Download finds it.
+It asks for surname, given names, date of birth (DD.MM.YYYY) and address, or takes them as flags; it rejects what
+the card cannot print (non-Latin letters, names over 26/30 characters, an address with no house number or longer
+than two lines of 40) and picks a random document number and expiry. Names print in capitals as on a German ID
+card, with umlauts and ß; the machine-readable zone transliterates them per ICAO 9303 (Müller -> MUELLER, ß -> SS).
+Needs Node 22+, ImageMagick 7 and the Noto Sans fonts (`fonts-noto-core`, `fonts-noto-mono`); dev2 has all three
+(node through fnm in an interactive shell). hdc comes from `--hdc`, `$HDC`, `oniro-app hdc --path` or
+`~/command-line-tools/sdk/default/openharmony/toolchains/hdc`.
+
+```bash
+node fixtures/checkin/tools/make-id.mjs --serial 127.0.0.1:55556          # asks, draws dist/ids/my-id.png, pushes it
+node fixtures/checkin/tools/make-id.mjs --surname "Müller" --given "Anna Lena" --birth 03.07.1988 \
+  --address "Hauptstraße 12a, 10115 Berlin" --serial 127.0.0.1:55556 --json card.json
+GOLDEN9_CARD=card.json scripts/e2e-emulator.sh --golden 9 --serial 127.0.0.1:55556   # golden 9 on that card
+node fixtures/checkin/tools/golden9-people.mjs --serial 127.0.0.1:55564   # golden 9 for every person in people.json
+```
+
 ```bash
 cd fixtures/checkin
 oniro-app sign      # writes local signing config into build-profile.json5; do not commit it

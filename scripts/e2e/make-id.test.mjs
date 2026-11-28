@@ -1,0 +1,116 @@
+// The ID-scan demo's card generator (fixtures/checkin/tools/idcard.mjs): what a judge types becomes a card the phone
+// can read, with a machine-readable zone whose check digits hold and names transliterated as ICAO 9303 writes them.
+//   node --test scripts/e2e/make-id.test.mjs
+import assert from 'node:assert/strict';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import {
+  addressLines, checkDigit, checkPerson, mrzName, printedName, randomDocument, td1,
+} from '../../fixtures/checkin/tools/idcard.mjs';
+import { fieldResults } from '../../fixtures/checkin/tools/golden9-people.mjs';
+import { idCardOf } from './golden.mjs';
+
+const SPECIMEN = { surname: 'VOSSBERG', given: 'LIANA MAREN', birth: '12.03.1994', document: 'L7X4K2P9R',
+  expiry: '30.08.2031', sex: 'F' };
+
+test('the fixed specimen card keeps the zone the phone tests and goldens were cut from', () => {
+  assert.deepEqual(td1(SPECIMEN), [
+    'I<UTOL7X4K2P9R0<<<<<<<<<<<<<<<',
+    '9403121F3108309UTO<<<<<<<<<<<6',
+    'VOSSBERG<<LIANA<MAREN<<<<<<<<<',
+  ]);
+});
+
+test('names in the zone are transliterated as ICAO 9303 writes them', () => {
+  assert.equal(mrzName('Müller-Lüdenscheidt'), 'MUELLER<LUEDENSCHEIDT');
+  assert.equal(mrzName('Groß'), 'GROSS');
+  assert.equal(mrzName("O'Brien"), 'OBRIEN');
+  assert.equal(mrzName('José Ángel'), 'JOSE<ANGEL');
+  assert.equal(mrzName('Østergård'), 'OESTERGAARD');
+  assert.equal(mrzName('Łukasz Wiśniewski'), 'LUKASZ<WISNIEWSKI');
+  assert.equal(mrzName('Çelik'), 'CELIK');
+});
+
+test('a judge card has a zone whose check digits hold and a name line cut to 30 characters', () => {
+  const p = { surname: 'MÜLLER-LÜDENSCHEIDT', given: 'ANNA LENA', birth: '03.07.1988', document: 'ZCX99MZ2T',
+    expiry: '14.06.2036', sex: '<' };
+  const [l1, l2, l3] = td1(p);
+  assert.equal(l1.length, 30);
+  assert.equal(l2.length, 30);
+  assert.equal(l3, 'MUELLER<LUEDENSCHEIDT<<ANNA<LE');
+  assert.equal(l1[14], checkDigit('ZCX99MZ2T'));
+  assert.equal(l2.slice(0, 7), '8807032');
+  assert.equal(l2.slice(8, 15), '3606148');
+});
+
+test('names print in capitals as a card does, with ß kept', () => {
+  assert.equal(printedName('Weiß'), 'WEIß');
+  assert.equal(printedName('élodie'), 'ÉLODIE');
+});
+
+test('what the judge types is checked before a card is drawn', () => {
+  const ok = checkPerson({ surname: ' Weiß ', given: 'Anna  Lena', birth: '29.02.1996',
+    address: 'Hauptstraße 12a, 10115 Berlin' }, 2026);
+  assert.equal(ok.kind, 'ok');
+  assert.deepEqual(ok.person, { surname: 'WEIß', given: 'ANNA LENA', birth: '29.02.1996',
+    address: 'Hauptstraße 12a, 10115 Berlin', nationality: 'UTOPIAN' });
+  const codes = (input) => {
+    const r = checkPerson(input, 2026);
+    return r.kind === 'invalid' ? r.errors.map((e) => `${e.field}:${e.code}`) : [];
+  };
+  const good = { surname: 'Weiß', given: 'Anna', birth: '01.01.1990', address: 'Hauptstraße 12a, 10115 Berlin' };
+  assert.deepEqual(codes({ ...good, surname: 'R2D2' }), ['surname:letters']);
+  assert.deepEqual(codes({ ...good, given: '' }), ['given:empty']);
+  assert.deepEqual(codes({ ...good, given: 'Maximiliane Theresia Konstanze' + ' Anna' }), ['given:too_long']);
+  assert.deepEqual(codes({ ...good, surname: 'Иванов' }), ['surname:letters']);
+  assert.deepEqual(codes({ ...good, birth: '31.02.1990' }), ['birth:date']);
+  assert.deepEqual(codes({ ...good, birth: '1990-01-01' }), ['birth:date']);
+  assert.deepEqual(codes({ ...good, birth: '01.01.2030' }), ['birth:date']);
+  assert.deepEqual(codes({ ...good, address: 'Hauptstraße, Berlin' }), ['address:address']);
+  assert.deepEqual(codes({ ...good, address: 'Sehr lange Straße mit einem wirklich langen Namen 1, 12345 Ort' }),
+    ['address:too_long']);
+});
+
+test('a long address goes on two card lines at its last comma that fits', () => {
+  assert.deepEqual(addressLines('Kastanienweg 14, 80331 Musterstadt'), ['Kastanienweg 14, 80331 Musterstadt']);
+  assert.deepEqual(addressLines('Große Hamburger Straße 12a, 10115 Berlin-Mitte'),
+    ['Große Hamburger Straße 12a', '10115 Berlin-Mitte']);
+});
+
+test('the document number and expiry are random but repeatable from one generator', () => {
+  let x = 0.1;
+  const random = () => (x = (x * 7.3 + 0.17) % 1);
+  const a = randomDocument(random);
+  assert.match(a.document, /^[CFGHJKLMNPRTVWXYZ0-9]{9}$/);
+  const [, , year] = a.expiry.split('.').map(Number);
+  assert.ok(year >= 2029 && year <= 2036);
+  x = 0.1;
+  assert.deepEqual(randomDocument(random), a);
+});
+
+test('golden path 9 checks the card make-id drew when GOLDEN9_CARD names its JSON, else the fixed specimen', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'make-id-test-'));
+  const json = join(dir, 'card.json');
+  writeFileSync(json, JSON.stringify({ file: 'id-1.png', surname: 'WEIß', given: 'ANNA', birth: '01.01.1990',
+    nationality: 'UTOPIAN', document: 'C4K7M2P9R', expiry: '01.02.2030', address: 'Hauptstraße 12a, 10115 Berlin' }));
+  const card = idCardOf({ GOLDEN9_CARD: json }, '/repo');
+  assert.equal(card.path, join(dir, 'id-1.png'));
+  assert.equal(card.file, 'id-1.png');
+  assert.deepEqual(card.values, { given: 'ANNA', surname: 'WEIß', birth: '01.01.1990', nationality: 'UTOPIAN',
+    document: 'C4K7M2P9R', address: 'Hauptstraße 12a, 10115 Berlin' });
+  const specimen = idCardOf({}, '/repo');
+  assert.equal(specimen.path, '/repo/fixtures/checkin/specimens/specimen-id.png');
+  assert.equal(specimen.values.surname, 'VOSSBERG');
+});
+
+test('the many-IDs table marks each field exact only when the review shows it letter for letter', () => {
+  const card = { surname: 'WEIß', given: 'JÖRG', birth: '15.11.1975', nationality: 'UTOPIAN', document: 'C4K7M2P9R',
+    address: 'Am Grün 3, 04109 Leipzig' };
+  const r = fieldResults(card, { review_name: 'JÖRG WEIB', review_birth: '15.11.1975', review_nationality: 'UTOPIAN',
+    review_document: 'C4K7M2P9R', review_address: 'Am Grun 3, 04109 Leipzig' });
+  assert.deepEqual(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v.exact])), { surname: false, given: true,
+    birth: true, nationality: true, document: true, address: false });
+  assert.equal(r.address.shown, 'Am Grun 3, 04109 Leipzig');
+});
