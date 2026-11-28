@@ -8,6 +8,7 @@ import { AGENT_BUNDLE, EVENT_TO_EXT, EVENT_TO_UI, publish, subscribe, unsubscrib
 import { BusCommand, DebugCommand, RunnerGatewayMessage } from '../../../main/ets/bus/Messages';
 import { routeStart } from '../runner/RunnerGateway';
 import { SourceKind, UiTestDevice } from '../runner/UiTestDevice';
+import { appsFromParam } from '../runner/UiTestAppCatalog';
 
 // The UiTest runner: hosts the agent loop where the accessibility extension cannot be switched on (the Mate). It is
 // not a test: it runs only when started with `-s agent_runner dump|lookup` (scripts/phone-runner.sh), takes the agent app's
@@ -53,7 +54,11 @@ let stopRunner: () => void = () => {};
 export default function agentRunnerTest(source: SourceKind, gateway: string) {
   describe('AgentRunner', () => {
     it('serves_the_agent_app_until_stopped', 0, async () => {
-      const agent = new AgentHost(new UiTestDevice(AGENT_BUNDLE, source));
+      // The host's app list (phone-runner.sh); without it the catalog asks bm, which on the Mate sees no user apps.
+      const param = abilityDelegatorRegistry.getArguments().parameters['-s runner_apps'];
+      const apps = appsFromParam(typeof param === 'string' ? param : '');
+      say('apps ' + (apps === undefined ? 'from bm' : `from the host (${apps.length})`));
+      const agent = new AgentHost(new UiTestDevice(AGENT_BUNDLE, source, apps));
       host = agent;
       const toExt: commonEventManager.CommonEventSubscriber = await subscribe(EVENT_TO_EXT, (data: string) => {
         const cmd = command(data);

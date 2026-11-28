@@ -24,7 +24,7 @@ const HDCD = clients('hdcd', ...Array.from({ length: 1200 }, (_, i) => `com.exam
 const FOREIGN = clients('com.example.phoneagent'); // another app's accessibility service on the phone
 
 // `answers`: what the AAMS dump prints on each call, the last one repeated. `aa test` reports ready.
-function sandbox(answers, { forwarded = '' } = {}) {
+function sandbox(answers, { forwarded = '', apps = 'W3siYXBwIjoiY29tLm9ob3MuY29udGFjdHMifV0=' } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'phone-runner-test-'));
   roots.push(root);
   mkdirSync(join(root, 'scripts'));
@@ -36,6 +36,10 @@ function sandbox(answers, { forwarded = '' } = {}) {
   }
   writeFileSync(join(bin, 'sleep'), `#!${BASH}\nexit 0\n`); // waits take no time
   chmodSync(join(bin, 'sleep'), 0o755);
+  // scripts/runner-apps.mjs: prints the host's app list (`apps`), or fails when `apps` is ''.
+  writeFileSync(join(bin, 'node'), `#!${BASH}\necho "node $*" >> "${root}/calls.log"\n` +
+    (apps === '' ? 'exit 2\n' : `printf '%s' '${apps}'\n`));
+  chmodSync(join(bin, 'node'), 0o755);
   answers.forEach((a, i) => writeFileSync(join(root, `aams.${i}`), a.replace(/\\n/g, '\n')));
   writeFileSync(join(bin, 'hdc'), [
     `#!${BASH}`,
@@ -98,4 +102,19 @@ test('a runner started with a gateway port runs every task against http://127.0.
   assert.equal(r.status, 0, r.stderr);
   const start = calls().find((l) => l.includes('shell aa test')) ?? '';
   assert.match(start, /-s runner_gateway http:\/\/127\.0\.0\.1:8115 /);
+});
+
+test('the runner gets the app list found with hdc shell, so it can open user apps on the Mate, where its own bm sees none', () => {
+  const { run, calls } = sandbox([clients()]);
+  const r = run();
+  assert.equal(r.status, 0, r.stderr);
+  const start = calls().find((l) => l.includes('shell aa test')) ?? '';
+  assert.match(start, / -s runner_apps W3siYXBwIjoiY29tLm9ob3MuY29udGFjdHMifV0= /);
+});
+
+test('a phone whose apps cannot be listed fails with exit 6 and starts no runner', () => {
+  const { run, calls } = sandbox([clients()], { apps: '' });
+  const r = run();
+  assert.equal(r.status, 6, r.stderr);
+  assert.ok(!calls().some((l) => l.includes('shell aa test')), 'aa test was started anyway');
 });

@@ -18,7 +18,8 @@
 # switched on, both would run each task: install the agent without starting the helper.
 # `stop` force-stops the agent app (the runner lives in its process).
 # Exit codes: 0 done (status: running), 1 status: not running, 2 usage or missing tool, 3 device unreachable or a
-# runner already running, 4 the runner did not report ready, 5 UiTest's last connection did not close.
+# runner already running, 4 the runner did not report ready, 5 UiTest's last connection did not close, 6 listing
+# the phone's apps failed.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -117,6 +118,11 @@ if [ -n "$PORT" ]; then
   fi
 fi
 
+# The apps the runner may list and open, found here with `hdc shell` (bm inside the runner sees no user apps on the
+# Mate). Node runs scripts/runner-apps.mjs.
+command -v node >/dev/null || die 2 "node is not on PATH (it lists the phone's apps for the runner)"
+APPS=$(node "$ROOT/scripts/runner-apps.mjs" --hdc "$HDC" --serial "$SERIAL") || die 6 "listing the phone's apps failed"
+
 mkdir -p "$(dirname "$LOG")"
 : >"$LOG"
 printf 'source=%s\nport=%s\n' "$SOURCE" "$PORT" >"$STATE"
@@ -124,7 +130,8 @@ printf 'source=%s\nport=%s\n' "$SOURCE" "$PORT" >"$STATE"
 GATEWAY_ARGS=()
 [ -z "$PORT" ] || GATEWAY_ARGS=(-s runner_gateway "http://127.0.0.1:$PORT")
 nohup "$HDC" -t "$SERIAL" shell aa test -b "$AGENT_BUNDLE" -m entry_test -s unittest OpenHarmonyTestRunner \
-  -s class AgentRunner -s agent_runner "$SOURCE" "${GATEWAY_ARGS[@]}" -s timeout "$RUN_TIMEOUT_MS" >>"$LOG" 2>&1 &
+  -s class AgentRunner -s agent_runner "$SOURCE" "${GATEWAY_ARGS[@]}" -s runner_apps "$APPS" -s timeout "$RUN_TIMEOUT_MS" \
+  >>"$LOG" 2>&1 &
 echo $! >"$PIDFILE"
 deadline=$((SECONDS + READY_TIMEOUT_S))
 until grep -q 'blindfold-runner: ready' "$LOG"; do
