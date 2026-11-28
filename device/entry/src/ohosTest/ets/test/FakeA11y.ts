@@ -85,3 +85,24 @@ export function asContext(ctx: FakeContext): AccessibilityExtensionContext {
   return ctx as unknown as AccessibilityExtensionContext;
 }
 
+
+// Stands in for the launcher: launch(app) answers with the outcome set for that app ('ok' when none), once the
+// gate set for that app (if any) is opened.
+export class FakeLauncher {
+  outcomes: Record<string, string> = {};
+  gates: Record<string, Gate> = {};
+  launched: string[] = [];
+
+  launch(app: string): Promise<Object> {
+    this.launched.push(app);
+    const kind = this.outcomes[app] ?? 'ok';
+    const outcome: Object = kind === 'ok' ? { kind: kind } : { kind: kind, message: 'fake launcher: ' + kind };
+    const gate = this.gates[app];
+    return gate === undefined ? Promise.resolve(outcome) : gate.promise.then(() => outcome);
+  }
+}
+
+// Cast to LauncherAppCatalog by the ArkTS caller (a .ts file cannot import the .ets class).
+export function launcherObject(launcher: FakeLauncher): Object {
+  return launcher;
+}

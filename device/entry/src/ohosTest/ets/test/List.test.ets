@@ -4,6 +4,7 @@ import emptyFieldTest from './EmptyField.test';
 import httpPlannerTest from './HttpPlanner.test';
 import screenGenerationTest from './ScreenGeneration.test';
 import settledReadTest from './SettledRead.test';
+import userChannelForegroundTest from './UserChannelForeground.test';
 
 export default function testsuite() {
   agentTest();
@@ -12,4 +13,5 @@ export default function testsuite() {
   screenGenerationTest();
   emptyFieldTest();
   settledReadTest();
+  userChannelForegroundTest();
 }

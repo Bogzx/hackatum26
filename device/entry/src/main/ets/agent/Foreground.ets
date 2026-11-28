@@ -1,6 +1,6 @@
 import { AccessibilityExtensionContext } from '@kit.AccessibilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { ActionOutcome } from 'blindfold_core';
+import { ActionOutcome, OutcomeNotFound, OutcomeOk } from 'blindfold_core';
 import { activeRoot, errorText, readString } from './A11yRead';
 import { LauncherAppCatalog } from './LauncherAppCatalog';
 
@@ -35,12 +35,19 @@ export class Foreground {
     return front;
   }
 
-  // Reopens the app that was in front before bringOwn.
-  async restore(app: string): Promise<void> {
-    if (app === '' || app === this.ownBundle) {
-      return;
+  // Reopens the app that was in front before bringOwn; ok once it is back (or when the agent itself was in front).
+  async restore(app: string): Promise<ActionOutcome> {
+    if (app === this.ownBundle) {
+      const ok: OutcomeOk = { kind: 'ok' };
+      return ok;
     }
-    this.report('reopen ' + app, await this.launcher.launch(app));
+    if (app === '') {
+      const unknown: OutcomeNotFound = { kind: 'not_found', message: 'the app that was in front is unknown' };
+      return unknown;
+    }
+    const outcome = await this.launcher.launch(app);
+    this.report('reopen ' + app, outcome);
+    return outcome;
   }
 
   private report(what: string, outcome: ActionOutcome): void {

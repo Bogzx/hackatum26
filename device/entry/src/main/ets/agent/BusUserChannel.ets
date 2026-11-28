@@ -70,6 +70,10 @@ export class BusUserChannel implements UserChannel {
       return cancelled;
     }
     const front = await this.foreground.bringOwn();
+    // A cancel that came while the agent's screen was opening found no question to cancel.
+    if (this.cancelled) {
+      return cancelled;
+    }
     const answer = await this.waitForAnswer(question, cancelled);
     await this.putBack(front);
     return answer;
@@ -81,16 +85,25 @@ export class BusUserChannel implements UserChannel {
       return denied;
     }
     const front = await this.foreground.bringOwn();
+    if (this.cancelled) {
+      return denied;
+    }
     const approval = await this.waitForApproval(request, denied);
-    await this.putBack(front);
+    const back = await this.putBack(front);
+    // The value is released only into the app it was approved for: if that app did not come back, it is denied.
+    if (approval.kind === 'approved' && !back) {
+      return denied;
+    }
     return approval;
   }
 
-  // After a cancel the task ends and the user stays on the agent's screen.
-  private async putBack(front: string): Promise<void> {
-    if (!this.cancelled) {
-      await this.foreground.restore(front);
+  // Reopens the app that was in front; true once it is back. After a cancel the task ends and the user stays on
+  // the agent's screen.
+  private async putBack(front: string): Promise<boolean> {
+    if (this.cancelled) {
+      return false;
     }
+    return (await this.foreground.restore(front)).kind === 'ok';
   }
 
   private waitForAnswer(question: string, cancelled: UserCancelled): Promise<UserAnswer> {
