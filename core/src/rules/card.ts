@@ -6,17 +6,17 @@ const CANDIDATE = '\\b[0-9](?:[ -]?[0-9]){12,18}\\b';
 
 export function luhnValid(digits: string): boolean {
   let sum = 0;
-  let double = false;
+  let doubled = false;
   for (let i = digits.length - 1; i >= 0; i--) {
     let d = digits.charCodeAt(i) - 48;
-    if (double) {
+    if (doubled) {
       d = d * 2;
       if (d > 9) {
         d = d - 9;
       }
     }
     sum += d;
-    double = !double;
+    doubled = !doubled;
   }
   return sum % 10 === 0;
 }
