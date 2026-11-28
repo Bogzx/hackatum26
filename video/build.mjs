@@ -1,5 +1,5 @@
 // Assembles footage/ and voice/ into a HyperFrames project in .build/.
-//   node build.mjs [--final] [--silent] [--emulator] [--invoice] [--script]
+//   node build.mjs [--final] [--silent] [--emulator] [--invoice] [--no-shade] [--ask-first-app] [--script]
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -10,7 +10,7 @@ const ROOT = dirname(fileURLToPath(import.meta.url));
 const BUILD = join(ROOT, '.build');
 const FPS = 30;
 const args = new Set(process.argv.slice(2));
-const known = ['--final', '--silent', '--emulator', '--invoice', '--script'];
+const known = ['--final', '--silent', '--emulator', '--invoice', '--no-shade', '--ask-first-app', '--script'];
 for (const arg of args) if (!known.includes(arg)) fail(`unknown argument ${arg}; known: ${known.join(' ')}`);
 
 const storyboard = readJson(join(ROOT, 'storyboard.json'));
@@ -18,6 +18,8 @@ const edits = existsSync(join(ROOT, 'footage/edits.json')) ? readJson(join(ROOT,
 const overrides = {};
 if (args.has('--emulator')) overrides.mate = false;
 if (args.has('--invoice')) overrides.photo = 'invoice';
+if (args.has('--no-shade')) overrides.shade = false;
+if (args.has('--ask-first-app')) overrides.ask = false;
 const beats = resolveBeats(storyboard, overrides);
 
 if (args.has('--script')) {
