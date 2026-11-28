@@ -42,6 +42,12 @@ describe('DeepSeekClient', () => {
     expect(result.exchanges[0]?.requestText).toBe(calls[0]?.body);
   });
 
+  it('asks for the answer with thinking off, so the reasoning cannot use up max_tokens before any content', async () => {
+    const { llm, calls } = await client((_call, _n, res) => res.end(completion('{"a":1}')));
+    await llm.complete(CALL);
+    expect(JSON.parse(calls[0]?.body ?? '{}')).toMatchObject({ thinking: { type: 'disabled' }, max_tokens: 400 });
+  });
+
   it('retries a rate-limited call and succeeds when the provider recovers', async () => {
     const { llm, calls, delays } = await client((_call, n, res) => {
       if (n === 1) {
