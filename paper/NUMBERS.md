@@ -353,6 +353,33 @@ committed file under `paper/data/`, and the row names the script that regenerate
 - Any run on a physical device.
 - Any second annotator or user study.
 
+## Size frontier (E9, figure 10)
+
+Measured 2026-11-28 by tpl-forms on the selection data only (generated dev split, devpairs-v2, realdev); one seed per student. The record is `ml/model/py/size/RESULTS.md` and `results/pareto.csv`; the figure reads `paper/data/sizefront.csv`, made by `paper/data/make_sizefront.py`. File bytes are the BFW1 file (the `.ms` file of D1 is 7,439,536 bytes). Realdev has 63 clock-time-free values, so one leak is a step of 1/63. Rows are proposed by tpl-health for r5-arch to adopt or reword.
+
+| Number | Value | Source | In the paper |
+|---|---|---|---|
+| d1.fp32: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 7,405,740; 96.7 [95.7, 97.6]; 0.955; 1/63 | `ml/model/py/size/results/pareto.csv` row `d1.fp32` | figure 10 |
+| d1.fp16: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 3,705,504; 96.7 [95.7, 97.6]; 0.955; 1/63 | `ml/model/py/size/results/pareto.csv` row `d1.fp16` | figure 10 |
+| d1.q8: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 1,887,604; 96.7 [95.7, 97.6]; 0.955; 1/63 | `ml/model/py/size/results/pareto.csv` row `d1.q8` | figure 10 |
+| v1024.fp16: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 1,870,476; 95.3 [94.1, 96.4]; 0.931; 2/63 | `ml/model/py/size/results/pareto.csv` row `v1024.fp16` | figure 10 |
+| d1.q4+q8: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 1,363,292; 96.9 [96.0, 97.7]; 0.955; 1/63 | `ml/model/py/size/results/pareto.csv` row `d1.q4+q8` | figure 10 |
+| d1.t+q8: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 1,048,700; 95.6 [94.3, 96.8]; 0.935; 2/63 | `ml/model/py/size/results/pareto.csv` row `d1.t+q8` | figure 10 |
+| d1.q4: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 965,820; 97.0 [96.1, 97.9]; 0.955; 1/63 | `ml/model/py/size/results/pareto.csv` row `d1.q4` | figure 10 |
+| v1024.q8: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 955,712; 95.3 [94.1, 96.4]; 0.931; 2/63 | `ml/model/py/size/results/pareto.csv` row `v1024.q8` | figure 10 |
+| s64.fp16: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 477,520; 96.6 [95.7, 97.5]; 0.952; 2/63 | `ml/model/py/size/results/pareto.csv` row `s64.fp16` | figure 10 |
+| d1.t: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 412,792; 97.1 [96.2, 98.0]; 0.894; 2/63 | `ml/model/py/size/results/pareto.csv` row `d1.t` | figure 10 |
+| s32-nokd.fp16: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 319,976; 96.0 [94.9, 97.1]; 0.946; 0/63 | `ml/model/py/size/results/pareto.csv` row `s32-nokd.fp16` | figure 10 |
+| s32.fp16: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 319,976; 96.3 [95.2, 97.2]; 0.947; 2/63 | `ml/model/py/size/results/pareto.csv` row `s32.fp16` | figure 10 |
+| s64.q8: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 252,476; 96.6 [95.6, 97.6]; 0.952; 2/63 | `ml/model/py/size/results/pareto.csv` row `s64.q8` | figure 10 |
+| s64.q4+q8: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 186,936; 96.4 [95.4, 97.4]; 0.952; 2/63 | `ml/model/py/size/results/pareto.csv` row `s64.q4+q8` | figure 10 |
+| s32-nokd.q8: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 171,540; 96.0 [94.9, 97.1]; 0.946; 0/63 | `ml/model/py/size/results/pareto.csv` row `s32-nokd.q8` | figure 10 |
+| s32.q8: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 171,540; 96.0 [94.9, 97.0]; 0.947; 2/63 | `ml/model/py/size/results/pareto.csv` row `s32.q8` | figure 10 |
+| s64.q4: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 134,636; 96.7 [95.8, 97.6]; 0.952; 2/63 | `ml/model/py/size/results/pareto.csv` row `s64.q4` | figure 10 |
+| s32-nokd.q4+q8: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 105,988; 95.8 [94.7, 96.9]; 0.946; 0/63 | `ml/model/py/size/results/pareto.csv` row `s32-nokd.q4+q8` | figure 10 |
+| s32.q4+q8: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 105,988; 95.5 [94.3, 96.5]; 0.947; 1/63 | `ml/model/py/size/results/pareto.csv` row `s32.q4+q8` | figure 10 |
+| s32-nokd.q4: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 92,632; 95.9 [94.8, 97.0]; 0.945; 0/63 | `ml/model/py/size/results/pareto.csv` row `s32-nokd.q4` | figure 10 |
+| s32.q4: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 92,632; 95.4 [94.1, 96.5]; 0.947; 1/63 | `ml/model/py/size/results/pareto.csv` row `s32.q4` | figure 10 |
 
 ## Figure 9: variety and app transfer (development data)
 

@@ -1,0 +1,6 @@
+# Pod CPU venv: uv venv /root/<name>/venv && uv pip install --python /root/<name>/venv/bin/python -r requirements.txt
+faker==40.63.0
+lightgbm==4.7.0
+numpy==2.5.5
+scipy==1.18.1
+pytest==9.2.0
