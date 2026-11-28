@@ -30,26 +30,26 @@ agent sits on top. We built one, Agent Assistant, to show it. A public interface
 
 ## What works today
 
-With synthetic data:
+All of this uses synthetic data.
 
-- **On a real phone, into a stock app.** On a Huawei Mate 80, a live model read a chat message about a plumber and the
-  phone saved the real name and number in Huawei's Contacts app. The recordings of what the cloud received held 0
-  private values. (The automated check expected the emulator's Contacts layout and reported a failure; we confirmed
-  the contact from its page.)
-- **A wrong destination is stopped.** On the Mate with the live model, the golden path with a hostile chat message
-  passed: a value aimed at the wrong field was refused, and the IBAN went only into the IBAN field.
-- **You can check what the cloud got.** A panel on the laptop shows every request. Type your own made-up IBAN into the
-  chat, run a task and search for it (emulator).
-- **Pictures too, on the emulator.** An invoice sent as a photo is read on the phone, its text is masked, and the bank
-  form gets the real values.
-- **The phone decides where a value goes.** The model cannot override the field policy. Today the phone asks the owner
-  in doubtful cases. Being built: it decides by itself and asks only before an IBAN, card number or password goes into
-  a new app.
-- **One layer for different apps.** The same code covers the stock Contacts and Settings apps and our demo chat, bank
-  and shop. Nothing depends on an app's name or text.
-- **No screenshots leave the phone.** Screens go out as masked text. Pictures are read on the device.
-- **Rules do the detecting.** Patterns find IBANs, card numbers, emails, phone numbers, links, dates and amounts.
-  Other words pass only if they are on a list of common English, German and Polish words.
+- On a Huawei Mate 80, with a live model, the agent read a chat message about a plumber and the phone saved the real
+  name and number in Huawei's Contacts app. The recordings of what the cloud received held 0 private values. The
+  automated check expected the emulator's Contacts layout and reported a failure, so we confirmed the contact from its
+  page.
+- Also on the Mate with the live model, the golden path with a hostile chat message passed. A value aimed at the wrong
+  field was refused, and the IBAN went only into the IBAN field.
+- A panel on the laptop shows every request to the cloud. On the emulator, type your own made-up IBAN into the chat,
+  run a task and search for it.
+- On the emulator, an invoice sent as a photo is read on the phone and its text is masked. The bank form gets the real
+  values.
+- The phone decides where a value goes, and the model cannot override that. A value read from a screen is refused
+  in a search, message, password or unknown field without a question. The phone asks the owner only before an IBAN, card
+  number or saved detail goes into an app.
+- The same code covers the stock Contacts and Settings apps and our demo chat, bank and shop. Nothing in it depends on
+  an app's name or text.
+- Screens go to the cloud as masked text. Pictures are read on the phone, and no screenshot leaves it.
+- Rules do the detecting. Patterns find IBANs, card numbers, emails, phone numbers, links, dates and amounts. Other
+  words pass only if they are on a list of common words (English, German, Polish and screen terms).
 
 ### The numbers
 
@@ -90,8 +90,7 @@ None of this is on `main` today.
 Being worked on during the hackathon:
 
 - A small model on the phone that detects personal data in free text, while rules put a tag on it (name, date and so
-  on). The model can only make masking stricter. "The model detects, rules tag." The phone side that runs it is
-  already on `main`.
+  on). The model can only make masking stricter. The phone side that runs it is already on `main`.
 - House Rules and Agent Assistant as two entries on the phone, with the layer's own screen, switch and status
   notification.
 - One owner question only: the first IBAN, card number or password into a new app.
@@ -114,14 +113,14 @@ Later:
 
 ## Slides (outline, 6)
 
-1. **Agents see your screen.** One phone screenshot with a name and a phone number. "To save this for you, an agent
-   reads all of it. Where does it go?"
-2. **House Rules, the protection layer.** One diagram: apps, then House Rules on the phone, then any agent and its
-   cloud model. Placeholders cross the line, values stay. The phone decides where a value may be typed.
-3. **Live demo.** The plumber from the chat into stock Contacts, with the panel showing what the cloud got. Then the
+1. Agents see your screen. One phone screenshot with a name and a phone number. "To save this for you, an agent reads
+   all of it. Where does it go?"
+2. House Rules, the protection layer. One diagram: apps, then House Rules on the phone, then the agent and its cloud
+   model. Placeholders cross the line, values stay. The phone decides where a value may be typed.
+3. Live demo. The plumber from the chat into stock Contacts, with the panel showing what the cloud got. Then the
    judge's own made-up data, searched in the panel, and the same task with Blindfold off.
-4. **The layer does not care about the app or the agent.** Contacts, Settings, chat, bank and shop through one code
-   path. Agent Assistant is one client.
-5. **Evidence and limits.** The two tables, the Mate results, and the Huawei restriction.
-6. **Roadmap.** Model on the phone, one question only, then a system service for every agent. Each item marked as
-   built or planned on the day.
+4. One layer across apps. Contacts, Settings, chat, bank and shop go through the same code. Agent Assistant is one
+   client, and an interface for others is not built.
+5. Evidence and limits. The two tables, the Mate results and the Huawei restriction.
+6. Roadmap. Model on the phone, one owner question, then a system service for every agent. Each item marked as built
+   or planned on the day.
