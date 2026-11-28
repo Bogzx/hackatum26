@@ -47,26 +47,24 @@
 // an abstract that leads with them and keeps the factorization as the analysis; "fails" shows the E6 abstract
 // and one sentence on their result; "pending" shows the E6 abstract alone.
 #let abstract-setting = [
-  An AI agent that operates a phone sends what is on the screen to a model in the cloud. House Rules is a layer
-  on the phone between any such agent and the screen: it alone reads the screen, replaces private text with
-  placeholders, and types the real values back only where they belong. The layer hides text by default:
-  patterns catch values that have a form, and every other word is hidden unless it is on a list of common
-  words. What this floor still lets through are common words that are private where they sit. "Corner Market"
-  is private as the other side of a payment in a bank's list of transactions and harmless as the title of the
-  shop's own app. On a frozen test set of 179 synthetic private values on real OpenHarmony screens the floor
-  leaks 12, all of this kind.
+  An AI agent that operates a phone sends the screen to a model in the cloud. House Rules is a layer on the
+  phone between any such agent and the screen: it alone reads the screen, replaces private text with
+  placeholders, and types real values back only where they belong. It hides by default: a word that is not
+  on a list of common words is hidden. What this floor still shows are common words that are private where
+  they sit, such as a shop's name in a bank's list of payments: 12 of the 179 synthetic private values of our
+  frozen test set of real OpenHarmony screens.
+]
+// The benchmark sentence, shared by every variant.
+#let abstract-pairs = [
+  On the 545 node pairs of our 650-pair benchmark, every string-only detector we ran scores 50.0%, an
+  8-billion-parameter language model given the whole screen 94.1%, and a 2.6 MB tagger 84.2%.
 ]
 #let abstract-common = [
   #abstract-setting
-  We model the decision that is left as a sum of two terms in log-odds: a prior for
-  the word, computed offline from public name and word frequencies, and a context score from a small network
-  whose input holds the masked screen and the word's shape, but not which word it is. The sum is Bayes' rule
-  when word and context are independent given the label, and it can be tested: for one string on two screens
-  the word term cancels, so a detector that reads only the string scores exactly 50%. Our benchmark has 650
-  such pairs. On the 545 in which the string is a node's whole text, every detector we ran on the string alone scores exactly 50.0%, an
-  8-billion-parameter language model given the whole screen 94.1%, and a 2.6 MB tagger 84.2%. Yet held to the
-  floor's own amount of over-masking, the language model catches none of the 12 leaks: it ranks contexts well
-  and scores single words badly.
+  We split the decision that is left into two terms in log-odds: a prior for the word, and a score for its
+  context from a small network that is not told which word it scores. For one string on two screens the word
+  term cancels, so a detector that reads only the string scores exactly 50%. #abstract-pairs
+  Yet held to the floor's own over-masking, the language model catches none of the 12 leaks.
 ]
 #let abstract-meets = [
   #abstract-common
@@ -77,11 +75,10 @@
 ]
 #let abstract-misses = [
   #abstract-common
-  The factorized model misses the target we fixed before training, at most 0.26 MB and at least 84% on node
-  pairs, on both counts: its network alone is a 0.84 MB file, and it ranks 56.6% [55.1, 58.1] of the node pairs
-  correctly. Scored once on the test set under later rules that leave 160 values to count, floor plus model
-  leaks 6 where the floor leaks 11, and hides 74 of 584 harmless words where the floor hides 57. The identity,
-  the benchmark and the measurements of existing detectors do not depend on that model.
+  The factorized model misses both parts of the target we fixed before training, at most 0.26 MB and at least
+  84% on node pairs: its network alone is 0.84 MB, and it ranks 56.6% [55.1, 58.1] of the node pairs correctly.
+  Scored once, under later rules that leave 160 values to count, it takes the floor's leaks from 11 to 6 by
+  hiding 17 more of 584 harmless words. The identity and the benchmark stand without that model.
 ]
 #let abstract-pending = [
   #abstract-common
@@ -93,27 +90,22 @@
 // Shown when `small-outcome` is "holds". Its E6 sentence is the measured miss.
 #let abstract-small-holds = [
   #abstract-setting
-  A model on the phone, the reviewer, decides those words, and it can be small. We built three reviewers of
-  about 100 KB: boosted trees over the fields the phone already hands a reviewer (99.9 KB), a two-layer
-  transformer with 4-bit weights that runs as plain code with no inference runtime (92.6 KB), and
-  #tbd[the byte-level model and its measured file size]. Each was written down before it was scored and
-  scored once on the frozen sets: #tbd[per reviewer, the values leaked on the test set on top of the floor at
-  the floor's over-masking and 17 words, against the floor alone, and node-pair accuracy with its interval].
+  A small model on the phone, the reviewer, decides those words. We built three of about 100 KB: boosted
+  trees over the fields the phone already hands a reviewer (99.9 KB), a two-layer transformer with 4-bit
+  weights that runs as plain code (92.6 KB), and #tbd[the byte-level model, its size]. Each was scored once
+  on the frozen sets: #tbd[their leaks and node-pair accuracy].
   The analysis behind them splits the decision into a prior for the word and a score for its context. For one
   string on two screens the word term cancels, so a detector that reads only the string scores exactly 50%.
-  Our benchmark has 650 such pairs, and on the 545 in which the string is a node's whole text every detector we ran on the string
-  alone scores exactly 50.0%, an 8-billion-parameter language model given the whole screen 94.1%, and a 2.6 MB
-  tagger 84.2%. Held to the floor's own amount of over-masking, the language model catches none of the 12
-  leaks. A factorized model built on that split missed the target we fixed for it before training, at most
-  0.26 MB and at least 84% on node pairs: its network alone is 0.84 MB and it ranks 56.6% [55.1, 58.1]
-  correctly. Under later rules that leave 160 values to count, it takes the floor's leaks from 11 to 6 by
-  hiding 17 more of 584 harmless words.
+  #abstract-pairs
+  A factorized model built on that split missed its target, fixed before training: its network alone is
+  0.84 MB against at most 0.26 MB, and it ranks 56.6% [55.1, 58.1] of the node pairs against at least 84%.
+  Under later rules that leave 160 values to count, it takes the floor's leaks from 11 to 6 by hiding 17 more
+  of 584 harmless words.
 ]
 // Added to the E6 abstract when `small-outcome` is "fails".
 #let abstract-small-fails = [
-  Three reviewers of about 100 KB that leaked no more than a 7.4 MB model on development data did not hold
-  on the frozen sets: #tbd[per reviewer, the values leaked on the test set on top of the floor against the
-  floor alone, and node-pair accuracy with its interval].
+  Three reviewers of about 100 KB, as good as a 7.4 MB model on development data, did not hold on the frozen
+  sets: #tbd[their leaks and node-pair accuracy].
 ]
 
 #block(inset: (x: 0.3cm))[
@@ -187,9 +179,9 @@ Our contributions:
   word's identity, and a three-term objective aimed at the failure of an earlier model of ours, shortcuts through layout
   (@model). Scored once on the frozen sets, it missed the target fixed before training on both counts. On top
   of the floor it leaks 6 of 160 values where the floor leaks 11, with 17 more harmless words hidden (@e6).
-  Next to it, two small reviewers that still see the word, a 93 KB transformer and 100 KB of boosted trees,
-  which on development data leak no more than the 7.4 MB model they would replace and are not yet scored on
-  the frozen sets (@small).
+  Two small reviewers that still see the word stand next to it: a 93 KB transformer and 100 KB of boosted
+  trees. On development data they leak no more than the 7.4 MB model they would replace, and they are not yet
+  scored on the frozen sets (@small).
 + *The layer it runs in.* An on-device layer that any agent has to go through: the default-deny floor, a
   composition in which the model can only add masking, a policy for typing values back, and the cost of
   running a detector on the phone (@setting, @phone).
@@ -203,7 +195,7 @@ scoring over an accessibility tree @minim. What we claim is the decomposition fo
 problem, the identity that ties it to a benchmark, and the measurements. We do not claim a new loss, and we are
 not the first to use name frequencies as evidence for personal data.
 
-The main text is short on purpose. The appendices hold the theory in full (@theory), an extension of its rule
+The appendices hold the theory in full (@theory), an extension of its rule
 (@formula) and the details of the layer (@app-layer), of the sets (@app-sets) and of the experiments
 (@app-results). Every number has a row in `paper/NUMBERS.md` with the file or command it comes from, and @repro
 lists what a clean clone can and cannot re-run.
@@ -1156,9 +1148,14 @@ for or against the factorization of @factor.
     #super[b] The sweep's teacher.],
 ) <tab-small>
 
-#slot("smallrev", [#tbd[`smallrev`: the small reviewers against the 7.4 MB transformer on development data,
-  file bytes against held-out AUC and against leaks on the development set; the caption comes with the
-  figure]])
+#slot("smallrev", [At about 100 KB, boosted trees and a compressed transformer leak no more values on the
+  development set than a 7.46 MB transformer. File bytes, on a logarithmic axis, against the AUC on five
+  held-out template families (left) and against the values leaked of 63 on the development set by floor plus
+  model, at the floor's budget and 17 words (right). Triangles are boosted trees, circles points of the
+  compression sweep, the square the bake-off's reference transformer and the diamond the 2.6 MB tagger. The
+  sweep's points were trained on other data and scored on other held-out rows than the rest, so they compare
+  with each other, and the trees with the reference. Development data only, thresholds set on the development
+  set itself, one seed per point.])
 <fig-smallrev>
 
 @tab-small puts the two small reviewers next to the transformer each was measured against, and
