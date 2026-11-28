@@ -29,6 +29,9 @@ done
 wait
 for f in "$OUT"/raw/*.split.json; do cmp "$f" "$OUT/raw/train.0.jsonl.split.json"; done
 cp "$OUT/raw/train.0.jsonl.split.json" "$OUT/split.json"
+# The unseen-word split comes from core's word lists: generate with the pin's core/ in the code checkout, so the
+# split matches the data these screens are appended to (REF_SPLIT, e.g. v11's split.json).
+[ -z "${REF_SPLIT:-}" ] || cmp "$OUT/split.json" "$REF_SPLIT" || { echo "split differs from $REF_SPLIT"; exit 1; }
 cat "$OUT"/raw/train.{0..15}.jsonl > "$OUT/train.raw.jsonl"
 cat "$OUT"/raw/dev.{0..3}.jsonl > "$OUT/dev.raw.jsonl"
 cd "$PIN/ml/model/js"
