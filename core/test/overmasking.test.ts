@@ -51,3 +51,39 @@ describe('values stay masked', () => {
     }
   });
 });
+
+function screen(nodes: [string, string, string, string[]][]): RawScreen {
+  const out: RawNode[] = [{ id: 0, role: 'root', text: '', hint: '', bounds: [0, 0, 360, 720], flags: [], parent: -1 }];
+  nodes.forEach(([role, text, hint, flags], i) =>
+    out.push({ id: i + 1, role, text, hint, bounds: [0, 40 * i, 360, 40 * i + 40], flags, parent: 0 }));
+  return { kind: 'ok', app: 'org.example.shop', nodes: out };
+}
+
+describe('small numbers on screen', () => {
+  it('a quantity, a badge or a count stays readable, so the agent can check what its taps did', () => {
+    const out = maskScreen(screen([
+      ['Text', '3', '', []],
+      ['Text', '3 items · 4.20 EUR', '', []],
+      ['Text', '2 × Milk', '', []],
+      ['Search', '', 'Search 12 contacts', ['clickable', 'editable']],
+      ['Text', 'Ready in 5 minutes', '', []],
+    ]), new Vault(), words);
+    expect(out.nodes.slice(1).map((n) => n.text + n.hint)).toEqual([
+      '3', '3 items · <AMOUNT_1>', '2 × Milk', 'Search 12 contacts', 'Ready in 5 minutes',
+    ]);
+  });
+
+  it('a small number that can be part of a value stays masked: house numbers, times, ages, typed digits', () => {
+    const out = maskScreen(screen([
+      ['Text', 'Lindenstraße 12, 80331 München', '', []],
+      ['Text', 'see you at the hall at 7.', '', []],
+      ['Text', 'I am 34 years old', '', []],
+      ['Text', 'flat 12 now', '', []],
+      ['TextInput', '7', 'Code', ['clickable', 'editable']],
+      ['Text', '27 Orchard Way', '', []],
+    ]), new Vault(), words);
+    for (const [i, digits] of [[1, '12'], [2, '7'], [3, '34'], [4, '12'], [5, '7'], [6, '27']] as [number, string][]) {
+      expect(out.nodes[i].text).not.toContain(digits);
+    }
+  });
+});
