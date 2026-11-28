@@ -7,8 +7,9 @@ agent a task on the emulator while a laptop panel shows exactly what the cloud r
 own made-up data. Design: `docs/idea/BLINDFOLD.md`.
 
 ## Event (the owner's answers to the minute-0 questions in the `hackathon` skill)
-- Submission deadline: not confirmed yet (hackaTUM 27-29 November 2026; check the hackaTUM schedule). Current
-  build window (user, 2026-11-28): until 08:30-09:00 EET. Times in our docs are EET (the machines' clock).
+- Project registration: Saturday 2026-11-28 10:00 CET; submission: Sunday 2026-11-29 10:00 CET (hackaTUM
+  agenda, see `docs/research/huawei-winning-guide.md`). Current build window (user, 2026-11-28): until 08:30-09:00
+  EET. Times in our docs are EET (the machines' clock) unless marked CET.
 - Judging criteria: four criteria at 25% each (innovation/usefulness, demo quality, technical execution and
   platform use, reproducibility/transparency), text in `reference/hackatum2026-challenge/huawei-challenge.md`
   "Evaluation Criteria". The judges' printed sheet (photo, 2026-11-27) is the same text word for word; the
@@ -64,7 +65,7 @@ are in docs/HACKATHON.md (written for a Python kit; where it names Python tools,
 - Gateway HTTP routes are under `/api`; the panel is served at `/`. Request bodies are validated; model output is
   validated by core's validator before anything acts on it.
 - No database: JSONL and JSON files under the gateway's DATA_DIR, written atomically.
-- Times come from the injected Clock. Money is in integer cents.
+- Times come from the injected Clock. Money is in integer micro-units (the ledger counts micro-USD).
 
 ## Tests: write these, and no others
 - **e2e:** one per golden path: host e2e through core's `runTask` + the gateway with fakes at the paid port, and
