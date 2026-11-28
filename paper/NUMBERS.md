@@ -373,6 +373,7 @@ their sha256. The checker never opens the frozen sets, so these rows are read, n
 | E6, generated development pairs (devpairs-v2), node pairs (908) | 97.7 [97.0, 98.4]; g alone 97.7 | `ml/model/E6.md` "Pre-registered candidate", table | `e6`, `tab-model` |
 | Prior table of the scored run | v1, 17,457 words; word frequencies under CC BY-SA; not in the repository | `ml/model/E6.md` first section and "Sizes"; the `fig-prior` row above (same sha256 `c668d669...`) | `model` |
 | Unfactorized model next to E6: at the floor's budget and at its own threshold | at the floor's 59 hidden: 12/179 (the floor); at 0.6233: 6/179 with 83 hidden, 24 more than the floor; rules at `a765ea7`; node pairs alone 55.3 [53.8, 56.8] | the R1b gate rows above (`eval/gates/r1b.md`) | `e6`, `tab-model` |
+| Abstract variants behind `small-outcome` (hidden while it is "pending"): the reviewers' sizes | boosted trees 99.9 KB (`.bfgb`); two-layer transformer at 4 bits 92,632 bytes (92.6 KB); the model they are compared with on development data 7.4 MB (7.46 MB onnx, 7,405,740 bytes BFW1); the byte-level model's size and every frozen-set number are TBD in the text | `ml/bakeoff/LEADERBOARD.md` rows "trees s100pc" and "D1 held-out reference"; `ml/model/py/size/results/pareto.csv` rows `s32-nokd.q4`, `d1.fp32` | abstract (`holds`, `fails` variants only) |
 
 ## Not measured (say so in the text)
 

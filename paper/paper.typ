@@ -15,12 +15,13 @@
 #show table: set text(size: 9.5pt)
 #show table.cell: set par(justify: false)
 
-#import "common.typ": tbd, claim, slot, e6-outcome
+#import "common.typ": tbd, claim, slot, e6-outcome, small-outcome
 
 #align(center)[
   #set par(justify: false)
   #text(size: 16pt, weight: "bold")[
-    The word and where it sits: \ a factorized detector for an on-device layer that hides personal data from phone agents
+    The word and where it sits: \ #if small-outcome == "holds" [100 KB reviewers] else [a factorized detector] for
+    an on-device layer that hides personal data from phone agents
   ]
   #v(0.5em)
   #text(size: 10pt)[Draft technical report, 2026-11-28. Working title. Results marked TBD are not measured yet;
@@ -38,10 +39,13 @@
   training for the factorized model (E6): at most 0.26 MB and at least 84%. No result is drawn there.])
 <fig-frontier>
 
-// Two abstracts. They share everything that does not depend on experiment E6 and differ in the last
-// sentences. `e6-outcome` in common.typ picks the one that is shown; until the score exists the draft shows the
-// shared part and the open result.
-#let abstract-common = [
+// The abstracts. Two flags in common.typ pick the one that is shown.
+// `e6-outcome` (pending | meets | misses): the factorized model against its target. The three E6 abstracts
+// share everything that does not depend on that experiment and differ in the last sentences.
+// `small-outcome` (pending | holds | fails): the reviewers of about 100 KB on the frozen sets. "holds" shows
+// an abstract that leads with them and keeps the factorization as the analysis; "fails" shows the E6 abstract
+// and one sentence on their result; "pending" shows the E6 abstract alone.
+#let abstract-setting = [
   An AI agent that operates a phone sends what is on the screen to a model in the cloud. House Rules is a layer
   on the phone between any such agent and the screen: it alone reads the screen, replaces private text with
   placeholders, and types the real values back only where they belong. The layer hides text by default:
@@ -49,12 +53,16 @@
   words. What this floor still lets through are common words that are private where they sit. "Corner Market"
   is private as the other side of a payment in a bank's list of transactions and harmless as the title of the
   shop's own app. On a frozen test set of 179 synthetic private values on real OpenHarmony screens the floor
-  leaks 12, all of this kind. We model the decision that is left as a sum of two terms in log-odds: a prior for
+  leaks 12, all of this kind.
+]
+#let abstract-common = [
+  #abstract-setting
+  We model the decision that is left as a sum of two terms in log-odds: a prior for
   the word, computed offline from public name and word frequencies, and a context score from a small network
   whose input holds the masked screen and the word's shape, but not which word it is. The sum is Bayes' rule
   when word and context are independent given the label, and it can be tested: for one string on two screens
-  the word term cancels, so a detector that reads only the string scores exactly 50%. On our benchmark of 650
-  such pairs, every detector we ran on the string alone scores exactly 50.0%, an
+  the word term cancels, so a detector that reads only the string scores exactly 50%. Our benchmark has 650
+  such pairs. On the 545 in which the string is a node's whole text, every detector we ran on the string alone scores exactly 50.0%, an
   8-billion-parameter language model given the whole screen 94.1%, and a 2.6 MB tagger 84.2%. Yet held to the
   floor's own amount of over-masking, the language model catches none of the 12 leaks: it ranks contexts well
   and scores single words badly.
@@ -81,12 +89,41 @@
   node pairs.]
 ]
 
+// Shown when `small-outcome` is "holds". Its E6 sentence is the measured miss.
+#let abstract-small-holds = [
+  #abstract-setting
+  A model on the phone, the reviewer, decides those words, and it can be small. We built three reviewers of
+  about 100 KB: boosted trees over the fields the phone already hands a reviewer (99.9 KB), a two-layer
+  transformer with 4-bit weights that runs as plain code with no inference runtime (92.6 KB), and
+  #tbd[the byte-level model and its measured file size]. Each was written down before it was scored and
+  scored once on the frozen sets: #tbd[per reviewer, the values leaked on the test set on top of the floor at
+  the floor's over-masking and 17 words, against the floor alone, and node-pair accuracy with its interval].
+  The analysis behind them splits the decision into a prior for the word and a score for its context. For one
+  string on two screens the word term cancels, so a detector that reads only the string scores exactly 50%.
+  Our benchmark has 650 such pairs, and on the 545 in which the string is a node's whole text every detector we ran on the string
+  alone scores exactly 50.0%, an 8-billion-parameter language model given the whole screen 94.1%, and a 2.6 MB
+  tagger 84.2%. Held to the floor's own amount of over-masking, the language model catches none of the 12
+  leaks. A factorized model built on that split missed the target we fixed for it before training, at most
+  0.26 MB and at least 84% on node pairs: its network alone is 0.84 MB and it ranks 56.6% [55.1, 58.1]
+  correctly. Under later rules that leave 160 values to count, it takes the floor's leaks from 11 to 6 by
+  hiding 17 more of 584 harmless words.
+]
+// Added to the E6 abstract when `small-outcome` is "fails".
+#let abstract-small-fails = [
+  Three reviewers of about 100 KB that leaked no more than a 7.4 MB model on development data did not hold
+  on the frozen sets: #tbd[per reviewer, the values leaked on the test set on top of the floor against the
+  floor alone, and node-pair accuracy with its interval].
+]
+
 #block(inset: (x: 0.3cm))[
   #set text(size: 10pt)
   *Abstract.*
-  #if e6-outcome == "meets" { abstract-meets } else if e6-outcome == "misses" { abstract-misses } else {
-    abstract-pending
-  }
+  #let abstract-e6 = if e6-outcome == "meets" { abstract-meets } else if e6-outcome == "misses" {
+    abstract-misses
+  } else { abstract-pending }
+  #if small-outcome == "holds" { abstract-small-holds } else if small-outcome == "fails" [
+    #abstract-e6 #abstract-small-fails
+  ] else { abstract-e6 }
 ]
 
 = Introduction
@@ -121,7 +158,7 @@ to use. Both words are on the list of common words, so the floor shows a node wh
 Market" on either screen. No reading of the string settles it; the screen does (@fig-pairs). The two obvious tools both
 fall short in our measurements. A detector that reads the string cannot tell the two screens apart, whatever
 its size. A large language model given the whole screen can: it ranks the private occurrence above the
-harmless one in 94.1% of our pairs. But it weighs 16 GB, and when it is held to the amount of over-masking the
+harmless one in 94.1% of our node pairs. But it weighs 16 GB, and when it is held to the amount of over-masking the
 rules already cause, it catches none of the 12 leaks, because its confident answers also land on harmless
 words.
 
