@@ -1,0 +1,854 @@
+{
+  "display": {
+    "width": 360,
+    "height": 720
+  },
+  "tree": {
+    "children": [
+      {
+        "b": [
+          0,
+          0.054,
+          1,
+          1
+        ],
+        "c": [
+          0.5,
+          0.527
+        ],
+        "type": "root",
+        "bundle": "com.ohos.contacts",
+        "focus": true,
+        "windowId": 30,
+        "children": [
+          {
+            "b": [
+              0,
+              0.054,
+              1,
+              1
+            ],
+            "c": [
+              0.5,
+              0.527
+            ],
+            "type": "Navigation",
+            "children": [
+              {
+                "b": [
+                  0,
+                  0.054,
+                  1,
+                  1
+                ],
+                "c": [
+                  0.5,
+                  0.527
+                ],
+                "type": "NavBar",
+                "children": [
+                  {
+                    "b": [
+                      0,
+                      0.054,
+                      1,
+                      1
+                    ],
+                    "c": [
+                      0.5,
+                      0.527
+                    ],
+                    "type": "NavBarContent",
+                    "children": [
+                      {
+                        "b": [
+                          0,
+                          0.054,
+                          1,
+                          0.961
+                        ],
+                        "c": [
+                          0.5,
+                          0.508
+                        ],
+                        "id": "tab_item_2",
+                        "type": "TabContent",
+                        "children": [
+                          {
+                            "b": [
+                              0,
+                              0.054,
+                              1,
+                              0.961
+                            ],
+                            "c": [
+                              0.5,
+                              0.508
+                            ],
+                            "type": "Navigation",
+                            "children": [
+                              {
+                                "b": [
+                                  0,
+                                  0.054,
+                                  1,
+                                  0.961
+                                ],
+                                "c": [
+                                  0.5,
+                                  0.508
+                                ],
+                                "type": "NavBar",
+                                "children": [
+                                  {
+                                    "b": [
+                                      0,
+                                      0.054,
+                                      1,
+                                      0.21
+                                    ],
+                                    "c": [
+                                      0.5,
+                                      0.132
+                                    ],
+                                    "type": "TitleBar",
+                                    "text": "Contacts",
+                                    "children": [
+                                      {
+                                        "b": [
+                                          0.044,
+                                          0.147,
+                                          0.403,
+                                          0.196
+                                        ],
+                                        "c": [
+                                          0.224,
+                                          0.172
+                                        ],
+                                        "type": "Text",
+                                        "text": "Contacts",
+                                        "id": "__NavigationField__Text__MainTitle__"
+                                      },
+                                      {
+                                        "b": [
+                                          0.711,
+                                          0.065,
+                                          0.822,
+                                          0.121
+                                        ],
+                                        "c": [
+                                          0.767,
+                                          0.093
+                                        ],
+                                        "type": "Button",
+                                        "id": "contactList_contacts_titleGuideClick_btn",
+                                        "click": true,
+                                        "children": [
+                                          {
+                                            "b": [
+                                              0.733,
+                                              0.076,
+                                              0.8,
+                                              0.11
+                                            ],
+                                            "c": [
+                                              0.767,
+                                              0.093
+                                            ],
+                                            "type": "SymbolGlyph"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "b": [
+                                          0.844,
+                                          0.065,
+                                          0.956,
+                                          0.121
+                                        ],
+                                        "c": [
+                                          0.9,
+                                          0.093
+                                        ],
+                                        "type": "Button",
+                                        "id": "contactList_contacts_more_btn",
+                                        "click": true,
+                                        "children": [
+                                          {
+                                            "b": [
+                                              0.867,
+                                              0.076,
+                                              0.933,
+                                              0.11
+                                            ],
+                                            "c": [
+                                              0.9,
+                                              0.093
+                                            ],
+                                            "type": "SymbolGlyph"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "b": [
+                                      0,
+                                      0.21,
+                                      1,
+                                      0.961
+                                    ],
+                                    "c": [
+                                      0.5,
+                                      0.585
+                                    ],
+                                    "type": "NavBarContent",
+                                    "children": [
+                                      {
+                                        "b": [
+                                          0.044,
+                                          0.221,
+                                          0.956,
+                                          0.276
+                                        ],
+                                        "c": [
+                                          0.5,
+                                          0.249
+                                        ],
+                                        "type": "Search",
+                                        "id": "contactList_contacts_valueChange_search",
+                                        "click": true,
+                                        "children": [
+                                          {
+                                            "b": [
+                                              0.144,
+                                              0.221,
+                                              0.867,
+                                              0.276
+                                            ],
+                                            "c": [
+                                              0.506,
+                                              0.249
+                                            ],
+                                            "type": "SearchField",
+                                            "hint": "Search 0 contacts",
+                                            "id": "__SearchField__contactList_contacts_valueChange_search",
+                                            "click": true,
+                                            "scroll": true,
+                                            "longClick": true
+                                          },
+                                          {
+                                            "b": [
+                                              0.078,
+                                              0.237,
+                                              0.122,
+                                              0.26
+                                            ],
+                                            "c": [
+                                              0.1,
+                                              0.249
+                                            ],
+                                            "type": "SymbolGlyph",
+                                            "id": "__SearchField__Image__contactList_contacts_valueChange_search",
+                                            "click": true
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "b": [
+                                          0.333,
+                                          0.565,
+                                          0.667,
+                                          0.732
+                                        ],
+                                        "c": [
+                                          0.5,
+                                          0.649
+                                        ],
+                                        "type": "Image"
+                                      },
+                                      {
+                                        "b": [
+                                          0.333,
+                                          0.743,
+                                          0.667,
+                                          0.765
+                                        ],
+                                        "c": [
+                                          0.5,
+                                          0.754
+                                        ],
+                                        "type": "Text",
+                                        "text": "No contacts"
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "b": [
+                          0,
+                          0.894,
+                          1,
+                          1
+                        ],
+                        "c": [
+                          0.5,
+                          0.947
+                        ],
+                        "type": "TabBar",
+                        "children": [
+                          {
+                            "b": [
+                              0,
+                              0.894,
+                              0.333,
+                              0.961
+                            ],
+                            "c": [
+                              0.167,
+                              0.928
+                            ],
+                            "text": "Phone",
+                            "click": true,
+                            "type": "Column",
+                            "children": [
+                              {
+                                "b": [
+                                  0.133,
+                                  0.901,
+                                  0.2,
+                                  0.935
+                                ],
+                                "c": [
+                                  0.167,
+                                  0.918
+                                ],
+                                "type": "SymbolGlyph"
+                              },
+                              {
+                                "b": [
+                                  0.125,
+                                  0.938,
+                                  0.208,
+                                  0.954
+                                ],
+                                "c": [
+                                  0.167,
+                                  0.946
+                                ],
+                                "type": "Text",
+                                "text": "Phone"
+                              }
+                            ]
+                          },
+                          {
+                            "b": [
+                              0.333,
+                              0.894,
+                              0.667,
+                              0.961
+                            ],
+                            "c": [
+                              0.5,
+                              0.928
+                            ],
+                            "text": "Contacts",
+                            "click": true,
+                            "sel": true,
+                            "type": "Column",
+                            "children": [
+                              {
+                                "b": [
+                                  0.467,
+                                  0.901,
+                                  0.533,
+                                  0.935
+                                ],
+                                "c": [
+                                  0.5,
+                                  0.918
+                                ],
+                                "type": "SymbolGlyph"
+                              },
+                              {
+                                "b": [
+                                  0.442,
+                                  0.938,
+                                  0.558,
+                                  0.954
+                                ],
+                                "c": [
+                                  0.5,
+                                  0.946
+                                ],
+                                "type": "Text",
+                                "text": "Contacts"
+                              }
+                            ]
+                          },
+                          {
+                            "b": [
+                              0.667,
+                              0.894,
+                              1,
+                              0.961
+                            ],
+                            "c": [
+                              0.833,
+                              0.928
+                            ],
+                            "text": "Favorites",
+                            "click": true,
+                            "type": "Column",
+                            "children": [
+                              {
+                                "b": [
+                                  0.8,
+                                  0.901,
+                                  0.867,
+                                  0.935
+                                ],
+                                "c": [
+                                  0.833,
+                                  0.918
+                                ],
+                                "type": "SymbolGlyph"
+                              },
+                              {
+                                "b": [
+                                  0.775,
+                                  0.938,
+                                  0.894,
+                                  0.954
+                                ],
+                                "c": [
+                                  0.835,
+                                  0.946
+                                ],
+                                "type": "Text",
+                                "text": "Favorites"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "b": [
+          0,
+          0,
+          1,
+          0.054
+        ],
+        "c": [
+          0.5,
+          0.027
+        ],
+        "type": "WindowScene",
+        "id": "session20",
+        "bundle": "com.ohos.sceneboard",
+        "windowId": 20,
+        "children": [
+          {
+            "b": [
+              0,
+              0,
+              1,
+              0.054
+            ],
+            "c": [
+              0.5,
+              0.027
+            ],
+            "id": "StatusBarBox",
+            "type": "__Common__",
+            "children": [
+              {
+                "b": [
+                  0,
+                  0,
+                  1,
+                  0.054
+                ],
+                "c": [
+                  0.5,
+                  0.027
+                ],
+                "id": "StatusBarBridgeView",
+                "click": true,
+                "type": "__Common__",
+                "children": [
+                  {
+                    "b": [
+                      0,
+                      0,
+                      1,
+                      0.054
+                    ],
+                    "c": [
+                      0.5,
+                      0.027
+                    ],
+                    "id": "StatusBarViewV2",
+                    "type": "Stack",
+                    "children": [
+                      {
+                        "b": [
+                          0,
+                          0,
+                          1,
+                          0.054
+                        ],
+                        "c": [
+                          0.5,
+                          0.027
+                        ],
+                        "type": "EffectComponent",
+                        "children": [
+                          {
+                            "b": [
+                              0,
+                              0,
+                              1,
+                              0.054
+                            ],
+                            "c": [
+                              0.5,
+                              0.027
+                            ],
+                            "id": "StatusBarView",
+                            "type": "Stack",
+                            "children": [
+                              {
+                                "b": [
+                                  0,
+                                  0,
+                                  1,
+                                  0.054
+                                ],
+                                "c": [
+                                  0.5,
+                                  0.027
+                                ],
+                                "id": "StatusBarBackground_Row_0",
+                                "type": "Row"
+                              },
+                              {
+                                "b": [
+                                  0.044,
+                                  0.011,
+                                  1,
+                                  0.044
+                                ],
+                                "c": [
+                                  0.522,
+                                  0.028
+                                ],
+                                "id": "sbg_left",
+                                "type": "Stack",
+                                "children": [
+                                  {
+                                    "b": [
+                                      0.044,
+                                      0.011,
+                                      0.161,
+                                      0.044
+                                    ],
+                                    "c": [
+                                      0.103,
+                                      0.028
+                                    ],
+                                    "id": "StatusBarIconWrapper_status_bar_clock",
+                                    "type": "Stack",
+                                    "children": [
+                                      {
+                                        "b": [
+                                          0.044,
+                                          0.011,
+                                          0.161,
+                                          0.044
+                                        ],
+                                        "c": [
+                                          0.103,
+                                          0.028
+                                        ],
+                                        "text": "03, :, 43",
+                                        "id": "ClockStatusView",
+                                        "type": "Flex",
+                                        "children": [
+                                          {
+                                            "b": [
+                                              0.047,
+                                              0.015,
+                                              0.097,
+                                              0.04
+                                            ],
+                                            "c": [
+                                              0.072,
+                                              0.028
+                                            ],
+                                            "type": "TextClock",
+                                            "id": "TimeView_Text_timeText",
+                                            "children": [
+                                              {
+                                                "b": [
+                                                  0.047,
+                                                  0.015,
+                                                  0.097,
+                                                  0.04
+                                                ],
+                                                "c": [
+                                                  0.072,
+                                                  0.028
+                                                ],
+                                                "type": "Text",
+                                                "text": "03"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "b": [
+                                              0.097,
+                                              0.018,
+                                              0.108,
+                                              0.039
+                                            ],
+                                            "c": [
+                                              0.103,
+                                              0.028
+                                            ],
+                                            "type": "Text",
+                                            "text": ":",
+                                            "id": "TimeView_Text_timeText"
+                                          },
+                                          {
+                                            "b": [
+                                              0.108,
+                                              0.015,
+                                              0.158,
+                                              0.04
+                                            ],
+                                            "c": [
+                                              0.133,
+                                              0.028
+                                            ],
+                                            "type": "TextClock",
+                                            "id": "TimeView_Text_timeText",
+                                            "children": [
+                                              {
+                                                "b": [
+                                                  0.108,
+                                                  0.015,
+                                                  0.158,
+                                                  0.04
+                                                ],
+                                                "c": [
+                                                  0.133,
+                                                  0.028
+                                                ],
+                                                "type": "Text",
+                                                "text": "43"
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "b": [
+                                  0,
+                                  0.011,
+                                  0.956,
+                                  0.044
+                                ],
+                                "c": [
+                                  0.478,
+                                  0.028
+                                ],
+                                "id": "sbg_right",
+                                "type": "RelativeContainer",
+                                "children": [
+                                  {
+                                    "b": [
+                                      0.717,
+                                      0.011,
+                                      0.786,
+                                      0.044
+                                    ],
+                                    "c": [
+                                      0.751,
+                                      0.028
+                                    ],
+                                    "id": "StatusBarIconWrapper_status_bar_ethernet",
+                                    "type": "Stack",
+                                    "children": [
+                                      {
+                                        "b": [
+                                          0.722,
+                                          0.017,
+                                          0.786,
+                                          0.039
+                                        ],
+                                        "c": [
+                                          0.754,
+                                          0.028
+                                        ],
+                                        "type": "Image",
+                                        "id": "StatusBarIconItemEthernetComponent_Image_icon"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "b": [
+                                      0.786,
+                                      0.011,
+                                      0.847,
+                                      0.044
+                                    ],
+                                    "c": [
+                                      0.817,
+                                      0.028
+                                    ],
+                                    "id": "StatusBarIconWrapper_status_bar_signal",
+                                    "type": "Stack",
+                                    "children": [
+                                      {
+                                        "b": [
+                                          0.792,
+                                          0.017,
+                                          0.85,
+                                          0.039
+                                        ],
+                                        "c": [
+                                          0.821,
+                                          0.028
+                                        ],
+                                        "type": "Image",
+                                        "id": "SignalComponent-SignalIcon_Image_cellular"
+                                      },
+                                      {
+                                        "b": [
+                                          0.792,
+                                          0.017,
+                                          0.85,
+                                          0.039
+                                        ],
+                                        "c": [
+                                          0.821,
+                                          0.028
+                                        ],
+                                        "type": "Image",
+                                        "id": "SignalComponent-SignalIcon_Image_cellularImage"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "b": [
+                                      0.847,
+                                      0.011,
+                                      0.956,
+                                      0.044
+                                    ],
+                                    "c": [
+                                      0.901,
+                                      0.028
+                                    ],
+                                    "id": "StatusBarIconWrapper_status_bar_battery",
+                                    "type": "Stack",
+                                    "children": [
+                                      {
+                                        "b": [
+                                          0.853,
+                                          0.011,
+                                          0.953,
+                                          0.044
+                                        ],
+                                        "c": [
+                                          0.903,
+                                          0.028
+                                        ],
+                                        "id": "BatteryComponent-batteryIcon_Image_batteryIcon",
+                                        "type": "Row",
+                                        "children": [
+                                          {
+                                            "b": [
+                                              0.853,
+                                              0.018,
+                                              0.933,
+                                              0.04
+                                            ],
+                                            "c": [
+                                              0.893,
+                                              0.029
+                                            ],
+                                            "type": "Image",
+                                            "id": "BatteryComponent-batteryIcon_Image_batteryBorder"
+                                          },
+                                          {
+                                            "b": [
+                                              0.85,
+                                              0.018,
+                                              0.931,
+                                              0.04
+                                            ],
+                                            "c": [
+                                              0.89,
+                                              0.029
+                                            ],
+                                            "type": "Text",
+                                            "text": "100",
+                                            "id": "BatteryComponent-batteryIcon_Text_batterySoc"
+                                          },
+                                          {
+                                            "b": [
+                                              0.933,
+                                              0.017,
+                                              0.956,
+                                              0.039
+                                            ],
+                                            "c": [
+                                              0.944,
+                                              0.028
+                                            ],
+                                            "type": "Image",
+                                            "id": "BatteryComponent-batteryIcon_Image_batteryCharging"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyboard": {
+    "shown": false
+  }
+}

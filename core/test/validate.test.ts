@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { ActionScope, findHandles, validateAction, validateActionJson } from '../src/validate';
 import { Screen, WireNode } from '../src/wire';
+import { defaultWords, maskScreen } from '../src/masker';
+import { Vault } from '../src/vault';
+import dialerNumber from './fixtures/dialer-number.json';
+import { Dump, loadDump } from './support/dump';
 
 function node(id: number, role: string, text: string, flags: string[]): WireNode {
   return { id: id, role: role, text: text, hint: '', bounds: [0, 0, 100, 50], flags: flags, parent: id === 0 ? -1 : 0 };
@@ -138,5 +142,32 @@ describe('findHandles', () => {
   it('finds handles mixed with literal text and ignores look-alikes', () => {
     expect(findHandles('to <IBAN_1> for <TEXT_12>, ref <NUM_3>')).toEqual(['<IBAN_1>', '<TEXT_12>', '<NUM_3>']);
     expect(findHandles('<iban_1> <IBAN_> <_1> <IBAN_1 a<b>')).toEqual([]);
+  });
+});
+
+describe('a type action goes only into a field', () => {
+  // Stock Contacts' dialer with "*151" keyed in, cut from the emulator: the number display is an editable
+  // TextInput, the suggestions under it are rows of plain text.
+  const loaded = loadDump(dialerNumber as Dump);
+  const masked = maskScreen(loaded.screen, new Vault(), defaultWords());
+  const dialer: ActionScope = { screen: masked, handles: [], apps: [] };
+  const typeInto = (target: number): string => {
+    const r = validateAction({ type: 'type', target: target, text: '0151' }, dialer);
+    return r.kind === 'ok' ? 'ok' : r.code;
+  };
+  const textNode = (text: string): number => masked.nodes.find((n) => n.text === text)!.id;
+
+  it('typing into the dialer number field is accepted', () => {
+    expect(typeInto(loaded.ids.get('telNumberInput')!)).toBe('ok');
+  });
+
+  it('typing into a plain text on screen comes back to the planner as not a field, before the phone acts', () => {
+    expect(typeInto(textNode('Create new contact'))).toBe('not_a_field');
+  });
+
+  it('typing into a clickable row that is no field comes back as not a field', () => {
+    const row = masked.nodes.find((n) => n.id === masked.nodes.find((x) => x.text === 'Send message')!.parent)!;
+    expect(row.flags).toContain('clickable');
+    expect(typeInto(row.id)).toBe('not_a_field');
   });
 });

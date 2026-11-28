@@ -1,0 +1,198 @@
+[
+ {
+  "id": "",
+  "type": "root",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Navigation",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "NavigationContent",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "NavDestination",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "TitleBar",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "__NavdestinationField__BackButton__Back__",
+  "type": "BackButton",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Column",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "New message",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "NavDestinationContent",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "topTitleBar",
+  "type": "__Common__",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "To: ",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "ContactFlex",
+  "type": "Flex",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "Ana Kovač",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Button",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "moreContactButton",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "bottomView",
+  "type": "Stack",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "inputBoxBottom",
+  "type": "Column",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Button",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "emojiButton",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Blank",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "mms_input_textarea_id",
+  "type": "TextArea",
+  "text": "the spare key is under the blue pot",
+  "hint": "Text message",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Blank",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "create_add_attachment_button",
+  "type": "Button",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "icPublicAddNormBtn",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Stack",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "sendButton",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "125/1",
+  "hint": "",
+  "selected": false
+ }
+]

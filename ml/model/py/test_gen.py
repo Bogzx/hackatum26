@@ -76,3 +76,19 @@ def test_no_listed_value_becomes_a_generated_name_or_firm():
             if v["type"] in ("NAME", "ORG", "ADDRESS"):
                 piece = texts[v["node"]][v["start"]:v["end"]]
                 assert not block.search(piece), (s["screen"], piece)
+
+
+def test_a_cut_preview_never_keeps_part_of_a_value():
+    # A list row shows the first 40 characters of a message; a value the cut runs through is cut off whole,
+    # so a labelled piece is always a whole value (never "Northwind Ha" labelled ORG).
+    from gen import text
+
+    g = Gen(0, POOLS)
+    msg = text("Paid 25 EUR at the shop, then to ", ("ORG", "Northwind Harbour Labs"), " today.")
+    assert msg.spans[0][0] < 40 < msg.spans[0][1]
+    g.message = lambda: msg
+    for _ in range(40):
+        t = g.preview()
+        for a, b, _typ in t.spans:
+            assert t.s[a:b] == "Northwind Harbour Labs"
+        assert "Northwind" not in t.s or t.spans

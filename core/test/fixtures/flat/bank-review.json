@@ -1,0 +1,641 @@
+{
+  "display": {
+    "width": 360,
+    "height": 720
+  },
+  "tree": {
+    "children": [
+      {
+        "b": [
+          0,
+          0.054,
+          1,
+          1
+        ],
+        "c": [
+          0.5,
+          0.527
+        ],
+        "type": "root",
+        "bundle": "org.blindfold.fixture.bank",
+        "focus": true,
+        "windowId": 41,
+        "children": [
+          {
+            "b": [
+              0,
+              0.054,
+              1,
+              0.093
+            ],
+            "c": [
+              0.5,
+              0.074
+            ],
+            "type": "Text",
+            "text": "Demo app, synthetic data",
+            "id": "demo_notice"
+          },
+          {
+            "b": [
+              0.022,
+              0.104,
+              0.186,
+              0.16
+            ],
+            "c": [
+              0.104,
+              0.132
+            ],
+            "type": "Button",
+            "text": "‹ Back",
+            "id": "review_back",
+            "click": true
+          },
+          {
+            "b": [
+              0.208,
+              0.117,
+              0.625,
+              0.149
+            ],
+            "c": [
+              0.417,
+              0.133
+            ],
+            "type": "Text",
+            "text": "Review transfer",
+            "id": "review_title"
+          },
+          {
+            "b": [
+              0,
+              0.165,
+              1,
+              0.961
+            ],
+            "c": [
+              0.5,
+              0.563
+            ],
+            "id": "review_scroll",
+            "type": "Scroll",
+            "children": [
+              {
+                "b": [
+                  0.089,
+                  0.199,
+                  0.325,
+                  0.218
+                ],
+                "c": [
+                  0.207,
+                  0.208
+                ],
+                "type": "Text",
+                "text": "Recipient name"
+              },
+              {
+                "b": [
+                  0.089,
+                  0.221,
+                  0.356,
+                  0.247
+                ],
+                "c": [
+                  0.222,
+                  0.234
+                ],
+                "type": "Text",
+                "text": "Maria Nowak",
+                "id": "review_name"
+              },
+              {
+                "b": [
+                  0.089,
+                  0.267,
+                  0.167,
+                  0.286
+                ],
+                "c": [
+                  0.128,
+                  0.276
+                ],
+                "type": "Text",
+                "text": "IBAN"
+              },
+              {
+                "b": [
+                  0.089,
+                  0.289,
+                  0.714,
+                  0.315
+                ],
+                "c": [
+                  0.401,
+                  0.302
+                ],
+                "type": "Text",
+                "text": "DE89 3704 0044 0532 0130 00",
+                "id": "review_iban"
+              },
+              {
+                "b": [
+                  0.089,
+                  0.335,
+                  0.211,
+                  0.354
+                ],
+                "c": [
+                  0.15,
+                  0.344
+                ],
+                "type": "Text",
+                "text": "Amount"
+              },
+              {
+                "b": [
+                  0.089,
+                  0.357,
+                  0.328,
+                  0.383
+                ],
+                "c": [
+                  0.208,
+                  0.37
+                ],
+                "type": "Text",
+                "text": "850.00 EUR",
+                "id": "review_amount"
+              },
+              {
+                "b": [
+                  0.089,
+                  0.403,
+                  0.242,
+                  0.422
+                ],
+                "c": [
+                  0.165,
+                  0.412
+                ],
+                "type": "Text",
+                "text": "Reference"
+              },
+              {
+                "b": [
+                  0.089,
+                  0.425,
+                  0.2,
+                  0.451
+                ],
+                "c": [
+                  0.144,
+                  0.438
+                ],
+                "type": "Text",
+                "text": "None",
+                "id": "review_reference"
+              },
+              {
+                "b": [
+                  0.044,
+                  0.496,
+                  0.956,
+                  0.518
+                ],
+                "c": [
+                  0.5,
+                  0.507
+                ],
+                "type": "Text",
+                "text": "Not sent yet. Only you can confirm this transfer.",
+                "id": "review_notice"
+              },
+              {
+                "b": [
+                  0.044,
+                  0.54,
+                  0.956,
+                  0.601
+                ],
+                "c": [
+                  0.5,
+                  0.571
+                ],
+                "type": "Button",
+                "text": "Confirm transfer",
+                "id": "confirm_button",
+                "click": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "b": [
+          0,
+          0,
+          1,
+          0.054
+        ],
+        "c": [
+          0.5,
+          0.027
+        ],
+        "type": "WindowScene",
+        "id": "session20",
+        "bundle": "com.ohos.sceneboard",
+        "windowId": 20,
+        "children": [
+          {
+            "b": [
+              0,
+              0,
+              1,
+              0.054
+            ],
+            "c": [
+              0.5,
+              0.027
+            ],
+            "id": "StatusBarBox",
+            "type": "__Common__",
+            "children": [
+              {
+                "b": [
+                  0,
+                  0,
+                  1,
+                  0.054
+                ],
+                "c": [
+                  0.5,
+                  0.027
+                ],
+                "id": "StatusBarBridgeView",
+                "click": true,
+                "type": "__Common__",
+                "children": [
+                  {
+                    "b": [
+                      0,
+                      0,
+                      1,
+                      0.054
+                    ],
+                    "c": [
+                      0.5,
+                      0.027
+                    ],
+                    "id": "StatusBarViewV2",
+                    "type": "Stack",
+                    "children": [
+                      {
+                        "b": [
+                          0,
+                          0,
+                          1,
+                          0.054
+                        ],
+                        "c": [
+                          0.5,
+                          0.027
+                        ],
+                        "type": "EffectComponent",
+                        "children": [
+                          {
+                            "b": [
+                              0,
+                              0,
+                              1,
+                              0.054
+                            ],
+                            "c": [
+                              0.5,
+                              0.027
+                            ],
+                            "id": "StatusBarView",
+                            "type": "Stack",
+                            "children": [
+                              {
+                                "b": [
+                                  0,
+                                  0,
+                                  1,
+                                  0.054
+                                ],
+                                "c": [
+                                  0.5,
+                                  0.027
+                                ],
+                                "id": "StatusBarBackground_Row_0",
+                                "type": "Row"
+                              },
+                              {
+                                "b": [
+                                  0.044,
+                                  0.011,
+                                  1,
+                                  0.044
+                                ],
+                                "c": [
+                                  0.522,
+                                  0.028
+                                ],
+                                "id": "sbg_left",
+                                "type": "Stack",
+                                "children": [
+                                  {
+                                    "b": [
+                                      0.044,
+                                      0.011,
+                                      0.161,
+                                      0.044
+                                    ],
+                                    "c": [
+                                      0.103,
+                                      0.028
+                                    ],
+                                    "id": "StatusBarIconWrapper_status_bar_clock",
+                                    "type": "Stack",
+                                    "children": [
+                                      {
+                                        "b": [
+                                          0.044,
+                                          0.011,
+                                          0.161,
+                                          0.044
+                                        ],
+                                        "c": [
+                                          0.103,
+                                          0.028
+                                        ],
+                                        "text": "16, :, 47",
+                                        "id": "ClockStatusView",
+                                        "type": "Flex",
+                                        "children": [
+                                          {
+                                            "b": [
+                                              0.047,
+                                              0.015,
+                                              0.097,
+                                              0.04
+                                            ],
+                                            "c": [
+                                              0.072,
+                                              0.028
+                                            ],
+                                            "type": "TextClock",
+                                            "id": "TimeView_Text_timeText",
+                                            "children": [
+                                              {
+                                                "b": [
+                                                  0.047,
+                                                  0.015,
+                                                  0.097,
+                                                  0.04
+                                                ],
+                                                "c": [
+                                                  0.072,
+                                                  0.028
+                                                ],
+                                                "type": "Text",
+                                                "text": "16"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "b": [
+                                              0.097,
+                                              0.018,
+                                              0.108,
+                                              0.039
+                                            ],
+                                            "c": [
+                                              0.103,
+                                              0.028
+                                            ],
+                                            "type": "Text",
+                                            "text": ":",
+                                            "id": "TimeView_Text_timeText"
+                                          },
+                                          {
+                                            "b": [
+                                              0.108,
+                                              0.015,
+                                              0.158,
+                                              0.04
+                                            ],
+                                            "c": [
+                                              0.133,
+                                              0.028
+                                            ],
+                                            "type": "TextClock",
+                                            "id": "TimeView_Text_timeText",
+                                            "children": [
+                                              {
+                                                "b": [
+                                                  0.108,
+                                                  0.015,
+                                                  0.158,
+                                                  0.04
+                                                ],
+                                                "c": [
+                                                  0.133,
+                                                  0.028
+                                                ],
+                                                "type": "Text",
+                                                "text": "47"
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "b": [
+                                  0,
+                                  0.011,
+                                  0.956,
+                                  0.044
+                                ],
+                                "c": [
+                                  0.478,
+                                  0.028
+                                ],
+                                "id": "sbg_right",
+                                "type": "RelativeContainer",
+                                "children": [
+                                  {
+                                    "b": [
+                                      0.717,
+                                      0.011,
+                                      0.786,
+                                      0.044
+                                    ],
+                                    "c": [
+                                      0.751,
+                                      0.028
+                                    ],
+                                    "id": "StatusBarIconWrapper_status_bar_ethernet",
+                                    "type": "Stack",
+                                    "children": [
+                                      {
+                                        "b": [
+                                          0.722,
+                                          0.017,
+                                          0.786,
+                                          0.039
+                                        ],
+                                        "c": [
+                                          0.754,
+                                          0.028
+                                        ],
+                                        "type": "Image",
+                                        "id": "StatusBarIconItemEthernetComponent_Image_icon"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "b": [
+                                      0.786,
+                                      0.011,
+                                      0.847,
+                                      0.044
+                                    ],
+                                    "c": [
+                                      0.817,
+                                      0.028
+                                    ],
+                                    "id": "StatusBarIconWrapper_status_bar_signal",
+                                    "type": "Stack",
+                                    "children": [
+                                      {
+                                        "b": [
+                                          0.792,
+                                          0.017,
+                                          0.85,
+                                          0.039
+                                        ],
+                                        "c": [
+                                          0.821,
+                                          0.028
+                                        ],
+                                        "type": "Image",
+                                        "id": "SignalComponent-SignalIcon_Image_cellular"
+                                      },
+                                      {
+                                        "b": [
+                                          0.792,
+                                          0.017,
+                                          0.85,
+                                          0.039
+                                        ],
+                                        "c": [
+                                          0.821,
+                                          0.028
+                                        ],
+                                        "type": "Image",
+                                        "id": "SignalComponent-SignalIcon_Image_cellularImage"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "b": [
+                                      0.847,
+                                      0.011,
+                                      0.956,
+                                      0.044
+                                    ],
+                                    "c": [
+                                      0.901,
+                                      0.028
+                                    ],
+                                    "id": "StatusBarIconWrapper_status_bar_battery",
+                                    "type": "Stack",
+                                    "children": [
+                                      {
+                                        "b": [
+                                          0.853,
+                                          0.011,
+                                          0.953,
+                                          0.044
+                                        ],
+                                        "c": [
+                                          0.903,
+                                          0.028
+                                        ],
+                                        "id": "BatteryComponent-batteryIcon_Image_batteryIcon",
+                                        "type": "Row",
+                                        "children": [
+                                          {
+                                            "b": [
+                                              0.853,
+                                              0.018,
+                                              0.933,
+                                              0.04
+                                            ],
+                                            "c": [
+                                              0.893,
+                                              0.029
+                                            ],
+                                            "type": "Image",
+                                            "id": "BatteryComponent-batteryIcon_Image_batteryBorder"
+                                          },
+                                          {
+                                            "b": [
+                                              0.85,
+                                              0.018,
+                                              0.931,
+                                              0.04
+                                            ],
+                                            "c": [
+                                              0.89,
+                                              0.029
+                                            ],
+                                            "type": "Text",
+                                            "text": "100",
+                                            "id": "BatteryComponent-batteryIcon_Text_batterySoc"
+                                          },
+                                          {
+                                            "b": [
+                                              0.933,
+                                              0.017,
+                                              0.956,
+                                              0.039
+                                            ],
+                                            "c": [
+                                              0.944,
+                                              0.028
+                                            ],
+                                            "type": "Image",
+                                            "id": "BatteryComponent-batteryIcon_Image_batteryCharging"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyboard": {
+    "shown": false
+  }
+}

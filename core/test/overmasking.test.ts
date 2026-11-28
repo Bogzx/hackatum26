@@ -108,6 +108,32 @@ describe('who someone is to the owner', () => {
   });
 });
 
+describe('quantities and settings on screen', () => {
+  it('storage sizes and zoom factors stay readable, so the agent can tell how full the phone is and which zoom is on', () => {
+    const shown = ['Used 4 GB of 8 GB', 'Utility  ·  278 KB', '78.9 MB', '10x', '3.5x'];
+    const out = maskScreen(screen(shown.map((t): [string, string, string, string[]] => ['Text', t, '', []])),
+      new Vault(), words);
+    expect(out.nodes.slice(1).map((n) => n.text)).toEqual(shown);
+  });
+
+  it('a slider shows its position, so the agent can check that the brightness went up', () => {
+    const out = maskScreen(screen([['Slider', '101.655586', '', ['clickable']]]), new Vault(), words);
+    expect(out.nodes[1].text).toBe('101.655586');
+  });
+
+  it('digits before a unit stay masked when they belong to a value: a phone number, an IBAN, a house number', () => {
+    const out = maskScreen(screen([
+      ['Text', 'call +49 151 2345 6789 GB', '', []],
+      ['Text', 'DE89370400440532013000 GB', '', []],
+      ['Text', 'Lindenstraße 12 B', '', []],
+      ['Slider', 'Lindenstraße 12', '', ['clickable']],
+    ]), new Vault(), words);
+    for (const [i, digits] of [[1, '6789'], [2, '3000'], [3, '12'], [4, '12']] as [number, string][]) {
+      expect(out.nodes[i].text).not.toContain(digits);
+    }
+  });
+});
+
 describe('verbs and negations in the task', () => {
   it('a phone verb and a negation stay readable, so the planner dials and does not call', () => {
     expect(task("dial 0151 2345 6789 but don't call yet")).toMatch(/^dial <PHONE_\d+> but don't call yet$/);
@@ -146,6 +172,27 @@ describe('a calculator screen', () => {
       expect(out).toContain(expression);
       expect(out).toContain(result);
     }
+  });
+
+  it('a calculation with its = stays readable, so the agent can read what the field holds and what it equals', () => {
+    for (const shown of ['12*7=84', '12*7=', '12*7=12*7', '12×7*3=252', '12*7\n=84']) {
+      const raw = calculator();
+      raw.nodes.filter((n) => n.text === '12×13').forEach((n) => (n.text = shown));
+      expect(texts(raw)).toContain(shown);
+    }
+  });
+
+  it('a calculation with a value the vault holds stays masked, = or not', () => {
+    const vault = new Vault();
+    maskText('Please transfer 850.00 EUR to the landlord', vault, words, origin);
+    const raw = calculator();
+    raw.nodes.filter((n) => n.text === '12×13').forEach((n) => (n.text = '850.00÷2=425'));
+    expect(maskScreen(raw, vault, words).nodes.map((n) => n.text).join(' ')).not.toContain('850');
+  });
+
+  it('numbers joined only by = stay masked: that is no calculation', () => {
+    const out = maskScreen(screen([['Text', '1234=5678', '', []]]), new Vault(), words);
+    expect(out.nodes[1].text).not.toContain('1234');
   });
 
   it('numbers joined only by - or / stay masked: dates, phone numbers, sort codes, postcodes', () => {

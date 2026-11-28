@@ -3,6 +3,7 @@
 // Demo Chat and Demo Shop cut from the emulator; all values are synthetic.
 import { describe, expect, it } from 'vitest';
 import { classifyField, kindOf } from '../src/fieldkind';
+import { sinkVerdict } from '../src/sink';
 import { FakeUserChannel } from '../src/fakes/others';
 import { defaultWords, maskScreen, maskTask, maskText } from '../src/masker';
 import { RawScreen } from '../src/result';
@@ -55,6 +56,15 @@ describe('address fields', () => {
     expect(kindOf('E-mail address')).toBe('email');
   });
 
+  // Label words only: no real calendar dump yet (the Mate's calendar comes from device-b).
+  it("a calendar event's location field is an address field, so the place from the chat is typed without a question", () => {
+    for (const label of ['Location', 'Add location', 'Place', 'Venue', 'Where', 'Ort', 'Veranstaltungsort', 'Treffpunkt',
+      'Miejsce', 'Lokalizacja', 'Gdzie']) {
+      expect([label, kindOf(label)]).toEqual([label, 'address']);
+    }
+    expect(sinkVerdict('ADDRESS', kindOf('Location'))).toBe('allow');
+  });
+
   it("Jonas's details from the chat go into the delivery form without a single question", async () => {
     const s = afterChat();
     const user = new FakeUserChannel([], false, -1);
@@ -91,7 +101,7 @@ describe('address fields', () => {
     const r = await type(bank, id(bank, 'field_reference'), 'to ' + s.street + ', ' + s.city, s.vault, user);
     expect(r.kind === 'refused' && r.code).toBe('denied');
     expect(user.approvals.map((a) => [a.fieldKind, a.value])).toEqual([['message', 'to Lindenstraße 12, 80331 München']]);
-    expect(user.approvals[0].handle.split(' ').length).toBe(4);
+    expect(user.approvals[0].handle.split(' ').length).toBe(3); // the street, the post code, the city
   });
 
   it('a field with one value it refuses is refused before the owner is asked about the others', async () => {
@@ -134,6 +144,38 @@ describe('refusal text', () => {
     for (const r of user.refusals) {
       expect(r.reason).not.toMatch(badArticle);
       expect(r.displayReason ?? '').not.toMatch(badArticle);
+    }
+  });
+});
+
+describe('a street address in a message', () => {
+  const origin = { app: 'org.example.chat', node: 3, fieldKind: 'unknown' };
+  // The vault entries a message's masked text points at.
+  function values(text: string): { type: string; value: string }[] {
+    const vault = new Vault();
+    const masked = maskText(text, vault, words, origin);
+    return (masked.match(/<[A-Z]+_\d+>/g) ?? []).map((h) => {
+      const hit = vault.lookup(h);
+      if (hit.kind !== 'ok') throw new Error('no ' + h);
+      return { type: hit.entry.type, value: hit.entry.value };
+    });
+  }
+
+  it('a street with its house number is one address value, so the phone can type it into one location field', () => {
+    expect(values("Dinner for Lena's birthday, Friday 19:30 at Trattoria Sole, Landsberger Str. 12"))
+      .toContainEqual({ type: 'ADDRESS', value: 'Landsberger Str. 12' });
+    const lindenstrasse = values('meet me at Lindenstraße 12, 80331 München tomorrow');
+    expect(lindenstrasse).toContainEqual({ type: 'ADDRESS', value: 'Lindenstraße 12' });
+    expect(lindenstrasse.map((v) => v.value)).toEqual(expect.arrayContaining(['80331', 'München']));
+    expect(values('the parcel goes to 27 Orchard Way, ring twice'))
+      .toContainEqual({ type: 'ADDRESS', value: '27 Orchard Way' });
+    expect(values('Karl-Marx-Allee 90 is the new office')).toContainEqual({ type: 'ADDRESS', value: 'Karl-Marx-Allee 90' });
+    expect(values('mieszkam na ul. Długa 5/3 od maja')).toContainEqual({ type: 'ADDRESS', value: 'ul. Długa 5/3' });
+  });
+
+  it('a number after an ordinary word is not an address: it stays a masked number', () => {
+    for (const text of ['I walked down the street 12 times', 'see Chapter 12 tonight', 'we are on our way 2 hours']) {
+      expect(values(text).filter((v) => v.type === 'ADDRESS')).toEqual([]);
     }
   });
 });

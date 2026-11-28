@@ -21,6 +21,7 @@ import torch
 from torch import nn
 
 import pairs_score
+from train_view import structure_off
 
 SEQ, VOCAB, PAD, CLS, SEP = 64, 8192, 0, 1, 2
 
@@ -56,17 +57,10 @@ class D3(nn.Module):
         return torch.softmax(self.logits(ids), dim=-1)
 
 
-def structure_off(ids: np.ndarray) -> np.ndarray:
-    """Ablation A1: only CLS, the word's shape and position (s:, q:) and the node-text segment, packed from
-    position 3 so the header's length (how many structure ids there were) leaks nothing; everything else
-    (role, flags, parent, field kind, gist, label, neighbours) is gone."""
-    out = np.full_like(ids, PAD)
-    for i, row in enumerate(ids):
-        seps = np.flatnonzero(row == SEP)
-        first, second = seps[0], seps[1]
-        packed = np.concatenate([row[0:3], row[first:second + 1]])
-        out[i, :len(packed)] = packed
-    return out
+def segments(ids: np.ndarray) -> np.ndarray:
+    """Per position: 0 header (CLS ... before the first SEP), 1 node segment (from the first SEP up to the second),
+    2 label and neighbours (from the second SEP on)."""
+    return np.minimum(np.cumsum(ids == SEP, axis=1) - (ids == SEP), 2)
 
 
 def load(prefix: Path, with_meta: bool = True) -> tuple[np.ndarray, np.ndarray, list[dict]]:
@@ -142,6 +136,10 @@ def main() -> None:
     ap.add_argument("--lr", type=float, default=0.0)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--ablate", default="", choices=["", "structure"])
+    ap.add_argument("--struct-drop", type=float, default=0.0,
+                    help="share of training rows shown with structure off (A1 view), so word evidence is learned too")
+    ap.add_argument("--seg-drop", type=float, default=0.0,
+                    help="per row, chance to blank the header (role, flags, gist) and, separately, label+neighbours")
     ap.add_argument("--pairs", default="/workspace/shared/devpairs-v2/pairs.jsonl")
     a = ap.parse_args()
     torch.manual_seed(a.seed)
@@ -168,6 +166,14 @@ def main() -> None:
     params = sum(p.numel() for p in model.parameters())
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=0.01)
     x_all = torch.from_numpy(tr_ids).to(dev)
+    if a.struct_drop > 0:
+        x_a1 = torch.from_numpy(structure_off(tr_ids)).to(dev)
+    if a.seg_drop > 0:
+        seg = torch.from_numpy(segments(tr_ids)).to(dev)
+        pos = torch.arange(SEQ, device=dev)[None, :]
+        is_sep = x_all == SEP
+        head_mask = (seg == 0) & (pos >= 3) & ~is_sep  # keep CLS, s:, q: and the SEPs
+        ctx_mask = (seg == 2) & ~is_sep
     y_all = torch.from_numpy(tr_y.astype(np.int64)).to(dev)
     n = len(x_all)
     steps = a.epochs * math.ceil(n / a.bs)
@@ -186,8 +192,16 @@ def main() -> None:
         total = 0.0
         for i in range(0, n, a.bs):
             idx = perm[i:i + a.bs]
+            xb = x_all[idx]
+            if a.seg_drop > 0:
+                r = torch.rand(len(idx), 2, device=dev, generator=g)
+                drop = (head_mask[idx] & (r[:, :1] < a.seg_drop)) | (ctx_mask[idx] & (r[:, 1:] < a.seg_drop))
+                xb = torch.where(drop, torch.zeros_like(xb), xb)
+            if a.struct_drop > 0:
+                pick = torch.rand(len(idx), 1, device=dev, generator=g) < a.struct_drop
+                xb = torch.where(pick, x_a1[idx], xb)
             with torch.autocast(device_type=dev.type, dtype=torch.bfloat16, enabled=dev.type == "cuda"):
-                loss = lossf(model.logits(x_all[idx]), y_all[idx])
+                loss = lossf(model.logits(xb), y_all[idx])
             opt.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
@@ -221,7 +235,7 @@ def main() -> None:
     metrics = {"params": params, "dev_auc": auc(dv_s, dv_y), "operating_points": ops,
                "recall_by_slice_at_fpr": slices, "pairs": pair_metrics(pairs, pred), "history": history}
     cfg = {"arch": a.arch, "layers": a.layers, "width": a.width, "heads": 4, "vocab": VOCAB, "seq": SEQ,
-           "epochs": a.epochs, "bs": a.bs, "lr": lr, "seed": a.seed, "ablate": a.ablate, "encoder": "pii-encode-v3",
+           "epochs": a.epochs, "bs": a.bs, "lr": lr, "seed": a.seed, "ablate": a.ablate, "struct_drop": a.struct_drop, "seg_drop": a.seg_drop, "encoder": "pii-encode-v3",
            "data": str(data)}
     torch.save(model.state_dict(), run / "model.pt")
     json.dump(cfg, open(run / "config.json", "w"), indent=1)

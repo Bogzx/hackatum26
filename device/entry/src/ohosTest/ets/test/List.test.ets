@@ -8,6 +8,7 @@ import detailsTest from './Details.test';
 import emptyFieldTest from './EmptyField.test';
 import httpPlannerTest from './HttpPlanner.test';
 import launchDialogTest from './LaunchDialog.test';
+import keyHintTest from './KeyHint.test';
 import launcherTapTest from './LauncherTap.test';
 import ownerSecretsTest from './OwnerSecrets.test';
 import ownerSecretsSeedTest from './OwnerSecretsSeed.test';
@@ -27,6 +28,8 @@ import userChannelForegroundTest from './UserChannelForeground.test';
 import wantCommandTest from './WantCommand.test';
 import webViewHintTest from './WebViewHint.test';
 import uiTestScreenTest from './UiTestScreen.test';
+import uiTestPerformTest from './UiTestPerform.test';
+import uiTestLookupTest from './UiTestLookup.test';
 
 export default function testsuite() {
   agentTest();
@@ -59,5 +62,8 @@ export default function testsuite() {
   piiDetectorTest();
   piiEncodeGoldenTest();
   webViewHintTest();
+  keyHintTest();
   uiTestScreenTest();
+  uiTestPerformTest();
+  uiTestLookupTest();
 }

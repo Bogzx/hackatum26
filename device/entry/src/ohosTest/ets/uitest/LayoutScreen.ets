@@ -52,7 +52,7 @@ function isTrue(a: Record<string, string>, key: string): boolean {
   return a[key] === 'true';
 }
 
-function isHidden(text: string): boolean {
+export function isHidden(text: string): boolean {
   if (text.length === 0) {
     return false;
   }

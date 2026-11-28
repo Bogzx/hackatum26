@@ -30,6 +30,28 @@ export interface Built {
 
 export type BuildResult = { kind: 'ok'; built: Built } | { kind: 'invalid'; errors: string[] };
 
+// A hand-labelled set built this way: its dumps, screens (dump + edits), hand labels and value lists. The frozen
+// test set is one; the dev set (src/realdev) is another, so both are checked by the same rules.
+export interface SetSpec {
+  dir: string; // holds dumps/ and the built files
+  screens: ScreenSpec[];
+  labels: Record<string, string>;
+  harmless: string[];
+  sourceOf: (value: string) => string;
+  labelled: string;
+  rules: string;
+}
+
+export const FROZEN_SET: SetSpec = {
+  dir: TESTSET_DIR,
+  screens: SCREENS,
+  labels: LABELS,
+  harmless: HARMLESS,
+  sourceOf,
+  labelled: 'by hand (masker agent, 2026-11-28); every private value is synthetic',
+  rules: 'eval/testset/README.md',
+};
+
 // Keyboard keys and the status bar are on many dumps but never hold personal data, so they are left out.
 const KEYBOARD = new Set(['?123', 'space', 'ABC', '=/<']);
 const STATUS_IDS = ['ClockStatusView', 'TimeView', 'BatteryComponent'];
@@ -44,8 +66,8 @@ export function preorder(tree: DumpNode): DumpNode[] {
   return out;
 }
 
-function readDump(spec: ScreenSpec): Dump {
-  return JSON.parse(readFileSync(join(TESTSET_DIR, 'dumps', spec.from), 'utf8')) as Dump;
+function readDump(set: SetSpec, spec: ScreenSpec): Dump {
+  return JSON.parse(readFileSync(join(set.dir, 'dumps', spec.from), 'utf8')) as Dump;
 }
 
 // Only leaf text nodes are scored: a container's text repeats its children's ("Column: Light" over "Text:
@@ -82,11 +104,12 @@ export function context(raw: RawScreen, n: RawNode): TestNode['context'] {
 // Applies a screen's edits: each replaces every occurrence of its text, on every node of the dump (a container's
 // text repeats its children's), with the markup's text. Returns the markup of each edited node, by raw id.
 function buildScreen(
+  set: SetSpec,
   spec: ScreenSpec,
   errors: string[],
   used: Set<string>,
 ): { screen: TestScreen; marks: Map<number, string> } {
-  const dump = readDump(spec);
+  const dump = readDump(set, spec);
   const flat = preorder(dump.tree as DumpNode);
   const original = flat.map((d) => d.text ?? '');
   const marks = new Map<number, string>();
@@ -108,7 +131,7 @@ function buildScreen(
   }
   // An edited node must have lost every private value its original's label names.
   marks.forEach((_, i) => {
-    const label = LABELS[original[i]];
+    const label = set.labels[original[i]];
     const parsed = label === undefined ? undefined : parseMarkup(label);
     if (parsed?.kind !== 'ok') return;
     used.add(original[i]);
@@ -125,16 +148,23 @@ function buildScreen(
 // stays byte-identical to the frozen files.
 export const FROZEN_LOAD: LoadOptions = { keyHints: false };
 
-export function build(onWordList: OnWordList): BuildResult {
+// The screens of a set with its edits applied, without labels: for unlabelled screens (src/realdev, train-real).
+export function buildScreens(set: SetSpec): { kind: 'ok'; screens: TestScreen[] } | { kind: 'invalid'; errors: string[] } {
+  const errors: string[] = [];
+  const screens = set.screens.map((spec) => buildScreen(set, spec, errors, new Set<string>()).screen);
+  return errors.length > 0 ? { kind: 'invalid', errors } : { kind: 'ok', screens };
+}
+
+export function build(onWordList: OnWordList, set: SetSpec = FROZEN_SET): BuildResult {
   const errors: string[] = [];
   const screens: TestScreen[] = [];
   const nodes: TestNode[] = [];
   const seen = new Set<string>();
   const used = new Set<string>();
-  for (const spec of SCREENS) {
-    const { screen, marks } = buildScreen(spec, errors, used);
+  for (const spec of set.screens) {
+    const { screen, marks } = buildScreen(set, spec, errors, used);
     screens.push(screen);
-    const flat = preorder(readDump(spec).tree as DumpNode);
+    const flat = preorder(readDump(set, spec).tree as DumpNode);
     const parentOf = new Map<DumpNode, DumpNode>();
     for (const d of flat) for (const c of d.children ?? []) parentOf.set(c, d);
     for (const n of screen.raw.nodes) {
@@ -143,7 +173,7 @@ export function build(onWordList: OnWordList): BuildResult {
       if (seen.has(key)) continue;
       seen.add(key);
       const edited = marks.get(n.id);
-      const markup = edited ?? LABELS[n.text] ?? (HARMLESS.includes(n.text) ? n.text : undefined);
+      const markup = edited ?? set.labels[n.text] ?? (set.harmless.includes(n.text) ? n.text : undefined);
       if (markup === undefined) {
         errors.push(`${spec.screen}: no hand label for ${JSON.stringify(n.text)}`);
         continue;
@@ -155,7 +185,7 @@ export function build(onWordList: OnWordList): BuildResult {
         continue;
       }
       const spans: GoldSpan[] = parsed.spans.map((s) => {
-        const source = edited === undefined ? 'dump' : sourceOf(s.value);
+        const source = edited === undefined ? 'dump' : set.sourceOf(s.value);
         return {
           ...s,
           source,
@@ -177,7 +207,7 @@ export function build(onWordList: OnWordList): BuildResult {
       });
     }
   }
-  for (const t of [...Object.keys(LABELS), ...HARMLESS]) {
+  for (const t of [...Object.keys(set.labels), ...set.harmless]) {
     if (!used.has(t)) errors.push(`a label for a text no scored node has: ${JSON.stringify(t)}`);
   }
   if (errors.length > 0) return { kind: 'invalid', errors };
@@ -185,8 +215,8 @@ export function build(onWordList: OnWordList): BuildResult {
   const meta: TestSetMeta = {
     kind: 'meta',
     synthetic: true,
-    labelled: 'by hand (masker agent, 2026-11-28); every private value is synthetic',
-    rules: 'eval/testset/README.md',
+    labelled: set.labelled,
+    rules: set.rules,
     screens: screens.length,
     nodes: nodes.length,
     privateValues: nodes.reduce((a, n) => a + n.spans.length, 0),

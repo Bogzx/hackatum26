@@ -9,11 +9,20 @@ rejects unknown ids); only the `id` field of each line is read.
 import argparse
 import json
 from collections import defaultdict
+from pathlib import Path
 
 import numpy as np
-import onnxruntime as ort
+from train_view import structure_off
 
 SEQ = 64
+
+
+def model_input(onnx_path: str, ids: np.ndarray) -> np.ndarray:
+    """The view the run's model was trained on: the A1 run (config ablate=structure) reads the structure-off view."""
+    cfg_path = Path(onnx_path).with_name("config.json")
+    if cfg_path.exists() and json.loads(cfg_path.read_text()).get("ablate") == "structure":
+        return structure_off(ids)
+    return ids
 
 
 def main() -> None:
@@ -24,6 +33,7 @@ def main() -> None:
     ap.add_argument("--nodes", default="")
     a = ap.parse_args()
     ids = np.fromfile(a.ids + ".ids.bin", dtype="<i4").reshape(-1, SEQ)
+    ids = model_input(a.onnx, ids)
     with open(a.ids + ".meta.jsonl", encoding="utf-8") as fh:
         meta = [json.loads(line) for line in fh]
     wanted = None
@@ -34,6 +44,8 @@ def main() -> None:
                 rec = json.loads(line)
                 if rec.get("kind") == "node":
                     wanted.add(rec["id"])
+    import onnxruntime as ort
+
     sess = ort.InferenceSession(a.onnx, providers=["CPUExecutionProvider"])
     spans = defaultdict(list)
     for row, m in zip(ids, meta):

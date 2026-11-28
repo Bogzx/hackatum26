@@ -1,6 +1,7 @@
 """Pairwise accuracy on a pairs set: for each pair, does the private instance of the string score higher than the
-harmless one? A tie counts 0.5. A node's score for the string = the highest predicted span score overlapping it
-(0 when none). Prediction files use the frozen set's format ({"id", "spans": [{"start", "end", "score"}]},
+harmless one? A tie counts 0.5. A member's score, as masker's pairs scorer in floor + model mode: the lowest score
+over the predicted spans inside S (a reviewer's spans are the allow-listed words; every other word of S is hidden
+by the floor and counts 1), 1.0 when S has no candidate word. Prediction files use the frozen set's format ({"id", "spans": [{"start", "end", "score"}]},
 code points).
 
 Usage: python pairs_score.py --pairs <pairs.jsonl> --pred <name>=<file.jsonl> [--pred ...] [--threshold 0.5]
@@ -23,11 +24,11 @@ def load_pred(path: str) -> dict[str, list[dict]]:
 
 
 def score(pred: dict[str, list[dict]], side: dict) -> float:
-    best = 0.0
+    low = 1.0
     for s in pred.get(side["id"], []):
         if s["start"] < side["end"] and side["start"] < s["end"]:
-            best = max(best, float(s["score"]))
-    return best
+            low = min(low, float(s["score"]))
+    return low
 
 
 def credit(a: float, b: float) -> float:

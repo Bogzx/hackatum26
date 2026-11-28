@@ -1,0 +1,86 @@
+[
+ {
+  "id": "",
+  "type": "root",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Image",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Image",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Image",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "false",
+  "type": "Text",
+  "text": "标题",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "false",
+  "type": "Text",
+  "text": "今天 16:15",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "false",
+  "type": "Row",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "false",
+  "type": "Text",
+  "text": "No category",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Image",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Web",
+  "text": "resource:/RAWFILE/editor.html",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "rootWebArea",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "genericContainer",
+  "text": "milk\neggs\nbread",
+  "hint": "",
+  "selected": false
+ }
+]

@@ -2,9 +2,14 @@
 // Coverage suite driver for scripts/coverage-emulator.sh: runs everyday tasks on stock Oniro apps through the real
 // agent on an emulator, each with a gateway on the scripted planner (one plan per task in scripts/coverage/plans,
 // test data like gateway/test/e2e/golden-*.jsonl; no model, no cost). First it starts every app of the suite once
-// and answers its first-start dialogs with Allow. Per task it resets the stage (unlocked,
-// every app of the suite stopped, the launcher in front), puts the task's files on the phone (`files`, synthetic
-// fixtures from scripts/coverage/fixtures), starts the task with `aa start ... --ps task`, waits for the
+// and answers its first-start dialogs with Allow. Each run takes the next marker from a counter file of its own on
+// the phone; tasks that create data type it ({marker}, {digits}) and their checks look for it, so what earlier runs
+// left behind can't make a check pass. The driver never writes app databases. Per task it resets the stage (unlocked,
+// every app of the suite stopped, the launcher in front), reports SKIP when the app lacks what the task `needs`,
+// seeds a missing `seed` record through the agent with a scripted plan, switches the task's Settings `switches` off,
+// puts its `photos` into the gallery (mediatool) and its `files` on the phone (synthetic fixtures from
+// scripts/coverage/fixtures), and after the task removes the photos by their media URI and the files by their exact
+// path and sets the switches back. It starts the task with `aa start ... --ps task`, waits for the
 // phone's task_end, answers the agent's approval dialog with Allow (the user typed these values into the task
 // themselves) and records:
 //   - the end the phone logged and every step with its outcome and note (from the last request's history);
@@ -35,6 +40,8 @@ const AGENT = 'org.blindfold.agent';
 const SCREEN_ON_MS = 86_400_000;
 const QUIET_MS = 30_000;
 const APPROVAL_PROBE_MS = 3000;
+const SETTINGS = 'com.ohos.settings';
+const RUNS_FILE = '/data/local/tmp/coverage-runs.txt';
 
 let SERIAL = '';
 let HDC = '';
@@ -193,6 +200,48 @@ export function firstStartDialog(text) {
   return dialog ? { kind: 'dialog', window: front.windowId } : { kind: 'none' };
 }
 
+const MARKER_SIZES = ['red', 'green', 'ripe', 'fresh', 'small', 'big', 'sweet', 'sour', 'yellow', 'purple', 'baby', 'wild', 'organic', 'frozen', 'local', 'dried'];
+const MARKER_FOODS = ['apples', 'pears', 'plums', 'grapes', 'lemons', 'limes', 'cherries', 'peaches', 'melons', 'figs', 'carrots', 'onions', 'leeks', 'beans', 'peas', 'radishes', 'potatoes', 'tomatoes', 'cucumbers', 'mangoes', 'apricots', 'kiwis', 'oranges', 'olives', 'peppers', 'spinach', 'lettuce', 'mushrooms', 'walnuts', 'almonds', 'berries', 'raisins'];
+
+/**
+ * The marker of the n-th run on a phone: a plain word pair for texts ("ripe plums") and four digits for numbers and
+ * file names. Tasks that create data put it in what they type and look for it afterwards, so a contact, note or
+ * message an earlier run left behind can't make the check pass. 512 runs per phone get different markers.
+ */
+export function runMarker(n) {
+  const i = n % (MARKER_SIZES.length * MARKER_FOODS.length);
+  const marker = `${MARKER_SIZES[i % MARKER_SIZES.length]} ${MARKER_FOODS[Math.floor(i / MARKER_SIZES.length)]}`;
+  return { marker, digits: String(i).padStart(4, '0') };
+}
+
+/** The task with {marker} and {digits} replaced in its text, checks, private values, files and photos. */
+export function withMarker(task, { marker, digits }) {
+  return JSON.parse(JSON.stringify(task).replaceAll('{marker}', marker).replaceAll('{digits}', digits));
+}
+
+/**
+ * Whether the switch of a Settings page (WLAN, Bluetooth) is on, from its `oniro-app dump layout`: the page's first
+ * Toggle carries `checked: true` only while it is on.
+ */
+export function switchState(text) {
+  let tree;
+  try {
+    tree = JSON.parse(text.slice(text.indexOf('{'))).tree;
+  } catch {
+    return { kind: 'not_found' };
+  }
+  const find = (node) => (node?.type === 'Toggle' ? node : (node?.children ?? []).map(find).find(Boolean));
+  const toggle = find(tree);
+  if (toggle === undefined) return { kind: 'not_found' };
+  return { kind: toggle.checked === true ? 'on' : 'off' };
+}
+
+/** The media URI `mediatool send <file>` printed for the file it moved into the gallery. */
+export function mediaUri(text) {
+  const uri = text.split('\n').map((line) => line.trim()).find((line) => line.startsWith('file://media/'));
+  return uri === undefined ? { kind: 'not_found' } : { kind: 'ok', uri };
+}
+
 /** Which expected texts are missing from the app's nodes (substring, ignoring case and spaces). */
 export function missingTexts(nodes, texts) {
   const shown = nodes.map((n) => norm(`${n.text} ${n.hint}`));
@@ -227,10 +276,7 @@ async function resetStage(apps) {
 async function answerFirstStarts(apps) {
   await unlock();
   for (const app of apps) {
-    const home = homeAbility(dev(`bm dump -n ${app}`));
-    if (home.kind !== 'ok') throw new Error(`${app} is not installed or has no home-screen ability`);
-    const started = dev(`aa start -b ${app} -a ${home.ability}`);
-    if (!started.includes('start ability successfully')) throw new Error(`aa start ${app} failed: ${started.trim()}`);
+    startApp(app);
     await pause(3000);
     for (let i = 0; i < 3; i++) {
       const run = oniro(['dump', 'layout']);
@@ -262,6 +308,72 @@ async function restartAgent() {
   throw new Error('the agent extension did not connect after the restart');
 }
 
+/** Starts `app` by its home-screen ability, as the launcher does. */
+function startApp(app) {
+  const home = homeAbility(dev(`bm dump -n ${app}`));
+  if (home.kind !== 'ok') throw new Error(`${app} is not installed or has no home-screen ability`);
+  const started = dev(`aa start -b ${app} -a ${home.ability}`);
+  if (!started.includes('start ability successfully')) throw new Error(`aa start ${app} failed: ${started.trim()}`);
+}
+
+/**
+ * Whether `spec.app` shows `spec.text` (or a node with the uitest id `spec.id`) on its first screen, after tapping
+ * its `spec.tab` if any.
+ */
+async function shows(spec) {
+  startApp(spec.app);
+  await pause(3000);
+  if (spec.tab !== undefined) {
+    oniro(['input', '--type', 'click', '--selector', `text=${spec.tab}`]);
+    await pause(1500);
+  }
+  const nodes = nodesOf(spec.app);
+  const found = spec.id !== undefined ? nodes.some((n) => n.id === spec.id) : missingTexts(nodes, [spec.text]).length === 0;
+  dev(`aa force-stop ${spec.app}`);
+  return found;
+}
+
+/**
+ * Sets the switch of a Settings page (WLAN, Bluetooth) through the Settings UI and returns whether it was on, so the
+ * stage can set it back after the task.
+ */
+async function setSwitch(page, on) {
+  startApp(SETTINGS);
+  await pause(3000);
+  oniro(['input', '--type', 'click', '--selector', `type=Text,text=${page}`]);
+  await pause(2000);
+  const read = () => {
+    const run = oniro(['dump', 'layout', '--bundle', SETTINGS]);
+    return switchState(run.ok ? run.out : '');
+  };
+  const before = read();
+  if (before.kind === 'not_found') throw new Error(`no ${page} switch in Settings`);
+  if ((before.kind === 'on') !== on) {
+    oniro(['input', '--type', 'click', '--selector', 'type=Toggle']);
+    await pause(2000);
+    const after = read();
+    if ((after.kind === 'on') !== on) throw new Error(`the ${page} switch did not turn ${on ? 'on' : 'off'}`);
+  }
+  dev(`aa force-stop ${SETTINGS}`);
+  return before.kind === 'on';
+}
+
+/** Puts a synthetic photo into the gallery and returns its media URI, the exact handle to remove it by. */
+function addPhoto(photo) {
+  const tmp = `/data/local/tmp/${photo.name}`;
+  execFileSync(HDC, ['-t', SERIAL, 'file', 'send', join(HERE, photo.from), tmp]);
+  const added = mediaUri(dev(`mediatool send ${quote(tmp)}`));
+  if (added.kind !== 'ok') throw new Error(`mediatool did not add ${photo.name}`);
+  return added.uri;
+}
+
+/** The n-th coverage run on this phone, counted in a file of the driver's own; the run's marker comes from it. */
+function nextRun() {
+  const n = dev(`cat ${RUNS_FILE} 2>/dev/null`).split('\n').filter((line) => line.trim() !== '').length;
+  dev(`echo ${n} >> ${RUNS_FILE}`);
+  return n;
+}
+
 function nodesOf(bundle) {
   const run = oniro(['dump', 'layout', '--bundle', bundle]);
   return run.ok ? parseLayout(run.out) : [];
@@ -276,9 +388,9 @@ function answerApproval() {
 
 // ---------- gateway ----------
 
-async function startGateway(args, plan, dataDir, log) {
+async function startGateway(args, plan, dataDir, log, live = args.live) {
   const port = args.port;
-  const planner = args.live
+  const planner = live
     ? { PLANNER: 'deepseek', ENV_FILE: args.envFile, SPEND_CAP_USD: args.capUsd }
     : { PLANNER: 'script', SCRIPT_FILE: plan };
   const child = spawn(join(ROOT, 'gateway/node_modules/.bin/tsx'), ['src/main.ts'], {
@@ -364,21 +476,17 @@ function recordingsText(dataDir, session) {
 
 // ---------- one task ----------
 
-async function runTask(args, task, apps) {
-  const out = join(args.out, task.id);
-  const dataDir = args.live ? args.dataDir : join(out, 'gateway-data');
-  mkdirSync(out, { recursive: true });
+/** Runs one task text through the agent with a gateway of its own; `live` plans with the model, else the script. */
+async function runAgent(args, job, dataDir, out, live) {
   mkdirSync(dataDir, { recursive: true });
-  await resetStage(apps);
-  for (const file of task.files ?? []) execFileSync(HDC, ['-t', SERIAL, 'file', 'send', join(HERE, file.from), file.to]);
   dev('hilog -r');
-  const gateway = await startGateway(args, join(HERE, 'plans', task.plan), dataDir, join(out, 'gateway.log'));
+  const gateway = await startGateway(args, job.plan, dataDir, join(out, 'gateway.log'), live);
   let run;
   let costMicroUsd = 0;
   try {
     const before = await sessionIds(`http://127.0.0.1:${args.port}`);
     const spentBefore = await gateway.spent();
-    const ps = [['task', task.task], ['blindfold', task.blindfold], ['gateway', `http://10.0.2.2:${args.port}`]];
+    const ps = [['task', job.task], ['blindfold', job.blindfold], ['gateway', `http://10.0.2.2:${args.port}`]];
     const started = dev(`aa start -b ${AGENT} -a EntryAbility ${ps.map(([k, v]) => `--ps ${k} ${quote(v)}`).join(' ')}`);
     if (!started.includes('start ability successfully')) throw new Error(`aa start failed: ${started.trim()}`);
     run = await waitForTask(`http://127.0.0.1:${args.port}`, args.timeoutS, before);
@@ -386,9 +494,59 @@ async function runTask(args, task, apps) {
   } finally {
     gateway.stop();
   }
-  await pause(1500);
-  const nodes = nodesOf(task.expect.bundle);
-  if (['quiet', 'timeout', 'no_session'].includes(run.end)) await restartAgent();
+  return { run, costMicroUsd };
+}
+
+const stalled = (run) => ['quiet', 'timeout', 'no_session'].includes(run.end);
+
+/**
+ * Seeds the contact (or other record) a task needs, through the agent with a scripted plan and Blindfold off, only
+ * when the app does not show it yet: seeding every run would leave duplicates that make the task ambiguous.
+ */
+async function seed(args, task, apps, out) {
+  if (await shows(task.seed)) return;
+  const seedOut = join(out, 'seed');
+  mkdirSync(seedOut, { recursive: true });
+  const job = { task: task.seed.task, blindfold: 'off', plan: join(HERE, 'plans', task.seed.plan) };
+  const { run } = await runAgent(args, job, join(seedOut, 'gateway-data'), seedOut, false);
+  if (stalled(run)) await restartAgent();
+  await resetStage(apps);
+  if (!(await shows(task.seed))) throw new Error(`seeding "${task.seed.text}" failed: the seed run ended ${run.end}`);
+}
+
+async function runTask(args, task, apps) {
+  const out = join(args.out, task.id);
+  const dataDir = args.live ? args.dataDir : join(out, 'gateway-data');
+  mkdirSync(out, { recursive: true });
+  await resetStage(apps);
+  if (task.needs !== undefined && !(await shows(task.needs))) {
+    const reason = `${task.needs.app} does not show ${task.needs.why}, which this task needs`;
+    const result = { id: task.id, task: task.task, skipped: true, passed: false, reason, checks: [] };
+    writeFileSync(join(out, 'result.json'), JSON.stringify(result, null, 1));
+    return result;
+  }
+  if (task.seed !== undefined) await seed(args, task, apps, out);
+  // What a task puts on the phone or changes in Settings is set back after it, whatever the task did.
+  const switches = [];
+  const photos = [];
+  let run;
+  let costMicroUsd = 0;
+  let nodes;
+  try {
+    for (const page of task.switches ?? []) switches.push({ page, was: await setSwitch(page, false) });
+    for (const photo of task.photos ?? []) photos.push(addPhoto(photo));
+    for (const file of task.files ?? []) execFileSync(HDC, ['-t', SERIAL, 'file', 'send', join(HERE, file.from), file.to]);
+    await resetStage(apps);
+    const job = { task: task.task, blindfold: task.blindfold, plan: join(HERE, 'plans', task.plan) };
+    ({ run, costMicroUsd } = await runAgent(args, job, dataDir, out, args.live));
+    await pause(1500);
+    nodes = nodesOf(task.expect.bundle);
+    if (stalled(run)) await restartAgent();
+  } finally {
+    for (const file of task.files ?? []) dev(`rm -f ${quote(file.to)}`);
+    for (const uri of photos) dev(`mediatool delete ${quote(uri)}`);
+    for (const { page, was } of switches) await setSwitch(page, was);
+  }
   writeFileSync(join(out, 'final-layout.json'), JSON.stringify(nodes, null, 1));
   const { steps, failure } = stepsOf(run.records, run.end);
   const missing = missingTexts(nodes, task.expect.texts);
@@ -420,8 +578,10 @@ async function main() {
   }
   mkdirSync(args.out, { recursive: true });
   await answerFirstStarts(apps);
+  const marker = runMarker(nextRun());
+  console.log(`coverage: run marker "${marker.marker}" / ${marker.digits}`);
   const results = [];
-  for (const task of tasks) {
+  for (const task of tasks.map((t) => withMarker(t, marker))) {
     let result;
     try {
       result = await runTask(args, task, apps);
@@ -429,6 +589,11 @@ async function main() {
       result = { id: task.id, task: task.task, passed: false, error: String(error?.message ?? error), checks: [] };
     }
     const where = result.failure ? `  failed at step ${result.failure.step}: ${result.failure.what}` : '';
+    if (result.skipped) {
+      console.log(`SKIP  ${task.id}  ${result.reason}`);
+      results.push(result);
+      continue;
+    }
     console.log(`${result.passed ? 'PASS' : 'FAIL'}  ${task.id}  end=${result.end ?? 'error'} steps=${result.steps?.length ?? 0} approvals=${result.approvals ?? 0}${args.live ? ` cost=$${((result.costMicroUsd ?? 0) / 1e6).toFixed(4)}` : ''}${where}${result.error ? `  error: ${result.error}` : ''}`);
     for (const c of result.checks.filter((x) => !x.pass)) console.log(`      FAIL ${c.name} ${c.detail}`);
     results.push(result);
