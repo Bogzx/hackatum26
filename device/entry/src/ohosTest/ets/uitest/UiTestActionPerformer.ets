@@ -1,5 +1,6 @@
 import { Component, Driver, ON, UiWindow } from '@kit.TestKit';
 import { inputMethod } from '@kit.IMEKit';
+import { pasteboard } from '@kit.BasicServicesKit';
 import {
   ActionOutcome,
   ActionPerformer,
@@ -321,8 +322,15 @@ export class UiTestActionPerformer implements ActionPerformer {
       return notFound(`node ${id} is no longer on the screen`);
     }
     // Typed key by key into the field, replacing its text. Never the paste mode: it puts the value on the
-    // clipboard, where any app can read it.
+    // clipboard, where the keyboard offers it in every other app. UiTest pastes anyway what it cannot type as keys
+    // (several lines, umlauts); then the clipboard is cleared at once. It held UiTest's copy of the value by then,
+    // whatever was there before.
+    const board = pasteboard.getSystemPasteboard();
+    const changes = board.getChangeCount();
     await field.inputText(value, { paste: false, addition: false });
+    if (board.getChangeCount() !== changes) {
+      board.clearDataSync();
+    }
     // Typing brings the keyboard up over the lower part of the app, where it hides what the planner needs next (a
     // form's Review button). The accessibility performer types without it; here it is closed after typing. The next
     // observe reads the screen, so the performer does not.
