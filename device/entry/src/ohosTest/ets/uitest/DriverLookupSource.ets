@@ -10,6 +10,8 @@ import { ScreenSource } from './UiTestScreenReader';
 // the chat thread reads in about 1 s; reading every property of every node would take ~20 s.
 // Controls are read too: switches, check boxes and radios (one lookup for every checkable component, with its type,
 // state and developer key), sliders (value and key) and clickable images that have a developer key (a "+" icon).
+// A slider is not flagged scrollable: on a screen without lists it would be the largest scrollable node, and a
+// whole-screen scroll would swipe the slider instead of the page.
 // What this source cannot see: containers (rows, lists), so no parents, no clickable rows and no scrollable lists;
 // images without a key. Nodes are numbered in reading order under one root, the window. An icon-only button (no
 // text: a "+", a check mark) and every control also get their developer key read, one call more, which core's
@@ -84,9 +86,6 @@ export function lookupScreen(app: string, window: number[], found: Found[], keyb
       if (f.checked) {
         flags.push('checked');
       }
-    }
-    if (f.role === 'Slider') {
-      flags.push('scrollable');
     }
     if (editable) {
       flags.push('editable');

@@ -1,7 +1,7 @@
 import { describe, it, expect } from '@ohos/hypium';
 import { abilityDelegatorRegistry, Driver } from '@kit.TestKit';
 import { Want } from '@kit.AbilityKit';
-import { defaultWords, ObserveResult, RawNode, RawScreen } from 'blindfold_core';
+import { defaultWords, ObserveResult, RawNode, RawScreen, SCREEN_TARGET } from 'blindfold_core';
 import { AGENT_BUNDLE } from '../../../main/ets/bus/Bus';
 import { DriverLookupSource } from '../uitest/DriverLookupSource';
 import { DumpLayoutSource } from '../uitest/DumpLayoutSource';
@@ -148,7 +148,7 @@ export default function uiTestLookupTest() {
     });
 
     // "make the screen brighter" and "turn on WLAN" need the page's slider, switches and icon buttons: switches and
-    // icons named by their developer key, switches with their on/off state, the slider scrollable with its value.
+    // icons named by their developer key, switches with their on/off state, the slider with its value.
     it('switches_sliders_and_icon_images_are_read_with_their_names_and_state', 0, async () => {
       const driver = Driver.create();
       const reader = new UiTestScreenReader(new DriverLookupSource(driver, AGENT_BUNDLE, defaultWords()));
@@ -158,7 +158,6 @@ export default function uiTestLookupTest() {
       console.info(`BFUIT lookup read display ${Date.now() - t0} ms, ${(r as LayoutRead).screen.nodes.length} nodes`);
       const slider = s.nodes.filter((n: RawNode) => n.role === 'Slider');
       expect(slider.length).assertEqual(1);
-      expect(slider[0].flags.indexOf('scrollable') >= 0).assertTrue();
       expect(slider[0].text !== '').assertTrue();
       const toggle = withHint(s, 'Toggle', 'automatic adjust toggle');
       expect(toggle.length).assertEqual(1);
@@ -179,6 +178,27 @@ export default function uiTestLookupTest() {
       const viaDump = controls(await observe(dump));
       expect(viaDump.length > 0).assertTrue();
       expect(JSON.stringify(viaLookup)).assertEqual(JSON.stringify(viaDump));
+    });
+
+    // "scroll down" on a page with a slider scrolls the page, not the slider: the brightness stays where it was.
+    it('a_screen_scroll_on_a_page_with_a_slider_scrolls_the_page_not_the_slider', 0, async () => {
+      const driver = Driver.create();
+      const reader = new UiTestScreenReader(new DriverLookupSource(driver, AGENT_BUNDLE, defaultWords()));
+      const performer = new UiTestActionPerformer(driver, reader);
+      const before = await openDisplay(reader, performer);
+      const slider = (s: RawScreen) => s.nodes.filter((n: RawNode) => n.role === 'Slider').map((n: RawNode) => n.text);
+      expect(slider(before).length).assertEqual(1);
+      const r = await performer.perform({ type: 'scroll', target: SCREEN_TARGET, direction: 'down' });
+      expect(r.kind).assertEqual('ok');
+      const after = await observe(reader);
+      const moved = slider(after);
+      expect(moved.length === 0 || moved[0] === slider(before)[0]).assertTrue();
+      // A swipe inside the slider moves the page by at most the slider's height; a page scroll moves it further.
+      const top = (s: RawScreen) => s.nodes.filter((n: RawNode) => n.text === 'Dark mode').map((n: RawNode) => n.bounds[1]);
+      const sliderBounds = before.nodes.filter((n: RawNode) => n.role === 'Slider')[0].bounds;
+      const shift = top(before)[0] - (top(after).length > 0 ? top(after)[0] : -10000);
+      console.info(`BFSCROLL page moved ${shift} px, slider ${sliderBounds[3] - sliderBounds[1]} px tall`);
+      expect(shift > sliderBounds[3] - sliderBounds[1]).assertTrue();
     });
   });
 }
