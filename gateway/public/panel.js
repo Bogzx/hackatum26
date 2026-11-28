@@ -70,18 +70,63 @@ function renderTop(twin) {
   else keptBox.replaceChildren(el('strong', {}, String(twin.kept)), ` value${twin.kept === 1 ? '' : 's'} kept on the phone`);
 }
 
+// Text at least this large (percent of the screen height) is a title, which phones draw bold.
+const TITLE_FONT = 3;
+
+// Icons for icon buttons, drawn on a 24-unit grid with strokes in the text colour.
+const GLYPH_PATHS = {
+  back: 'M15 5l-7 7 7 7',
+  close: 'M6 6l12 12M18 6L6 18',
+  check: 'M5 12.5l4.5 4.5L19 7',
+  edit: 'M4 20h4L19 9l-4-4L4 16z',
+  more: 'M12 5h.01M12 12h.01M12 19h.01',
+  plus: 'M12 5v14M5 12h14',
+  star: 'M12 3.5l2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L3.4 9.8l6-.7z',
+  search: 'M10.5 4.5a6 6 0 1 1 0 12 6 6 0 0 1 0-12zM15 15l5 5',
+  call: 'M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2 2A17 17 0 0 1 4.5 5.5a2 2 0 0 1 2-2z',
+  message: 'M4 5h16v11H9l-5 4z',
+  camera: 'M4 8h4l2-3h4l2 3h4v11H4zM12 10a3 3 0 1 1 0 6 3 3 0 0 1 0-6z',
+  delete: 'M9 6h11v12H9l-6-6zM12 9.5l5 5M17 9.5l-5 5',
+};
+
+function glyphNode(glyph) {
+  if (glyph.startsWith('letter:')) return el('span', { class: 'letter' }, glyph.slice(7));
+  if (glyph.startsWith('text:')) return el('span', { class: 'icon-text' }, glyph.slice(5));
+  const path = GLYPH_PATHS[glyph];
+  if (!path) return null;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  const d = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  d.setAttribute('d', path);
+  svg.append(d);
+  return svg;
+}
+
+function itemContent(item) {
+  if (item.kind === 'switch') return el('span', { class: 'knob' });
+  if (item.kind === 'icon') return glyphNode(item.glyph);
+  if (item.kind === 'bar' || item.kind === 'scrim' || item.kind === 'sheet') return null;
+  return el('span', { class: 'words' }, partNodes(item.parts));
+}
+
 function itemNode(item) {
   const cls = ['it', `k-${item.kind}`];
   if (item.hint) cls.push('hint');
   if (item.dim) cls.push('dim');
   if (item.on) cls.push('on');
+  if (item.selected) cls.push('selected');
+  if (item.oneLine) cls.push('one');
+  if (item.kind === 'text' && item.font >= TITLE_FONT) cls.push('title');
   if (item.target) cls.push('target');
-  const node = el('div', { class: cls.join(' ') }, item.kind === 'switch' ? el('span', { class: 'knob' }) : el('span', { class: 'words' }, partNodes(item.parts)));
+  if (item.kind === 'icon' && item.glyph.startsWith('letter:')) cls.push('app');
+  const node = el('div', { class: cls.join(' ') }, itemContent(item));
   node.style.left = `${item.x}%`;
   node.style.top = `${item.y}%`;
   node.style.width = `${item.w}%`;
   node.style.height = `${item.h}%`;
   node.style.setProperty('--h', String(item.h));
+  if (item.font > 0) node.style.setProperty('--fs', String(item.font));
   return node;
 }
 

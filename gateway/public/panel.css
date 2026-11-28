@@ -173,14 +173,14 @@ header.top.off .kept strong {
   inset: 0;
 }
 
-/* One drawn element at its real bounds. Text is sized from the screen width, smaller when its box is short. */
+/* One drawn element at its real bounds. Its text size comes from its box (--fs, percent of the screen height). */
 .it {
   position: absolute;
   display: flex;
   align-items: center;
   overflow: hidden;
   padding: 0 0.6cqw;
-  font-size: min(3.9cqw, calc(var(--h) * 0.72cqh));
+  font-size: calc(var(--fs, 2.2) * 1cqh);
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
@@ -190,6 +190,19 @@ header.top.off .kept strong {
 .it .words {
   max-height: 100%;
   overflow: hidden;
+}
+.k-text {
+  overflow: visible;
+}
+.k-text .words {
+  max-height: none;
+  overflow: visible;
+}
+.k-text.title {
+  font-weight: 700;
+}
+.k-text.one .words {
+  white-space: nowrap;
 }
 .k-field {
   border: 1px solid var(--border);
@@ -207,9 +220,47 @@ header.top.off .kept strong {
   font-weight: 600;
 }
 .k-icon {
+  justify-content: center;
+  padding: 0;
   border-radius: 50%;
-  background: var(--raised);
-  opacity: 0.7;
+  color: var(--text);
+}
+.k-icon svg {
+  width: min(70%, 3.4cqh);
+  height: min(70%, 3.4cqh);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.k-icon .icon-text {
+  font-size: 1.3cqh;
+  color: var(--muted);
+  text-align: center;
+  line-height: 1.1;
+}
+.k-icon.app {
+  border-radius: 28%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: calc(var(--h) * 0.5cqh);
+  font-weight: 700;
+}
+.k-bar {
+  border-top: 1px solid var(--border);
+  background: #f7f7f8;
+}
+.k-scrim {
+  background: rgba(20, 20, 24, 0.32);
+}
+.k-sheet {
+  border-radius: 4cqw 4cqw 0 0;
+  background: var(--surface);
+}
+.selected {
+  color: var(--accent);
+  font-weight: 600;
 }
 .k-switch {
   border-radius: 999px;

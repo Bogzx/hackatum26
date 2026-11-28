@@ -189,8 +189,8 @@ export function switchState(node) {
   return node.role === 'Toggle' || hasFlag(node, 'checkable') ? 'off' : undefined;
 }
 
-// Roles that paint an opaque surface over whatever came before them: a pushed page and a popup menu.
-const COVERS = new Set(['NavDestination', 'Menu']);
+// Roles that paint an opaque surface over whatever came before them: a pushed page, a popup menu, a sheet, a dialog.
+const COVERS = new Set(['NavDestination', 'Menu', 'SheetPage', 'Dialog']);
 // An image narrower than this has no room for its description.
 const ICON_WIDTH = 40;
 const ICON_LABEL = 4;
@@ -731,9 +731,10 @@ export function vaultRows(records) {
 /**
  * Words and private values of a text: a tag carries the kind of value it stands for (PHONE, IBAN ...).
  * @typedef {{ text: string } | { tag: string, kind: string }} Part
- * @typedef {'field' | 'button' | 'switch' | 'text' | 'icon' | 'box'} ItemKind
+ * @typedef {'field' | 'button' | 'switch' | 'text' | 'icon' | 'box' | 'bar' | 'scrim' | 'sheet'} ItemKind
  * @typedef {{ kind: ItemKind, x: number, y: number, w: number, h: number, parts: Part[], hint: boolean,
- *   on: boolean, target: boolean, dim: boolean }} TwinItem
+ *   on: boolean, target: boolean, dim: boolean, selected: boolean, glyph: string, font: number,
+ *   oneLine: boolean }} TwinItem
  * @typedef {{ parts: Part[], tone: 'ok' | 'bad' | 'neutral' }} Caption
  * @typedef {{ id: string, app: string, aspect: number, off: boolean, items: TwinItem[], caption: Caption,
  *   full: string }} TwinStep
@@ -759,9 +760,77 @@ export const STALE_MS = 90_000;
 const NOISE_WIDTH = 8;
 // A clickable with no words narrower than this share of the screen width is an icon button.
 const TWIN_ICON_WIDTH = 18;
+// Roles that open over the page with a dimmed layer under them.
+const SHEETS = new Set(['SheetPage', 'Dialog']);
+// Text sizes in percent of the screen height: the largest a title gets, the smallest anything gets, and the share of
+// its box a line of text fills (a text's box fits its lines; a button or field is taller than its one line).
+const MAX_FONT = 4.6;
+const MIN_FONT = 1.2;
+const TEXT_FILL = 0.8;
+const CONTROL_FILL = 0.42;
+const LINE = 1.25;
+// The average width of a character as a share of the font size, and how far past its box a one-line text may
+// run before it is taken to wrap (character widths vary; the panel draws one-line text without clipping it).
+const CHAR_WIDTH = 0.52;
+const ONE_LINE_SLACK = 1.4;
 
 /**
- * The drawn items of one screen at their real bounds, in percent of the phone's screen.
+ * The icon an icon button shows, from the words of its key or description: the agent's screen reader gets no
+ * picture, so this is a stand-in drawn by the panel. Checked in order; the first rule whose word appears wins.
+ * @type {Array<[RegExp, string]>}
+ */
+const GLYPHS = [
+  [/\b(back|navigation|return)\b/, 'back'],
+  [/\b(cancel|close)\b/, 'close'],
+  [/\b(save|done|confirm|ok|check)\b/, 'check'],
+  [/\b(edit|rename)\b/, 'edit'],
+  [/\b(more|menu|overflow)\b/, 'more'],
+  [/\b(add|new|create|plus|guide)\b/, 'plus'],
+  [/\b(favou?rite|star)\b/, 'star'],
+  [/\bsearch\b/, 'search'],
+  [/\b(call|dial|phone)\b/, 'call'],
+  [/\b(message|mms|sms|chat)\b/, 'message'],
+  [/\bcamera\b/, 'camera'],
+  [/\bdelete\b/, 'delete'],
+];
+
+/**
+ * The glyph for an icon button, or for an app's icon its initial; '' when nothing fits.
+ * @param {WireNode[]} nodes @param {WireNode} node
+ */
+function glyphOf(nodes, node) {
+  const hint = str(node.hint).toLowerCase();
+  if (hint.startsWith('app icon')) {
+    // Named like a home-screen icon with no description: by the app label beside it.
+    const label = nodeLabel(nodes, { ...node, hint: '' });
+    return label && label !== str(node.role) ? `letter:${[...label][0]?.toUpperCase() ?? ''}` : '';
+  }
+  for (const [words, glyph] of GLYPHS) if (words.test(hint)) return glyph;
+  return hint && hint.split(' ').length <= 2 ? `text:${str(node.hint)}` : '';
+}
+
+/**
+ * The largest font, in percent of the screen height, at which a text fills its box without running out of it.
+ * @param {string} text what the box shows, with each tag counted as the chip it becomes
+ * @param {number} w @param {number} h the box in percent of the screen height
+ * @param {number} fill the share of the box height one line may take
+ */
+function fontFor(text, w, h, fill) {
+  const chars = Math.max(1, [...text].length);
+  let size = Math.min(MAX_FONT, h * fill);
+  // The phone measures a text's box around its words, so a line that about fits keeps the size of its box.
+  if (chars * CHAR_WIDTH * size <= w * ONE_LINE_SLACK) return Math.round(Math.max(MIN_FONT, size) * 100) / 100;
+  while (size > MIN_FONT) {
+    const lines = Math.max(1, Math.floor(h / (size * LINE)));
+    if (chars * CHAR_WIDTH * size <= w * lines) break;
+    size *= 0.92;
+  }
+  return Math.round(Math.max(MIN_FONT, size) * 100) / 100;
+}
+
+/**
+ * The drawn items of one screen at their real bounds, in percent of the phone's screen, in paint order: a tab bar
+ * under its tabs, and a dim layer between the page and a sheet or dialog open over it.
  * @param {WireNode[]} nodes
  * @param {unknown} target the node the agent acts on
  * @returns {{ items: TwinItem[], aspect: number }}
@@ -771,16 +840,37 @@ function twinItems(nodes, target) {
   if (!screen) return { items: [], aspect: 0.5 };
   const width = screen.x2 - screen.x1;
   const height = screen.y2 - screen.y1;
-  const { drawn } = layoutScreen(nodes, screen, typeof target === 'number' ? target : undefined);
-  /** @type {TwinItem[]} */
-  const items = [];
-  for (const { node, box, words, state } of drawn) {
+  const place = (/** @type {number[]} */ box) => {
     const [x1 = 0, y1 = 0, x2 = 0, y2 = 0] = box;
     const x = pct(((x1 - screen.x1) / width) * 100);
     const y = pct(((y1 - screen.y1) / height) * 100);
-    const w = pct(((x2 - screen.x1) / width) * 100) - x;
-    const h = pct(((y2 - screen.y1) / height) * 100) - y;
+    return { x, y, w: pct(pct(((x2 - screen.x1) / width) * 100) - x), h: pct(pct(((y2 - screen.y1) / height) * 100) - y) };
+  };
+  const blank = { parts: [], hint: false, on: false, target: false, dim: false, selected: false, glyph: '', font: 0, oneLine: false };
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const inSheet = (/** @type {WireNode} */ node) => {
+    for (let /** @type {WireNode | undefined} */ n = node, depth = 0; n && depth < 64; n = byId.get(n.parent), depth++) if (SHEETS.has(str(n.role))) return true;
+    return false;
+  };
+  const { drawn } = layoutScreen(nodes, screen, typeof target === 'number' ? target : undefined);
+  /** @type {TwinItem[]} */
+  const items = [];
+  for (const node of nodes) {
+    const box = boxOf(node);
+    if (box && node.role === 'TabBar') items.push({ kind: 'bar', ...place(box), ...blank });
+  }
+  let scrim = false;
+  for (const { node, box, words, state, selected } of drawn) {
+    const { x, y, w, h } = place(box);
     if (w <= 0 || h <= 0) continue;
+    if (!scrim && inSheet(node)) {
+      items.push({ kind: 'scrim', x: 0, y: 0, w: 100, h: 100, ...blank });
+      for (const sheet of nodes) {
+        const at = boxOf(sheet);
+        if (at && SHEETS.has(str(sheet.role))) items.push({ kind: 'sheet', ...place(at), ...blank });
+      }
+      scrim = true;
+    }
     const text = words.kind === 'none' ? '' : words.value;
     /** @type {ItemKind} */
     let kind;
@@ -788,23 +878,31 @@ function twinItems(nodes, target) {
     else if (hasFlag(node, 'editable')) kind = 'field';
     else if (text && hasFlag(node, 'clickable') && node.role === 'Button') kind = 'button';
     else if (text) kind = 'text';
-    else if (hasFlag(node, 'clickable') && w < TWIN_ICON_WIDTH) kind = 'icon';
+    else if ((hasFlag(node, 'clickable') || str(node.hint).startsWith('app icon')) && w < TWIN_ICON_WIDTH) kind = 'icon';
     else kind = 'box';
     const isTarget = node.id === target;
     // A box with nothing in it is drawn only when it is what the agent acts on.
     if (kind === 'box' && !isTarget) continue;
-    const dim = kind === 'text' && [...text.trim()].length <= 1 && w < NOISE_WIDTH;
+    const shown = parts(text);
+    const chars = shown.map((p) => ('tag' in p ? `${p.kind} 1 ` : p.text)).join('');
+    // Widths in percent of the screen height, so the font fits the box on any screen shape.
+    const wide = (w * width) / height;
+    const font = text ? fontFor(chars, wide, h, kind === 'text' && !hasFlag(node, 'clickable') ? TEXT_FILL : CONTROL_FILL) : 0;
     items.push({
       kind,
       x,
       y,
-      w: pct(w),
-      h: pct(h),
-      parts: text ? parts(text) : [],
+      w,
+      h,
+      parts: shown,
       hint: words.kind === 'hint',
       on: state === 'on',
       target: isTarget,
-      dim,
+      dim: kind === 'text' && [...text.trim()].length <= 1 && w < NOISE_WIDTH,
+      selected,
+      glyph: kind === 'icon' ? glyphOf(nodes, node) : '',
+      font,
+      oneLine: kind === 'text' && h < font * LINE * 1.8,
     });
   }
   return { items, aspect: width / height };
