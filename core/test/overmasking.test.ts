@@ -314,6 +314,22 @@ describe('stock app chrome', () => {
     }
   });
 
+  it("an installed app's name stays readable wherever it shows, so the planner can tap the app it was told to use", () => {
+    const apps = words.withLabels(['Files Service', 'Oniro App Store', 'FlorisBoard']);
+    const out = maskScreen(loadDump(filesDialogDump as Dump).screen, new Vault(), apps).nodes.map((n) => n.text);
+    expect(out).toContain('Allow Files Service to send you notifications?');
+    for (const t of ['Oniro App Store', 'Update FlorisBoard']) {
+      expect(maskText(t, new Vault(), apps, origin)).toBe(t);
+    }
+  });
+
+  it('an app name unmasks only itself: not its words elsewhere, and not a person an app happens to be named after', () => {
+    const apps = words.withLabels(['Oniro App Store', 'Mark']);
+    expect(maskText('Device name: Oniro Emulator', new Vault(), apps, origin)).not.toContain('Oniro');
+    expect(maskText('ask Mark about the keys', new Vault(), apps, origin)).not.toContain('Mark');
+    expect(maskText('Oniro App Stores', new Vault(), apps, origin)).not.toContain('Oniro');
+  });
+
   it('surnames the stock apps also use as words stay masked in a message', () => {
     for (const name of ['Mark', 'Green', 'White', 'Lane']) {
       expect(maskText('ask ' + name + ' about the keys', new Vault(), words, origin)).not.toContain(name);
