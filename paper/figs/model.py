@@ -28,10 +28,10 @@ for i, t in enumerate(toks):
 ax.text(0.05, 2.7, 'candidate blanked:\ng never sees the word', fontsize=6.3, color=C['bad'], va='center')
 
 # g path
-box(ax, 0.05, 1.45, 1.8, 0.65, r'$g_\theta(c)$: 4-layer transformer' + '\nword-blind context score', color=C['model'], fs=7)
+box(ax, 0.05, 1.45, 1.8, 0.65, r'$g_\theta(c)$: transformer, 2 layers,' + '\nwidth 64, 4 heads; word-blind score', color=C['model'], fs=7)
 arrow(ax, (0.95, 2.62), (0.95, 2.1), color=C['model'])
 # pi path
-box(ax, 2.2, 2.4, 1.15, 0.3, r'word $w$ = "market"', color=C['string'], fs=6.8)
+box(ax, 2.2, 2.4, 1.15, 0.3, r'word $w$ = market', color=C['string'], fs=6.8)
 arrow(ax, (2.4, 2.85), (2.55, 2.7), color=C['string'], ls='--')
 box(ax, 2.2, 1.45, 1.15, 0.65, r'$\pi(w)$' + '\nlookup table\n(unknown word: 0)', color=C['string'], fs=6.8)
 arrow(ax, (2.775, 2.4), (2.775, 2.1), color=C['string'])

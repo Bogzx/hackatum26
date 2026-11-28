@@ -34,7 +34,7 @@ def phone(x, screen, head, verdict, color, ls):
 phone(0.15, 'bank', 'Bank app (schematic)', 'private: who you paid', C['bad'], '-')
 phone(2.15, 'shop', 'Shop app (schematic)', 'harmless: the shop itself', C['good'], '--')
 
-ax.text(2.0, 0.65, 'Same word, same string: a score f(w) of the word alone is equal on both.', ha='center',
+ax.text(2.0, 0.4, 'Same word, same string: a score f(w) of the word alone is equal on both.', ha='center',
         fontsize=7.3, va='center')
 box(ax, 4.3, 1.25, 1.85, 1.45, '', color=C['model'], fill='#f3f8fc')
 ax.text(5.225, 2.5, 'What the model adds', ha='center', fontsize=7.5, color=C['model'])
@@ -42,6 +42,8 @@ ax.text(5.225, 2.0, r'$\mathrm{logit}\,p(w,c^{+})-\mathrm{logit}\,p(w,c^{-})$', 
 ax.text(5.225, 1.7, r'$=\ g(c^{+})-g(c^{-})$', ha='center', fontsize=7.8)
 ax.text(5.225, 1.4, 'the word cancels; only context decides', ha='center', fontsize=6.5, color=C['neutral'])
 arrow(ax, (3.95, 2.1), (4.3, 2.1), color=C['model'])
+for xs, ys in (([1.025, 1.025], [0.85, 0.7]), ([1.025, 3.95], [0.7, 0.7]), ([3.025, 3.025], [0.85, 0.7]), ([3.95, 3.95], [0.7, 2.1])):
+    ax.plot(xs, ys, color=C['model'], lw=1, ls='-')
 box(ax, 4.3, 0.2, 1.85, 0.7, 'String-only f(w):\npair accuracy exactly 1/2', color=C['string'], fs=7.3)
-arrow(ax, (3.95, 1.3), (4.3, 0.6), color=C['string'], ls='--')
+arrow(ax, (3.9, 1.5), (4.3, 0.6), color=C['string'], ls='--')
 style.save(fig, 'pairs')
