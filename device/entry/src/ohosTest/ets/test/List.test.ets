@@ -1,4 +1,5 @@
 import agentTest from './Agent.test';
+import appCatalogTest from './AppCatalog.test';
 import busAgentControlTest from './BusAgentControl.test';
 import cropTest from './Crop.test';
 import emptyFieldTest from './EmptyField.test';
@@ -15,6 +16,7 @@ import wantCommandTest from './WantCommand.test';
 
 export default function testsuite() {
   agentTest();
+  appCatalogTest();
   httpPlannerTest();
   busAgentControlTest();
   screenGenerationTest();
