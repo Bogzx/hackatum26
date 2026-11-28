@@ -159,11 +159,10 @@ describe('a saved detail with its own label (any value the owner keeps: a docume
     expect(JSON.stringify(JSON.parse(w.planner.sent[2]).screen)).toContain('My code is <DETAIL_1>, put it in');
     const form = w.screens.get('bank-form')!;
     expect(w.reader.typedValue('bank-form', form.ids.get('field_name')!)).toBe('Tenant HR4471');
-    // The reference is a message field: the owner is asked whatever its label (here the owner says no).
+    // The reference is a message field: refused whatever its label, without a question.
     expect(r.history.filter((x) => x.outcome === 'refused').map((x) => x.step)).toEqual([6]);
     expect(w.user.approvals.map((a) => [a.reason, a.valueType, a.fieldLabel])).toEqual([
       ['first_app', 'DETAIL', 'Recipient name'],
-      ['free_field', 'DETAIL', 'Reference (optional)'],
     ]);
   });
 });

@@ -21,7 +21,7 @@ export interface Restored {
 // The origin kind of a value read from a picture on the screen (on-device OCR, possibly misread).
 export const IMAGE_ORIGIN: string = 'image';
 
-export type RefusalCode = 'unknown_handle' | 'wrong_field' | 'denied' | 'unknown_target';
+export type RefusalCode = 'unknown_handle' | 'wrong_field' | 'misread' | 'denied' | 'unknown_target';
 
 export interface RestoreRefused {
   kind: 'refused';
@@ -33,24 +33,28 @@ export interface RestoreRefused {
 
 export type RestoreResult = Restored | RestoreRefused;
 
-// Values that go into a first app only with the owner's yes: an injected message can lead the planner to any app
-// with a field labelled for them, so the first destination is the owner's to name.
-const OWNER_FIRST_APP: ValueType[] = ['IBAN', 'CARD', 'DETAIL'];
+// Values that go into an app only with the owner's yes, once for each app: an injected message can lead the planner
+// to any app with a field labelled for them, so each destination is the owner's to name.
+const OWNER_PER_APP: ValueType[] = ['IBAN', 'CARD', 'DETAIL'];
 
-// Per value, the app it was first typed into without asking, or that the owner approved as its first app (its bound
-// destination), for one task.
+// The task's origin kind for a value the owner wrote into the task text (masker's maskTask).
+const TASK_ORIGIN: string = 'task';
+
+// Per value, the apps the owner allowed it into, for one task.
 export class Destinations {
-  private bound: Map<string, string> = new Map<string, string>();
+  private allowed: Map<string, string[]> = new Map<string, string[]>();
 
-  appOf(handle: string): string | undefined {
-    return this.bound.get(handle);
+  allows(handle: string, app: string): boolean {
+    const apps = this.allowed.get(handle);
+    return apps !== undefined && apps.indexOf(app) >= 0;
   }
 
-  // The first binding of a handle stays.
-  bind(handle: string, app: string): void {
-    if (!this.bound.has(handle)) {
-      this.bound.set(handle, app);
+  allow(handle: string, app: string): void {
+    const apps = this.allowed.get(handle) ?? [];
+    if (apps.indexOf(app) < 0) {
+      apps.push(app);
     }
+    this.allowed.set(handle, apps);
   }
 }
 
@@ -72,7 +76,6 @@ export async function restoreType(
   // values the field needs the owner for are asked about in one dialog.
   let out = '';
   const restored: string[] = [];
-  const automatic: string[] = []; // handles typed without asking: bound to this app once the whole type is ok
   const asked: VaultEntry[] = [];
   const reasons: ApprovalReason[] = []; // reasons[k] for asked[k]
   let i = 0;
@@ -91,11 +94,9 @@ export async function restoreType(
     const entry = hit.entry;
     const judged = verdictFor(entry, field, fieldTexts, screen.app, destinations);
     if (judged.verdict === 'refuse') {
-      return refuseAndShow(user, vault, entry, field, screen.app, 'wrong_field');
+      return refuseAndShow(user, vault, entry, field, screen.app, judged.code);
     }
-    if (judged.verdict === 'allow') {
-      automatic.push(handle);
-    } else if (asked.indexOf(entry) < 0) {
+    if (judged.verdict === 'ask' && asked.indexOf(entry) < 0) {
       asked.push(entry);
       reasons.push(judged.reason);
     }
@@ -120,13 +121,8 @@ export async function restoreType(
     }
     note = 'approved: the user approved typing ' + request.handle + ' into ' + article(field) + ' field';
   }
-  for (const h of automatic) {
-    destinations.bind(h, screen.app);
-  }
-  for (let k = 0; k < asked.length; k++) {
-    if (reasons[k] === 'first_app') {
-      destinations.bind(asked[k].handle, screen.app);
-    }
+  for (const e of asked) {
+    destinations.allow(e.handle, screen.app);
   }
   const set: SetTextAction = { type: 'set_text', target: action.target, value: out };
   const ok: Restored = { kind: 'ok', action: set, restoredHandles: restored, note: note };
@@ -146,33 +142,47 @@ function sharedType(entries: VaultEntry[]): string {
 interface Judged {
   verdict: SinkVerdict;
   reason: ApprovalReason; // why 'ask' asks
+  code: RefusalCode; // why 'refuse' refuses
 }
 
-// The sink policy for one value in this field: its type against the field kind (an owner detail: the field kind and
-// its label against the field's hint and label), but never without the owner for a value read from a password field, an IBAN read
-// from a picture whose checksum fails (a likely misread: OCR confidence does not tell), in another app than its
-// bound one, or an IBAN, card number or owner detail in its first app.
+// The sink policy for one value in this field. The field kind decides first (an owner detail: its label against the
+// field's hint and label). A field no kind vouches for (free text, search, password, unknown) takes only a value the
+// owner wrote into the task, or a password-field value into a password field; any other value is refused there. An
+// IBAN read from a picture whose checksum fails is refused (a likely misread: OCR confidence does not tell). The
+// owner is asked before a password-field value, an IBAN, a card number or an owner detail goes into an app they have
+// not allowed it into yet.
 function verdictFor(entry: VaultEntry, field: FieldKind, fieldTexts: string[], app: string,
   destinations: Destinations): Judged {
+  const secret = entry.originFieldKind === 'password';
   const verdict = entry.type === 'DETAIL' ? detailVerdict(entry.label, field, fieldTexts) : sinkVerdict(entry.type, field);
-  if (verdict !== 'allow') {
-    return judged(verdict, 'free_field');
+  if (verdict === 'refuse') {
+    return refuse('wrong_field');
   }
-  if (entry.originFieldKind === 'password') {
-    return judged('ask', 'secret_origin');
+  if (verdict === 'ask' && !(secret ? field === 'password' : entry.originFieldKind === TASK_ORIGIN)) {
+    return refuse('wrong_field');
   }
   if (entry.originFieldKind === IMAGE_ORIGIN && entry.type === 'IBAN' && !isValidIban(entry.value)) {
-    return judged('ask', 'misread');
+    return refuse('misread');
   }
-  const bound = destinations.appOf(entry.handle);
-  if (bound !== undefined) {
-    return bound === app ? judged('allow', 'free_field') : judged('ask', 'other_app');
+  if (secret) {
+    return perApp(entry, app, destinations, 'secret_origin');
   }
-  return OWNER_FIRST_APP.indexOf(entry.type) >= 0 ? judged('ask', 'first_app') : judged('allow', 'free_field');
+  if (OWNER_PER_APP.indexOf(entry.type) >= 0) {
+    return perApp(entry, app, destinations, 'first_app');
+  }
+  return judged('allow', 'first_app', 'wrong_field');
 }
 
-function judged(verdict: SinkVerdict, reason: ApprovalReason): Judged {
-  const j: Judged = { verdict: verdict, reason: reason };
+function perApp(entry: VaultEntry, app: string, destinations: Destinations, reason: ApprovalReason): Judged {
+  return destinations.allows(entry.handle, app) ? judged('allow', reason, 'wrong_field') : judged('ask', reason, 'wrong_field');
+}
+
+function refuse(code: RefusalCode): Judged {
+  return judged('refuse', 'first_app', code);
+}
+
+function judged(verdict: SinkVerdict, reason: ApprovalReason, code: RefusalCode): Judged {
+  const j: Judged = { verdict: verdict, reason: reason, code: code };
   return j;
 }
 
@@ -210,7 +220,9 @@ function refuseAndShow(user: UserChannel, vault: Vault, entry: VaultEntry, field
   const reason =
     code === 'denied'
       ? 'the user did not approve typing ' + entry.handle + ' into ' + article(field) + ' field'
-      : entry.handle + ' is ' + article(entry.type) + ' value and this is ' + article(field) + ' field';
+      : code === 'misread'
+        ? entry.handle + ' was read from a picture and fails the IBAN checksum'
+        : entry.handle + ' is ' + article(entry.type) + ' value and this is ' + article(field) + ' field';
   const notice: RefusalNotice = {
     handle: entry.handle,
     valueType: entry.type,
