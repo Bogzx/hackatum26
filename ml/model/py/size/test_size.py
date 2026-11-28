@@ -72,3 +72,24 @@ def test_d1_checkpoint_loads_into_the_sweep_model_and_scores_the_same():
     ids = torch.randint(0, 8192, (5, 64))
     with torch.no_grad():
         assert torch.allclose(d1(ids), tiny(ids))
+
+
+def test_the_measuring_script_imports_with_todays_trainer():
+    """What broke once: the trainer lost a function this script used, so no point could be measured."""
+    import point
+
+    assert callable(point.main)
+
+
+def test_pruning_takes_the_same_share_from_every_matrix():
+    """What broke once: one threshold for all matrices emptied the layers (their weights are far smaller than the
+    embedding's) and left a model that scores everything alike."""
+    from student import masks_for
+
+    model = Tiny(vocab=64, emb=8, width=8, layers=1, heads=2)
+    with torch.no_grad():
+        model.emb.weight.mul_(100)
+    masks = masks_for(model, 0.75)
+    assert "emb.weight" in masks and "head.weight" in masks and "pos" not in masks
+    for name, mask in masks.items():
+        assert abs(float(mask.float().mean()) - 0.25) < 0.07, name
