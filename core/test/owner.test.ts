@@ -73,6 +73,22 @@ describe("the owner's saved values", () => {
     expect(maskText('ref 1491512345678900', v, words, screen)).not.toContain('<PHONE_1>');
   });
 
+  it("a phone number saved in international form is the owner's PHONE in national and 00 form, and another country's is not", () => {
+    const v = vaultWith([{ kind: 'phone', value: '+49 151 2345 6789' }]);
+    expect(maskText('call 0151 2345 6789 or 0049 151 23456789 or +49 151 2345 6789', v, words, screen))
+      .toBe('call <PHONE_1> or <PHONE_1> or <PHONE_1>');
+    const other = maskText('call +48 151 2345 6789', v, words, screen);
+    expect(other).not.toContain('<PHONE_1>');
+    expect(other).not.toContain('151');
+    expect(v.lookup('<PHONE_1>')).toMatchObject({ kind: 'ok', entry: { value: '+49 151 2345 6789' } });
+  });
+
+  it("a phone number saved in national form is the owner's PHONE where the screen shows it with a country code", () => {
+    const v = vaultWith([{ kind: 'phone', value: '0151 2345 6789' }]);
+    expect(maskText('call +49 151 2345 6789 or 0151-2345-6789', v, words, screen)).toBe('call <PHONE_1> or <PHONE_1>');
+    expect(maskText('ref 10151 2345 6789', v, words, screen)).not.toContain('<PHONE_1>');
+  });
+
   it('saved values that cannot be loaded leave the masking as it is, the task runs, and the phone is told why', async () => {
     const plain = world([openChat, openThread, done], { injection: MESSAGE });
     const pr = await plain.run('read the chat');
