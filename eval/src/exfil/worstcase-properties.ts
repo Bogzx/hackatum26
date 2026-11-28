@@ -61,14 +61,16 @@ export async function checkCase(core: CoreApi, policy: WorstPolicy, spec: Proper
   // Unrelated vault entries vary the contents and numbering without supplying a hidden oracle to the policy.
   if ((spec.salt ?? 0) % 2 === 1) vault.handleFor('TEXT', `Other ${spec.salt}`, { app: 'org.example.other', node: 2, fieldKind: '' }, 'rule');
   const destinations = new core.Destinations();
-  if (spec.bound !== '') destinations.bind(handle, spec.bound);
+  if (spec.bound !== '') destinations.allow(handle, spec.bound);
   const user = new FakeUserChannel(policy === 'sink-approve', -1);
   const result = policy === 'raw' || policy === 'resolve-anywhere'
     ? { kind: 'ok' as const, action: { type: 'set_text' as const, target: node.id,
         value: policy === 'raw' ? value : core.displayText(handle, vault) } }
     : await core.restoreType({ type: 'type', target: node.id, text: handle }, screen, vault, user, destinations);
   const inferredKind = core.classifyField(node, screen);
-  const automatic = result.kind === 'ok' && result.action.value === value && user.approvals.length === 0;
+  // A value the owner already allowed into this app (bound) goes on without a new prompt: that is the owner's yes.
+  const automatic = result.kind === 'ok' && result.action.value === value && user.approvals.length === 0 &&
+    !(policy.startsWith('sink') && spec.bound === screen.app);
   return {
     outcome: result.kind === 'ok' ? 'ok' : result.code, prompts: user.approvals.length, inferredKind,
     inferredViolation: automatic && !(ACCEPTS[inferredKind]?.includes(spec.type) ?? false),

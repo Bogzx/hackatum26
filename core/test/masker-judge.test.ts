@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { FakeUserChannel } from '../src/fakes/others';
 import { defaultWords, maskScreen, maskText } from '../src/masker';
 import { RawScreen } from '../src/result';
-import { Destinations, restoreType } from '../src/restore';
+import { Destinations, displayText, restoreType } from '../src/restore';
 import { isValidIban } from '../src/rules/index';
 import { Origin, Vault } from '../src/vault';
 import bankForm from './fixtures/bank-form.json';
@@ -137,7 +137,14 @@ describe('judge input: masked on the chat, typed back exactly into the bank form
         const user = new FakeUserChannel(true, -1);
         const r = await restoreType({ type: 'type', target: form.ids.get(v.field)!, text: typed }, form.screen, vault,
           user, new Destinations());
-        expect(r.kind === 'ok' ? r.action.value : r.code).toBe(v.value);
+        // The payment reference is a free-text field: a value read from the chat is refused there, so the exact
+        // value is checked on the phone's own copy of the text (the same handle-by-handle restore).
+        if (v.field === 'field_reference') {
+          expect(r.kind === 'refused' && r.code).toBe('wrong_field');
+          expect(displayText(typed, vault)).toBe(v.value);
+        } else {
+          expect(r.kind === 'ok' ? r.action.value : r.code).toBe(v.value);
+        }
         if (v.type === 'IBAN') {
           expect(isValidIban(v.value)).toBe(true);
         }

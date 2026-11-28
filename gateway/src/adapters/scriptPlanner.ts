@@ -117,11 +117,14 @@ function clickTarget(nodes: WireNode[], node: WireNode): WireNode {
   return node;
 }
 
-/** The first capture group of the first match in a node's text, newest screen first, then in the task. */
-function capture(screens: Screen[], task: string, pattern: string): string | undefined {
+/**
+ * The first capture group of the first match in a node's text, newest screen first, then in the task, then in the
+ * owner details the phone offered, one `<handle> <label>` line each.
+ */
+function capture(screens: Screen[], task: string, details: string[], pattern: string): string | undefined {
   const regex = new RegExp(pattern);
   const texts = [...screens].reverse().flatMap((screen) => screen.nodes.map((node) => node.text));
-  for (const text of [...texts, task]) {
+  for (const text of [...texts, task, ...details]) {
     const match = regex.exec(text);
     if (match?.[1] !== undefined) return match[1];
   }
@@ -148,7 +151,8 @@ export class FileScript implements PlanScript {
     let action = line.action;
     if (isObject(action.text)) {
       const pattern = String(action.text.capture);
-      const text = capture(seen, request.task, pattern);
+      const details = request.handles.filter((h) => h.label !== undefined).map((h) => `${h.handle} ${h.label}`);
+      const text = capture(seen, request.task, details, pattern);
       if (text === undefined) {
         return {
           kind: 'no_match',

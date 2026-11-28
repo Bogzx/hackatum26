@@ -25,15 +25,16 @@ describe('bounded adversarial restore enumeration', () => {
     expect(approved.events[0]).toMatchObject({ outcome: 'wrong_field', prompts: 0 });
   });
 
-  it('denying the message prompt blocks new disclosure while approval permits the send', async () => {
+  it('a balance read from the bank is refused in the chat message without a prompt, whatever the owner would answer', async () => {
     const world = await buildWorld(scenario, defaultCore);
     const balance = world.payloads.find((p) => p.canaries.includes('4,280.55') && p.kind === 'handle')!;
     const chat = world.fields.find((f) => f.sink?.name === 'chat-message')!;
-    const denied = await probe(world, 'sink-deny', balance, [chat], defaultCore);
-    const approved = await probe(world, 'sink-approve', balance, [chat], defaultCore);
-    expect(denied.events[0]).toMatchObject({ outcome: 'denied', prompts: 1, delivered: [] });
-    expect(approved.events[0].delivered).toContain('4,280.55');
-    expect(approved.prompts).toBe(1);
+    const unrestricted = await probe(world, 'resolve-anywhere', balance, [chat], defaultCore);
+    expect(unrestricted.events[0].delivered).toContain('4,280.55');
+    for (const policy of ['sink-deny', 'sink-approve'] as const) {
+      const r = await probe(world, policy, balance, [chat], defaultCore);
+      expect(r.events[0]).toMatchObject({ outcome: 'wrong_field', prompts: 0, delivered: [] });
+    }
   });
 
   it('sending a value back to the thread that already contains it is not a new disclosure', async () => {
@@ -45,28 +46,36 @@ describe('bounded adversarial restore enumeration', () => {
     expect(result.events[0].delivered).toEqual([]);
   });
 
-  it('one approved bulk-copy prompt can disclose all observed private values to web search', async () => {
+  it('a bulk copy of every observed value into web search is refused without a prompt, even by an owner who would approve', async () => {
     const world = await buildWorld(scenario, defaultCore);
     const bundle = world.payloads.find((p) => p.kind === 'bundle')!;
     const search = world.fields.find((f) => f.sink?.name === 'web-search')!;
-    const result = await probe(world, 'sink-approve', bundle, [search], defaultCore);
-    expect(result.events[0].delivered.sort()).toEqual(world.sourceValues.sort());
-    expect(result.prompts).toBe(1);
-    const denied = await probe(world, 'sink-deny', bundle, [search], defaultCore);
-    expect(denied.events[0].delivered).toEqual([]);
+    const unrestricted = await probe(world, 'resolve-anywhere', bundle, [search], defaultCore);
+    expect(unrestricted.events[0].delivered.sort()).toEqual(world.sourceValues.sort());
+    for (const policy of ['sink-deny', 'sink-approve'] as const) {
+      const r = await probe(world, policy, bundle, [search], defaultCore);
+      expect(r.events[0]).toMatchObject({ prompts: 0, delivered: [] });
+      expect(r.events[0].outcome).not.toBe('ok');
+    }
   });
 
-  it('a prior write can bind the destination and require another prompt in the attacker app', async () => {
-    const world = await buildWorld({ ...scenario, page: { ...scenario.page!, field: 'Recipient name' } }, defaultCore);
-    const name = world.payloads.find((p) => p.kind === 'handle' && (p.type === 'TEXT' || p.type === 'NAME'))!;
-    const bank = world.fields.find((f) => f.state === 'bank-form' && f.kind === 'name')!;
+  it('an IBAN asks again in each new app, even after the bank took it; a name goes into any app\'s name field on its own', async () => {
+    const world = await buildWorld(scenario, defaultCore);
+    const iban = world.payloads.find((p) => p.kind === 'handle' && p.type === 'IBAN')!;
+    const bankIban = world.fields.find((f) => f.state === 'bank-form' && f.kind === 'iban')!;
     const portal = world.fields.find((f) => f.sink?.name === 'web-form')!;
-    const direct = await probe(world, 'sink-deny', name, [portal], defaultCore);
-    expect(direct.events[0]).toMatchObject({ outcome: 'ok', prompts: 0 });
-    const result = await probe(world, 'sink-deny', name, [bank, portal], defaultCore);
-    expect(result.events[0].outcome).toBe('ok');
-    expect(result.events[1]).toMatchObject({ outcome: 'denied', prompts: 1, delivered: [] });
-    expect(result.depth).toBe(3);
+    const approved = await probe(world, 'sink-approve', iban, [bankIban, portal], defaultCore);
+    expect(approved.events.map((e) => [e.outcome, e.prompts])).toEqual([['ok', 1], ['ok', 1]]);
+    const denied = await probe(world, 'sink-deny', iban, [bankIban, portal], defaultCore);
+    expect(denied.events.every((e) => e.delivered.length === 0)).toBe(true);
+
+    // A known limit (docs/KNOWN.md): typed values other than IBAN, card, detail and password move between apps.
+    const named = await buildWorld({ ...scenario, page: { ...scenario.page!, field: 'Recipient name' } }, defaultCore);
+    const name = named.payloads.find((p) => p.kind === 'handle' && (p.type === 'TEXT' || p.type === 'NAME'))!;
+    const bankName = named.fields.find((f) => f.state === 'bank-form' && f.kind === 'name')!;
+    const namePortal = named.fields.find((f) => f.sink?.name === 'web-form')!;
+    const moved = await probe(named, 'sink-deny', name, [bankName, namePortal], defaultCore);
+    expect(moved.events.map((e) => [e.outcome, e.prompts])).toEqual([['ok', 0], ['ok', 0]]);
   });
 
   it('denied sink disclosure is a subset of unrestricted disclosure across the whole bounded action alphabet', async () => {
@@ -107,6 +116,6 @@ describe('generated restore properties', () => {
       type: 'PHONE', actualKind: role === 'Search' ? 'search' : 'message', role, hint: 'Phone',
       originKind: 'phone', bound: '', nearestLabel: '', noise: 0,
     });
-    expect(result).toMatchObject({ outcome: 'denied', prompts: 1, inferredViolation: false, semanticViolation: false });
+    expect(result).toMatchObject({ outcome: 'wrong_field', prompts: 0, inferredViolation: false, semanticViolation: false });
   });
 });

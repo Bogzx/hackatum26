@@ -179,3 +179,21 @@ export interface OwnerSecretsLoaded {
 }
 
 export type OwnerSecretsResult = OwnerSecretsLoaded | DetectorUnavailable | DetectorFailed;
+
+// The names the phone remembers (NameMemory), oldest first.
+export interface NamesRemembered {
+  kind: 'ok';
+  names: string[];
+}
+
+export interface NamesStored {
+  kind: 'ok';
+}
+
+export interface NameMemoryFailed {
+  kind: 'failed';
+  message: string;
+}
+
+export type NameMemoryResult = NamesRemembered | NameMemoryFailed;
+export type NameMemoryWriteResult = NamesStored | NameMemoryFailed;

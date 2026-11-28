@@ -3,7 +3,7 @@ export {
   Action, BackAction, Blindfold, DoneAction, FailAction, HomeAction, LongPressAction, OpenAppAction,
   ScrollAction, StepOutcome, StepRecord, TapAction, TypeAction, WaitAction
 } from 'blindfold_core';
-export { ApprovalRequest, ProgressStage, RefusalNotice } from 'blindfold_core';
+export { ApprovalRequest, ApprovalValue, ProgressStage, RefusalNotice } from 'blindfold_core';
 export {
   TaskCancelled, TaskDone, TaskFailCause, TaskFailed, TaskPlannerError, TaskResult, TaskStepLimit
 } from 'blindfold_core';

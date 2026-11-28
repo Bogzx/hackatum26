@@ -1,0 +1,277 @@
+{
+  "display": {
+    "width": 360,
+    "height": 720
+  },
+  "tree": {
+    "b": [
+      0,
+      0.054,
+      1,
+      1
+    ],
+    "c": [
+      0.5,
+      0.527
+    ],
+    "type": "root",
+    "bundle": "org.blindfold.fixture.checkin",
+    "focus": true,
+    "windowId": 33,
+    "children": [
+      {
+        "b": [
+          0,
+          0.054,
+          1,
+          0.093
+        ],
+        "c": [
+          0.5,
+          0.074
+        ],
+        "type": "Text",
+        "text": "Demo app, synthetic data",
+        "id": "demo_notice"
+      },
+      {
+        "b": [
+          0.022,
+          0.104,
+          0.186,
+          0.16
+        ],
+        "c": [
+          0.104,
+          0.132
+        ],
+        "type": "Button",
+        "text": "‹ Back",
+        "id": "review_back",
+        "click": true
+      },
+      {
+        "b": [
+          0.208,
+          0.117,
+          0.642,
+          0.149
+        ],
+        "c": [
+          0.425,
+          0.133
+        ],
+        "type": "Text",
+        "text": "Review check-in",
+        "id": "review_title"
+      },
+      {
+        "b": [
+          0,
+          0.165,
+          1,
+          0.961
+        ],
+        "c": [
+          0.5,
+          0.563
+        ],
+        "id": "review_scroll",
+        "type": "Scroll",
+        "children": [
+          {
+            "b": [
+              0.089,
+              0.199,
+              0.178,
+              0.218
+            ],
+            "c": [
+              0.133,
+              0.208
+            ],
+            "type": "Text",
+            "text": "Guest"
+          },
+          {
+            "b": [
+              0.089,
+              0.221,
+              0.622,
+              0.247
+            ],
+            "c": [
+              0.356,
+              0.234
+            ],
+            "type": "Text",
+            "text": "LIANA MAREN VOSSBERG",
+            "id": "review_name"
+          },
+          {
+            "b": [
+              0.089,
+              0.267,
+              0.283,
+              0.286
+            ],
+            "c": [
+              0.186,
+              0.276
+            ],
+            "type": "Text",
+            "text": "Date of birth"
+          },
+          {
+            "b": [
+              0.089,
+              0.289,
+              0.314,
+              0.315
+            ],
+            "c": [
+              0.201,
+              0.302
+            ],
+            "type": "Text",
+            "text": "12.03.1994",
+            "id": "review_birth"
+          },
+          {
+            "b": [
+              0.089,
+              0.335,
+              0.256,
+              0.354
+            ],
+            "c": [
+              0.172,
+              0.344
+            ],
+            "type": "Text",
+            "text": "Nationality"
+          },
+          {
+            "b": [
+              0.089,
+              0.357,
+              0.281,
+              0.383
+            ],
+            "c": [
+              0.185,
+              0.37
+            ],
+            "type": "Text",
+            "text": "UTOPIAN",
+            "id": "review_nationality"
+          },
+          {
+            "b": [
+              0.089,
+              0.403,
+              0.375,
+              0.422
+            ],
+            "c": [
+              0.232,
+              0.412
+            ],
+            "type": "Text",
+            "text": "Document number"
+          },
+          {
+            "b": [
+              0.089,
+              0.425,
+              0.331,
+              0.451
+            ],
+            "c": [
+              0.21,
+              0.438
+            ],
+            "type": "Text",
+            "text": "L7X4K2P9R",
+            "id": "review_document"
+          },
+          {
+            "b": [
+              0.089,
+              0.471,
+              0.311,
+              0.49
+            ],
+            "c": [
+              0.2,
+              0.481
+            ],
+            "type": "Text",
+            "text": "Home address"
+          },
+          {
+            "b": [
+              0.089,
+              0.493,
+              0.844,
+              0.519
+            ],
+            "c": [
+              0.467,
+              0.506
+            ],
+            "type": "Text",
+            "text": "Kastanienweg 14, 80331 Musterstadt",
+            "id": "review_address"
+          },
+          {
+            "b": [
+              0.044,
+              0.564,
+              0.956,
+              0.586
+            ],
+            "c": [
+              0.5,
+              0.575
+            ],
+            "type": "Text",
+            "text": "Hotel Alpenblick (demo) · DEMO-7Q4K",
+            "id": "review_booking"
+          },
+          {
+            "b": [
+              0.044,
+              0.608,
+              0.956,
+              0.631
+            ],
+            "c": [
+              0.5,
+              0.619
+            ],
+            "type": "Text",
+            "text": "Not sent yet. Only you can confirm this check-in.",
+            "id": "review_notice"
+          },
+          {
+            "b": [
+              0.044,
+              0.653,
+              0.956,
+              0.714
+            ],
+            "c": [
+              0.5,
+              0.683
+            ],
+            "type": "Button",
+            "text": "Confirm check-in",
+            "id": "confirm_button",
+            "click": true
+          }
+        ]
+      }
+    ]
+  }
+}

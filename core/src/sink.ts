@@ -1,7 +1,7 @@
 // Sink policy: may a vault value of this type be typed into a field of this kind?
 // allow: the field takes exactly this kind of value (an address field: free text and the numbers of an address).
-// ask: free-text, search, password and unknown fields take
-// vault values only after the user approves on the phone. refuse: a typed field of another kind.
+// ask: a free-text, search, password or unknown field: no field kind vouches for the value, so restore decides by
+// where the value came from (restore.ts verdictFor). refuse: a typed field of another kind.
 
 import { FieldKind } from './fieldkind';
 import { ValueType } from './rules/span';
@@ -11,13 +11,13 @@ export type SinkVerdict = 'allow' | 'ask' | 'refuse';
 // Words a form adds to a field's label that say nothing about what goes in it ("Document number (optional)").
 const LABEL_NOISE: string[] = ['optional', 'required'];
 
-// An owner detail goes on its own only into a field that takes text of its kind (never a search, message, password or
-// unknown field) and whose hint or visible label is the detail's label, ignoring case, punctuation, spacing and
-// LABEL_NOISE ("Document number" fits "Document number *", but "Number" does not fit "Phone number"); else it asks.
+// An owner detail goes only into a field that is not a search, message or password field and whose hint or visible
+// label is the detail's label, ignoring case, punctuation, spacing and LABEL_NOISE ("Document number" fits
+// "Document number *", but "Number" does not fit "Phone number"); any other field is refused.
 export function detailVerdict(label: string, field: FieldKind, fieldTexts: string[]): SinkVerdict {
   const want = words(label);
-  if (want.length === 0 || sinkVerdict('TEXT', field) === 'ask') {
-    return 'ask';
+  if (want.length === 0 || field === 'search' || field === 'message' || field === 'password') {
+    return 'refuse';
   }
   for (const t of fieldTexts) {
     const have: string[] = [];
@@ -30,7 +30,7 @@ export function detailVerdict(label: string, field: FieldKind, fieldTexts: strin
       return 'allow';
     }
   }
-  return 'ask';
+  return 'refuse';
 }
 
 // Lower-case runs of letters and digits.

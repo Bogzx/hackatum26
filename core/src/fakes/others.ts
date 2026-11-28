@@ -1,6 +1,7 @@
-// Fakes for the other core ports: app catalog, planner, user channel, clock.
+// Fakes for the other core ports: app catalog, planner, user channel, clock, name memory.
 
-import { AppCatalog, ApprovalRequest, Clock, Planner, ProgressEvent, RefusalNotice, UserChannel } from '../ports';
+import { MAX_NAMES, mergeNames } from '../memory';
+import { AppCatalog, ApprovalRequest, Clock, NameMemory, Planner, ProgressEvent, RefusalNotice, UserChannel } from '../ports';
 import {
   ActionOutcome,
   AppListError,
@@ -9,6 +10,11 @@ import {
   Approval,
   ApprovalDenied,
   ApprovalGranted,
+  NameMemoryFailed,
+  NameMemoryResult,
+  NameMemoryWriteResult,
+  NamesRemembered,
+  NamesStored,
   OutcomeNotFound,
   OutcomeOk,
   PlannerUnavailable,
@@ -138,5 +144,39 @@ export class FakeClock implements Clock {
 
   async sleep(ms: number): Promise<void> {
     this.now += ms;
+  }
+}
+
+// FakeNameMemory keeps the names in memory; one instance carries them from one task to the next, as the phone does.
+export class FakeNameMemory implements NameMemory {
+  names: string[];
+  private failure: boolean = false;
+
+  constructor(names: string[] = []) {
+    this.names = names.slice();
+  }
+
+  // Every later read and write fails.
+  fail(): void {
+    this.failure = true;
+  }
+
+  async remembered(): Promise<NameMemoryResult> {
+    if (this.failure) {
+      const e: NameMemoryFailed = { kind: 'failed', message: 'fake name memory failed' };
+      return e;
+    }
+    const r: NamesRemembered = { kind: 'ok', names: this.names.slice() };
+    return r;
+  }
+
+  async remember(names: string[]): Promise<NameMemoryWriteResult> {
+    if (this.failure) {
+      const e: NameMemoryFailed = { kind: 'failed', message: 'fake name memory failed' };
+      return e;
+    }
+    this.names = mergeNames(this.names, names, MAX_NAMES);
+    const r: NamesStored = { kind: 'ok' };
+    return r;
   }
 }

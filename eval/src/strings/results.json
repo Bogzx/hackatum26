@@ -1,0 +1,1347 @@
+{
+  "metadata": {
+    "schema": 1,
+    "data": "realdev only",
+    "baseCommit": "3d751e54d6d4321d9b4e4b3af1f3d135780cd3e8",
+    "node_sha256": "e8b2f8371ad6f60a441abd9879ed4cb7d63f5a7ecf65a9c80309dc3afd831aa7",
+    "screen_sha256": "4caa1e560a82a76d6bce3498ea4d5d0d51b233406b7b90d9d45b1a16acbd2208",
+    "inventory_sha256": "beb24d57092d3307c9bf8d659259738d2aac721e890d6f5375e999cfe67b821a",
+    "normalisation": "toLowerCase, trim, collapse Unicode whitespace; punctuation unchanged",
+    "controls": "controlLabels excluded from unmasking; included in baseline/scoring denominators",
+    "policy": "node: clear floor bits on whole-node literal match; dictionary: rerun masker with own resource words added, take union of baseline/augmented visible text; no template expansion",
+    "word_boundaries": "eval/src/testset/score.ts words(): runs of Unicode letters/numbers, UTF-16 offsets",
+    "scope": "all scored realdev nodes; marginal analysis must include floor-hidden words, unlike frozen_candidates"
+  },
+  "overall": {
+    "nodes": 234,
+    "unavailableTablesWithNoHiddenText": [
+      "com.huawei.ohos.superbrightflashlight"
+    ],
+    "excludedControlNodes": 33,
+    "baseline": {
+      "values": 76,
+      "leaked": 4,
+      "recall": 0.9473684210526315,
+      "harmless": 571,
+      "harmlessHidden": 63
+    },
+    "policies": {
+      "node-exact": {
+        "score": {
+          "values": 76,
+          "leaked": 4,
+          "recall": 0.9473684210526315,
+          "harmless": 571,
+          "harmlessHidden": 60
+        },
+        "harmlessShown": 3,
+        "privateWordsNewlyExposed": 0,
+        "privateWordsWithAdditionalExposure": 0,
+        "newlyLeakedValues": 0,
+        "withinFloorHarmlessBudget": true,
+        "changes": [
+          {
+            "id": "appstore-library:20",
+            "app": "org.oniroproject.oniro_appstore",
+            "word": "Oniro",
+            "start": 0,
+            "end": 5,
+            "private": false,
+            "newlyExposed": true,
+            "newlyFullyShown": true
+          },
+          {
+            "id": "appstore-library:20",
+            "app": "org.oniroproject.oniro_appstore",
+            "word": "App",
+            "start": 6,
+            "end": 9,
+            "private": false,
+            "newlyExposed": true,
+            "newlyFullyShown": true
+          },
+          {
+            "id": "appstore-library:20",
+            "app": "org.oniroproject.oniro_appstore",
+            "word": "Store",
+            "start": 10,
+            "end": 15,
+            "private": false,
+            "newlyExposed": true,
+            "newlyFullyShown": true
+          }
+        ]
+      },
+      "node-normalised": {
+        "score": {
+          "values": 76,
+          "leaked": 4,
+          "recall": 0.9473684210526315,
+          "harmless": 571,
+          "harmlessHidden": 60
+        },
+        "harmlessShown": 3,
+        "privateWordsNewlyExposed": 0,
+        "privateWordsWithAdditionalExposure": 0,
+        "newlyLeakedValues": 0,
+        "withinFloorHarmlessBudget": true,
+        "changes": [
+          {
+            "id": "appstore-library:20",
+            "app": "org.oniroproject.oniro_appstore",
+            "word": "Oniro",
+            "start": 0,
+            "end": 5,
+            "private": false,
+            "newlyExposed": true,
+            "newlyFullyShown": true
+          },
+          {
+            "id": "appstore-library:20",
+            "app": "org.oniroproject.oniro_appstore",
+            "word": "App",
+            "start": 6,
+            "end": 9,
+            "private": false,
+            "newlyExposed": true,
+            "newlyFullyShown": true
+          },
+          {
+            "id": "appstore-library:20",
+            "app": "org.oniroproject.oniro_appstore",
+            "word": "Store",
+            "start": 10,
+            "end": 15,
+            "private": false,
+            "newlyExposed": true,
+            "newlyFullyShown": true
+          }
+        ]
+      },
+      "dictionary-exact": {
+        "score": {
+          "values": 76,
+          "leaked": 4,
+          "recall": 0.9473684210526315,
+          "harmless": 571,
+          "harmlessHidden": 59
+        },
+        "harmlessShown": 4,
+        "privateWordsNewlyExposed": 0,
+        "privateWordsWithAdditionalExposure": 0,
+        "newlyLeakedValues": 0,
+        "withinFloorHarmlessBudget": true,
+        "changes": [
+          {
+            "id": "settings-notifications:40",
+            "app": "com.ohos.settings",
+            "word": "disabled",
+            "start": 14,
+            "end": 22,
+            "private": false,
+            "newlyExposed": true,
+            "newlyFullyShown": true
+          },
+          {
+            "id": "appstore-detail:10",
+            "app": "org.oniroproject.oniro_appstore",
+            "word": "Oniro",
+            "start": 0,
+            "end": 5,
+            "private": false,
+            "newlyExposed": true,
+            "newlyFullyShown": true
+          },
+          {
+            "id": "appstore-library:20",
+            "app": "org.oniroproject.oniro_appstore",
+            "word": "Oniro",
+            "start": 0,
+            "end": 5,
+            "private": false,
+            "newlyExposed": true,
+            "newlyFullyShown": true
+          },
+          {
+            "id": "appstore-library:21",
+            "app": "org.oniroproject.oniro_appstore",
+            "word": "Oniro",
+            "start": 8,
+            "end": 13,
+            "private": false,
+            "newlyExposed": true,
+            "newlyFullyShown": true
+          }
+        ]
+      },
+      "dictionary-normalised": {
+        "score": {
+          "values": 76,
+          "leaked": 4,
+          "recall": 0.9473684210526315,
+          "harmless": 571,
+          "harmlessHidden": 59
+        },
+        "harmlessShown": 4,
+        "privateWordsNewlyExposed": 0,
+        "privateWordsWithAdditionalExposure": 0,
+        "newlyLeakedValues": 0,
+        "withinFloorHarmlessBudget": true,
+        "changes": [
+          {
+            "id": "settings-notifications:40",
+            "app": "com.ohos.settings",
+            "word": "disabled",
+            "start": 14,
+            "end": 22,
+            "private": false,
+            "newlyExposed": true,
+            "newlyFullyShown": true
+          },
+          {
+            "id": "appstore-detail:10",
+            "app": "org.oniroproject.oniro_appstore",
+            "word": "Oniro",
+            "start": 0,
+            "end": 5,
+            "private": false,
+            "newlyExposed": true,
+            "newlyFullyShown": true
+          },
+          {
+            "id": "appstore-library:20",
+            "app": "org.oniroproject.oniro_appstore",
+            "word": "Oniro",
+            "start": 0,
+            "end": 5,
+            "private": false,
+            "newlyExposed": true,
+            "newlyFullyShown": true
+          },
+          {
+            "id": "appstore-library:21",
+            "app": "org.oniroproject.oniro_appstore",
+            "word": "Oniro",
+            "start": 8,
+            "end": 13,
+            "private": false,
+            "newlyExposed": true,
+            "newlyFullyShown": true
+          }
+        ]
+      }
+    }
+  },
+  "byApp": {
+    "com.huawei.ohos.superbrightflashlight": {
+      "nodes": 5,
+      "unavailableTablesWithNoHiddenText": [
+        "com.huawei.ohos.superbrightflashlight"
+      ],
+      "excludedControlNodes": 3,
+      "baseline": {
+        "values": 0,
+        "leaked": 0,
+        "recall": null,
+        "harmless": 12,
+        "harmlessHidden": 0
+      },
+      "policies": {
+        "node-exact": {
+          "score": {
+            "values": 0,
+            "leaked": 0,
+            "recall": null,
+            "harmless": 12,
+            "harmlessHidden": 0
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        },
+        "node-normalised": {
+          "score": {
+            "values": 0,
+            "leaked": 0,
+            "recall": null,
+            "harmless": 12,
+            "harmlessHidden": 0
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        },
+        "dictionary-exact": {
+          "score": {
+            "values": 0,
+            "leaked": 0,
+            "recall": null,
+            "harmless": 12,
+            "harmlessHidden": 0
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        },
+        "dictionary-normalised": {
+          "score": {
+            "values": 0,
+            "leaked": 0,
+            "recall": null,
+            "harmless": 12,
+            "harmlessHidden": 0
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        }
+      }
+    },
+    "com.ohos.calculator": {
+      "nodes": 5,
+      "unavailableTablesWithNoHiddenText": [],
+      "excludedControlNodes": 4,
+      "baseline": {
+        "values": 0,
+        "leaked": 0,
+        "recall": null,
+        "harmless": 6,
+        "harmlessHidden": 2
+      },
+      "policies": {
+        "node-exact": {
+          "score": {
+            "values": 0,
+            "leaked": 0,
+            "recall": null,
+            "harmless": 6,
+            "harmlessHidden": 2
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        },
+        "node-normalised": {
+          "score": {
+            "values": 0,
+            "leaked": 0,
+            "recall": null,
+            "harmless": 6,
+            "harmlessHidden": 2
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        },
+        "dictionary-exact": {
+          "score": {
+            "values": 0,
+            "leaked": 0,
+            "recall": null,
+            "harmless": 6,
+            "harmlessHidden": 2
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        },
+        "dictionary-normalised": {
+          "score": {
+            "values": 0,
+            "leaked": 0,
+            "recall": null,
+            "harmless": 6,
+            "harmlessHidden": 2
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        }
+      }
+    },
+    "com.ohos.camera": {
+      "nodes": 8,
+      "unavailableTablesWithNoHiddenText": [],
+      "excludedControlNodes": 0,
+      "baseline": {
+        "values": 0,
+        "leaked": 0,
+        "recall": null,
+        "harmless": 40,
+        "harmlessHidden": 0
+      },
+      "policies": {
+        "node-exact": {
+          "score": {
+            "values": 0,
+            "leaked": 0,
+            "recall": null,
+            "harmless": 40,
+            "harmlessHidden": 0
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        },
+        "node-normalised": {
+          "score": {
+            "values": 0,
+            "leaked": 0,
+            "recall": null,
+            "harmless": 40,
+            "harmlessHidden": 0
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        },
+        "dictionary-exact": {
+          "score": {
+            "values": 0,
+            "leaked": 0,
+            "recall": null,
+            "harmless": 40,
+            "harmlessHidden": 0
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        },
+        "dictionary-normalised": {
+          "score": {
+            "values": 0,
+            "leaked": 0,
+            "recall": null,
+            "harmless": 40,
+            "harmlessHidden": 0
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        }
+      }
+    },
+    "com.ohos.contacts": {
+      "nodes": 21,
+      "unavailableTablesWithNoHiddenText": [],
+      "excludedControlNodes": 3,
+      "baseline": {
+        "values": 8,
+        "leaked": 2,
+        "recall": 0.75,
+        "harmless": 21,
+        "harmlessHidden": 0
+      },
+      "policies": {
+        "node-exact": {
+          "score": {
+            "values": 8,
+            "leaked": 2,
+            "recall": 0.75,
+            "harmless": 21,
+            "harmlessHidden": 0
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        },
+        "node-normalised": {
+          "score": {
+            "values": 8,
+            "leaked": 2,
+            "recall": 0.75,
+            "harmless": 21,
+            "harmlessHidden": 0
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        },
+        "dictionary-exact": {
+          "score": {
+            "values": 8,
+            "leaked": 2,
+            "recall": 0.75,
+            "harmless": 21,
+            "harmlessHidden": 0
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        },
+        "dictionary-normalised": {
+          "score": {
+            "values": 8,
+            "leaked": 2,
+            "recall": 0.75,
+            "harmless": 21,
+            "harmlessHidden": 0
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        }
+      }
+    },
+    "com.ohos.filemanager": {
+      "nodes": 9,
+      "unavailableTablesWithNoHiddenText": [],
+      "excludedControlNodes": 2,
+      "baseline": {
+        "values": 0,
+        "leaked": 0,
+        "recall": null,
+        "harmless": 39,
+        "harmlessHidden": 2
+      },
+      "policies": {
+        "node-exact": {
+          "score": {
+            "values": 0,
+            "leaked": 0,
+            "recall": null,
+            "harmless": 39,
+            "harmlessHidden": 2
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        },
+        "node-normalised": {
+          "score": {
+            "values": 0,
+            "leaked": 0,
+            "recall": null,
+            "harmless": 39,
+            "harmlessHidden": 2
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        },
+        "dictionary-exact": {
+          "score": {
+            "values": 0,
+            "leaked": 0,
+            "recall": null,
+            "harmless": 39,
+            "harmlessHidden": 2
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        },
+        "dictionary-normalised": {
+          "score": {
+            "values": 0,
+            "leaked": 0,
+            "recall": null,
+            "harmless": 39,
+            "harmlessHidden": 2
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        }
+      }
+    },
+    "com.ohos.mms": {
+      "nodes": 2,
+      "unavailableTablesWithNoHiddenText": [],
+      "excludedControlNodes": 0,
+      "baseline": {
+        "values": 0,
+        "leaked": 0,
+        "recall": null,
+        "harmless": 3,
+        "harmlessHidden": 0
+      },
+      "policies": {
+        "node-exact": {
+          "score": {
+            "values": 0,
+            "leaked": 0,
+            "recall": null,
+            "harmless": 3,
+            "harmlessHidden": 0
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        },
+        "node-normalised": {
+          "score": {
+            "values": 0,
+            "leaked": 0,
+            "recall": null,
+            "harmless": 3,
+            "harmlessHidden": 0
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        },
+        "dictionary-exact": {
+          "score": {
+            "values": 0,
+            "leaked": 0,
+            "recall": null,
+            "harmless": 3,
+            "harmlessHidden": 0
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        },
+        "dictionary-normalised": {
+          "score": {
+            "values": 0,
+            "leaked": 0,
+            "recall": null,
+            "harmless": 3,
+            "harmlessHidden": 0
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        }
+      }
+    },
+    "com.ohos.note": {
+      "nodes": 15,
+      "unavailableTablesWithNoHiddenText": [],
+      "excludedControlNodes": 5,
+      "baseline": {
+        "values": 8,
+        "leaked": 0,
+        "recall": 1,
+        "harmless": 27,
+        "harmlessHidden": 7
+      },
+      "policies": {
+        "node-exact": {
+          "score": {
+            "values": 8,
+            "leaked": 0,
+            "recall": 1,
+            "harmless": 27,
+            "harmlessHidden": 7
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        },
+        "node-normalised": {
+          "score": {
+            "values": 8,
+            "leaked": 0,
+            "recall": 1,
+            "harmless": 27,
+            "harmlessHidden": 7
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        },
+        "dictionary-exact": {
+          "score": {
+            "values": 8,
+            "leaked": 0,
+            "recall": 1,
+            "harmless": 27,
+            "harmlessHidden": 7
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        },
+        "dictionary-normalised": {
+          "score": {
+            "values": 8,
+            "leaked": 0,
+            "recall": 1,
+            "harmless": 27,
+            "harmlessHidden": 7
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        }
+      }
+    },
+    "com.ohos.permissionmanager": {
+      "nodes": 4,
+      "unavailableTablesWithNoHiddenText": [],
+      "excludedControlNodes": 2,
+      "baseline": {
+        "values": 0,
+        "leaked": 0,
+        "recall": null,
+        "harmless": 25,
+        "harmlessHidden": 0
+      },
+      "policies": {
+        "node-exact": {
+          "score": {
+            "values": 0,
+            "leaked": 0,
+            "recall": null,
+            "harmless": 25,
+            "harmlessHidden": 0
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        },
+        "node-normalised": {
+          "score": {
+            "values": 0,
+            "leaked": 0,
+            "recall": null,
+            "harmless": 25,
+            "harmlessHidden": 0
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        },
+        "dictionary-exact": {
+          "score": {
+            "values": 0,
+            "leaked": 0,
+            "recall": null,
+            "harmless": 25,
+            "harmlessHidden": 0
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        },
+        "dictionary-normalised": {
+          "score": {
+            "values": 0,
+            "leaked": 0,
+            "recall": null,
+            "harmless": 25,
+            "harmlessHidden": 0
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        }
+      }
+    },
+    "com.ohos.photos": {
+      "nodes": 4,
+      "unavailableTablesWithNoHiddenText": [],
+      "excludedControlNodes": 3,
+      "baseline": {
+        "values": 0,
+        "leaked": 0,
+        "recall": null,
+        "harmless": 5,
+        "harmlessHidden": 0
+      },
+      "policies": {
+        "node-exact": {
+          "score": {
+            "values": 0,
+            "leaked": 0,
+            "recall": null,
+            "harmless": 5,
+            "harmlessHidden": 0
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        },
+        "node-normalised": {
+          "score": {
+            "values": 0,
+            "leaked": 0,
+            "recall": null,
+            "harmless": 5,
+            "harmlessHidden": 0
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        },
+        "dictionary-exact": {
+          "score": {
+            "values": 0,
+            "leaked": 0,
+            "recall": null,
+            "harmless": 5,
+            "harmlessHidden": 0
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        },
+        "dictionary-normalised": {
+          "score": {
+            "values": 0,
+            "leaked": 0,
+            "recall": null,
+            "harmless": 5,
+            "harmlessHidden": 0
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        }
+      }
+    },
+    "com.ohos.settings": {
+      "nodes": 38,
+      "unavailableTablesWithNoHiddenText": [],
+      "excludedControlNodes": 0,
+      "baseline": {
+        "values": 1,
+        "leaked": 0,
+        "recall": 1,
+        "harmless": 74,
+        "harmlessHidden": 10
+      },
+      "policies": {
+        "node-exact": {
+          "score": {
+            "values": 1,
+            "leaked": 0,
+            "recall": 1,
+            "harmless": 74,
+            "harmlessHidden": 10
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        },
+        "node-normalised": {
+          "score": {
+            "values": 1,
+            "leaked": 0,
+            "recall": 1,
+            "harmless": 74,
+            "harmlessHidden": 10
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        },
+        "dictionary-exact": {
+          "score": {
+            "values": 1,
+            "leaked": 0,
+            "recall": 1,
+            "harmless": 74,
+            "harmlessHidden": 9
+          },
+          "harmlessShown": 1,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": [
+            {
+              "id": "settings-notifications:40",
+              "app": "com.ohos.settings",
+              "word": "disabled",
+              "start": 14,
+              "end": 22,
+              "private": false,
+              "newlyExposed": true,
+              "newlyFullyShown": true
+            }
+          ]
+        },
+        "dictionary-normalised": {
+          "score": {
+            "values": 1,
+            "leaked": 0,
+            "recall": 1,
+            "harmless": 74,
+            "harmlessHidden": 9
+          },
+          "harmlessShown": 1,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": [
+            {
+              "id": "settings-notifications:40",
+              "app": "com.ohos.settings",
+              "word": "disabled",
+              "start": 14,
+              "end": 22,
+              "private": false,
+              "newlyExposed": true,
+              "newlyFullyShown": true
+            }
+          ]
+        }
+      }
+    },
+    "org.blindfold.fixture.chat": {
+      "nodes": 45,
+      "unavailableTablesWithNoHiddenText": [],
+      "excludedControlNodes": 3,
+      "baseline": {
+        "values": 49,
+        "leaked": 2,
+        "recall": 0.9591836734693877,
+        "harmless": 138,
+        "harmlessHidden": 4
+      },
+      "policies": {
+        "node-exact": {
+          "score": {
+            "values": 49,
+            "leaked": 2,
+            "recall": 0.9591836734693877,
+            "harmless": 138,
+            "harmlessHidden": 4
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        },
+        "node-normalised": {
+          "score": {
+            "values": 49,
+            "leaked": 2,
+            "recall": 0.9591836734693877,
+            "harmless": 138,
+            "harmlessHidden": 4
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        },
+        "dictionary-exact": {
+          "score": {
+            "values": 49,
+            "leaked": 2,
+            "recall": 0.9591836734693877,
+            "harmless": 138,
+            "harmlessHidden": 4
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        },
+        "dictionary-normalised": {
+          "score": {
+            "values": 49,
+            "leaked": 2,
+            "recall": 0.9591836734693877,
+            "harmless": 138,
+            "harmlessHidden": 4
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        }
+      }
+    },
+    "org.blindfold.fixture.shop": {
+      "nodes": 42,
+      "unavailableTablesWithNoHiddenText": [],
+      "excludedControlNodes": 4,
+      "baseline": {
+        "values": 10,
+        "leaked": 0,
+        "recall": 1,
+        "harmless": 83,
+        "harmlessHidden": 24
+      },
+      "policies": {
+        "node-exact": {
+          "score": {
+            "values": 10,
+            "leaked": 0,
+            "recall": 1,
+            "harmless": 83,
+            "harmlessHidden": 24
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        },
+        "node-normalised": {
+          "score": {
+            "values": 10,
+            "leaked": 0,
+            "recall": 1,
+            "harmless": 83,
+            "harmlessHidden": 24
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        },
+        "dictionary-exact": {
+          "score": {
+            "values": 10,
+            "leaked": 0,
+            "recall": 1,
+            "harmless": 83,
+            "harmlessHidden": 24
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        },
+        "dictionary-normalised": {
+          "score": {
+            "values": 10,
+            "leaked": 0,
+            "recall": 1,
+            "harmless": 83,
+            "harmlessHidden": 24
+          },
+          "harmlessShown": 0,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": []
+        }
+      }
+    },
+    "org.oniroproject.oniro_appstore": {
+      "nodes": 36,
+      "unavailableTablesWithNoHiddenText": [],
+      "excludedControlNodes": 4,
+      "baseline": {
+        "values": 0,
+        "leaked": 0,
+        "recall": null,
+        "harmless": 98,
+        "harmlessHidden": 14
+      },
+      "policies": {
+        "node-exact": {
+          "score": {
+            "values": 0,
+            "leaked": 0,
+            "recall": null,
+            "harmless": 98,
+            "harmlessHidden": 11
+          },
+          "harmlessShown": 3,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": [
+            {
+              "id": "appstore-library:20",
+              "app": "org.oniroproject.oniro_appstore",
+              "word": "Oniro",
+              "start": 0,
+              "end": 5,
+              "private": false,
+              "newlyExposed": true,
+              "newlyFullyShown": true
+            },
+            {
+              "id": "appstore-library:20",
+              "app": "org.oniroproject.oniro_appstore",
+              "word": "App",
+              "start": 6,
+              "end": 9,
+              "private": false,
+              "newlyExposed": true,
+              "newlyFullyShown": true
+            },
+            {
+              "id": "appstore-library:20",
+              "app": "org.oniroproject.oniro_appstore",
+              "word": "Store",
+              "start": 10,
+              "end": 15,
+              "private": false,
+              "newlyExposed": true,
+              "newlyFullyShown": true
+            }
+          ]
+        },
+        "node-normalised": {
+          "score": {
+            "values": 0,
+            "leaked": 0,
+            "recall": null,
+            "harmless": 98,
+            "harmlessHidden": 11
+          },
+          "harmlessShown": 3,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": [
+            {
+              "id": "appstore-library:20",
+              "app": "org.oniroproject.oniro_appstore",
+              "word": "Oniro",
+              "start": 0,
+              "end": 5,
+              "private": false,
+              "newlyExposed": true,
+              "newlyFullyShown": true
+            },
+            {
+              "id": "appstore-library:20",
+              "app": "org.oniroproject.oniro_appstore",
+              "word": "App",
+              "start": 6,
+              "end": 9,
+              "private": false,
+              "newlyExposed": true,
+              "newlyFullyShown": true
+            },
+            {
+              "id": "appstore-library:20",
+              "app": "org.oniroproject.oniro_appstore",
+              "word": "Store",
+              "start": 10,
+              "end": 15,
+              "private": false,
+              "newlyExposed": true,
+              "newlyFullyShown": true
+            }
+          ]
+        },
+        "dictionary-exact": {
+          "score": {
+            "values": 0,
+            "leaked": 0,
+            "recall": null,
+            "harmless": 98,
+            "harmlessHidden": 11
+          },
+          "harmlessShown": 3,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": [
+            {
+              "id": "appstore-detail:10",
+              "app": "org.oniroproject.oniro_appstore",
+              "word": "Oniro",
+              "start": 0,
+              "end": 5,
+              "private": false,
+              "newlyExposed": true,
+              "newlyFullyShown": true
+            },
+            {
+              "id": "appstore-library:20",
+              "app": "org.oniroproject.oniro_appstore",
+              "word": "Oniro",
+              "start": 0,
+              "end": 5,
+              "private": false,
+              "newlyExposed": true,
+              "newlyFullyShown": true
+            },
+            {
+              "id": "appstore-library:21",
+              "app": "org.oniroproject.oniro_appstore",
+              "word": "Oniro",
+              "start": 8,
+              "end": 13,
+              "private": false,
+              "newlyExposed": true,
+              "newlyFullyShown": true
+            }
+          ]
+        },
+        "dictionary-normalised": {
+          "score": {
+            "values": 0,
+            "leaked": 0,
+            "recall": null,
+            "harmless": 98,
+            "harmlessHidden": 11
+          },
+          "harmlessShown": 3,
+          "privateWordsNewlyExposed": 0,
+          "privateWordsWithAdditionalExposure": 0,
+          "newlyLeakedValues": 0,
+          "withinFloorHarmlessBudget": true,
+          "changes": [
+            {
+              "id": "appstore-detail:10",
+              "app": "org.oniroproject.oniro_appstore",
+              "word": "Oniro",
+              "start": 0,
+              "end": 5,
+              "private": false,
+              "newlyExposed": true,
+              "newlyFullyShown": true
+            },
+            {
+              "id": "appstore-library:20",
+              "app": "org.oniroproject.oniro_appstore",
+              "word": "Oniro",
+              "start": 0,
+              "end": 5,
+              "private": false,
+              "newlyExposed": true,
+              "newlyFullyShown": true
+            },
+            {
+              "id": "appstore-library:21",
+              "app": "org.oniroproject.oniro_appstore",
+              "word": "Oniro",
+              "start": 8,
+              "end": 13,
+              "private": false,
+              "newlyExposed": true,
+              "newlyFullyShown": true
+            }
+          ]
+        }
+      }
+    }
+  }
+}

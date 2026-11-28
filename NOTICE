@@ -1,0 +1,1 @@
+Resource-string inventory: eval/src/strings/inventory.json contains compiled resource strings from OpenHarmony stock apps (com.ohos.*, Apache-2.0) and the Oniro App Store. These are application resources, not user data.
