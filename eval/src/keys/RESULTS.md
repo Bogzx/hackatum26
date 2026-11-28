@@ -2,6 +2,8 @@
 
 2026-11-28; worker astra-b4; base `53e311a`; branch `eval/b4-keys`. Offline only.
 
+All exact floor scores below use the masker at commit `53e311a`. They are a recorded measurement, not CI expectations; subsequent masker changes may change these counts. Tests check the analysis relations against the current floor.
+
 **Recommendation: reject `has key => harmless` as a hard exemption.** In realdev, a key is more common on a private-bearing text node (51.79%) than on a harmless one (35.39%). Exempting keyed text from the floor raises leaks from 4/76 to 43/76. Keeping the floor and masking every unkeyed text catches one additional value at the cost of 278 additional harmless words. At the floor's harmless budget, and at 0.1 percentage points of additional FPR, this feature adds nothing. All 13 leave-one-app-out folds select the unchanged floor.
 
 ## Fields actually available in this checkout
