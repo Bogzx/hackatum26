@@ -1,0 +1,72 @@
+import { common } from '@kit.AbilityKit';
+import { abilityDelegatorRegistry, Driver } from '@kit.TestKit';
+import { ForegroundSwitch } from '../../../main/ets/agent/BusUserChannel';
+import { Device, ScreenAccess } from '../../../main/ets/agent/composition';
+import { DriverLookupSource } from '../uitest/DriverLookupSource';
+import { DumpLayoutSource } from '../uitest/DumpLayoutSource';
+import { UiTestActionPerformer } from '../uitest/UiTestActionPerformer';
+import { ScreenSource, UiTestScreenReader } from '../uitest/UiTestScreenReader';
+import { FrontApp, Shell, UiTestAppCatalog, Wait } from './UiTestAppCatalog';
+import { UiTestForeground } from './UiTestForeground';
+
+// Shell commands from the test process wait at most this long.
+const SHELL_TIMEOUT_S = 15;
+
+// How the screen is read: `dump` (a layout dump the app reads back: the emulator) or `lookup` (one Driver lookup
+// per component type: the Mate, where no dump is readable).
+export type SourceKind = 'dump' | 'lookup';
+
+export const shell: Shell = async (cmd: string): Promise<string> => {
+  const r = await abilityDelegatorRegistry.getAbilityDelegator().executeShellCommand(cmd, SHELL_TIMEOUT_S);
+  return r.stdResult ?? '';
+};
+
+export const wait: Wait = (ms: number): Promise<void> => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+// The composition for the UiTest runner: the agent loop runs in the test process (started with `aa test`), reads
+// other apps through UiTest and starts them with `aa start`. The planner, detector, image text and owner secrets are
+// the same as the extension's (compose()).
+export class UiTestDevice implements Device {
+  private driver: Driver;
+  private ownBundle: string;
+  private source: SourceKind;
+  private apps: UiTestAppCatalog;
+  private front: FrontApp;
+
+  constructor(ownBundle: string, source: SourceKind) {
+    this.driver = Driver.create();
+    this.ownBundle = ownBundle;
+    this.source = source;
+    const driver = this.driver;
+    this.front = async (): Promise<string> => {
+      try {
+        return await (await driver.findWindow({ active: true })).getBundleName();
+      } catch (e) {
+        return '';
+      }
+    };
+    this.apps = new UiTestAppCatalog(shell, this.front, wait, ownBundle);
+  }
+
+  // The entry module's context: the PII and text models are in its resources, not the test module's.
+  context(): common.Context {
+    return abilityDelegatorRegistry.getAbilityDelegator().getAppContext().createModuleContext('entry');
+  }
+
+  screenAccess(): ScreenAccess {
+    const source: ScreenSource = this.source === 'lookup'
+      ? new DriverLookupSource(this.driver, this.ownBundle)
+      : new DumpLayoutSource(this.driver, this.ownBundle);
+    const reader = new UiTestScreenReader(source);
+    const access: ScreenAccess = {
+      screen: reader,
+      performer: new UiTestActionPerformer(this.driver, reader),
+      apps: this.apps,
+    };
+    return access;
+  }
+
+  foreground(): ForegroundSwitch {
+    return new UiTestForeground(this.apps, this.front, this.ownBundle);
+  }
+}
