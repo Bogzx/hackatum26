@@ -178,7 +178,7 @@ export class AgentSession {
       return;
     }
     this.end(new ResultView('no_agent', 'danger', 'The agent did not answer',
-      'Run the Blindfold helper to switch the accessibility service on.'));
+      'Run the House Rules setup app to switch the accessibility service on.'));
   }
 
   handle(event: AgentEvent): void {
