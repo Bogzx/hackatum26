@@ -40,6 +40,8 @@ const GOLDENS = {
 // private value into a field the sink policy does not accept (path 3's search box, or a free-text field such as a
 // payment reference that a live model picks on any path). The driver answers every such dialog with Block.
 const APPROVAL_PROBE_MS = 3000;
+// How long the screen stays on after the driver unlocks it (scripts/install-demo.sh keeps the same value).
+const SCREEN_ON_MS = 86_400_000;
 
 // ---------- arguments ----------
 function parseArgs(argv) {
@@ -108,6 +110,18 @@ function nodesOf(bundle) {
   return run.ok ? parseLayout(run.out) : [];
 }
 
+/** Nodes of `bundle`'s window if it is the window in front, else [] (see frontNodes). */
+function frontNodesOf(bundle) {
+  const run = oniro(['dump', 'layout']);
+  return run.ok ? frontNodes(run.out, bundle) : [];
+}
+
+function flatten(root, nodes = []) {
+  nodes.push({ id: root.id ?? '', type: root.type ?? '', text: root.text ?? '', hint: root.hint ?? '', selected: root.sel === true });
+  for (const child of root.children ?? []) flatten(child, nodes);
+  return nodes;
+}
+
 /** Nodes of an `oniro-app dump layout` JSON tree, in document order; [] if the text is not a layout. */
 export function parseLayout(text) {
   let tree;
@@ -117,12 +131,24 @@ export function parseLayout(text) {
     return [];
   }
   const nodes = [];
-  const walk = (node) => {
-    nodes.push({ id: node.id ?? '', type: node.type ?? '', text: node.text ?? '', hint: node.hint ?? '', selected: node.sel === true });
-    for (const child of node.children ?? []) walk(child);
-  };
-  for (const root of [tree.tree].flat().filter(Boolean)) walk(root);
+  for (const root of [tree.tree].flat().filter(Boolean)) flatten(root, nodes);
   return nodes;
+}
+
+/**
+ * Nodes of the focused window of an `oniro-app dump layout` if that window belongs to `bundle`, else []: the lock
+ * screen, the launcher or another app in front gives [].
+ */
+export function frontNodes(text, bundle) {
+  let tree;
+  try {
+    tree = JSON.parse(text.slice(text.indexOf('{'))).tree;
+  } catch {
+    return [];
+  }
+  const windows = tree?.bundle !== undefined ? [tree] : (tree?.children ?? []);
+  const front = windows.find((w) => w.focus === true);
+  return front !== undefined && front.bundle === bundle ? flatten(front) : [];
 }
 
 function waitFor(bundle, id, timeoutMs = 8000) {
@@ -212,9 +238,11 @@ export function confirmTaps(records) {
 
 /**
  * The theme Settings' Display & brightness page shows: 'on' when the Dark tile is selected and the Dark mode row
- * says it is on, 'off' for the Light tile and "Off", 'unknown' for any other page or a mix of the two.
+ * says it is on, 'off' for the Light tile and "Off", 'unknown' for any other page or a mix of the two, and 'retry'
+ * when there are no Settings nodes at all (the page did not open, or the lock screen covers it).
  */
 export function darkModeOf(nodes) {
+  if (nodes.length === 0) return 'retry';
   const tile = (text) => nodes.find((n) => n.type === 'Column' && n.text === text);
   const dark = tile('Dark');
   const light = tile('Light');
@@ -251,13 +279,12 @@ async function sessionIds(gateway) {
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
- * Answers an approval the agent app shows, as the user would: brings the app to the front if its dialog is not on
- * screen, then taps Block. Returns whether a dialog was there.
+ * Answers an approval dialog the agent app shows in front, as the user would: taps Block. The phone brings the dialog
+ * forward itself; the driver never starts an app here, which would switch apps under the agent mid-task. Returns
+ * whether a dialog was answered.
  */
 function answerApproval() {
-  const shown = () => oniro(['wait', '--target-id', 'approval_dialog', '--timeout', '3000']).ok;
-  if (!nodesOf(AGENT).some((n) => n.id === 'approval_dialog')) start(AGENT);
-  return shown() && tap('approval_block');
+  return frontNodesOf(AGENT).some((n) => n.id === 'approval_dialog') && tap('approval_block');
 }
 
 /**
@@ -279,7 +306,6 @@ async function waitForTask(args, before, onQuiet = () => false) {
   let lastCount = -1;
   let lastChange = Date.now();
   let printed = 0;
-  let probedAt = -1;
   for (;;) {
     // The log is read before the records, so the records of an ended task are complete.
     const phoneEnd = taskEndOf(agentLog(), id);
@@ -291,10 +317,8 @@ async function waitForTask(args, before, onQuiet = () => false) {
     const responses = records.filter((r) => r.kind === 'response');
     for (; printed < responses.length; printed++) console.log(`    ${stepLine(responses[printed])}`);
     if (phoneEnd !== '') return { id, end: phoneEnd, records };
-    if (Date.now() - lastChange > APPROVAL_PROBE_MS && probedAt !== records.length) {
-      probedAt = records.length;
-      if (onQuiet()) lastChange = Date.now();
-    }
+    // Probing only reads the screen, so it repeats every second while the session is quiet.
+    if (Date.now() - lastChange > APPROVAL_PROBE_MS && onQuiet()) lastChange = Date.now();
     if (Date.now() - lastChange > args.quietS * 1000) return { id, end: 'quiet', records };
     if (Date.now() - t0 > args.timeoutS * 1000) return { id, end: 'timeout', records };
     await pause(1000);
@@ -326,14 +350,38 @@ export function requestsOf(records) {
 }
 
 // ---------- stage ----------
-/** Settings opened fresh on Display & brightness; its nodes, [] if the page did not open. */
-function settingsDisplay() {
+/**
+ * Wakes the screen and swipes the lock screen away until the screenlock service says unlocked, as
+ * scripts/install-demo.sh does, then keeps the screen on again (unlocking drops that override).
+ */
+async function unlock() {
+  dev('power-shell wakeup');
+  for (let i = 0; i < 10 && lockStateOf(dev('hidumper -s ScreenlockService -a -all')) !== 'unlocked'; i++) {
+    oniro(['input', '--type', 'swipe', '--fx', '0.5', '--fy', '0.85', '--fx2', '0.5', '--fy2', '0.25']);
+    await pause(1000);
+  }
+  dev(`power-shell timeout -o ${SCREEN_ON_MS}`);
+}
+
+/**
+ * Settings opened fresh on Display & brightness with the screen unlocked; the page's nodes if Settings is in front,
+ * [] if the page did not open or something covers it.
+ */
+async function settingsDisplay() {
+  await unlock();
   forceStop(SETTINGS);
   start(SETTINGS, [], SETTINGS_ABILITY);
   if (!oniro(['wait', '--target', 'Display & brightness', '--timeout', '8000']).ok) return [];
   oniro(['input', '--type', 'click', '--target', 'Display & brightness']);
   if (!oniro(['wait', '--target-id', 'Setting.Display.display_setting.dark_mode', '--timeout', '8000']).ok) return [];
-  return nodesOf(SETTINGS);
+  return frontNodesOf(SETTINGS);
+}
+
+/** The theme Settings shows and the page's nodes, opening the page again (3 tries) while the reading is 'retry'. */
+async function settingsTheme() {
+  let nodes = [];
+  for (let i = 0; i < 3 && darkModeOf(nodes) === 'retry'; i++) nodes = await settingsDisplay();
+  return { nodes, theme: darkModeOf(nodes) };
 }
 
 /**
@@ -341,11 +389,11 @@ function settingsDisplay() {
  * ignores the accessibility click. Returns the theme Settings shows afterwards.
  */
 async function lightMode() {
-  let nodes = settingsDisplay();
-  if (nodes.length > 0 && darkModeOf(nodes) !== 'off') {
+  let { nodes, theme } = await settingsTheme();
+  if (theme !== 'off' && theme !== 'retry') {
     oniro(['input', '--type', 'click', '--selector', 'type=Column,text=Light']);
     await pause(1500);
-    nodes = nodesOf(SETTINGS);
+    nodes = frontNodesOf(SETTINGS);
   }
   forceStop(SETTINGS);
   return darkModeOf(nodes);
@@ -489,10 +537,9 @@ async function runGolden(args, key) {
   }
   if (golden.expect === 'dark_mode_on') {
     check('the phone logged task_end result=done', task.end === 'done', task.end);
-    const nodes = settingsDisplay();
+    const { nodes, theme } = await settingsTheme();
     writeFileSync(`${prefix}-settings.json`, JSON.stringify(nodes, null, 1));
     oniro(['screenshot', '-o', `${prefix}-settings.jpeg`]);
-    const theme = darkModeOf(nodes);
     check('Settings shows dark mode on', theme === 'on', theme);
   }
   const passed = checks.every((c) => c.verdict === 'pass');
