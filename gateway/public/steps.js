@@ -345,7 +345,14 @@ export function approvedOnPhone(entry) {
  *   | { kind: 'text', title: string | null, summary: string, off: boolean, items: Item[] }} Card
  * @typedef {{ k: string, v: string, rule?: boolean }} Row
  * @typedef {{ title: string, detail: string, badge: { text: string, tone: 'ok' | 'bad' | 'neutral' }, rows: Row[], code?: string }} Log
- * @typedef {{ id: string, kind: 'image' | 'text', off: boolean, card: Card, logs: Log[], full: string }} Block
+ * @typedef {{ kind: 'pending' } | { kind: 'tap', target: string } | { kind: 'type', text: string, target: string }
+ *   | { kind: 'open_app', app: string } | { kind: 'scroll', direction: string } | { kind: 'done', text: string }
+ *   | { kind: 'fail', text: string } | { kind: 'other', type: string }} Did
+ * @typedef {{ kind: 'field' | 'chip' | 'text' | 'box', x: number, y: number, w: number, h: number, target: boolean,
+ *   tag?: string, chars?: number }} SketchItem
+ * @typedef {{ aspect: number, items: SketchItem[] }} Sketch
+ * @typedef {{ id: string, kind: 'image' | 'text', off: boolean, card: Card, logs: Log[], full: string, did: Did,
+ *   sketch: Sketch }} Block
  * @typedef {{ tag: string, type: string, source: string }} VaultRow
  */
 
@@ -685,8 +692,68 @@ export function requestBlocks(records) {
 
     const restore = restoreLog(request, requests[index + 1]?.body, types);
     if (restore) logs.push(restore);
-    return { id: request.id, kind: card.kind, off, card, logs, full: JSON.stringify(request.body, null, 2) };
+    const sketch = photo ? { aspect: 0.5, items: [] } : sketchOf(nodes, request.action?.target);
+    return { id: request.id, kind: card.kind, off, card, logs, full: JSON.stringify(request.body, null, 2), did: didOf(request), sketch };
   });
+}
+
+/**
+ * What the agent did with a request's reply: the action and the field, element or app it acted on, or `pending`
+ * while the cloud hasn't answered.
+ * @param {{ body: any, action: any }} request
+ * @returns {Did}
+ */
+function didOf(request) {
+  const action = request.action;
+  if (!action) return { kind: 'pending' };
+  const nodes = screenNodes(request.body);
+  const target = nodes.find((n) => n.id === action.target);
+  switch (action.type) {
+    case 'tap':
+      return { kind: 'tap', target: target ? clip(nodeLabel(nodes, target)) : '' };
+    case 'type':
+      return { kind: 'type', text: str(action.text), target: target ? clip(fieldLabel(nodes, target)) : '' };
+    case 'open_app':
+      return { kind: 'open_app', app: appName(request.body, str(action.app)) };
+    case 'scroll':
+      return { kind: 'scroll', direction: str(action.direction) || 'down' };
+    case 'done':
+      return { kind: 'done', text: str(action.summary) };
+    case 'fail':
+      return { kind: 'fail', text: str(action.reason) };
+    default:
+      return { kind: 'other', type: str(action.type) };
+  }
+}
+
+/**
+ * A request's screen as an abstract sketch, in percent of the screen: a grey bar for each readable text, a box for
+ * each field, a chip for each placeholder where the phone showed it, and a ring on the element the agent acted on.
+ * One-character texts (a list's A-Z index, the clock's colon) and empty containers are left out.
+ * @param {WireNode[]} nodes
+ * @param {number | undefined} target
+ * @returns {Sketch}
+ */
+function sketchOf(nodes, target) {
+  const screen = screenBounds([nodes]);
+  if (!screen) return { aspect: 0.5, items: [] };
+  const w = screen.x2 - screen.x1;
+  const h = screen.y2 - screen.y1;
+  /** @type {SketchItem[]} */
+  const items = [];
+  for (const { node, box, words } of layoutScreen(nodes, screen, target).drawn) {
+    const [x1 = 0, y1 = 0, x2 = 0, y2 = 0] = box;
+    const place = { x: percent(((x1 - screen.x1) / w) * 100), y: percent(((y1 - screen.y1) / h) * 100) };
+    const size = { w: percent(((x2 - x1) / w) * 100), h: percent(((y2 - y1) / h) * 100) };
+    const isTarget = node.id !== undefined && node.id === target;
+    const text = words.kind === 'text' ? words.value : '';
+    const tag = tagsIn(text)[0];
+    if (hasFlag(node, 'editable')) items.push({ kind: 'field', ...place, ...size, target: isTarget, ...(tag ? { tag } : {}) });
+    else if (tag) items.push({ kind: 'chip', ...place, ...size, target: isTarget, tag });
+    else if ([...text.trim()].length > 1) items.push({ kind: 'text', ...place, ...size, target: isTarget, chars: [...text.trim()].length });
+    else if (isTarget) items.push({ kind: 'box', ...place, ...size, target: true });
+  }
+  return { aspect: w / h, items };
 }
 
 /**

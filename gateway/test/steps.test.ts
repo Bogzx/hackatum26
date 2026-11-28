@@ -384,6 +384,46 @@ describe('sessionTask', () => {
   });
 });
 
+describe('what the agent did in each request', () => {
+  it('names each step of the emulator invoice run by its action and the field or app it acted on', () => {
+    const did = requestBlocks(session('pay-invoice-on.jsonl')).map((b) => b.did);
+    expect(did[0]).toMatchObject({ kind: 'open_app' });
+    expect(did[4]).toEqual({ kind: 'type', text: '<IBAN_2>', target: 'IBAN' });
+    expect(did.at(-1)?.kind).toBe('done');
+  });
+
+  it('has no action for a request the cloud has not answered yet', () => {
+    const records = session('pay-invoice-on.jsonl') as Array<{ kind: string; step: number }>;
+    const open = records.filter((r) => r.step < 3 || (r.step === 3 && r.kind === 'request'));
+    expect(requestBlocks(open).at(-1)?.did).toEqual({ kind: 'pending' });
+  });
+});
+
+describe('the abstract screen sketch', () => {
+  it('puts each placeholder where the phone showed it and rings the field the agent typed into', () => {
+    const block = requestBlocks(session('pay-invoice-on.jsonl'))[4];
+    const tagged = block?.sketch.items.filter((i) => i.tag === '<TEXT_6>');
+    expect(tagged?.map((i) => i.kind)).toContain('field');
+    const ring = block?.sketch.items.filter((i) => i.target);
+    expect(ring).toHaveLength(1);
+    expect(ring?.[0]?.kind).toBe('field');
+    for (const item of block?.sketch.items ?? []) {
+      expect(item.x).toBeGreaterThanOrEqual(0);
+      expect(item.x + item.w).toBeLessThanOrEqual(100.01);
+    }
+  });
+
+  it("leaves out a Mate Contacts list's A-Z index letters, which say nothing about the task", () => {
+    const blocks = requestBlocks(session('mate-contacts-dentist.jsonl'));
+    const list = blocks.find((b) => b.sketch.items.length > 0 && JSON.parse(b.full).screen.nodes.some((n: { text?: string }) => n.text === 'Q'));
+    expect(list).toBeDefined();
+    const nodes = JSON.parse(list?.full ?? '{}').screen.nodes as Array<{ text?: string }>;
+    expect(nodes.filter((n) => /^[A-Z#]$/.test(n.text ?? '')).length).toBeGreaterThan(20);
+    expect(list?.sketch.items.filter((i) => i.kind === 'text' && i.chars === 1)).toEqual([]);
+    expect(list?.sketch.aspect).toBeLessThan(0.6);
+  });
+});
+
 describe('vaultRows', () => {
   it('lists every handle of a session once, in the order the phone first sent it', () => {
     const records = session('pay-invoice-on.jsonl') as Array<{ kind: string; received?: string }>;

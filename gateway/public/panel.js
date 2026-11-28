@@ -107,16 +107,24 @@ function fullRequest(block) {
   return { node: el('details', { class: 'full' }, el('summary', {}, 'Full request the cloud received'), pre), pre };
 }
 
-function renderTask(task) {
+function renderTask(task, requests, kept) {
   taskBox.hidden = task.kind !== 'ok';
   if (task.kind !== 'ok') return;
   taskBox.classList.toggle('off', task.off);
   const banner = el('p', { class: 'offline', role: 'alert' }, el('strong', {}, 'House Rules OFF: raw values sent.'), ' The cloud received the real text of every screen in this session.');
+  const summary = task.off
+    ? `${count(requests, 'request')} · nothing kept on the phone`
+    : `${count(requests, 'request')} · ${count(kept, 'value')} kept on the phone, sent as tags`;
   taskBox.replaceChildren(
     ...(task.off ? [banner] : []),
     el('div', { class: 'cap' }, el('span', {}, 'Task the cloud received')),
     el('p', { class: 'task-text' }, segments(task.task, task.off)),
+    el('p', { class: 'task-sum' }, summary),
   );
+}
+
+function count(n, word) {
+  return `${n} ${word}${n === 1 ? '' : 's'}`;
 }
 
 function logSummary(log, index) {
@@ -157,19 +165,77 @@ function upsertLog(entry, log, index, fresh) {
   entry.logs[index] = { node, summary, detail, signature };
 }
 
+// The phone screen as grey bars and boxes at the positions the phone reported, placeholders as chips where they
+// sat, and a ring on what the agent acted on. Words stay out of it: they are in Details and the full request.
+function sketchNode(sketch, off) {
+  const phone = el('div', { class: off ? 'sketch off' : 'sketch', 'aria-hidden': 'true' });
+  phone.style.aspectRatio = String(sketch.aspect > 0 ? sketch.aspect : 0.5);
+  for (const item of sketch.items) {
+    const kind = item.kind === 'chip' ? 'sk-chip' : item.kind === 'field' ? 'sk-field' : item.kind === 'text' ? 'sk-bar' : 'sk-box';
+    const node = el('div', { class: `${kind}${item.target ? ' sk-ring' : ''}` }, item.tag ? el('span', {}, item.tag) : null);
+    node.style.left = pct(item.x);
+    node.style.top = pct(item.y);
+    node.style.height = pct(item.h);
+    node.style.width = pct(item.kind === 'text' ? Math.min(item.w, (item.chars ?? 10) * 2.2) : item.w);
+    phone.append(node);
+  }
+  return phone;
+}
+
+function quoted(text) {
+  return text ? ['“', text, '”'] : [];
+}
+
+function didLine(did) {
+  switch (did.kind) {
+    case 'pending': return ['Waiting for the cloud’s next step'];
+    case 'tap': return ['Tapped ', ...quoted(did.target)];
+    case 'type': return ['Typed ', ...withTags(did.text), ' into ', ...quoted(did.target)];
+    case 'open_app': return ['Opened ', did.app];
+    case 'scroll': return [`Scrolled ${did.direction}`];
+    case 'done': return ['Finished: ', ...withTags(did.text)];
+    case 'fail': return ['Stopped: ', ...withTags(did.text)];
+    default: return [did.type];
+  }
+}
+
+// The outcome of a typed placeholder (typed back on the phone, or refused), shown beside the action.
+function outcomeBadge(block) {
+  const last = block.logs.at(-1);
+  return last && (last.badge.text === 'typed' || last.badge.text === 'refused') ? el('span', { class: `res ${last.badge.tone}` }, last.title) : null;
+}
+
+function headNode(block, index) {
+  const tags = block.off ? 'raw values sent' : block.card.summary.split(' · ')[0];
+  return [
+    el('div', { class: 'req-cap' }, el('span', {}, `Request ${index + 1}`), block.card.title ? el('span', {}, block.card.title) : null, el('span', { class: block.off ? 'bad' : 'good' }, tags)),
+    el('p', { class: 'did' }, didLine(block.did)),
+    outcomeBadge(block),
+  ];
+}
+
 function upsertBlock(block, index, fresh) {
   let entry = state.blocks.get(block.id);
   if (!entry) {
     const steps = el('div', { class: 'steps' });
     const cardHost = el('div', {});
     const full = fullRequest(block);
-    const section = el('section', { class: fresh ? 'req fresh' : 'req', 'aria-label': `Request ${index + 1}` }, cardHost, steps, full.node);
+    const sketchHost = el('div', { class: 'sketch-host' });
+    const head = el('div', { class: 'req-head' });
+    const more = el('details', { class: 'more' }, el('summary', {}, 'Details'), cardHost, steps, full.node);
+    const section = el('section', { class: fresh ? 'req fresh' : 'req', 'aria-label': `Request ${index + 1}` }, sketchHost, el('div', { class: 'req-main' }, head, more));
     stream.append(section);
-    entry = { section, cardHost, steps, full: full.pre, cardSignature: '', logs: [] };
+    entry = { section, cardHost, steps, full: full.pre, sketchHost, head, headSignature: '', cardSignature: '', logs: [] };
     state.blocks.set(block.id, entry);
   }
   entry.section.classList.toggle('off', block.off);
   if (entry.full.textContent !== block.full) entry.full.textContent = block.full;
+  const headSignature = JSON.stringify([index, block.did, block.sketch, block.off, block.logs.at(-1)?.badge, block.card.summary, block.card.title]);
+  if (headSignature !== entry.headSignature) {
+    entry.sketchHost.replaceChildren(sketchNode(block.sketch, block.off));
+    entry.head.replaceChildren(...headNode(block, index).filter(Boolean));
+    entry.headSignature = headSignature;
+  }
   const cardSignature = JSON.stringify([index, block.card]);
   if (cardSignature !== entry.cardSignature) {
     entry.cardHost.replaceChildren(cardNode(block, index));
@@ -246,9 +312,11 @@ async function poll() {
     const count = newest?.records ?? 0;
     if (count !== state.recordCount) {
       const records = newest ? (await getJson(`/api/sessions/${encodeURIComponent(newest.id)}`)).records : [];
-      renderTask(sessionTask(records));
-      renderBlocks(requestBlocks(records));
-      renderVault(vaultRows(records));
+      const blocks = requestBlocks(records);
+      const vaultList = vaultRows(records);
+      renderTask(sessionTask(records), blocks.length, vaultList.length);
+      renderBlocks(blocks);
+      renderVault(vaultList);
       state.recordCount = count;
     }
     setDown(false);
