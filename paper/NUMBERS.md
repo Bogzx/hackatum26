@@ -559,9 +559,9 @@ From `ml/bakeoff/LEADERBOARD.md` (D1 held-out reference, newmean-pii nano, trees
 
 | Number | Value | Source | In the paper |
 |---|---|---|---|
-| D1 reference: file bytes (rounded, .onnx); held-out AUC; realdev leaked | 7,460,000; 0.9571; 2/63 | `ml/bakeoff/LEADERBOARD.md` (see `paper/data/smallrev.csv`) | figure 15 |
-| newmean nano: file bytes (rounded, q4 .onnx); held-out AUC; realdev leaked | 2,600,000; 0.8064; 2/63 | `ml/bakeoff/LEADERBOARD.md` (see `paper/data/smallrev.csv`) | figure 15 |
-| s100pc: file bytes (rounded, .bfgb); held-out AUC; realdev leaked | 99,900; 0.9685; 0/63 | `ml/bakeoff/LEADERBOARD.md` (see `paper/data/smallrev.csv`) | figure 15 |
-| s100nopi: file bytes (rounded, .bfgb); held-out AUC; realdev leaked | 99,800; 0.9738; 1/63 | `ml/bakeoff/LEADERBOARD.md` (see `paper/data/smallrev.csv`) | figure 15 |
-| t100b: file bytes (rounded, .bfgb + prior); held-out AUC; realdev leaked | 432,600; 0.9759; 0/63 | `ml/bakeoff/LEADERBOARD.md` (see `paper/data/smallrev.csv`) | figure 15 |
-| s50nopi: file bytes (rounded, .bfgb); held-out AUC; realdev leaked | 49,900; 0.9676; 1/63 | `ml/bakeoff/LEADERBOARD.md` (see `paper/data/smallrev.csv`) | figure 15 |
+| D1 reference: file bytes (rounded, .onnx); held-out AUC; realdev leaked | 7,460,000; 0.9571; 2/63 | `ml/bakeoff/LEADERBOARD.md` (see `paper/data/smallrev.csv`) | `fig-smallrev` |
+| newmean nano: file bytes (rounded, q4 .onnx); held-out AUC; realdev leaked | 2,600,000; 0.8064; 2/63 | `ml/bakeoff/LEADERBOARD.md` (see `paper/data/smallrev.csv`) | `fig-smallrev` |
+| s100pc: file bytes (rounded, .bfgb); held-out AUC; realdev leaked | 99,900; 0.9685; 0/63 | `ml/bakeoff/LEADERBOARD.md` (see `paper/data/smallrev.csv`) | `fig-smallrev` |
+| s100nopi: file bytes (rounded, .bfgb); held-out AUC; realdev leaked | 99,800; 0.9738; 1/63 | `ml/bakeoff/LEADERBOARD.md` (see `paper/data/smallrev.csv`) | `fig-smallrev` |
+| t100b: file bytes (rounded, .bfgb + prior); held-out AUC; realdev leaked | 432,600; 0.9759; 0/63 | `ml/bakeoff/LEADERBOARD.md` (see `paper/data/smallrev.csv`) | `fig-smallrev` |
+| s50nopi: file bytes (rounded, .bfgb); held-out AUC; realdev leaked | 49,900; 0.9676; 1/63 | `ml/bakeoff/LEADERBOARD.md` (see `paper/data/smallrev.csv`) | `fig-smallrev` |
