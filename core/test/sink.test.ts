@@ -7,10 +7,12 @@ import { Destinations, restoreType } from '../src/restore';
 import { detailVerdict } from '../src/sink';
 import { Vault } from '../src/vault';
 import bankForm from './fixtures/bank-form.json';
+import calendarForm from './fixtures/mate/calendar-new-event-form.json';
 import bankHome from './fixtures/bank-home.json';
 import bankSearch from './fixtures/bank-search.json';
 import chatThread from './fixtures/chat-thread.json';
 import { Dump, loadDump, LoadedScreen } from './support/dump';
+import { fromUitest, loadLookup } from './support/lookup';
 import { act, BANK, byHint, byText, CHAT, clickableAncestor, invoiceHandles, PORTAL, world } from './support/world';
 import { PlanRequest } from '../src/wire';
 
@@ -54,6 +56,27 @@ describe('field kinds on the real fixture trees', () => {
     expect(kinds).toEqual(['name', 'iban', 'amount', 'message']);
     expect(classifyField(home.screen.nodes[id(home, 'home_search')], home.screen)).toBe('search');
     expect(classifyField(chat.screen.nodes[id(chat, 'composer_input')], chat.screen)).toBe('message');
+  });
+});
+
+describe('a text area takes the kind its own hint names', () => {
+  // The Mate's stock Calendar uses one-line TextAreas for an event's title and location (dump from the phone).
+  const calendar = loadLookup(fromUitest(calendarForm), { statusBar: true, buttonKeys: true });
+  const kind = (hint: string) => {
+    const n = calendar.screen.nodes.find((x) => x.hint === hint);
+    if (n === undefined) throw new Error('no field ' + hint);
+    return [n.role, classifyField(n, calendar.screen)];
+  };
+
+  it("Calendar's Location takes an address, and its title and quick-create boxes stay message fields", () => {
+    expect(kind('Location')).toEqual(['TextArea', 'address']);
+    expect(kind('Title')).toEqual(['TextArea', 'message']);
+    expect(kind('Quick create (Enter keywords)')).toEqual(['TextArea', 'message']);
+  });
+
+  it('a text area whose placeholder says IBAN is an IBAN field', () => {
+    const screen = edited(home, 'home_search', { role: 'TextArea', hint: 'IBAN', flags: ['clickable', 'editable'] });
+    expect(classifyField(screen.nodes[id(home, 'home_search')], screen)).toBe('iban');
   });
 });
 
@@ -282,8 +305,8 @@ describe('the approval on the phone names the field the value would go into', ()
   });
 });
 
-describe('a message editor stays one whatever its placeholder says it holds', () => {
-  for (const role of ['TextArea', 'RichEditor']) {
+describe('a rich-text editor stays a message editor whatever its placeholder says it holds', () => {
+  for (const role of ['RichEditor']) {
     it('an IBAN typed into a ' + role + ' whose placeholder says IBAN is refused', async () => {
       const user = new FakeUserChannel(true, -1);
       const screen = edited(home, 'home_search', { role, hint: 'IBAN', flags: ['clickable', 'editable'] });

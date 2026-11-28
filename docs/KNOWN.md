@@ -113,7 +113,9 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
   this rule the masker lets through 31 of 179 (testset) and 22 of 76 (realdev). Every value added to those counts is a
   message, note or photo time, or the time half of a date and time.
 - Names, phone numbers, addresses, emails and amounts go into a field of their own kind in any app without asking.
-  An injected message that leads the model to another app's "Phone" field gets the phone number typed there. IBANs, card
+  An injected message that leads the model to another app's "Phone" field gets the phone number typed there. The same
+  holds for a text area whose own placeholder says "Phone" (owner, 2026-11-28: a text area takes the kind its own
+  hint names, so Calendar's Location takes an address); a Search box or a rich-text editor stays what it is. IBANs, card
   numbers and saved details ask before each app they go into, password-field values too; a yes lets that value into
   that app for the rest of the task (#283, #313, #332).
 - The owner is asked nothing else (owner, 2026-11-28: one popup, risky case only). A value read from a screen is
