@@ -29,7 +29,7 @@ or the number comes out.
 | `nodes.jsonl` sha256 | `56c5c57f...dec6c` | `docs/EVAL.md`; pinned in `eval/test/testset.test.ts` | no |
 | Floor at the freeze | 22/179 leaked, 13/26 names, 81/584 hidden | `eval/testset/METHOD.md` "The floor" | results 5.1 |
 | Floor on main `a6ca133` | 12/179 leaked (all free text), 7/26 names, 78/584 hidden | `docs/EVAL.md` "The floor over time"; `cd eval && npm run testset:score -- --types free-text` | intro, results 5.1 |
-| Floor on this branch's base `b0e5e7b` | 12/179 leaked, 12/79 free text, 7/26 names, 64/584 hidden | ran `cd eval && npm ci && npm run testset:score -- --types free-text` on 2026-11-28 18:05 EET in the paper worktree | no: tables 2-4 are at `a6ca133` (budget 78) and get re-scored at the final commit |
+| Floor on this branch's base `b0e5e7b` | 12/179 leaked, 12/79 free text, 7/26 names, 64/584 hidden | ran `cd eval && npm ci && npm run testset:score -- --types free-text` on 2026-11-28 17:48 EET in the paper worktree | no: tables 2-4 are at `a6ca133` (budget 78) and get re-scored at the final commit |
 | Floor on node pairs at `b0e5e7b` | 49.8 [49.5, 50.0] (unchanged) | ran `npm run pairs:score`, same time | table 4 |
 | Kinds of the 12 leaks | 7 names, 3 sensitive phrases, 1 ID, 1 address | `docs/EVAL.md` "The floor over time" | results 5.1 |
 | Floor + baselines at matched over-masking (<= 78 hidden) | best 6/179 (GLiNER2, label context, 1.23 GB); full table | `docs/EVAL.md` "Test set, floor + model at matched over-masking"; `npm run testset:board -- <preds dir> --types free-text` | table 2 (every row copied from that table) |
