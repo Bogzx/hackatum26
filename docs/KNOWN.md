@@ -6,9 +6,20 @@ State on 2026-11-28.
 
 ## Not built
 
-Not part of this build, although the [design](idea/BLINDFOLD.md) describes them: screenshots, wireframes, on-device
-ML detectors, typed questions about hidden values, and a service or library for other agents. No release with prebuilt
-HAPs is published.
+Not part of this build, although the [design](idea/BLINDFOLD.md) describes them: wireframes sent from the phone,
+typed questions about hidden values, and a service or library for other agents. No release with prebuilt HAPs is
+published.
+
+Partly built:
+
+- **On-device model.** The phone is wired to run a MindSpore Lite detector on words the rules let through, and it can
+  only add masking (#151, #170). No trained model exists yet. The random placeholder marked 0 of 552 candidates on 18
+  screens as personal and left the frozen test set's result unchanged, so today it changes nothing. It costs about 9.6
+  ms per candidate on the emulator, up to about 445 ms for a screen with 48 (#170). A build without the model file
+  masks with the rules alone.
+- **Text in pictures.** Screen capture (#122), a text detector that finds line boxes (#147) and the "Read text in
+  pictures" permission switch (#164) are merged, and the core can mask text read from a photo (#168). Text recognition
+  is not merged and the phone's agent is not wired to read pictures, so turning the switch on changes nothing yet.
 
 ## Open problems
 
@@ -45,8 +56,9 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
   system's caller uid is root (0) or the shell (2000) (#120). Any process running as root or shell can still do this;
   on a device that means someone with `hdc` access.
 - On a [frozen test set](../eval/testset/README.md) of synthetic private values on real Oniro screens (308 text nodes,
-  55 screens, 10 apps), the rule and word-list masker at the freeze let through 22 of 179 values, 13 of them among the
-  26 names made of common words, and hid 81 of 584 harmless words (13.9%).
+  55 screens, 10 apps), the rule and word-list masker let through 22 of 179 values at the freeze (#123). After #142 and
+  #161 it lets through 12 of 179, 7 of them among the 26 names made of common words, and hides 79 of 584 harmless words
+  (13.5%; `npm run testset:score` on `59f3862`).
 - The first app a value is typed into is trusted by the kind of field alone. If the model opens some other app with an
   IBAN field before the bank, the IBAN is typed there without asking, and only the bank then asks. The code review
   raised this and it is still open.
@@ -54,10 +66,19 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
   another app.
 - A word on the common-word list passes even when it is private in context. The words that pass can reveal what a
   message is about.
-- Names of people and shops made only of common words reach the cloud in clear. In the
-  [live evaluation](../eval/RESULTS.md) these were "Test Person", "Corner Market" and "Example Studio": 43 of 408
-  private values with Blindfold on in the final run. The two shop names are also on the demo bank's home screen on the
-  emulator.
+- Some names still reach the cloud. Runs of capitalised words in running text are now masked even when the words are
+  common, and a value masked once stays masked (#142). What still got through on the frozen test set: names that are a
+  row's or label's whole text (contact and chat lists), "Mrs Price", an address, a national insurance number and three
+  sensitive phrases (#142).
+- In the [live evaluation](../eval/RESULTS.md), run before #142, "Test Person", "Corner Market" and "Example Studio"
+  made up the 43 of 408 private values sent with Blindfold on. Re-masking the simulated phone's screens now sends none
+  of them (#142). Neither the live runs nor an emulator search have been repeated.
+- A value saved in My details as a phone number in international form ("+49 151 ...") is not matched when a screen
+  shows it in national form ("0151 ..."). The rules still mask it as a number, without your phone placeholder (#157).
+- If the saved details cannot be loaded, the task runs on the rules alone. The phone gets a note about it, which the
+  agent app does not show yet (#157).
+- A value with no specific type (`<TEXT_n>`) is typed into name and address fields without asking, so any unclassified
+  hidden text can go into those fields (#163).
 - First names that are also words, such as Will, Faith, Hope, Dawn and May, reach the cloud in clear. "Bill" and "Hall"
   are masked since #88; "day" is still let through because Settings screens need it.
 - Until 2026-11-28 07:40 EET the evaluation counted leaks only among values the masker had itself found, and reported
@@ -75,8 +96,9 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
   Characters in that range that act as digits or letters are masked.
 - Values of hidden text that differ only in letter case share one placeholder, which restores the spelling seen first.
   This matters for case-sensitive text.
-- Every digit is hidden, so ordinary numbers on a screen such as Settings ("2 minutes") reach the model as
-  placeholders, and it cannot compare them.
+- Digits are hidden, so ordinary numbers on a screen such as Settings ("2 minutes") reach the model as
+  placeholders, and it cannot compare them. Exceptions: numbers of one or two digits in your task, and controls whose
+  whole text is such a number, for example keypad keys (#161).
 - Names and labels of installed apps, the foreground app's bundle name and the layout of the screen are sent unmasked.
 - With Blindfold off, raw text is sent to the model and stored in the gateway's recordings. Use made-up data.
 - The model provider receives the masked requests; we do not control how long it keeps them.
@@ -85,7 +107,16 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
 
 ## Limits of the agent
 
-- Only the accessibility tree is read. Text inside images and apps with no usable tree are invisible to it.
+- The phone's agent reads only the accessibility tree. Text inside images and apps with no usable tree are invisible
+  to it.
+- There is no submit or Enter action, so a search or form that needs the keyboard's Enter key cannot be sent that way
+  (#146).
+- Typing does not work in apps with their own keypad: setting the text failed on the Calculator (#146) and on the
+  dialer's number field (#159). The agent can only tap their keys.
+- On stock Oniro apps, a live pilot of the [coverage suite](../scripts/coverage) with one run per task passed 7 of 13
+  tasks (6, plus the language setting on a rerun) with `deepseek-flash`, for $0.1911 in 189 calls (#146). Several of
+  those failures have been fixed since (#144, #159, #161).
+  <!-- TODO: numbers of the second coverage pass -->
 - The model can choose a wrong but valid action. Validation rejects only impossible ones. In one evaluation run it sent
   a chat message nobody asked for; the message held no private value, so nothing stopped it.
 - On the payment tasks of the [live evaluation](../eval/RESULTS.md) (simulated phone), 14 of 15 runs succeeded with
