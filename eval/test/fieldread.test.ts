@@ -3,6 +3,8 @@ import { join } from 'node:path';
 import { hiddenSet, hiddenWith, load, ruleSpans, type Rule } from '../src/fieldread/analyze';
 import { scoreNodes } from '../src/testset/score';
 import type { RawNode, RawScreen } from '../../core/src/result';
+import { autoLexicon } from '../src/fieldread/people';
+import { scoreCandidate } from '../src/fieldread/prereg';
 
 const set = load(join(import.meta.dirname, '..', 'realdev'));
 
@@ -72,5 +74,23 @@ describe('read-side field and container rules', () => {
   it('reads a label that only mentions a personal kind as one: labelled hides harmless words', () => {
     const floor = scoreNodes(set.nodes, hiddenSet(set, []));
     expect(scoreNodes(set.nodes, hiddenSet(set, ['labelled'])).harmlessHidden).toBeGreaterThan(floor.harmlessHidden);
+  });
+});
+
+describe('the pre-registered candidate', () => {
+  it('builds the people lexicon from the set alone: titles and list rows, not sentences, fields or form values', () => {
+    const lex = autoLexicon(set);
+    const all = [...lex.values()].flat().sort();
+    expect(all).toEqual(['Aisling Doyle', 'Camille Laurent', 'Greta Wolff', 'Haddad', 'Ingrid', 'Mateo Fernández',
+      'Oskar Lindgren', 'Penny Lord', 'Saoirse', 'Sky Bishop']);
+    expect(all).not.toContain('Dawn Rivers'); // typed into a name field
+    expect(all).not.toContain('Derya Aydın'); // under "Deliver to"
+    expect(all).not.toContain('Teodor Marinov'); // named inside a message
+  });
+
+  it('hides no harmless word the floor shows and leaks no more than it', () => {
+    const r = scoreCandidate(set);
+    expect(r.candidate.harmlessHidden).toBe(r.floor.harmlessHidden);
+    expect(r.candidate.leaked).toBeLessThanOrEqual(r.floor.leaked);
   });
 });
