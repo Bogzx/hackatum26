@@ -32,6 +32,8 @@ function listen(event: string, on: boolean): void {
 // run in one process and share these models; the first one to start connects them.
 export function connectUi(context: common.UIAbilityContext): void {
   pictureText.connect(new SystemCaptureAccess(context));
+  // Like screen capture, with the context of the screen that starts now: the picker is opened from it.
+  photoImport.connect(new PickedPhotoSource(context), new StoreDetailSaver(new AssetOwnerSecrets(OWNER_SPACE)));
   if (connected) {
     return;
   }
@@ -39,7 +41,6 @@ export function connectUi(context: common.UIAbilityContext): void {
   const secrets = new AssetOwnerSecrets(OWNER_SPACE);
   agentSession.connect(new BusAgentControl(), new HttpGatewayProbe());
   detailsModel.connect(secrets);
-  photoImport.connect(new PickedPhotoSource(context), new StoreDetailSaver(secrets));
   houseModel.connect(agentSession, secrets, new ShadeNotifier());
   listen(EVENT_SWITCH_ON, true);
   listen(EVENT_SWITCH_OFF, false);
