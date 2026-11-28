@@ -40,7 +40,7 @@ One model, one seed, fixed before anything is scored on the frozen set or on eva
 | realdev.meta.json sha256 | fca4a5f90a7bbc154a6e595c3d16848271ede4f775987fcefb76f4a0a1753418 |
 | CORE_COMMIT file sha256 | fcaa78c2cff0e970e38356e0cfc2fa2dd2711af2d12635e02f9b4392863a2b32 |
 
-The primary threshold is the floor's own budget (D7, not yet confirmed by orch2); floor+17 is secondary. At the floor
+The primary threshold is the floor's own budget (D7, confirmed by orch2 2026-11-29); floor+17 is secondary. At the floor
 budget the trees reduce the leaks from 3/63 to 2/63, so the margin is thin; at floor+17 it is 0/63.
 
 The model matches the dry run at origin/main (21:36): same dev AUC to every printed digit, same thresholds. The files
