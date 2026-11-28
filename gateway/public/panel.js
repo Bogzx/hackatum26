@@ -1,6 +1,6 @@
 // House Rules panel: a live stream of what the cloud received in the newest session, one block per request.
 // Recorded text comes from app screens and is untrusted, so it is only ever inserted as text nodes, never as HTML.
-import { requestBlocks, vaultRows } from './steps.js';
+import { requestBlocks, sessionTask, vaultRows } from './steps.js';
 
 const POLL_MS = 1000;
 const REJECTED = '_rejected';
@@ -10,6 +10,7 @@ const FOLLOW_SLACK = 120;
 
 const stream = document.getElementById('stream');
 const empty = document.getElementById('empty');
+const taskBox = document.getElementById('task');
 const vaultBtn = document.getElementById('vault-btn');
 const vault = document.getElementById('vault');
 const vaultClose = document.getElementById('vault-close');
@@ -58,9 +59,10 @@ function withTags(text) {
   return parts;
 }
 
-function segments(value) {
+// With House Rules off every word reached the cloud as it was on the screen, so plain words are marked raw.
+function segments(value, off = false) {
   if (value.length === 0) return [el('span', { class: 'blank' }, 'empty')];
-  return value.map((s) => ('tag' in s ? tagChip(s.tag) : s.text));
+  return value.map((s) => ('tag' in s ? tagChip(s.tag) : off ? el('span', { class: 'raw' }, s.text) : s.text));
 }
 
 function pct(n) {
@@ -84,8 +86,8 @@ function imageCard(card) {
 function textCard(card) {
   const form = el('div', { class: 'form' }, card.title ? el('h3', {}, card.title) : null);
   for (const item of card.items) {
-    if (item.kind === 'field') form.append(el('div', { class: 'field' }, item.label, el('span', { class: 'v' }, segments(item.value))));
-    else form.append(el('p', { class: 'para' }, segments(item.value)));
+    if (item.kind === 'field') form.append(el('div', { class: 'field' }, item.label, el('span', { class: 'v' }, segments(item.value, card.off))));
+    else form.append(el('p', { class: 'para' }, segments(item.value, card.off)));
   }
   return form;
 }
@@ -94,9 +96,26 @@ function cardNode(block, index) {
   const { card } = block;
   return el(
     'div',
-    { class: 'card' },
-    el('div', { class: 'cap' }, el('span', {}, `Request ${index + 1}`), el('span', { class: 'good' }, card.summary)),
+    { class: card.off ? 'card off' : 'card' },
+    el('div', { class: 'cap' }, el('span', {}, `Request ${index + 1}`), el('span', { class: card.off ? 'bad' : 'good' }, card.summary)),
     card.kind === 'image' ? imageCard(card) : textCard(card),
+  );
+}
+
+function fullRequest(block) {
+  const pre = el('pre', {}, block.full);
+  return { node: el('details', { class: 'full' }, el('summary', {}, 'Full request the cloud received'), pre), pre };
+}
+
+function renderTask(task) {
+  taskBox.hidden = task.kind !== 'ok';
+  if (task.kind !== 'ok') return;
+  taskBox.classList.toggle('off', task.off);
+  const banner = el('p', { class: 'offline', role: 'alert' }, el('strong', {}, 'House Rules OFF: raw values sent.'), ' The cloud received the real text of every screen in this session.');
+  taskBox.replaceChildren(
+    ...(task.off ? [banner] : []),
+    el('div', { class: 'cap' }, el('span', {}, 'Task the cloud received')),
+    el('p', { class: 'task-text' }, segments(task.task, task.off)),
   );
 }
 
@@ -143,11 +162,14 @@ function upsertBlock(block, index, fresh) {
   if (!entry) {
     const steps = el('div', { class: 'steps' });
     const cardHost = el('div', {});
-    const section = el('section', { class: fresh ? 'req fresh' : 'req', 'aria-label': `Request ${index + 1}` }, cardHost, steps);
+    const full = fullRequest(block);
+    const section = el('section', { class: fresh ? 'req fresh' : 'req', 'aria-label': `Request ${index + 1}` }, cardHost, steps, full.node);
     stream.append(section);
-    entry = { section, cardHost, steps, cardSignature: '', logs: [] };
+    entry = { section, cardHost, steps, full: full.pre, cardSignature: '', logs: [] };
     state.blocks.set(block.id, entry);
   }
+  entry.section.classList.toggle('off', block.off);
+  if (entry.full.textContent !== block.full) entry.full.textContent = block.full;
   const cardSignature = JSON.stringify([index, block.card]);
   if (cardSignature !== entry.cardSignature) {
     entry.cardHost.replaceChildren(cardNode(block, index));
@@ -176,7 +198,8 @@ function renderBlocks(blocks) {
   }
   empty.hidden = blocks.length > 0;
   state.rendered = true;
-  if (newest && before > 0 && state.following) newest.scrollIntoView({ behavior: smooth(), block: 'start' });
+  // A session opens at its latest request; later requests scroll in while the viewer follows the stream.
+  if (newest && state.following) newest.scrollIntoView({ behavior: before > 0 ? smooth() : 'auto', block: 'start' });
 }
 
 function renderVault(rows) {
@@ -223,6 +246,7 @@ async function poll() {
     const count = newest?.records ?? 0;
     if (count !== state.recordCount) {
       const records = newest ? (await getJson(`/api/sessions/${encodeURIComponent(newest.id)}`)).records : [];
+      renderTask(sessionTask(records));
       renderBlocks(requestBlocks(records));
       renderVault(vaultRows(records));
       state.recordCount = count;
