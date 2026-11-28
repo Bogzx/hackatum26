@@ -23,7 +23,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import bfw
 from model import build
-from train import auc, load, operating_points, pair_metrics, pair_predictions, predict
+from lofo import auc  # tied scores share their rank
+from train import load, operating_points, pair_metrics, pair_predictions, predict
 
 
 def quantized(run: Path, scheme: str, path: Path, device: torch.device) -> tuple[torch.nn.Module, dict, int]:

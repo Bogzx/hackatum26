@@ -12,6 +12,7 @@ from __future__ import annotations
 import csv
 import json
 import math
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -144,6 +145,45 @@ def insert(doc: Path, mark: str, text: str) -> None:
     doc.write_text(old[:a] + text + old[b:])
 
 
+SEED = re.compile(r"^(.*)-s([0-9])\.([^.]+)$")
+
+
+def split_seeds(rows: list[dict]) -> tuple[list[dict], list[dict]]:
+    """The sweep's points (seed 0) and, apart, every seed of the points that were repeated: the repeats are not
+    more points of the sweep, so they take no place in the table or on the frontier."""
+    main_rows = [r for r in rows if not SEED.match(r["name"])]
+    seeds = []
+    for r in rows:
+        m = SEED.match(r["name"])
+        if m:
+            base = f"{m.group(1)}.{m.group(3)}"
+            seeds.append({**r, "point": base, "seed": int(m.group(2))})
+    repeated = {r["point"] for r in seeds}
+    seeds += [{**r, "point": r["name"], "seed": 0} for r in main_rows if r["name"] in repeated]
+    return main_rows, sorted(seeds, key=lambda r: (r["point"], r["seed"]))
+
+
+def seeds_text(seeds: list[dict]) -> str:
+    out = ["| point | seeds | held-out AUC: mean (each seed) | node pairs %: mean (each) | realdev leaked of 63, "
+           "floor + 17 (each) |", "|---|---|---|---|---|"]
+    for point in sorted({r["point"] for r in seeds}):
+        rs = [r for r in seeds if r["point"] == point]
+        auc = [r["ho_auc"] for r in rs]
+        node = [100 * r["node_acc"] for r in rs]
+        out.append(f"| {point} | {', '.join(str(r['seed']) for r in rs)} | {sum(auc) / len(auc):.4f} "
+                   f"({', '.join(f'{v:.4f}' for v in auc)}) | {sum(node) / len(node):.1f} "
+                   f"({', '.join(f'{v:.1f}' for v in node)}) | "
+                   f"{', '.join(r['rd_leaked'].split('/')[0] for r in rs)} |")
+    return "\n".join(out) + "\n"
+
+
+def write_csv(path: Path, columns: list[str], rows: list[dict]) -> None:
+    with open(path, "w", newline="", encoding="utf-8") as fh:
+        wr = csv.DictWriter(fh, columns, lineterminator="\n")
+        wr.writeheader()
+        wr.writerows({k: r[k] for k in columns} for r in rows)
+
+
 def main() -> None:
     points, eval_dir, out = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
     out.mkdir(parents=True, exist_ok=True)
@@ -159,12 +199,13 @@ def main() -> None:
                      **{k: p["config"][k] for k in ("vocab", "emb", "width", "layers")},
                      "node_lo": p["node_ci"][0], "node_hi": p["node_ci"][1], "ho_auc": p["holdout"]["auc"],
                      "ms_per_screen": ms.get(p["name"], ""), **rd})
-    rows.sort(key=lambda r: -r["bytes"])
+    rows.sort(key=lambda r: (-r["bytes"], r["name"]))
+    rows, seeds = split_seeds(rows)
     mark_pareto(rows)
-    with open(out / "pareto.csv", "w", newline="", encoding="utf-8") as fh:
-        wr = csv.DictWriter(fh, COLUMNS, lineterminator="\n")
-        wr.writeheader()
-        wr.writerows({k: r[k] for k in COLUMNS} for r in rows)
+    write_csv(out / "pareto.csv", COLUMNS, rows)
+    if seeds:
+        write_csv(out / "seeds.csv", ["point", "seed", *[c for c in COLUMNS if c != "pareto"]], seeds)
+        insert(Path(__file__).resolve().parent / "RESULTS.md", "seeds", seeds_text(seeds))
     (out / "pareto.md").write_text(markdown(rows))
     svg(rows, out / "pareto.svg")
     print(markdown(rows))

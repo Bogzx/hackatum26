@@ -48,12 +48,15 @@ def fake_quant(name: str, w: torch.Tensor, scheme: str) -> torch.Tensor:
 
 
 def masks_for(model: torch.nn.Module, sparsity: float) -> dict[str, torch.Tensor]:
-    """Global magnitude pruning over the matrices (not biases, norms, positions)."""
-    names = [n for n, p in model.named_parameters() if p.ndim >= 2 and n != "pos"]
-    params = dict(model.named_parameters())
-    flat = torch.cat([params[n].detach().abs().reshape(-1) for n in names])
-    thr = flat.kthvalue(max(int(sparsity * len(flat)), 1)).values
-    return {n: (params[n].detach().abs() > thr) for n in names}
+    """Magnitude pruning of every matrix (not biases, norms, positions) by the same share: a threshold per matrix,
+    because the embedding's weights are many times larger than the layers'."""
+    out = {}
+    for n, p in model.named_parameters():
+        if p.ndim >= 2 and n != "pos":
+            a = p.detach().abs()
+            thr = a.reshape(-1).kthvalue(max(int(sparsity * a.numel()), 1)).values
+            out[n] = a > thr
+    return out
 
 
 def main() -> None:
