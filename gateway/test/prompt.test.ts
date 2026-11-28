@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { PlanRequest } from '../../core/src/wire';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import type { PlanRequest, WireNode } from '../../core/src/wire';
 import { FakeClock } from '../src/adapters/clock';
 import { MemoryCostLedger } from '../src/adapters/costLedger';
 import { FakeLlm } from '../src/adapters/fakeLlm';
@@ -67,6 +69,21 @@ const NAME_AS_TWO_HANDLES = request({
   ],
 });
 
+/** A Settings screen cut from a real emulator run (Blindfold on), as the device sent it. */
+function settings(name: string): PlanRequest {
+  const nodes = JSON.parse(readFileSync(resolve(import.meta.dirname, 'samples', name), 'utf8')) as WireNode[];
+  return request({ screen: { app: 'com.ohos.settings', nodes } });
+}
+
+/** The prompt's screen lines, keyed by node id. */
+function screenLines(user: string): { lines: string[]; at: (id: number) => number } {
+  const lines = user.split('\n');
+  const at = (id: number): number => lines.findIndex((line) => line.trimStart().startsWith(`#${id} `));
+  return { lines, at };
+}
+
+const indent = (line: string | undefined): number => (line ?? '').length - (line ?? '').trimStart().length;
+
 describe('planner prompt', () => {
   it('tells the model that one value can be several handles in a row, so it types a full name and not only its first part', async () => {
     const { system, user } = await promptFor(NAME_AS_TWO_HANDLES);
@@ -89,5 +106,38 @@ describe('planner prompt', () => {
     expect(system).toMatch(/every value or handle you will type on a later screen/);
     expect(system).toMatch(/label/);
     expect(system).toMatch(/repeat .*notes.* in each later thought/);
+  });
+
+  // The live Settings run tapped row #59 (More connectivity options) meaning Display & brightness (#62): each row
+  // has no text of its own, and its label was a separate line far below the rows.
+  it('shows a text-less clickable row with the texts inside it on its own line, so the model taps the row it means', async () => {
+    const { user } = await promptFor(settings('settings-main.json'));
+    expect(user).toMatch(/^ *#62 Row "Display & brightness" \[clickable\] @20,557,340,605$/m);
+    expect(user).toMatch(/^ *#53 Row "WLAN" "Off" \[clickable,focused\] @/m);
+    expect(user).not.toMatch(/^ *#111 /m);
+  });
+
+  it('lists each node right under its own parent, so the indentation never suggests a parent it does not have', async () => {
+    const { user } = await promptFor(settings('settings-main.json'));
+    const { lines, at } = screenLines(user);
+    expect(at(49)).toBeGreaterThan(-1);
+    expect(at(69)).toBe(at(49) + 1);
+    expect(indent(lines[at(69)])).toBe(indent(lines[at(49)]) + 2);
+    expect(at(39)).toBeGreaterThan(at(70));
+  });
+
+  it('keeps a row that holds a switch as a tree, so the switch and its state stay visible', async () => {
+    const { user } = await promptFor(settings('settings-dark-mode.json'));
+    const { lines, at } = screenLines(user);
+    expect(lines[at(24)]).toMatch(/#24 Row \[clickable\] @/);
+    expect(lines[at(29)]).toMatch(/#29 Text "Enable all day" @/);
+    expect(lines[at(30)]).toMatch(/#30 Toggle \[checked\] @/);
+    expect(indent(lines[at(30)])).toBe(indent(lines[at(24)]) + 2);
+    expect(user).toMatch(/^ *#23 Row "Scheduled" \[clickable,focused\] @/m);
+  });
+
+  it('tells the model that a clickable row shows the texts inside it, so it taps the row by its id', async () => {
+    const { system } = await promptFor(request());
+    expect(system).toMatch(/clickable node with no text of its own.*shows the texts inside it/);
   });
 });

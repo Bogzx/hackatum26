@@ -1,8 +1,8 @@
-// Planner prompt, version 3. A change to any text here is a new version (the reply cache keys on it).
-import { MAX_WAIT_MS, type PlanRequest, type Screen, type WireNode } from '../../../core/src/wire';
+// Planner prompt, version 4. A change to any text here is a new version (the reply cache keys on it).
+import { MAX_WAIT_MS, NO_PARENT, type PlanRequest, type Screen, type WireNode } from '../../../core/src/wire';
 import type { ChatMessage } from '../ports';
 
-export const PROMPT_VERSION = 'plan-v3';
+export const PROMPT_VERSION = 'plan-v4';
 export const MAX_STEPS = 30;
 
 export const SYSTEM_PROMPT = `You are the planner of a general-purpose phone agent. The agent can use any app on the phone through its accessibility tree. Each turn you get the user's task, the current screen, the installed apps, the steps taken so far and the handles, and you choose the next single action.
@@ -13,7 +13,7 @@ Reply with exactly one JSON object and nothing else:
 SCREEN FORMAT
 One line per node, indented under its parent:
 #<id> <role> "<text>" hint="<hint>" [<flags>] @x1,y1,x2,y2
-Flags: clickable, editable, checkable, checked, scrollable, focused, selected, password. Nodes with no text, hint or flags are left out. A label usually sits just above or left of the field it describes (compare the @ bounds).
+Flags: clickable, editable, checkable, checked, scrollable, focused, selected, password. Nodes with no text, hint or flags are left out. A clickable node with no text of its own, such as a list row, shows the texts inside it, each in quotes ("<text>" "<text>"); tap that node. A label usually sits just above or left of the field it describes (compare the @ bounds).
 
 ACTIONS (the "type" field picks one; use only the fields shown)
 {"type":"tap","target":<id>}
@@ -47,9 +47,9 @@ RULES
 - Ask the user only when the task is ambiguous and the screen cannot answer it.
 - When the task is finished, reply done. If you are stuck, reply fail with the reason. You have at most ${MAX_STEPS} steps.`;
 
-function nodeLine(node: WireNode, depth: number): string {
+function nodeLine(node: WireNode, texts: string[], depth: number): string {
   let line = `${'  '.repeat(depth)}#${node.id} ${node.role}`;
-  if (node.text !== '') line += ` ${JSON.stringify(node.text)}`;
+  for (const text of texts) line += ` ${JSON.stringify(text)}`;
   if (node.hint !== '') line += ` hint=${JSON.stringify(node.hint)}`;
   if (node.flags.length > 0) line += ` [${node.flags.join(',')}]`;
   return node.bounds.length > 0 ? `${line} @${node.bounds.join(',')}` : line;
@@ -59,19 +59,47 @@ function visible(node: WireNode): boolean {
   return node.text !== '' || node.hint !== '' || node.flags.length > 0;
 }
 
+function plain(node: WireNode): boolean {
+  return node.hint === '' && node.flags.length === 0;
+}
+
+/** Lines in tree order (the device sends nodes breadth-first), each node under its parent. A clickable node with
+ * no text of its own whose visible descendants are all plain text is one line with their texts, as a screen
+ * reader names a list row; a node that holds a control or a field keeps its subtree. */
 export function renderScreen(screen: Screen): string {
-  const byId = new Map(screen.nodes.map((n) => [n.id, n]));
-  const depthOf = (node: WireNode): number => {
-    let depth = 0;
-    const seen = new Set<number>([node.id]);
-    for (let p = byId.get(node.parent); p !== undefined; p = byId.get(p.parent)) {
-      if (seen.has(p.id)) break;
-      seen.add(p.id);
-      if (visible(p)) depth++;
+  const children = new Map<number, WireNode[]>();
+  for (const n of screen.nodes) children.set(n.parent, [...(children.get(n.parent) ?? []), n]);
+  const seen = new Set<number>();
+  const subtree = (node: WireNode, into: WireNode[]): WireNode[] => {
+    for (const child of children.get(node.id) ?? []) {
+      if (into.includes(child)) continue;
+      into.push(child);
+      subtree(child, into);
     }
-    return depth;
+    return into;
   };
-  const lines = screen.nodes.filter(visible).map((n) => nodeLine(n, depthOf(n)));
+  const lines: string[] = [];
+  const walk = (node: WireNode, depth: number): void => {
+    if (seen.has(node.id)) return;
+    seen.add(node.id);
+    if (!visible(node)) {
+      for (const child of children.get(node.id) ?? []) walk(child, depth);
+      return;
+    }
+    const row = node.flags.includes('clickable') && !node.flags.includes('editable') && node.text === '' && node.hint === '';
+    const inside = row ? subtree(node, []) : [];
+    const shown = inside.filter(visible);
+    if (shown.length > 0 && shown.every(plain)) {
+      lines.push(nodeLine(node, shown.map((n) => n.text), depth));
+      for (const n of inside) seen.add(n.id);
+      return;
+    }
+    lines.push(nodeLine(node, node.text !== '' ? [node.text] : [], depth));
+    for (const child of children.get(node.id) ?? []) walk(child, depth + 1);
+  };
+  for (const n of screen.nodes) if (n.parent === NO_PARENT) walk(n, 0);
+  // Nodes in a parent cycle have no root; they are still shown.
+  for (const n of screen.nodes) walk(n, 0);
   return lines.length > 0 ? lines.join('\n') : '(no readable nodes)';
 }
 
