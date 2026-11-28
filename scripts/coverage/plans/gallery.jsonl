@@ -1,3 +1,3 @@
 {"thought": "open Gallery", "action": {"type": "open_app", "app": "com.ohos.photos"}}
 {"thought": "open the first photo of the grid", "action": {"type": "tap", "target": 34}}
-{"thought": "look", "action": {"type": "wait", "ms": 1000}}
+{"thought": "the photo is open", "action": {"type": "done", "summary": "The newest photo is open."}}

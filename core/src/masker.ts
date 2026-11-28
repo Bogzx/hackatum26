@@ -68,7 +68,7 @@ export function maskTask(text: string, vault: Vault, words: CommonWords): string
 function maskSpans(text: string, vault: Vault, words: CommonWords, origin: Origin, isTask: boolean,
   tag: FreeTextTag, prose: boolean, personal: number[]): string {
   const found: Span[] = findSpans(text);
-  const ruled: Span[] = isTask ? found.filter((s: Span) => !isSmallNumber(s, text)) : found;
+  const ruled: Span[] = found.filter((s: Span) => !(isTask ? isSmallNumber(s, text) : isCount(s, text, words)));
   const rules: Span[] = withSpans(ownerSpans(text, vault.ownerSecrets()), ruled);
   const known: Span[] = isTask ? rules : withSpans(rules, stickySpans(text, vault, words, tag));
   const named: Span[] = prose ? withSpans(known, nameRuns(text, words, tag)) : known;
@@ -378,7 +378,7 @@ export function maskScreenWith(raw: RawScreen, vault: Vault, words: CommonWords,
     const kind = isInputNode(n) ? classifyField(n, raw) : 'unknown';
     const origin: Origin = { app: raw.app, node: n.id, fieldKind: kind };
     const secret = n.flags.indexOf('password') >= 0 && n.text.length > 0;
-    const key = isControl(n) && isKeypadKey(n.text);
+    const key = !isInputNode(n) && isLoneNumber(n.text);
     const tag = freeTextTag(n, raw);
     const node: WireNode = {
       id: n.id,
@@ -422,6 +422,26 @@ function joinedAt(text: string, i: number, step: number): boolean {
   return NUMBER_JOINERS.indexOf(text.charAt(i)) >= 0 && beyond >= 48 && beyond <= 57;
 }
 
+// A count on screen: a small standalone number right before "×" or a lower-case plural common word ("3 items",
+// "2 × Milk", "Search 12 contacts", "in 5 minutes"). An age ("34 years") and any other small number stay masked.
+const AGE_WORDS: string[] = ['years', 'yrs', 'jahre', 'lat', 'lata'];
+
+function isCount(s: Span, text: string, words: CommonWords): boolean {
+  if (!isSmallNumber(s, text) || text.charAt(s.end) !== ' ') {
+    return false;
+  }
+  if (text.charAt(s.end + 1) === '×') {
+    return true;
+  }
+  const start = s.end + 1;
+  if (start >= text.length || !isLetter(text.charCodeAt(start))) {
+    return false;
+  }
+  const word = text.substring(start, wordEnd(text, start));
+  return word === word.toLowerCase() && word.length > 2 && word.charAt(word.length - 1) === 's' &&
+    words.has(word) && AGE_WORDS.indexOf(word) < 0;
+}
+
 function isAsciiDigits(value: string): boolean {
   for (let i = 0; i < value.length; i++) {
     const c = value.charCodeAt(i);
@@ -432,8 +452,9 @@ function isAsciiDigits(value: string): boolean {
   return value.length > 0;
 }
 
-// A keypad key: a control whose whole text is one or two digits (calculator, dialer, PIN pad layout).
-function isKeypadKey(text: string): boolean {
+// A node whose whole text is one or two digits and that is not a field: a keypad key, a quantity, a badge, a
+// slider value. What was typed into a field stays masked (a code, a house number).
+function isLoneNumber(text: string): boolean {
   const t = text.trim();
   return t.length <= MAX_SMALL_DIGITS && isAsciiDigits(t);
 }

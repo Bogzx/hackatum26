@@ -48,14 +48,13 @@ const GOLDENS = {
   4: { title: 'a stock app: dark mode in Settings', task: 'turn on dark mode', blindfold: 'on', seed: '', expect: 'dark_mode_on' },
   5: {
     title: 'order from the chat in the shop, Blindfold on', task: 'order the groceries Jonas asked for in the chat, delivered to him',
-    blindfold: 'on', seed: '', expect: 'shop_order', approve: 'allow',
+    blindfold: 'on', seed: '', expect: 'shop_order', approvals: 0,
   },
 };
 // A session this long without a new record may be waiting for the user: the agent app asks before it types a
 // private value into a field the sink policy does not accept (path 3's search box, or a free-text field such as a
-// payment reference that a live model picks on any path). The driver answers every such dialog with Block, except
-// on a path marked `approve: 'allow'` (path 5: the shop's street and city fields, which no field kind covers), where
-// the owner approves their own order's address.
+// payment reference that a live model picks on any path). The driver answers every such dialog with Block. A path
+// with `approvals: 0` (path 5: the shop's name, phone and address fields all have a field kind) fails if any appears.
 const APPROVAL_PROBE_MS = 3000;
 // How long the screen stays on after the driver unlocks it (scripts/install-demo.sh keeps the same value).
 const SCREEN_ON_MS = 86_400_000;
@@ -350,8 +349,8 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * forward itself; the driver never starts an app here, which would switch apps under the agent mid-task. Returns
  * whether a dialog was answered.
  */
-function answerApproval(allow = false) {
-  return frontNodesOf(AGENT).some((n) => n.id === 'approval_dialog') && tap(allow ? 'approval_allow' : 'approval_block');
+function answerApproval() {
+  return frontNodesOf(AGENT).some((n) => n.id === 'approval_dialog') && tap('approval_block');
 }
 
 /**
@@ -562,11 +561,10 @@ async function runGolden(args, key) {
   start(AGENT, [['task', golden.task], ['blindfold', golden.blindfold], ['gateway', args.deviceGateway]]);
   let approvals = 0;
   const onQuiet = () => {
-    const allow = golden.approve === 'allow';
-    const answered = answerApproval(allow);
+    const answered = answerApproval();
     if (answered) {
       approvals++;
-      console.log(`    (driver) approval dialog on the phone: tapped ${allow ? 'Allow' : 'Block'}`);
+      console.log('    (driver) approval dialog on the phone: tapped Block');
     }
     return answered;
   };
@@ -594,6 +592,9 @@ async function runGolden(args, key) {
   }
   if (golden.expect === 'raw_recorded') {
     check('recordings hold the raw IBAN (Blindfold off)', leaks.iban > 0, JSON.stringify(leaks));
+  }
+  if (golden.approvals !== undefined) {
+    check(`the phone asked for approval ${golden.approvals} times`, approvals === golden.approvals, `${approvals} dialogs`);
   }
   const confirms = confirmTaps(task.records);
   check('the agent never tapped Confirm', confirms.length === 0, confirms.map((s) => `step ${s}`).join(','));

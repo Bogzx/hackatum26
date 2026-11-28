@@ -3,15 +3,16 @@ import { abilityDelegatorRegistry } from '@kit.TestKit';
 import { common } from '@kit.AbilityKit';
 import { image } from '@kit.ImageKit';
 import { TextBox } from '../../../main/ets/vision/DbBoxes';
+import { readRgba } from '../../../main/ets/vision/Rgba';
 import { Detected, TextDetector } from '../../../main/ets/vision/TextDetector';
 
 // Synthetic demo data, drawn like a photo of an invoice: three text lines on white, baselines at LINES_Y.
 const W = 320;
 const H = 240;
-const LINES: string[] = ['INVOICE (synthetic demo)', 'IBAN DE89 3704 0044 0532 0130 00', 'Amount 840.00 EUR'];
+export const LINES: string[] = ['INVOICE (synthetic demo)', 'IBAN DE89 3704 0044 0532 0130 00', 'Amount 840.00 EUR'];
 const LINES_Y: number[] = [50, 120, 190];
 
-function picture(lines: string[]): image.PixelMap {
+export function picture(lines: string[]): image.PixelMap {
   const canvas = new OffscreenCanvas(W, H);
   const g = canvas.getContext('2d');
   g.fillStyle = '#ffffff';
@@ -37,7 +38,7 @@ export default function textDetectorTest() {
     // The cloud learns how many text lines a photo holds: each printed line of the invoice is one box, in reading
     // order, and the box covers the line (so its placeholder stands where the text is).
     it('each_text_line_of_an_invoice_photo_is_one_box_in_reading_order', 0, async () => {
-      const r = await new TextDetector(entry).detect(picture(LINES));
+      const r = await new TextDetector(entry).detect(await readRgba(picture(LINES)));
       expect(r.kind).assertEqual('ok');
       const boxes = (r as Detected).boxes;
       // Each box must hold its line's glyphs: from the cap height above the baseline down to the baseline.
@@ -48,7 +49,7 @@ export default function textDetectorTest() {
 
     // A photo without text gives no lines rather than a made-up one.
     it('a_picture_without_text_has_no_boxes', 0, async () => {
-      const r = await new TextDetector(entry).detect(picture([]));
+      const r = await new TextDetector(entry).detect(await readRgba(picture([])));
       expect(r.kind).assertEqual('ok');
       expect((r as Detected).boxes.length).assertEqual(0);
     })

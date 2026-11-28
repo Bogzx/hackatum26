@@ -2,4 +2,4 @@
 {"thought": "go to the keypad", "action": {"type": "tap", "target": {"text": "Phone", "role": "Column"}}}
 {"thought": "the keypad keys are masked; the key at the bottom middle is 0", "action": {"type": "tap", "target": 62}}
 {"thought": "type the number into the number field", "action": {"type": "type", "target": {"role": "TextInput", "flag": "editable"}, "text": {"capture": "(<PHONE_[0-9]+>)"}}}
-{"thought": "look", "action": {"type": "wait", "ms": 500}}
+{"thought": "the number is in the dialer and nothing is called", "action": {"type": "done", "summary": "The number is dialled, not called."}}

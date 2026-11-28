@@ -8,7 +8,7 @@ import { captureNode, NodePixels, toPng } from './ScreenCapture';
 // Debug command `capture` (manual checks only): reads the screen, captures the largest image node (or the whole
 // screen when there is none), crops it and saves the crop as a PNG in the agent's files folder, so a person can
 // look at what the on-device OCR would get, then runs the ImageText reader on the same node. Replies with timings,
-// sizes and line boxes, never pixels or screen text.
+// sizes and line boxes, never pixels or screen text; the read lines go to a .txt beside the PNG.
 
 class CaptureReport {
   kind: string = '';
@@ -26,6 +26,19 @@ class CaptureReport {
   read: string = ''; // the ImageText result kind for the same node
   lines: number[][] = []; // line boxes in screen coordinates (detector only: no text)
   readMs: number = 0;
+  text: string = ''; // file with the read lines, beside the PNG
+}
+
+// One reader for every debug call, as the agent keeps one per session: each new one loads both models again.
+let ocr: OcrImageText | undefined = undefined;
+
+function writeFile(path: string, data: ArrayBuffer | string): void {
+  const f = fileIo.openSync(path, fileIo.OpenMode.CREATE | fileIo.OpenMode.WRITE_ONLY | fileIo.OpenMode.TRUNC);
+  try {
+    fileIo.writeSync(f.fd, data);
+  } finally {
+    fileIo.closeSync(f);
+  }
 }
 
 function largestImage(screen: RawScreen): RawNode | undefined {
@@ -73,12 +86,7 @@ export async function captureDebug(ctx: common.Context, reader: ScreenReader): P
     const png = await toPng(px.pixels);
     report.encodeMs = Date.now() - t0;
     report.png = `${ctx.filesDir}/capture-${Date.now()}.png`;
-    const f = fileIo.openSync(report.png, fileIo.OpenMode.CREATE | fileIo.OpenMode.WRITE_ONLY | fileIo.OpenMode.TRUNC);
-    try {
-      fileIo.writeSync(f.fd, png);
-    } finally {
-      fileIo.closeSync(f);
-    }
+    writeFile(report.png, png);
   } finally {
     await px.pixels.release();
   }
@@ -91,11 +99,18 @@ export async function captureDebug(ctx: common.Context, reader: ScreenReader): P
   report.cropMs = px.cropMs;
   const t1 = Date.now();
   const node2: ImageNode = { id: report.node, bounds: report.bounds };
-  const read = await new OcrImageText(ctx).read(node2);
+  if (ocr === undefined) {
+    ocr = new OcrImageText(ctx);
+  }
+  const read = await ocr.read(node2);
   report.readMs = Date.now() - t1;
   report.read = read.kind;
   if (read.kind === 'ok') {
-    report.lines = (read as ImageTextRead).lines.map((l: ImageTextLine) => l.bounds);
+    const lines = (read as ImageTextRead).lines;
+    report.lines = lines.map((l: ImageTextLine) => l.bounds);
+    // The read text goes only into a file beside the PNG on the phone (same content as the picture), never hilog.
+    report.text = report.png.replace(/\.png$/, '.txt');
+    writeFile(report.text, lines.map((l: ImageTextLine) => l.text).join('\n'));
   }
   return done(report);
 }
