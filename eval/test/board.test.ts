@@ -41,9 +41,9 @@ describe('leaderboard', () => {
     expect(rows.map((r) => [r.system, r.mode, r.point])).toEqual([
       ['floor (today)', 'rules only', '-'],
       ['names', 'alone', 't = 0.5'],
-      ['names', 'alone', 'matched, t = 0.900'],
+      ['names', 'alone', 'matched, t = 0.9'],
       ['names', 'floor + model', 't = 0.5'],
-      ['names', 'floor + model', 'matched, t = 0.900'],
+      ['names', 'floor + model', 'matched, t = 0.9'],
     ]);
     expect(rows[1].size).toBe('3 MB');
   });
@@ -72,7 +72,7 @@ describe('chosen thresholds (--thresholds-json)', () => {
     const file = boardThresholds(rows, floorScore.harmlessHidden);
     const names = file.rows.find((r) => r.system === 'names' && r.mode === 'alone' && r.point === 'matched');
     expect(names?.threshold).toBe(0.987654321);
-    expect(rows.find((r) => r.system === 'names' && r.point.startsWith('matched'))?.point).toBe('matched, t = 0.988');
+    expect(rows.find((r) => r.system === 'names' && r.point.startsWith('matched'))?.point).toBe('matched, t = 0.987654321');
     const reused = scoreNodes(set.nodes, systemHidden({ name: 'names', withFloor: false, predictions: loaded.entries.find((e) => e.name === 'names')?.predictions ?? new Map() }, floor, names?.threshold ?? NaN));
     expect(reused).toEqual(rows.find((r) => r.system === 'names' && r.mode === 'alone' && r.point.startsWith('matched'))?.score);
     const all = file.rows.find((r) => r.system === 'all' && r.mode === 'alone' && r.point === 'matched');
