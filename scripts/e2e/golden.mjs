@@ -487,6 +487,20 @@ export function lockStateOf(dump) {
   return value === 'true' ? 'locked' : value === 'false' ? 'unlocked' : 'unknown';
 }
 
+/** Swipes the unlock routine tries before it names a lock that stays. */
+const UNLOCK_SWIPES = 10;
+
+/**
+ * The unlock routine's next step from the lock state and the swipes done so far: 'unlocked', 'swipe' only while the
+ * lock service says locked, 'still_locked' after UNLOCK_SWIPES, and 'lock_state_unknown' when the state can't be read
+ * (an unlocked phone with gesture navigation goes Home on every swipe, so it never swipes blind).
+ */
+export function unlockStepOf(lockState, swipes) {
+  if (lockState === 'unlocked') return 'unlocked';
+  if (lockState !== 'locked') return 'lock_state_unknown';
+  return swipes < UNLOCK_SWIPES ? 'swipe' : 'still_locked';
+}
+
 /** The screen-off override in ms from `hidumper -s PowerManagerService -a -a` ("OverrideTimeout=86400000ms"); 0 if none. */
 export function screenOffOverrideOf(dump) {
   const ms = /OverrideTimeout=(\d+)ms/.exec(dump)?.[1];
@@ -732,27 +746,33 @@ export function requestsOf(records) {
 
 // ---------- stage ----------
 /**
- * Wakes the screen and swipes the lock screen away until the screenlock service says unlocked, as
- * scripts/install-demo.sh does, then keeps the screen on again (unlocking drops that override).
+ * Wakes the screen and swipes the lock screen away while the screenlock service says locked, then keeps the screen
+ * on again (unlocking drops that override). Returns unlockStepOf's last answer: 'unlocked', 'still_locked' or
+ * 'lock_state_unknown'.
  */
 async function unlock() {
   dev('power-shell wakeup');
-  for (let i = 0; i < 10 && lockStateOf(dev('hidumper -s ScreenlockService -a -all')) !== 'unlocked'; i++) {
+  const stepAfter = (swipes) => unlockStepOf(lockStateOf(dev('hidumper -s ScreenlockService -a -all')), swipes);
+  let step = stepAfter(0);
+  for (let swipes = 1; step === 'swipe'; swipes++) {
     oniro(['input', '--type', 'swipe', '--fx', '0.5', '--fy', '0.85', '--fx2', '0.5', '--fy2', '0.25']);
     await pause(1000);
+    step = stepAfter(swipes);
   }
   dev(`power-shell timeout -o ${SCREEN_ON_MS}`);
+  return step;
 }
 
 /**
  * Unlocks and keeps the screen on for the task, then reads the override back (the system drops it, e.g. on an
- * unlock, and a screen that times out mid-task locks under the agent). Returns the override the phone reports.
+ * unlock, and a screen that times out mid-task locks under the agent). Returns unlock's answer and the override
+ * the phone reports.
  */
 async function keepScreenOn() {
-  await unlock();
+  const lock = await unlock();
   const read = () => screenOffOverrideOf(dev('hidumper -s PowerManagerService -a -a'));
   if (read() !== SCREEN_ON_MS) dev(`power-shell timeout -o ${SCREEN_ON_MS}`);
-  return read();
+  return { lock, override: read() };
 }
 
 /** Grants the agent the screen capture permission if it lacks it; returns what the phone reports afterwards. */
@@ -768,7 +788,7 @@ function grantCapture() {
  * [] if the page did not open or something covers it.
  */
 async function settingsDisplay() {
-  await unlock();
+  if (await unlock() !== 'unlocked') return [];
   forceStop(SETTINGS);
   start(SETTINGS, [], SETTINGS_ABILITY);
   if (!oniro(['wait', '--target', 'Display & brightness', '--timeout', '8000']).ok) return [];
@@ -1087,7 +1107,13 @@ async function runGolden(args, key) {
       `${imported.saved} details (${imported.step})`);
   }
   const screenOn = await keepScreenOn();
-  check('screen stays on during the task (screen-off override set)', screenOn === SCREEN_ON_MS, `${screenOn} ms`);
+  check('screen stays on during the task (screen-off override set)', screenOn.override === SCREEN_ON_MS,
+    `${screenOn.override} ms`);
+  check('the driver unlocked the phone before the task', screenOn.lock === 'unlocked', screenOn.lock);
+  if (screenOn.lock !== 'unlocked') {
+    return { golden: Number(key), title: golden.title, task: golden.task, passed: false, session: '',
+      end: screenOn.lock, steps: 0, approvals: 0, checks };
+  }
   const capture = grantCapture();
   check('agent may capture the screen to read photo text', capture === 'granted', capture);
   const lock = lockStateOf(dev('hidumper -s ScreenlockService -a -all'));
