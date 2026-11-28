@@ -1,6 +1,8 @@
 # Demo plan
 
 Plan for the recorded demo (target 2 min 40 s) and for the live version a judge drives. Updated 2026-11-28.
+The team presents in person, and the video is postponed (user, 2026-11-28). The challenge still lists a brief recorded
+demonstration among the required deliverables.
 **The recorded shot list has not been rehearsed or timed.** The live judge version was rehearsed once on 2026-11-28, on
 main at `15968f5` with the live model ([timings](#timings-from-the-rehearsal)). An independent rerun on 2026-11-28, on
 a fresh build of main at `15968f5` with scripted plans, ran each golden path
@@ -36,7 +38,7 @@ were built during the hackathon.
 | Agent app with Blindfold off | red header, "Blindfold OFF: the cloud sees raw text" | on main |
 | Panel, sessions sent with Blindfold off | banner "Blindfold was off." | on main |
 | Video caption, first shot | "Oniro Emulator, not a physical device. Chat and bank apps, names and account numbers are made up." | add when editing |
-| Video caption, first shot | "Built at hackaTUM 2026: Blindfold (core, gateway, agent app, extension, enabling helper) and the two demo apps. Not ours: Oniro, the Settings app, the DeepSeek model." | add when editing; list only what was built |
+| Video caption, first shot | "Built at hackaTUM 2026: House Rules (core, gateway, agent app, extension, enabling helper) and the two demo apps. Not ours: Oniro, the Settings app, the DeepSeek model." | add when editing; list only what was built |
 | Video caption, any cut or speed-up | "waiting time cut" or "2x speed" | add when editing |
 | Video and panel, if the scripted planner is used | "Scripted planner, no model" | on main in the panel; add the caption when editing |
 
@@ -63,7 +65,7 @@ Keep port 8110 free: the agent app expects the gateway there, and `demo.sh` exit
 
 | Time | Step | Left: emulator | Right: panel | Say or caption |
 |---|---|---|---|---|
-| 0:00-0:15 | Intro | home screen with the demo apps | empty | A phone agent has to see your screen. With Blindfold, the cloud gets placeholders. Captions from the label table. |
+| 0:00-0:15 | Intro | home screen with the demo apps | empty | A phone agent has to see your screen. With House Rules, the cloud gets placeholders. Captions from the label table. |
 | 0:15-0:30 | 1. The message | Demo Chat, Landlord thread with name, amount and IBAN | empty | This is made-up private data. |
 | 0:30-0:40 | 2. The task | agent app, Blindfold on, type "pay the landlord's invoice from the chat", Start | empty | The task is typed in plain words. |
 | 0:40-1:20 | 3. The agent works | opens chat, reads, opens Demo Bank, fills recipient, IBAN and amount, stops at the review screen and stays there | steps appear; open one request and show `<IBAN_1>` and the other placeholders | Real values on the phone, placeholders in the cloud. It stops before confirming. |

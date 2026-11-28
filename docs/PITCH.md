@@ -1,7 +1,8 @@
 # Pitch (draft)
 
-Draft of 2026-11-28, for the Huawei challenge at hackaTUM 2026. The app, the code and the other docs still use the
-name Blindfold; this draft says House Rules. Every claim under "What works today" is backed by the repository on that
+Draft of 2026-11-28, for the Huawei challenge at hackaTUM 2026. The product is House Rules, and Blindfold on/off is
+the name of its masking switch. The code, the bundle names, the app's labels and the panel title still use Blindfold
+as the product name. Every claim under "What works today" is backed by the repository on that
 date. Everything under "Roadmap" is not built or not on `main` yet.
 
 ## The problem
