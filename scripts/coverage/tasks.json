@@ -170,17 +170,17 @@
   }
  },
  {
-  "id": "appstore-search",
-  "task": "search the app store for a notes app",
+  "id": "settings-search",
+  "task": "search the settings for wallpaper",
   "blindfold": "on",
   "apps": [
-   "org.oniroproject.oniro_appstore"
+   "com.ohos.settings"
   ],
-  "plan": "appstore-search.jsonl",
+  "plan": "settings-search.jsonl",
   "expect": {
-   "bundle": "org.oniroproject.oniro_appstore",
+   "bundle": "com.ohos.settings",
    "texts": [
-    "results for"
+    "Home screen & style > Wallpapers"
    ]
   }
  },

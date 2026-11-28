@@ -1,4 +1,0 @@
-{"thought": "open the App Store", "action": {"type": "open_app", "app": "org.oniroproject.oniro_appstore"}}
-{"thought": "open the search", "action": {"type": "tap", "target": {"text": "Search apps and games"}}}
-{"thought": "type the search", "action": {"type": "type", "target": {"flag": "editable"}, "text": "notes"}}
-{"thought": "there is no key to start the search; stop here", "action": {"type": "done", "summary": "Typed the search."}}
