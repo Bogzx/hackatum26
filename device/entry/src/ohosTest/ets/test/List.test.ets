@@ -1,5 +1,6 @@
 import agentTest from './Agent.test';
 import busAgentControlTest from './BusAgentControl.test';
+import detailsTest from './Details.test';
 import emptyFieldTest from './EmptyField.test';
 import httpPlannerTest from './HttpPlanner.test';
 import launcherTapTest from './LauncherTap.test';
@@ -22,4 +23,5 @@ export default function testsuite() {
   launcherTapTest();
   ownerSecretsTest();
   wantCommandTest();
+  detailsTest();
 }
