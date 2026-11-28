@@ -1,4 +1,4 @@
-# realdev: the dev set (real Oniro screens, synthetic values, labelled by hand)
+# realdev: the dev set (real Oniro screens, synthetic values, labelled by an AI agent, no person checked)
 
 A small labelled **dev set** for choosing thresholds and comparing runs. Every agent may score on it as often as
 it likes. It is not a test set: final numbers come from the frozen test set (`eval/testset`) and the pairs set
@@ -34,7 +34,8 @@ hold 76 private values: 27 names, 20 dates and times, 9 phone numbers, 6 address
 3. Labels follow the frozen set's rules (`eval/testset/README.md`, "Labelling rules") word for word. One rule
    that set never needed: in the Demo Shop the order or basket total is the user's transaction (`AMOUNT`); unit
    prices and line totals are the shop's price list (harmless). App Store developer names are public listings
-   (harmless). Every scored text has a hand label, and the build fails on a text with none. I read all 234 nodes
+   (harmless). Every scored text has a label, written per text by the masker agent (an AI coding agent that also wrote the rules
+   being scored; no person checked the labels), and the build fails on a text with none. The agent read all 234 nodes
    with their labels.
 4. `npm run realdev:build` writes the files; the test suite checks the committed files are exactly what the spec
    builds, the disjointness below, and that the floor lines up with every node.

@@ -37,9 +37,9 @@ with the same role is scored once. That leaves 308 nodes: 150 hold at least one 
 
 ### Labels
 
-Every scored text carries a hand label. Texts an edit wrote are labelled in the edit itself; every
+Every scored text carries a label, written per text. Texts an edit wrote are labelled in the edit itself; every
 other text is listed either with its private values marked or as harmless, and the build fails on a text in
-neither list. One person (the masker author) labelled and read all 308 nodes before the freeze. The rules, in
+neither list. The masker agent, an AI coding agent that also wrote the rules being scored, labelled and read all 308 nodes before the freeze; no person checked the labels, and there is no agreement figure. The rules, in
 short:
 
 - Private: a person's name (also inside a device, file or folder name), phone, email, IBAN (also with a wrong

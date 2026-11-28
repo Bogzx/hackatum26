@@ -30,7 +30,7 @@ Build: `npm run pairs:build` (`src/pairs/`). A test checks the files are exactly
 
 ### Values
 
-The values (`src/pairs/values.ts`) were hand-written for this set on 2026-11-28. They are synthetic and checked against
+The values (`src/pairs/values.ts`) were written for this set on 2026-11-28 by the masker agent (an AI coding agent that also wrote the rules being scored; no person checked them). They are synthetic and checked against
 the frozen set's values (no value is shared; single common words like "May" are shared by design). 30
 two-word person names made of ordinary words ("Penny Gold", "Hazel Brook"), 30 one-word given names that are
 ordinary words ("Hope", "Ivy"; "Mark", "Bill", "Grant", "Chase" also work as button labels), 20 small-business

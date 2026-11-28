@@ -9,7 +9,8 @@ separate evaluation in [`eval/RESULTS.md`](../eval/RESULTS.md).
 Two frozen sets are used:
 
 - **The test set** (`eval/testset/`): 308 text nodes from 55 real Oniro screens with 179 private values, labelled
-  by hand. It measures how many values leak and how much harmless text is hidden.
+  per text by the masker agent, an AI coding agent that also wrote the rules being scored, with no person checking the
+  labels. It measures how many values leak and how much harmless text is hidden.
 - **The pairs set** (`eval/pairs/`): 650 pairs of one string that is private on one screen and harmless on another.
   It measures whether a detector uses the screen around a string, not just the string itself.
 
@@ -52,7 +53,7 @@ longer text on the private side ("Transfer, Penny Gold"), so text alone can sepa
 | Directory | `eval/testset/` | `eval/pairs/` |
 | Size | 308 nodes, 55 screens, 10 apps, 179 private values, 584 harmless words | 650 pairs (1300 nodes): 545 node pairs, 105 word pairs; node pairs L 210, R 210, S 125; 125 in the unseen-name split |
 | Screens | real emulator dumps of our two fixture apps and eight stock Oniro apps | the same dumps, with a value written into one real node |
-| Labels | by hand, against written rules | by construction from the slot the value was put in |
+| Labels | per text by the masker agent (an AI coding agent that also wrote the rules being scored), against written rules; no person checked them | by construction from the slot the value was put in |
 | Method | [`eval/testset/METHOD.md`](../eval/testset/METHOD.md), [`README.md`](../eval/testset/README.md) | [`eval/pairs/README.md`](../eval/pairs/README.md) |
 | Frozen | 2026-11-28, PR #123 | 2026-11-28, PR #155 |
 | `nodes.jsonl` sha256 | `56c5c57f1520ff050d7540a90e18c323b3d106b73e394e29282940778ebdec6c` | `da2d13f518874b3488a89f8fabafcc893eed27fd07ad5f1c3689605da6ebf912` |
@@ -248,8 +249,9 @@ their own uncertainty.
 - **Languages.** The masker's common-word lists are English, German and Polish. Values are mostly in those
   languages; the pairs set's unseen split adds names that are ordinary words in Spanish, Finnish, Turkish,
   Japanese and Slavic languages. Other languages are untested.
-- **Who labelled it.** The labels and the pairs' slots were written by the same team that builds the masker, under
-  written rules that anyone can contest in the READMEs. The pairs' L/R/S ranges are a judgement per slot.
+- **Who labelled it.** The labels and the pairs' slots were written by the masker agent, an AI coding agent that also
+  wrote the rules being scored, under written rules that anyone can contest in the READMEs. No person checked the
+  labels and there is no agreement figure. The pairs' L/R/S ranges are a judgement per slot.
 - **What a pairwise score does not show.** It is a ranking measure: it says whether a detector scores the private
   instance higher, not whether either one is masked. A system can rank every pair right and still mask nothing at
   its threshold. The "accuracy at threshold" column of `pairs:score` covers that: at threshold 0.5 no system gets

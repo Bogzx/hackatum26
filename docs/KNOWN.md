@@ -106,7 +106,7 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
   55 screens, 10 apps), the rule and word-list masker let through 22 of 179 values at the set's freeze (#123). At the feature freeze, commit
   `5fd5a84`, it lets through 30 of 179: 19 are clock times only, which stay readable on purpose (below), and 11 of 160
   are other values, 6 of them among the 26 names made of common words. It hides 57 of 584 harmless words (9.8%;
-  `npm run testset:score`). On realdev, a hand-labelled development set of real screens, it lets through 21 of 76 (3 of
+  `npm run testset:score`). On realdev, a development set of real screens labelled by the masker agent (an AI coding agent that also wrote the rules being scored; no person checked the labels), it lets through 21 of 76 (3 of
   63 excluding clock times) and hides 51 of 571 (8.9%; `npm run realdev:score`).
 - Clock times are not masked (owner, 2026-11-28): the agent has to read an event's time to set a time picker, and a
   time of day alone says little about anyone. Dates stay masked. Both labelled sets count times as private, so the
@@ -129,7 +129,7 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
 - The twin draws the screen data the cloud gets, which has no colours, images or status bar, so it shows layout and text
   only and does not look like the real screen.
 - Saved details, such as a name read from an ID photo (on the emulator the photo is a generated specimen card put in
-  Downloads; there is no camera), get one question per app. The first question in an app names
+  Downloads, not taken with a camera), get one question per app. The first question in an app names
   every saved detail not yet decided for that app, whatever document or import it came from (saved details carry no
   source yet), and one yes releases exactly those, to that app, for the task. The E7 rerun at `f4509c8` found 0 of 460
   with every prompt denied and 8 of 460 with every prompt approved, all behind a prompt. Measured in a host simulation
