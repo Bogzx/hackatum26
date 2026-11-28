@@ -10,6 +10,12 @@ dump caught the lock screen, while the agent's own end screenshot shows Dark sel
 path 2 stopped after typing the IBAN. Since #87, path 2 runs the same task as path 1: it fills recipient, IBAN and
 amount with the raw values and stops at the review screen.
 
+A second rerun on `f582a93`, three rounds with scripted plans: paths 1, 2 and 3 passed 3 of 3 (paths 1 and 2 on
+"Review transfer" with the real values, never confirmed; path 3 with two approvals each time), path 4 2 of 3. In the
+failed round the screen reads timed out after Settings opened ([KNOWN.md](KNOWN.md)). A second live rehearsal on the
+same commit passed each step it ran: the judge's message, the payment with the live model (task passed in from the
+host, on a second gateway), the search, the reset and the scripted injection. It did not run Blindfold off.
+
 ## Screen layout
 
 One laptop screen, recorded as it is. Left: the Oniro Emulator. Right: the gateway panel "What the cloud saw" at
@@ -35,10 +41,13 @@ were built during the hackathon.
 
 ## Before recording
 
+Keep port 8110 free: the agent app expects the gateway there, and `demo.sh` exits with code 6 if the port is taken.
+
 1. Run `scripts/demo.sh` with the key in `.env` (`--planner deepseek`). It starts the emulator, installs the apps,
    enables the extension, resets the chat, moves earlier sessions out of the panel and starts the gateway. This matters
    because the panel search covers every recorded session, so an earlier Blindfold-off run would produce hits.
-2. Force-stop Settings, or it may reopen on a subpage, and check that the theme is light.
+2. After the emulator boots, open Settings once to get its slow first start out of the way. Then force-stop it, or it
+   may reopen on a subpage, and check that the theme is light.
 3. Check that the panel is empty and the agent app reports the gateway as reachable.
 4. The seeded Landlord thread asks for 850.00 EUR to "Maria Nowak", IBAN `DE89 3704 0044 0532 0130 00`, an example
    IBAN. All of it is made up.

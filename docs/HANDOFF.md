@@ -2,7 +2,7 @@
 
 Replace this file, don't append to it. Keep it under 150 lines. History lives in git.
 
-## NOW (2026-11-28 07:57 EET)
+## NOW (2026-11-28 08:20 EET)
 
 - Goal: build Blindfold (decided 2026-11-28 ~04:30 by Bogdan) for the Huawei challenge at hackaTUM 2026. Design in
   [idea/BLINDFOLD.md](idea/BLINDFOLD.md); rules, golden paths and the LLM spend cap in [CLAUDE.md](../CLAUDE.md).
@@ -17,28 +17,31 @@ Replace this file, don't append to it. Keep it under 150 lines. History lives in
 
 ## State
 
-- On main (f582a93, up to PR #95): core, gateway and panel, phone app, extension and helper, demo chat and bank, build,
-  install, demo (`demo.sh --reset`) and e2e scripts, live eval, `docs/ARCHITECTURE.md`, screenshots (#77). Prompt
-  `plan-v5`.
-- Emulator e2e with scripted plans, independent rerun on 15968f5, three rounds: golden paths 1, 2 and 3 passed 3 of 3,
-  path 4 2 of 3 (the check's Settings dump caught the lock screen). At that commit path 2 stopped after typing the
-  IBAN; since #87 it runs path 1's task through the review screen. A rerun on f582a93 is due about 08:20 (marker in
-  the README).
-- Live judge version rehearsed once on 15968f5 (payment, search, Blindfold off, injection), timings in [DEMO.md](DEMO.md). The recorded shot list is not rehearsed.
+- On main (367ddfa, up to PR #97): core, gateway and panel, phone app, extension and helper, demo chat and bank,
+  build, install, demo (`demo.sh --reset`) and e2e scripts, live eval, `docs/ARCHITECTURE.md`, screenshots (#77).
+  Prompt `plan-v5`.
+- Works: emulator e2e with scripted plans, independent rerun on f582a93, three rounds: golden paths 1, 2 and 3 passed
+  3 of 3 (1 and 2 on "Review transfer", never confirmed), path 4 2 of 3 (screen reads timed out after Settings
+  opened). Fresh-clone run of the README at b956813 worked; path 4 failed once in 2 runs.
+- Live judge version rehearsed on 15968f5 (payment, search, Blindfold off, injection; timings in [DEMO.md](DEMO.md))
+  and on f582a93 (payment, search, reset, scripted injection). The recorded shot list is not rehearsed. A live demo
+  needs port 8110 free.
 - Latency per step measured: [AI-INTEGRATION.md](AI-INTEGRATION.md).
 - Live eval ([results](../eval/RESULTS.md), read the Correction at its top): `plan-v3` payment tasks 14/15 on, 13/15
   off. Private values sent: 43 of 408 on, 379 of 408 off; invoice name, IBAN and amount never sent with Blindfold on.
   The 43 are "Test Person", "Corner Market" and "Example Studio", all common words. The earlier "0 of 426" was wrong
   (#89). `plan-v4` check: 5/6 on, 6/6 off, 15 of 136 sent on. `plan-v5` check, Blindfold on: `rent` 2/3, `gp1` 1/1,
   10 of 111 sent, $0.0337.
-- Open: #96 (e2e driver: unlock before the Settings check, approval probe).
+- Open: #98 (retry failed screen reads while an app starts). Its first version (e2115f3) failed 1 of 3
+  cold-start runs of path 4 on the emulator. The current version (257b828) retries every read error and had not run on
+  the emulator at 08:14.
+- Open: flaky `SettledRead` on-device test; launcher restart after `oniro-app test` ([KNOWN.md](KNOWN.md)).
 
 ## Next
 
-1. Merge the open PRs that are green.
-2. Add the f582a93 rerun result to the README, DEMO.md and AI-INTEGRATION.md.
-3. Rehearse the [DEMO.md](DEMO.md) shot list (`demo.sh --reset` between runs) and record the video.
-4. [KNOWN.md](KNOWN.md) lists what stays open.
+1. Merge #98 if it is green and passes on the emulator, then update its line in KNOWN.md.
+2. Rehearse the [DEMO.md](DEMO.md) shot list (`demo.sh --reset` between runs) and record the video.
+3. [KNOWN.md](KNOWN.md) lists what stays open.
 
 ## Needs a human
 
