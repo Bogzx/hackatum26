@@ -1,5 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import { abilityDelegatorRegistry, Driver } from '@kit.TestKit';
+import { CommonWords, defaultWords } from 'blindfold_core';
 import { ForegroundSwitch } from '../../../main/ets/agent/BusUserChannel';
 import { Device, ScreenAccess } from '../../../main/ets/agent/composition';
 import { DriverLookupSource } from '../uitest/DriverLookupSource';
@@ -32,6 +33,7 @@ export class UiTestDevice implements Device {
   private source: SourceKind;
   private apps: UiTestAppCatalog;
   private front: FrontApp;
+  private words: CommonWords | undefined = undefined;
 
   constructor(ownBundle: string, source: SourceKind) {
     this.driver = Driver.create();
@@ -55,7 +57,7 @@ export class UiTestDevice implements Device {
 
   screenAccess(): ScreenAccess {
     const source: ScreenSource = this.source === 'lookup'
-      ? new DriverLookupSource(this.driver, this.ownBundle)
+      ? new DriverLookupSource(this.driver, this.ownBundle, this.commonWords())
       : new DumpLayoutSource(this.driver, this.ownBundle);
     const reader = new UiTestScreenReader(source);
     const access: ScreenAccess = {
@@ -64,6 +66,13 @@ export class UiTestDevice implements Device {
       apps: this.apps,
     };
     return access;
+  }
+
+  private commonWords(): CommonWords {
+    if (this.words === undefined) {
+      this.words = defaultWords();
+    }
+    return this.words;
   }
 
   foreground(): ForegroundSwitch {
