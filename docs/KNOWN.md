@@ -17,9 +17,37 @@ Partly built:
   screens as personal and left the frozen test set's result unchanged, so today it changes nothing. It costs about 9.6
   ms per candidate on the emulator, up to about 445 ms for a screen with 48 (#170). A build without the model file
   masks with the rules alone.
-- **Text in pictures.** Screen capture (#122), a text detector that finds line boxes (#147) and the "Read text in
-  pictures" permission switch (#164) are merged, and the core can mask text read from a photo (#168). Text recognition
-  is not merged and the phone's agent is not wired to read pictures, so turning the switch on changes nothing yet.
+
+## On a Huawei phone
+
+On retail HarmonyOS 7 (Huawei Mate 80, API 26) a third-party app gets no accessibility extension, so the way House
+Rules reads and operates the screen on the Oniro emulator does not work there.
+
+- Installing the agent with the accessibility permission in a debug profile fails (error 9568289). AppGallery Connect
+  refuses to grant it: "check aclPermissionList failed, exist permission not in support scope". The same happens for
+  the two permissions the setup helper needs.
+- The phone's Settings offer no way to turn on a third-party accessibility service, and Huawei's API reference says of
+  the calls our extension uses that the capabilities are "no longer available in the system".
+
+On the Mate the route is a UiTest runner instead: the agent loop runs inside the agent's test package, started from a
+laptop with `scripts/phone-runner.sh` (`aa test`), and masking still happens on the phone. It differs from the
+extension in these ways:
+
+- Screens are flat: no containers, no clickable rows and no clickable, scrollable or checkable flags.
+- Switches and sliders are not read. In live runs through the runner on the emulator, the Wi-Fi and brightness tasks
+  failed for that reason.
+- Images are not seen, so text in photos is not read on the Mate.
+- Status bar texts, such as the clock and battery level, are read with the screen.
+- Reads are slow. In a probe on the Mate one read took 1.2 to 1.6 s on the demo chat and bank form, 2.0 s on the
+  Settings home and 3.8 s on the new contact form.
+
+So far the signed apps install on the Mate, and UiTest probes there clicked and typed in the demo chat. On the
+emulator, golden paths 1, 3 and 7 passed through the runner with scripted plans. A full agent run on the Mate has not
+been reported yet.
+<!-- TODO: results of the Mate run -->
+
+We found no API for a third-party quick-settings tile on either HarmonyOS 7 or the Oniro emulator, so the Blindfold
+switch is only in the app.
 
 ## Open problems
 
@@ -107,8 +135,9 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
 
 ## Limits of the agent
 
-- The phone's agent reads only the accessibility tree. Text inside images and apps with no usable tree are invisible
-  to it.
+- Apps with no usable accessibility tree are invisible to the agent. The one exception is large pictures on the
+  Oniro emulator: the phone reads up to two per screen with on-device text recognition (#168, #179, #180), which needs
+  the screen capture permission. Small images are not read.
 - There is no submit or Enter action, so a search or form that needs the keyboard's Enter key cannot be sent that way
   (#146).
 - Typing does not work in apps with their own keypad: setting the text failed on the Calculator (#146) and on the
@@ -134,7 +163,8 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
 
 ## Platform and setup
 
-- Tested on the Oniro Emulator only, not on a physical device.
+- Golden path results come from the Oniro Emulator. For the physical device see
+  [On a Huawei phone](#on-a-huawei-phone).
 - Enabling the accessibility extension needs a `system_basic` helper app, which is meant for the emulator. It has
   to run again after every emulator restart and every reinstall of the agent app.
 - The accessibility APIs used are deprecated since API 12.
