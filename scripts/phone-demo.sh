@@ -9,7 +9,7 @@
 #   scripts/phone-demo.sh task   [--host H] [--serial S] [--port P] [--blindfold off] "<task>"
 #   scripts/phone-demo.sh stop   [--host H] [--serial S] [--port P]
 #
-# deploy: builds agent, assistant, the agent's test HAP (the runner), chat, bank and shop here (one heavy build), stages them in
+# deploy: builds agent, assistant, the agent's test HAP (the runner), chat, bank, shop and checkin here (one heavy build), stages them in
 #   dist/phone-demo/ with a manifest (git commit, bundle, versionCode, sha256). For a phone the staged copies say
 #   compileSdkType HarmonyOS, which `oniro-app sign --harmonyos` requires; the HAP is otherwise unchanged. With
 #   --host, copies the staged HAPs, this script, phone-runner.sh, runner-apps.mjs, gateway/ and core/src to
@@ -42,7 +42,7 @@ STAGE="$ROOT/dist/phone-demo"
 STATE="$ROOT/dist/phone-demo-state"
 REMOTE_DIR=blindfold-phone-demo # under the remote home
 AGENT=org.blindfold.agent
-NAMES=(agent agent-test assistant chat bank shop)
+NAMES=(agent agent-test assistant chat bank shop checkin)
 
 log() { echo "phone-demo: $*"; }
 die() { local code=$1; shift; echo "phone-demo: $*" >&2; exit "$code"; }
@@ -84,14 +84,15 @@ bundle_of() {
     chat) echo org.blindfold.fixture.chat ;;
     bank) echo org.blindfold.fixture.bank ;;
     shop) echo org.blindfold.fixture.shop ;;
+    checkin) echo org.blindfold.fixture.checkin ;;
   esac
 }
 
 # --- On the build machine -----------------------------------------------------------------------------------------
 
-# Builds the six HAPs into dist/ (the test HAP into dist/agent-test.hap, signed for the emulator like the rest).
+# Builds the seven HAPs into dist/ (the test HAP into dist/agent-test.hap, signed for the emulator like the rest).
 build() {
-  "$ROOT/scripts/build-haps.sh" agent assistant chat bank shop || die 3 "build-haps.sh failed"
+  "$ROOT/scripts/build-haps.sh" agent assistant chat bank shop checkin || die 3 "build-haps.sh failed"
   local out
   out=$(cd "$ROOT/device" && oniro-app build --module entry@ohosTest --json 2>&1) ||
     { echo "$out" | tail -20 >&2; die 3 "building the agent's test HAP failed"; }
