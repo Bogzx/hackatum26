@@ -4,9 +4,10 @@
 //   node --test scripts/e2e/*.test.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { test } from 'node:test';
 import {
-  amountValue, bankFields, bankScreenOf, canaryForms, captureGrantOf, confirmTaps, contactCanaryForms, contactDetail, darkModeOf, deliveryCanaryForms, frontNodes,
+  amountValue, bankFields, errorText, bankScreenOf, canaryForms, captureGrantOf, confirmTaps, contactCanaryForms, contactDetail, darkModeOf, deliveryCanaryForms, frontNodes,
   leakCounts, lockStateOf, parseLayout, placeOrderTaps, requestsOf, runnerTaskEnds, screenOffOverrideOf, shopOrder,
   shopScreenOf, taskEndOf,
 } from './golden.mjs';
@@ -203,4 +204,13 @@ test('the contact\'s name and number count as leaked where they show raw, and no
   const raw = leakCounts(data('contacts-saved.json'), forms);
   assert.ok(raw.name > 0 && raw.phone > 0, JSON.stringify(raw));
   assert.equal(total(leakCounts(JSON.stringify(records('contacts-run.jsonl')), forms)), 0);
+});
+
+test('a gateway request that fails says why (refused, reset), not only "fetch failed", so a broken run can be routed', async () => {
+  const server = createServer();
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  await new Promise((resolve) => server.close(resolve));
+  const error = await fetch(`http://127.0.0.1:${port}/api/health`).catch((e) => e);
+  assert.match(errorText(error), /^fetch failed: .*ECONNREFUSED/);
 });

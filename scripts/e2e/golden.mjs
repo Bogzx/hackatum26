@@ -797,6 +797,18 @@ async function runGolden(args, key) {
   return { golden: Number(key), title: golden.title, task: golden.task, passed, session: task.id, end: task.end, steps, approvals, checks };
 }
 
+/**
+ * An error as one line with its causes: fetch only says "fetch failed" and keeps why (ECONNREFUSED, a reset socket) in
+ * `cause`.
+ */
+export function errorText(error) {
+  const parts = [];
+  for (let e = error; e !== undefined && e !== null && parts.length < 5; e = e?.cause) {
+    parts.push(e?.code ? `${e.message ?? e} (${e.code})` : String(e?.message ?? e));
+  }
+  return parts.join(': ');
+}
+
 // ---------- main ----------
 async function main() {
   const args = parseArgs(process.argv.slice(2));
@@ -810,7 +822,7 @@ async function main() {
     try {
       result = await runGolden(args, key);
     } catch (error) {
-      result = { golden: Number(key), title: GOLDENS[key].title, passed: false, error: String(error?.message ?? error), checks: [] };
+      result = { golden: Number(key), title: GOLDENS[key].title, passed: false, error: errorText(error), checks: [] };
     }
     if (GOLDENS[key].expect === 'dark_mode_on') {
       const theme = await lightMode().catch((error) => String(error?.message ?? error));
