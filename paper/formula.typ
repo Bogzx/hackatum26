@@ -43,7 +43,8 @@ shift zero. The frozen-set result is pending (end of this appendix).
   [$nu, pi_0$], [Strength of the word's prior on the phone, in pseudo-observations; its prior log-odds
     $pi_0(w) = macron(beta) thin beta^top pi(w) + b$.],
   [$Lambda_d (w)$], [Log Bayes factor of the phone's own observations of $w$; zero when it has none.],
-  [$r_kappa$], [Chance that the planner acts on a node of kind $kappa$ in a step, from recorded sessions.],
+  [$r_kappa$], [Fraction of text-node exposures of kind $kappa$ that lie in the acted-on subtree, from recorded
+    sessions.],
   [$C_"hide", C_"leak", eta$], [Cost of hiding a harmless word and of leaking a private one;
     $C_"hide" (kappa) = C_0 (1 + eta thin r_kappa)$, so $eta$ prices a needed node in hidden words.],
   [$s^star$], [Logit of the rule; @formula-rule.],
@@ -91,7 +92,8 @@ log-odds, minus the prior's, is the device term:
 $ Lambda_d (w) = ln frac(nu thin sigma(pi_0 (w)) + k_d^+(w), nu thin sigma(-pi_0 (w)) + k_d^-(w)) - pi_0 (w). $
 <formula-device>
 
-It is zero without observations, and it grows as observations accumulate, at a speed set by $nu$. When
+It is zero without observations. Positive observations raise it and negative observations lower it, and $nu$
+sets how strongly the initial prior holds against them. When
 $k_d^+ > 0$ and $k_d^- = 0$, $Lambda_d -> infinity$ as $nu -> 0$. This resembles a positive-only name-memory rule,
 but is not identical to the implemented memory: core captures only eligible names, remembers whole names in a
 bounded store, and exempts control labels. With both positive and negative evidence the limit is finite.
@@ -107,11 +109,12 @@ Bayes' decision rule with asymmetric costs hides a candidate when its posterior 
 $C_"hide" \/ C_"leak"$. Hiding a harmless word costs readability everywhere, and more where the planner needs the
 node to act. With $C_"hide" (kappa) = C_0 (1 + eta thin r_kappa)$ and $C_"leak"$ the same for every kind, the
 rule is @formula-rule with a per-kind shift $-ln(1 + eta thin r_kappa)$. The constant $C_0 \/ C_"leak"$ is what
-matched over-masking sets through $tau$, so $eta = 0$ is matched over-masking itself. We measured $r_kappa$ from
-376 recorded agent sessions (2,035 steps, no model calls): the planner acts on row text in 0.118 of the steps that
-show a row, on static text in 0.063, on prose in 0.049, and never on the text of a filled input.
+matched over-masking sets through $tau$, so $eta = 0$ is matched over-masking itself. Across 376 recorded agent
+sessions and 2,035 steps (no model calls), the acted-on subtree contains 359 of 3,045 row-text exposures (0.118),
+836 of 13,237 static-text exposures (0.063), 168 of 3,441 prose exposures (0.049), and none of 1,107 input-text
+exposures. A node appearing in several steps contributes an exposure in each step.
 
-*Dropped.* On devhard every $eta > 0$ at the chosen $omega$ leaked more: the mean rose from 229.6 at $eta = 0$ to
+*Dropped.* On devhard every tested positive $eta$ at the chosen $omega$ leaked more: the mean rose from 229.6 at $eta = 0$ to
 231.2, 235.8 and 237.6 at $eta = 10, 100, 1000$. Its gain, if there is one, would be in task success, and nothing
 offline measures that.
 
@@ -149,9 +152,10 @@ $eta in {0, 10, 100, 1000}$ and $nu$ off or in ${0.1, 1, 10}$.
 Dropping each term in turn from the full rule ($omega = 2$, $eta = 10$, $nu = 1$; mean 231.2) gives 236.0 without
 term 1, 231.2 without term 2, and 229.6 without term 3. Term 1 stays, and the other two go. The fitted constants,
 relative to E6's own prior term: $beta_"input" = 0.77$ $[-0.48, 3.82]$, $beta_"prose" = 2.01$ $[1.51, 2.89]$,
-$beta_"row" = 5.89$ $[2.57, 8.17]$, $beta_"static" = 2.10$ $[1.72, 2.64]$, and $alpha = 0.90$. On realdev, at
-the floor's budget, floor + the rule leaks 1 of 63 values, floor + E6 2 and the floor 3; with 9 personal
-candidates on that set, one value is within noise.
+$beta_"row" = 5.89$ $[2.57, 8.17]$, $beta_"static" = 2.10$ $[1.72, 2.64]$, and $alpha = 0.90$. On realdev at
+the floor's budget, floor + the rule leaks 1 of 63 values, floor + E6 leaks 2, and the floor leaks 3. Only 9
+scored candidates are personal; a one-value difference is a small count, and we have not estimated its
+uncertainty.
 
 == What the result can and cannot carry
 
