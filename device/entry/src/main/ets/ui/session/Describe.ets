@@ -168,8 +168,11 @@ function failedTitle(cause: TaskFailCause): string {
 
 export function describeResult(result: TaskResult): ResultView {
   switch (result.kind) {
-    case 'done':
-      return new ResultView(result.kind, 'success', 'Task finished', (result as TaskDone).summary);
+    case 'done': {
+      // The display copies hold the real values: this screen is the owner's phone.
+      const done = result as TaskDone;
+      return new ResultView(result.kind, 'success', 'Task finished', done.displaySummary ?? done.summary);
+    }
     case 'cancelled':
       return new ResultView(result.kind, 'neutral', 'Task cancelled', '');
     case 'step_limit':
@@ -180,7 +183,7 @@ export function describeResult(result: TaskResult): ResultView {
     }
     default: {
       const failed = result as TaskFailed;
-      return new ResultView(result.kind, 'danger', failedTitle(failed.cause), failed.reason);
+      return new ResultView(result.kind, 'danger', failedTitle(failed.cause), failed.displayReason ?? failed.reason);
     }
   }
 }

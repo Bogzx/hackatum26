@@ -218,7 +218,7 @@ export class AgentSession {
         return;
       }
     }
-    const detail = record.outcome === 'ok' ? '' : record.note;
+    const detail = record.outcome === 'ok' ? '' : message.displayNote ?? record.note;
     this.append(new LogEntry(this.nextKey(), record.step, title, detail, record.outcome,
       record.outcome === 'refused', '', ''));
   }
@@ -226,17 +226,18 @@ export class AgentSession {
   private refused(notice: RefusalNotice): void {
     const title = refusalTitle(notice);
     const app = this.appName(notice.app);
+    const reason = notice.displayReason ?? notice.reason;
     const last = this.entries.length - 1;
     if (last >= 0) {
       const row = this.entries[last];
       // The step record came first: turn its row into the refusal.
       if (row.blocked && row.app === '') {
-        this.replace(last, new LogEntry(`${row.key}n`, row.step, title, notice.reason, 'refused', true, row.title,
+        this.replace(last, new LogEntry(`${row.key}n`, row.step, title, reason, 'refused', true, row.title,
           app));
         return;
       }
     }
-    this.append(new LogEntry(this.nextKey(), -1, title, notice.reason, 'refused', true, '', app));
+    this.append(new LogEntry(this.nextKey(), -1, title, reason, 'refused', true, '', app));
   }
 
   // Asks the view to scroll to the newest row again.
