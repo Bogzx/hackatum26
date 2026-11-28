@@ -71,7 +71,7 @@ export function outcomeLabel(outcome: StepOutcome): string {
   }
 }
 
-function valueName(type: string): string {
+export function valueName(type: string): string {
   switch (type) {
     case 'IBAN':
       return 'IBAN';
