@@ -119,6 +119,12 @@ export class LauncherAppCatalog implements AppCatalog {
       const own: OutcomeNotFound = { kind: 'not_found', message: 'the agent does not open itself' };
       return own;
     }
+    return this.launch(app);
+  }
+
+  // Opens any app on the home screen, the agent's own screen included (Foreground uses it). The model's open_app
+  // goes through open, which refuses the agent.
+  async launch(app: string): Promise<ActionOutcome> {
     try {
       await this.goHome();
       for (let page = 0; page < MAX_PAGES; page++) {

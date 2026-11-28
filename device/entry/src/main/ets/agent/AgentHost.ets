@@ -16,11 +16,13 @@ import {
   TaskOptions,
   TaskResult,
 } from 'blindfold_core';
-import { EVENT_TO_UI, publish } from '../bus/Bus';
+import { AGENT_BUNDLE, EVENT_TO_UI, publish } from '../bus/Bus';
 import { BusCommand, DebugCommand, DebugReply } from '../bus/Messages';
 import { errorText, sleep } from './A11yRead';
 import { BusUserChannel } from './BusUserChannel';
 import { compose } from './composition';
+import { Foreground } from './Foreground';
+import { LauncherAppCatalog } from './LauncherAppCatalog';
 
 const DOMAIN = 0xB1F0;
 const TAG = 'BFHOST';
@@ -74,6 +76,10 @@ export class AgentHost {
     }
   }
 
+  private foreground(): Foreground {
+    return new Foreground(this.ctx, new LauncherAppCatalog(this.ctx, AGENT_BUNDLE), AGENT_BUNDLE);
+  }
+
   private commonWords(): CommonWords {
     if (!this.words) {
       this.words = defaultWords();
@@ -91,7 +97,7 @@ export class AgentHost {
       hilog.warn(DOMAIN, TAG, 'start ignored: empty task');
       return;
     }
-    const user = new BusUserChannel((event: Object) => this.send(event));
+    const user = new BusUserChannel((event: Object) => this.send(event), this.foreground());
     this.user = user;
     const options: TaskOptions = {
       sessionId: 'dev-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e6).toString(36),
@@ -126,8 +132,8 @@ export class AgentHost {
 
   private async debugCommand(cmd: DebugCommand): Promise<string> {
     if (!this.debugDeps) {
-      this.debugDeps = compose(this.ctx, cmd.gateway ?? '', new BusUserChannel((e: Object) => this.send(e)),
-        this.commonWords());
+      const user = new BusUserChannel((e: Object) => this.send(e), this.foreground());
+      this.debugDeps = compose(this.ctx, cmd.gateway ?? '', user, this.commonWords());
     }
     const d = this.debugDeps;
     if ((cmd.delayMs ?? 0) > 0) {
@@ -152,8 +158,8 @@ export class AgentHost {
           protocol: PROTOCOL, sessionId: 'device-smoke', step: 0, task: 'smoke test', blindfold: 'on',
           screen: screen, apps: [], history: [], handles: []
         };
-        const planner = compose(this.ctx, cmd.gateway ?? '', new BusUserChannel((e: Object) => this.send(e)),
-          this.commonWords()).planner;
+        const user = new BusUserChannel((e: Object) => this.send(e), this.foreground());
+        const planner = compose(this.ctx, cmd.gateway ?? '', user, this.commonWords()).planner;
         return JSON.stringify(await planner.plan(req));
       }
       default:

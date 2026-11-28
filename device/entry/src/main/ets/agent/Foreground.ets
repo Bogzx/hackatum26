@@ -1,0 +1,49 @@
+import { AccessibilityExtensionContext } from '@kit.AccessibilityKit';
+import { hilog } from '@kit.PerformanceAnalysisKit';
+import { ActionOutcome } from 'blindfold_core';
+import { activeRoot, errorText, readString } from './A11yRead';
+import { LauncherAppCatalog } from './LauncherAppCatalog';
+
+const DOMAIN = 0xB1F0;
+const TAG = 'BFHOST';
+
+// While the agent waits for the user (a question or an approval), its own screen has to be in front so the dialog
+// is seen. Afterwards the app the task was working in comes back, so the next observe reads that app, never ours.
+// Both go through the launcher, the same path open_app uses (a normal app cannot start another one).
+export class Foreground {
+  private ctx: AccessibilityExtensionContext;
+  private launcher: LauncherAppCatalog;
+  private ownBundle: string;
+
+  constructor(ctx: AccessibilityExtensionContext, launcher: LauncherAppCatalog, ownBundle: string) {
+    this.ctx = ctx;
+    this.launcher = launcher;
+    this.ownBundle = ownBundle;
+  }
+
+  // Brings the agent's screen to the front; returns the app that was in front ('' if it could not be read).
+  async bringOwn(): Promise<string> {
+    let front = '';
+    try {
+      front = await readString((await activeRoot(this.ctx)).attributeValue('bundleName'));
+    } catch (e) {
+      hilog.warn(DOMAIN, TAG, 'front app unreadable: %{public}s', errorText(e as Object));
+    }
+    if (front !== this.ownBundle) {
+      this.report('bring forward', await this.launcher.launch(this.ownBundle));
+    }
+    return front;
+  }
+
+  // Reopens the app that was in front before bringOwn.
+  async restore(app: string): Promise<void> {
+    if (app === '' || app === this.ownBundle) {
+      return;
+    }
+    this.report('reopen ' + app, await this.launcher.launch(app));
+  }
+
+  private report(what: string, outcome: ActionOutcome): void {
+    hilog.info(DOMAIN, TAG, '%{public}s: %{public}s', what, outcome.kind);
+  }
+}

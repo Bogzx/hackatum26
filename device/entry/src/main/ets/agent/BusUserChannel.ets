@@ -16,6 +16,7 @@ import {
   UserCancelled,
   UserChannel,
 } from 'blindfold_core';
+import { Foreground } from './Foreground';
 
 // No reply from the phone in this time counts as cancel (ask) or deny (approve).
 const REPLY_TIMEOUT_MS = 120000;
@@ -26,15 +27,19 @@ type ApprovalWaiter = (approve: ApproveCommand | undefined) => void;
 
 // UserChannel over the bus, speaking core's control.ts: questions, approvals, refusals and progress go to the agent
 // UI as AgentEvents; the UI's AnswerCommand / ApproveCommand / CancelCommand come back through the on* methods.
+// A question or an approval brings the agent's screen to the front first, and the app that was in front comes back
+// after the reply (or the timeout), so the next observe reads that app.
 export class BusUserChannel implements UserChannel {
   private send: Send;
+  private foreground: Foreground;
   private cancelled: boolean = false;
   private answerWaiter: AnswerWaiter | undefined = undefined;
   private approvalWaiters: Map<string, ApprovalWaiter> = new Map<string, ApprovalWaiter>();
   private nextRequest: number = 1;
 
-  constructor(send: Send) {
+  constructor(send: Send, foreground: Foreground) {
     this.send = send;
+    this.foreground = foreground;
   }
 
   onCancel(): void {
@@ -59,11 +64,36 @@ export class BusUserChannel implements UserChannel {
     }
   }
 
-  ask(question: string): Promise<UserAnswer> {
+  async ask(question: string): Promise<UserAnswer> {
     const cancelled: UserCancelled = { kind: 'cancelled' };
     if (this.cancelled) {
-      return Promise.resolve<UserAnswer>(cancelled);
+      return cancelled;
     }
+    const front = await this.foreground.bringOwn();
+    const answer = await this.waitForAnswer(question, cancelled);
+    await this.putBack(front);
+    return answer;
+  }
+
+  async approve(request: ApprovalRequest): Promise<Approval> {
+    const denied: ApprovalDenied = { kind: 'denied' };
+    if (this.cancelled) {
+      return denied;
+    }
+    const front = await this.foreground.bringOwn();
+    const approval = await this.waitForApproval(request, denied);
+    await this.putBack(front);
+    return approval;
+  }
+
+  // After a cancel the task ends and the user stays on the agent's screen.
+  private async putBack(front: string): Promise<void> {
+    if (!this.cancelled) {
+      await this.foreground.restore(front);
+    }
+  }
+
+  private waitForAnswer(question: string, cancelled: UserCancelled): Promise<UserAnswer> {
     return new Promise<UserAnswer>((resolve) => {
       const timer = setTimeout(() => finish(undefined), REPLY_TIMEOUT_MS);
       const finish = (answer: AnswerCommand | undefined): void => {
@@ -82,11 +112,7 @@ export class BusUserChannel implements UserChannel {
     });
   }
 
-  approve(request: ApprovalRequest): Promise<Approval> {
-    const denied: ApprovalDenied = { kind: 'denied' };
-    if (this.cancelled) {
-      return Promise.resolve<Approval>(denied);
-    }
+  private waitForApproval(request: ApprovalRequest, denied: ApprovalDenied): Promise<Approval> {
     const requestId = String(this.nextRequest++);
     return new Promise<Approval>((resolve) => {
       const timer = setTimeout(() => finish(undefined), REPLY_TIMEOUT_MS);
