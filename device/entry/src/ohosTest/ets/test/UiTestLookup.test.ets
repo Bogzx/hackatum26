@@ -4,7 +4,9 @@ import { Want } from '@kit.AbilityKit';
 import { util } from '@kit.ArkTS';
 import { defaultWords, ObserveResult, RawNode, RawScreen, SCREEN_TARGET } from 'blindfold_core';
 import { AGENT_BUNDLE } from '../../../main/ets/bus/Bus';
-import { DriverLookupSource, Found, lookupScreen, withWrapperKeys, Wrapper } from '../uitest/DriverLookupSource';
+import {
+  DriverLookupSource, Found, lookupScreen, withInnerKeys, withWrapperKeys, Wrapper
+} from '../uitest/DriverLookupSource';
 import { DumpLayoutSource } from '../uitest/DumpLayoutSource';
 import { LayoutRead } from '../uitest/LayoutScreen';
 import { UiTestActionPerformer } from '../uitest/UiTestActionPerformer';
@@ -235,6 +237,22 @@ export default function uiTestLookupTest() {
       expect(hints.length).assertEqual(2);
       expect(hints[0]).assertEqual('add agenda cancel');
       expect(hints[1] !== '' && hints[1] !== hints[0]).assertTrue();
+    });
+
+    // On the Mate, Contacts' new-contact sheet has cancel and save as icon buttons without a key; each key sits on
+    // the one SymbolGlyph inside the button. They take it, so the planner can save the contact (golden 7). The icon
+    // buttons with nothing keyed inside stay unnamed.
+    it('icon_buttons_take_the_key_of_the_one_keyed_component_inside_them', 0, async () => {
+      const cut = await mateCut('mate-contacts-icon-buttons.json');
+      const found = cut.buttons.map((c: MateComponent) => new Found(c.type, c.text, '', c.bounds, false, c.key));
+      const inner = cut.wrappers.map((c: MateComponent) => new Wrapper(c.key, c.bounds));
+      const s = lookupScreen('com.huawei.hmos.contacts', cut.screen, withInnerKeys(found, inner), false,
+        defaultWords()).screen as RawScreen;
+      const hints = s.nodes.filter((n: RawNode) => n.role === 'Button').map((n: RawNode) => n.hint);
+      expect(hints.length).assertEqual(6);
+      expect(hints[0]).assertEqual('cancel');
+      expect(hints[1]).assertEqual('save');
+      expect(hints.slice(2).every((h: string) => h === '')).assertTrue();
     });
   });
 }
