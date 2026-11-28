@@ -1,0 +1,1022 @@
+{
+ "kind": "ok",
+ "app": "org.oniroproject.oniro_appstore",
+ "nodes": [
+  {
+   "id": 0,
+   "role": "",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "flags": [],
+   "parent": -1
+  },
+  {
+   "id": 1,
+   "role": "root",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    0,
+    39,
+    360,
+    720
+   ],
+   "flags": [],
+   "parent": 0
+  },
+  {
+   "id": 2,
+   "role": "Navigation",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    0,
+    39,
+    360,
+    720
+   ],
+   "flags": [],
+   "parent": 1
+  },
+  {
+   "id": 3,
+   "role": "NavigationContent",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    0,
+    39,
+    360,
+    720
+   ],
+   "flags": [],
+   "parent": 2
+  },
+  {
+   "id": 4,
+   "role": "NavDestination",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    0,
+    39,
+    360,
+    720
+   ],
+   "flags": [],
+   "parent": 3
+  },
+  {
+   "id": 5,
+   "role": "NavDestinationContent",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    0,
+    39,
+    360,
+    720
+   ],
+   "flags": [],
+   "parent": 4
+  },
+  {
+   "id": 6,
+   "role": "Button",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    4,
+    47,
+    44,
+    87
+   ],
+   "flags": [
+    "clickable"
+   ],
+   "parent": 5
+  },
+  {
+   "id": 7,
+   "role": "SymbolGlyph",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    18,
+    56,
+    30,
+    78
+   ],
+   "flags": [],
+   "parent": 6
+  },
+  {
+   "id": 8,
+   "role": "Scroll",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    0,
+    95,
+    360,
+    692
+   ],
+   "flags": [
+    "scrollable"
+   ],
+   "parent": 5
+  },
+  {
+   "id": 9,
+   "role": "Image",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    16,
+    103,
+    112,
+    199
+   ],
+   "flags": [],
+   "parent": 8
+  },
+  {
+   "id": 10,
+   "role": "Text",
+   "text": "Oniro HW Tester",
+   "hint": "",
+   "bounds": [
+    128,
+    118,
+    302,
+    144
+   ],
+   "flags": [],
+   "parent": 8
+  },
+  {
+   "id": 11,
+   "role": "__Common__",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    128,
+    148,
+    344,
+    166
+   ],
+   "flags": [
+    "clickable"
+   ],
+   "parent": 8
+  },
+  {
+   "id": 12,
+   "role": "Text",
+   "text": "Francesco Pham",
+   "hint": "",
+   "bounds": [
+    128,
+    148,
+    240,
+    166
+   ],
+   "flags": [],
+   "parent": 11
+  },
+  {
+   "id": 13,
+   "role": "SymbolGlyph",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    244,
+    150,
+    258,
+    164
+   ],
+   "flags": [],
+   "parent": 11
+  },
+  {
+   "id": 14,
+   "role": "Text",
+   "text": "Utility",
+   "hint": "",
+   "bounds": [
+    128,
+    170,
+    161,
+    184
+   ],
+   "flags": [
+    "clickable"
+   ],
+   "parent": 8
+  },
+  {
+   "id": 15,
+   "role": "Button",
+   "text": "Get",
+   "hint": "",
+   "bounds": [
+    16,
+    223,
+    344,
+    267
+   ],
+   "flags": [
+    "clickable"
+   ],
+   "parent": 8
+  },
+  {
+   "id": 16,
+   "role": "Text",
+   "text": "64",
+   "hint": "",
+   "bounds": [
+    47,
+    303,
+    67,
+    322
+   ],
+   "flags": [],
+   "parent": 8
+  },
+  {
+   "id": 17,
+   "role": "Text",
+   "text": "Downloads",
+   "hint": "",
+   "bounds": [
+    29,
+    324,
+    85,
+    337
+   ],
+   "flags": [],
+   "parent": 8
+  },
+  {
+   "id": 18,
+   "role": "Divider",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    98,
+    306,
+    99,
+    334
+   ],
+   "flags": [],
+   "parent": 8
+  },
+  {
+   "id": 19,
+   "role": "Text",
+   "text": "278 KB",
+   "hint": "",
+   "bounds": [
+    111,
+    303,
+    167,
+    322
+   ],
+   "flags": [],
+   "parent": 8
+  },
+  {
+   "id": 20,
+   "role": "Text",
+   "text": "Size",
+   "hint": "",
+   "bounds": [
+    129,
+    324,
+    149,
+    337
+   ],
+   "flags": [],
+   "parent": 8
+  },
+  {
+   "id": 21,
+   "role": "Divider",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    180,
+    306,
+    181,
+    334
+   ],
+   "flags": [],
+   "parent": 8
+  },
+  {
+   "id": 22,
+   "role": "Text",
+   "text": "1.0.2",
+   "hint": "",
+   "bounds": [
+    202,
+    303,
+    240,
+    322
+   ],
+   "flags": [],
+   "parent": 8
+  },
+  {
+   "id": 23,
+   "role": "Text",
+   "text": "Version",
+   "hint": "",
+   "bounds": [
+    202,
+    324,
+    240,
+    337
+   ],
+   "flags": [],
+   "parent": 8
+  },
+  {
+   "id": 24,
+   "role": "Divider",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    262,
+    306,
+    263,
+    334
+   ],
+   "flags": [],
+   "parent": 8
+  },
+  {
+   "id": 25,
+   "role": "Text",
+   "text": "23+",
+   "hint": "",
+   "bounds": [
+    288,
+    303,
+    317,
+    322
+   ],
+   "flags": [],
+   "parent": 8
+  },
+  {
+   "id": 26,
+   "role": "Text",
+   "text": "API level",
+   "hint": "",
+   "bounds": [
+    281,
+    324,
+    324,
+    337
+   ],
+   "flags": [],
+   "parent": 8
+  },
+  {
+   "id": 27,
+   "role": "Text",
+   "text": "About this app",
+   "hint": "",
+   "bounds": [
+    0,
+    349,
+    360,
+    402
+   ],
+   "flags": [],
+   "parent": 8
+  },
+  {
+   "id": 28,
+   "role": "Text",
+   "text": "OpenHarmony Oniro test app for hardware features",
+   "hint": "",
+   "bounds": [
+    16,
+    402,
+    344,
+    446
+   ],
+   "flags": [
+    "clickable"
+   ],
+   "parent": 8
+  },
+  {
+   "id": 29,
+   "role": "Row",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    16,
+    462,
+    80,
+    496
+   ],
+   "flags": [
+    "clickable"
+   ],
+   "parent": 8
+  },
+  {
+   "id": 30,
+   "role": "Text",
+   "text": "Utility",
+   "hint": "",
+   "bounds": [
+    30,
+    472,
+    66,
+    487
+   ],
+   "flags": [],
+   "parent": 29
+  },
+  {
+   "id": 31,
+   "role": "Text",
+   "text": "Trust & safety",
+   "hint": "",
+   "bounds": [
+    0,
+    504,
+    360,
+    557
+   ],
+   "flags": [],
+   "parent": 8
+  },
+  {
+   "id": 32,
+   "role": "Column",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    16,
+    557,
+    344,
+    628
+   ],
+   "flags": [
+    "clickable"
+   ],
+   "parent": 8
+  },
+  {
+   "id": 33,
+   "role": "SymbolGlyph",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    32,
+    582,
+    56,
+    602
+   ],
+   "flags": [],
+   "parent": 32
+  },
+  {
+   "id": 34,
+   "role": "Text",
+   "text": "Verified developer",
+   "hint": "",
+   "bounds": [
+    68,
+    567,
+    193,
+    585
+   ],
+   "flags": [],
+   "parent": 32
+  },
+  {
+   "id": 35,
+   "role": "Text",
+   "text": "The store has confirmed who publishes this app.",
+   "hint": "",
+   "bounds": [
+    68,
+    587,
+    304,
+    617
+   ],
+   "flags": [],
+   "parent": 32
+  },
+  {
+   "id": 36,
+   "role": "SymbolGlyph",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    319,
+    584,
+    328,
+    600
+   ],
+   "flags": [],
+   "parent": 32
+  },
+  {
+   "id": 37,
+   "role": "Divider",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    68,
+    627,
+    344,
+    628
+   ],
+   "flags": [],
+   "parent": 32
+  },
+  {
+   "id": 38,
+   "role": "Column",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    16,
+    628,
+    344,
+    684
+   ],
+   "flags": [
+    "clickable"
+   ],
+   "parent": 8
+  },
+  {
+   "id": 39,
+   "role": "SymbolGlyph",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    32,
+    646,
+    56,
+    666
+   ],
+   "flags": [],
+   "parent": 38
+  },
+  {
+   "id": 40,
+   "role": "Text",
+   "text": "Built from source",
+   "hint": "",
+   "bounds": [
+    68,
+    638,
+    185,
+    656
+   ],
+   "flags": [],
+   "parent": 38
+  },
+  {
+   "id": 41,
+   "role": "Text",
+   "text": "Built by CI from commit 8d5c17d.",
+   "hint": "",
+   "bounds": [
+    68,
+    658,
+    266,
+    673
+   ],
+   "flags": [],
+   "parent": 38
+  },
+  {
+   "id": 42,
+   "role": "SymbolGlyph",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    319,
+    648,
+    328,
+    664
+   ],
+   "flags": [],
+   "parent": 38
+  },
+  {
+   "id": 43,
+   "role": "Divider",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    68,
+    683,
+    344,
+    684
+   ],
+   "flags": [],
+   "parent": 38
+  },
+  {
+   "id": 44,
+   "role": "Column",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    16,
+    683,
+    344,
+    692
+   ],
+   "flags": [
+    "clickable"
+   ],
+   "parent": 8
+  },
+  {
+   "id": 45,
+   "role": "WindowScene",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    0,
+    0,
+    360,
+    39
+   ],
+   "flags": [],
+   "parent": 0
+  },
+  {
+   "id": 46,
+   "role": "__Common__",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    0,
+    0,
+    360,
+    39
+   ],
+   "flags": [],
+   "parent": 45
+  },
+  {
+   "id": 47,
+   "role": "__Common__",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    0,
+    0,
+    360,
+    39
+   ],
+   "flags": [
+    "clickable"
+   ],
+   "parent": 46
+  },
+  {
+   "id": 48,
+   "role": "Stack",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    0,
+    0,
+    360,
+    39
+   ],
+   "flags": [],
+   "parent": 47
+  },
+  {
+   "id": 49,
+   "role": "EffectComponent",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    0,
+    0,
+    360,
+    39
+   ],
+   "flags": [],
+   "parent": 48
+  },
+  {
+   "id": 50,
+   "role": "Stack",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    0,
+    0,
+    360,
+    39
+   ],
+   "flags": [],
+   "parent": 49
+  },
+  {
+   "id": 51,
+   "role": "Row",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    0,
+    0,
+    360,
+    39
+   ],
+   "flags": [],
+   "parent": 50
+  },
+  {
+   "id": 52,
+   "role": "Stack",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    16,
+    8,
+    360,
+    32
+   ],
+   "flags": [],
+   "parent": 50
+  },
+  {
+   "id": 53,
+   "role": "Stack",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    16,
+    8,
+    58,
+    32
+   ],
+   "flags": [],
+   "parent": 52
+  },
+  {
+   "id": 54,
+   "role": "Flex",
+   "text": "14, :, 03",
+   "hint": "",
+   "bounds": [
+    16,
+    8,
+    58,
+    32
+   ],
+   "flags": [],
+   "parent": 53
+  },
+  {
+   "id": 55,
+   "role": "TextClock",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    17,
+    11,
+    35,
+    29
+   ],
+   "flags": [],
+   "parent": 54
+  },
+  {
+   "id": 56,
+   "role": "Text",
+   "text": "14",
+   "hint": "",
+   "bounds": [
+    17,
+    11,
+    35,
+    29
+   ],
+   "flags": [],
+   "parent": 55
+  },
+  {
+   "id": 57,
+   "role": "Text",
+   "text": ":",
+   "hint": "",
+   "bounds": [
+    35,
+    13,
+    39,
+    28
+   ],
+   "flags": [],
+   "parent": 54
+  },
+  {
+   "id": 58,
+   "role": "TextClock",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    39,
+    11,
+    57,
+    29
+   ],
+   "flags": [],
+   "parent": 54
+  },
+  {
+   "id": 59,
+   "role": "Text",
+   "text": "03",
+   "hint": "",
+   "bounds": [
+    39,
+    11,
+    57,
+    29
+   ],
+   "flags": [],
+   "parent": 58
+  },
+  {
+   "id": 60,
+   "role": "RelativeContainer",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    0,
+    8,
+    344,
+    32
+   ],
+   "flags": [],
+   "parent": 50
+  },
+  {
+   "id": 61,
+   "role": "Stack",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    258,
+    8,
+    283,
+    32
+   ],
+   "flags": [],
+   "parent": 60
+  },
+  {
+   "id": 62,
+   "role": "Image",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    260,
+    12,
+    283,
+    28
+   ],
+   "flags": [],
+   "parent": 61
+  },
+  {
+   "id": 63,
+   "role": "Stack",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    283,
+    8,
+    305,
+    32
+   ],
+   "flags": [],
+   "parent": 60
+  },
+  {
+   "id": 64,
+   "role": "Image",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    285,
+    12,
+    306,
+    28
+   ],
+   "flags": [],
+   "parent": 63
+  },
+  {
+   "id": 65,
+   "role": "Image",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    285,
+    12,
+    306,
+    28
+   ],
+   "flags": [],
+   "parent": 63
+  },
+  {
+   "id": 66,
+   "role": "Stack",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    305,
+    8,
+    344,
+    32
+   ],
+   "flags": [],
+   "parent": 60
+  },
+  {
+   "id": 67,
+   "role": "Row",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    307,
+    8,
+    343,
+    32
+   ],
+   "flags": [],
+   "parent": 66
+  },
+  {
+   "id": 68,
+   "role": "Image",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    307,
+    13,
+    336,
+    29
+   ],
+   "flags": [],
+   "parent": 67
+  },
+  {
+   "id": 69,
+   "role": "Text",
+   "text": "100",
+   "hint": "",
+   "bounds": [
+    306,
+    13,
+    335,
+    29
+   ],
+   "flags": [],
+   "parent": 67
+  },
+  {
+   "id": 70,
+   "role": "Image",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    336,
+    12,
+    344,
+    28
+   ],
+   "flags": [],
+   "parent": 67
+  }
+ ]
+}

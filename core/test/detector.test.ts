@@ -7,8 +7,10 @@ import { PiiCandidate, PiiDetector } from '../src/ports';
 import { PiiResult, PiiVerdict, RawScreen } from '../src/result';
 import { PlanRequest } from '../src/wire';
 import contactsList from './fixtures/contacts-list.json';
+import appstoreDetail from './fixtures/raw-appstore-detail.json';
 import contactsNewKeyboard from './fixtures/raw-contacts-new-keyboard.json';
 import notesNote from './fixtures/raw-notes-note.json';
+import notesSample from './fixtures/raw-notes-sample.json';
 import { Dump, loadDump } from './support/dump';
 import { act, CHAT, contactsWorld, node, world } from './support/world';
 
@@ -81,8 +83,11 @@ class ControlWordsDetector implements PiiDetector {
   }
 }
 
-// Real screens from eval/train-real (synthetic values): the new-contact sheet with the keyboard up, and a note.
+// Real screens from eval/train-real (synthetic values): the new-contact sheet with the keyboard up, two notes, and an
+// App Store detail page whose developer's name is the only text of a row in a scrolling list.
 const SCREENS: Record<string, RawScreen> = {
+  'appstore-detail-2': appstoreDetail as RawScreen,
+  'note-sample': notesSample as RawScreen,
   'contact-new-1': contactsNewKeyboard as RawScreen,
   'contacts-list': loadDump(contactsList as Dump).screen,
   'note-1': notesNote as RawScreen,
@@ -115,5 +120,11 @@ describe('UI controls never go to the PII detector', () => {
     expect(newContact).not.toContain('Contacts');
     expect(labels('contacts-list')).toEqual(expect.arrayContaining(['Contacts', 'Favorites', 'Phone']));
     expect(labels('note-1')).not.toContain('Gate code 5182, flat 4B');
+  });
+
+  it('a name alone in a row of a scrolling list, and a clickable note title, still go to the detector', () => {
+    const raw = (screen: string): string[] => [...controlLabels(SCREENS[screen])].map((id) => SCREENS[screen].nodes.find((n) => n.id === id)!.text);
+    expect(raw('appstore-detail-2')).not.toContain('Francesco Pham');
+    expect(raw('note-sample')).not.toContain('UX会议纪要');
   });
 });

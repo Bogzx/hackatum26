@@ -239,9 +239,11 @@ export const MAX_LABEL_WORDS = 3;
 
 // The nodes whose words never go to the detector: a control's own label names the UI, not a person, and a model
 // that marks it personal hides the control from the planner (R1b on stock Contacts' tabs and keyboard keys).
-// A label is a non-field node of at most MAX_LABEL_WORDS words that is clickable or a button, or is the only text
-// under its nearest clickable ancestor (a tab's or a key's text; the ancestor may carry the same text). A node
-// whose whole text is one letter (a keyboard key, an avatar initial) is never asked about either.
+// A label is a non-field node of at most MAX_LABEL_WORDS words that is a button, or, outside a scrolling list, is a
+// clickable container (a tab) or the only text under its nearest clickable ancestor (a tab's or a key's text; the
+// ancestor may carry the same text). A row of a scrolling list can hold just a person's name, and a clickable text
+// (a note's title) is content, so both still go to the detector. A node whose whole text is one letter (a keyboard
+// key, an avatar initial) is never asked about.
 export function controlLabels(raw: RawScreen): Set<number> {
   const byId = new Map<number, RawNode>();
   for (const n of raw.nodes) {
@@ -260,12 +262,18 @@ export function controlLabels(raw: RawScreen): Set<number> {
     if (wordCount(text) > MAX_LABEL_WORDS) {
       continue;
     }
-    if (n.flags.indexOf('clickable') >= 0 || n.role.toLowerCase() === 'button') {
+    if (n.role.toLowerCase() === 'button') {
       out.add(n.id);
       continue;
     }
+    if (n.flags.indexOf('clickable') >= 0) {
+      if (n.role.toLowerCase() !== 'text' && !inList(n, byId)) {
+        out.add(n.id);
+      }
+      continue;
+    }
     const control = clickableAncestor(n, byId);
-    if (control !== undefined && onlyText(control, text, raw.nodes, byId)) {
+    if (control !== undefined && !inList(control, byId) && onlyText(control, text, raw.nodes, byId)) {
       out.add(n.id);
     }
   }
@@ -298,6 +306,22 @@ function clickableAncestor(n: RawNode, byId: Map<number, RawNode>): RawNode | un
     p = node.parent;
   }
   return undefined;
+}
+
+// The node lies inside a scrolling container (a list, a scrolling page).
+function inList(n: RawNode, byId: Map<number, RawNode>): boolean {
+  let p = n.parent;
+  for (let hops = 0; hops < byId.size && p >= 0; hops++) {
+    const node = byId.get(p);
+    if (node === undefined) {
+      return false;
+    }
+    if (node.flags.indexOf('scrollable') >= 0) {
+      return true;
+    }
+    p = node.parent;
+  }
+  return false;
 }
 
 // Every text in the control's subtree (the control included) is `text`.
