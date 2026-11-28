@@ -133,7 +133,7 @@ describe('a machine-readable zone the phone misread', () => {
       ['Nationality', 'UTOPIAN'],
       ['Document number', 'MGY8JC10X'],
       ['Date of expiry', '26.01.2034'],
-      ['Address', 'Prinsengracht 263-1, 1016 GV Amsterdam'],
+      ['Address', 'Nepgracht 263-1, 1016 GV Voorbeeldstad'],
     ]);
     expect(read(person2Lines as ImageTextLine[]).mrz).toBe('valid');
   });
