@@ -1239,8 +1239,8 @@ for or against the factorization of @factor.
   compression sweep, the square the bake-off's reference transformer and the diamond the 2.6 MB tagger. The
   sweep's points were trained on other data and scored on other held-out rows than the rest, so they compare
   with each other, and the trees with the reference. Development data only, thresholds set on the development
-  set itself, one seed per point; the other seeds are #tbd[leaks of 63 over three seeds, trees and compressed
-  transformer].])
+  set itself. A grey bar is the range over three seeds where they were run; a point without one is a single
+  seed. The trees leak 0 of 63 in all three seeds, so their bar on the right has no length.])
 <fig-smallrev>
 
 @tab-small puts the two small reviewers next to the transformer each was measured against, and

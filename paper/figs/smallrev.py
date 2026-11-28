@@ -48,6 +48,8 @@ for ax, key, ylabel, ylim in ((axes[0], 'ho_auc', 'Held-out-family AUC (pooled)'
             xy, ha = pos[key]
             if key == 'rd_leaked' and r['family'] in ('trees', 'E9'):
                 label = label.replace(' 9', '\n9')
+            if key == 'rd_leaked' and r['name'] == 's100pc':
+                label = 'trees s100pc 99.9 KB,\n0/63 in 3 of 3 seeds'
             ax.annotate(label, (int(r['bytes']), float(r[key])), xytext=xy, ha=ha, va='center', fontsize=6.3,
                         arrowprops=dict(AP, relpos=(0.0, 0.5) if ha == 'left' else ((1.0, 0.5) if ha == 'right' else (0.5, 0.5))),
                         zorder=5)
@@ -67,5 +69,5 @@ from matplotlib.lines import Line2D
 handles += [Line2D([], [], color=C['bad'], marker='*', ls='', ms=7), Line2D([], [], color=C['neutral'], lw=2.5, alpha=0.45)]
 labels += ['star: E9 pre-registered pick', 'bar: range over 3 seeds (green: trees)']
 fig.legend(handles, labels, loc='outside lower center', ncol=3, fontsize=6.6)
-axes[1].text(0.98, 0.04, 'dev sets; threshold set\non realdev. Bar: 3 seeds;\nno bar: one seed.', transform=axes[1].transAxes, ha='right', va='bottom', fontsize=6.3, color=C['neutral'])
+axes[1].text(0.98, 0.17, 'dev sets; threshold set\non realdev. Bar: 3 seeds;\nno bar: one seed.', transform=axes[1].transAxes, ha='right', va='bottom', fontsize=6.3, color=C['neutral'])
 style.save(fig, 'smallrev')
