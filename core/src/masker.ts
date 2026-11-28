@@ -65,7 +65,8 @@ export function maskTask(text: string, vault: Vault, words: CommonWords): string
 function maskSpans(text: string, vault: Vault, words: CommonWords, origin: Origin, isTask: boolean,
   tag: FreeTextTag, prose: boolean): string {
   const rules: Span[] = findSpans(text);
-  const spans: Span[] = prose ? withNameRuns(rules, nameRuns(text, words, tag)) : rules;
+  const known: Span[] = isTask ? rules : withSpans(rules, stickySpans(text, vault, words, tag));
+  const spans: Span[] = prose ? withSpans(known, nameRuns(text, words, tag)) : known;
   let out = '';
   let pos = 0;
   for (const s of spans) {
@@ -77,15 +78,55 @@ function maskSpans(text: string, vault: Vault, words: CommonWords, origin: Origi
   return out;
 }
 
-// Rule spans first; a name run is kept only where no rule span overlaps it.
-function withNameRuns(rules: Span[], names: Span[]): Span[] {
-  const out: Span[] = rules.slice();
-  for (const n of names) {
-    if (rules.filter((r: Span) => n.start < r.end && r.start < n.end).length === 0) {
+// The spans found so far, plus each extra span that overlaps none of them.
+function withSpans(first: Span[], extra: Span[]): Span[] {
+  const out: Span[] = first.slice();
+  for (const n of extra) {
+    if (out.filter((r: Span) => n.start < r.end && r.start < n.end).length === 0) {
       out.push(n);
     }
   }
   return out.sort((a: Span, b: Span) => a.start - b.start);
+}
+
+// Sticky masking: a free-text value the session already masked is masked again wherever it shows up as whole
+// words, in any letter case, so a decision made on one screen (a name in a sentence) holds on the next (the same
+// name on a button). Only values with a common word need it; the word filter masks the others anyway.
+function stickySpans(text: string, vault: Vault, words: CommonWords, tag: FreeTextTag): Span[] {
+  const out: Span[] = [];
+  const lower = text.toLowerCase();
+  const values = vault.freeTextValues().filter((v: string) => hasCommonWord(v, words))
+    .sort((a: string, b: string) => b.length - a.length);
+  for (const v of values) {
+    const needle = v.toLowerCase();
+    let from = lower.indexOf(needle);
+    while (from >= 0) {
+      const end = from + needle.length;
+      const whole = (from === 0 || !isLetter(text.charCodeAt(from - 1))) &&
+        (end >= text.length || !isLetter(text.charCodeAt(end)));
+      if (whole && out.filter((s: Span) => from < s.end && s.start < end).length === 0) {
+        out.push(span(from, end, tag, text));
+      }
+      from = lower.indexOf(needle, from + 1);
+    }
+  }
+  return out;
+}
+
+function hasCommonWord(value: string, words: CommonWords): boolean {
+  let i = 0;
+  while (i < value.length) {
+    if (!isLetter(value.charCodeAt(i))) {
+      i++;
+      continue;
+    }
+    const j = wordEnd(value, i);
+    if (words.has(visible(value.substring(i, j)))) {
+      return true;
+    }
+    i = j;
+  }
+  return false;
 }
 
 // Words before a name in running text ("send 42 EUR to Test Person").

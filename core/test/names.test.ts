@@ -48,3 +48,29 @@ describe('names made of common words', () => {
     expect(maskText('Thanks. Good Morning to you', new Vault(), defaultWords(), origin)).toBe('Thanks. Good Morning to you');
   });
 });
+
+describe('a value masked once stays masked for the session', () => {
+  it('a name masked in a chat message is masked with the same handle when a later screen shows it as a button', () => {
+    const vault = new Vault();
+    wire(loadDump(chatThread as Dump).screen, vault);
+    const handle = vault.handles()[vault.values().indexOf('Test Person')];
+    const contacts: RawScreen = {
+      kind: 'ok',
+      app: 'org.example.contacts',
+      nodes: [
+        { id: 0, role: 'root', text: '', hint: '', bounds: [0, 0, 360, 720], flags: [], parent: -1 },
+        { id: 1, role: 'Button', text: 'Call Test Person', hint: '', bounds: [0, 40, 360, 80], flags: ['clickable'], parent: 0 },
+        { id: 2, role: 'Text', text: 'test person', hint: '', bounds: [0, 80, 360, 120], flags: [], parent: 0 },
+      ],
+    };
+    const out = maskScreen(contacts, vault, defaultWords());
+    expect(out.nodes[1].text).toBe('Call ' + handle);
+    expect(out.nodes[2].text).toBe(handle);
+  });
+
+  it('common words that were never part of a masked value stay readable on later screens', () => {
+    const vault = new Vault();
+    wire(loadDump(chatThread as Dump).screen, vault);
+    expect(maskText('Person of the year: test results', vault, defaultWords(), origin)).toBe('Person of the year: test results');
+  });
+});
