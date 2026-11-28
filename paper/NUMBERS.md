@@ -399,7 +399,7 @@ and no bake-off input bundle is committed. The per-point rows of the sweep are i
 | Trees `s100pc`: file, what it reads, reader accuracy | 99.9 KB `.bfgb` (cap 100 KB; 6 bytes per split, 4 per leaf); only fields of core's `PiiCandidate`, no name-prior table; reader within 2e-4 of LightGBM | `ml/bakeoff/trees/RESULTS.md` "Result" (row and first bullet), "Time and size", "Recipe" (`--max-kb 100`) | `small`, `tab-small`, `tab-small-frozen` |
 | Trees `s100pc`: time | median 1.15 ms per screen, Node on dev1, one thread, features and trees, over the bundle's 2,509 held-out screens | `ml/bakeoff/trees/RESULTS.md` "Time and size" | `small` |
 | Trees `s100pc`: the open piece of a port | neighbour columns need to know which neighbour texts precede the candidate's node; `PiiCandidate.neighbours` is one list | `ml/bakeoff/trees/RESULTS.md` "Result", first bullet; `core/src/ports.ts` `PiiCandidate` | `small` |
-| Trees `s100pc`: share of gain per group of columns | tokens around the candidate 33%; the candidate 25% (word identity 13%, shape 9%); neighbour nodes 14%; screen title 10%; node counts 10% | `ml/bakeoff/trees/RESULTS.md` "Ablations", last paragraph | `small` |
+| Trees `s100pc`: share of split gain, grouped as in the text | word identity 34% (candidate word 13.5% + words next to it, first and last word of its node 20.6% = 34.1%); letter shapes 24% (candidate 11.7% + tokens next to it 12.2% = 23.9%); neighbour nodes 15.4%; screen title and span types 10.3% | arithmetic on the rows of "What the 100 KB trees read" below (`paper/data/treesgain.csv`). `ml/bakeoff/trees/RESULTS.md` "Ablations", last paragraph, groups the same gain differently (tokens around the candidate 33%, the candidate 25%) | `small`, `fig-treesgain` |
 | Trees ablations (about 800 KB, seed 0): held-out AUC | full 0.9743; without sibling columns 0.9734; without the candidate's word 0.9748; without name priors 0.9741; without hashed bags 0.9756. Largest move among these four 0.0013 | `ml/bakeoff/trees/RESULTS.md` "Ablations" table | `small` |
 | Leaderboard, floor alone at `f1b50e2` | realdev 4/63, 4/76, 3/7 word names, 88/571 hidden; devhard 72.4 (912/1,260) | `ml/bakeoff/LEADERBOARD.md` row "floor (today, rules only)" | `tab-small`, `small` |
 | Leaderboard, D1 held-out reference (4 x 128, data-v13 without the five families, seed 2) | 7.46 MB onnx; realdev 2/63, 2/76, 1/7; held-out AUC 0.9571; devhard 73.0 (920/1,260); 10.8 ms per screen (model only); devpairs-v2 97.1 | `ml/bakeoff/LEADERBOARD.md` row "D1 held-out reference" and note † | `tab-small`, `small` |
@@ -452,3 +452,47 @@ Measured 2026-11-28 by tpl-forms on the selection data only (generated dev split
 | s32.q4+q8: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 105,988; 95.5 [94.3, 96.5]; 0.947; 1/63 | `ml/model/py/size/results/pareto.csv` row `s32.q4+q8` | `fig-sizefront` |
 | s32-nokd.q4: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 92,632; 95.9 [94.8, 97.0]; 0.945; 0/63 | `ml/model/py/size/results/pareto.csv` row `s32-nokd.q4` | `fig-sizefront` |
 | s32.q4: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 92,632; 95.4 [94.1, 96.5]; 0.947; 1/63 | `ml/model/py/size/results/pareto.csv` row `s32.q4` | `fig-sizefront` |
+
+## Figure 9: variety and app transfer (development data)
+
+| Number | Value | Source | In the paper |
+|---|---|---|---|
+| Figure 9: E2 A1 k=1, AUC mean and seed range | 0.743 [0.529, 0.854]; 3 seeds | `ml/loao/results/e2.csv`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: E2 A1 k=2, AUC mean and seed range | 0.878 [0.837, 0.925]; 3 seeds | `ml/loao/results/e2.csv`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: E2 A1 k=4, AUC mean and seed range | 0.932 [0.923, 0.944]; 3 seeds | `ml/loao/results/e2.csv`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: E2 A1 k=8, AUC mean and seed range | 0.952 [0.947, 0.955]; 3 seeds | `ml/loao/results/e2.csv`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: E2 A1 k=12, AUC mean and seed range | 0.956 [0.955, 0.957]; 2 seeds | `ml/loao/results/e2.csv`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: E2 A1 k=12g, AUC mean and seed range | 0.960 [0.958, 0.961]; 3 seeds | `ml/loao/results/e2.csv`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: E2 D1 k=1, AUC mean and seed range | 0.746 [0.537, 0.856]; 3 seeds | `ml/loao/results/e2.csv`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: E2 D1 k=2, AUC mean and seed range | 0.836 [0.751, 0.891]; 3 seeds | `ml/loao/results/e2.csv`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: E2 D1 k=4, AUC mean and seed range | 0.910 [0.893, 0.933]; 3 seeds | `ml/loao/results/e2.csv`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: E2 D1 k=8, AUC mean and seed range | 0.947 [0.940, 0.951]; 3 seeds | `ml/loao/results/e2.csv`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: E2 D1 k=12, AUC mean and seed range | 0.953 [0.951, 0.956]; 2 seeds | `ml/loao/results/e2.csv`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: E2 D1 k=12g, AUC mean and seed range | 0.958 [0.957, 0.958]; 3 seeds | `ml/loao/results/e2.csv`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: LOAO App Store seen, AUC mean and seed range | 0.999 [0.999, 0.999]; 2 seeds; realdev 60 harmless / 0 personal candidates | `ml/loao/results/loao.json`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: LOAO App Store unseen, AUC mean and seed range | 0.987 [0.987, 0.987]; 1 seed; realdev 60 harmless / 0 personal candidates | `ml/loao/results/loao.json`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: LOAO Settings seen, AUC mean and seed range | 0.999 [0.999, 0.999]; 2 seeds; realdev 41 harmless / 0 personal candidates | `ml/loao/results/loao.json`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: LOAO Settings unseen, AUC mean and seed range | 0.977 [0.977, 0.977]; 1 seed; realdev 41 harmless / 0 personal candidates | `ml/loao/results/loao.json`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: LOAO Files seen, AUC mean and seed range | 0.999 [0.999, 0.999]; 2 seeds; realdev 34 harmless / 0 personal candidates | `ml/loao/results/loao.json`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: LOAO Files unseen, AUC mean and seed range | 0.980 [0.980, 0.980]; 1 seed; realdev 34 harmless / 0 personal candidates | `ml/loao/results/loao.json`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: LOAO Contacts seen, AUC mean and seed range | 0.994 [0.994, 0.994]; 2 seeds; realdev 16 harmless / 3 personal candidates | `ml/loao/results/loao.json`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: LOAO Contacts unseen, AUC mean and seed range | 0.977 [0.977, 0.977]; 1 seed; realdev 16 harmless / 3 personal candidates | `ml/loao/results/loao.json`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9 E2 design | k = 1, 2, 4, 8, 12; 12 + grammar is a separate condition; 300,000 training rows per run; 5 evaluation families never trained on | `ml/loao/RESULTS.md`, E2 design, main `b7b6cc6` | `fig-loao` |
+
+## What the 100 KB trees read (figure 14)
+
+One LightGBM 4.7.0 model, the pre-registered s100pc run, seed 0 (`gpu:/workspace/tpl-comms/runs/s100pc-all/model.txt`, sha256 `a8d717e2562d95a767b8793c06c649874386fb3d4c5583e6c8628b48aaf5465b`), dev data only. Gain is LightGBM's split gain on the training data summed over all trees, as a share of the total; it is not causal. Made by `paper/data/make_treesgain.py`, which refuses any other file; the model file is not committed, so `check_figs.py` skips regenerating it.
+
+| Number | Value | Source | In the paper |
+|---|---|---|---|
+| Gain share, columns, splits: Words next to it, first and last word of its node | 20.6%; 8; 2,894 | `paper/data/treesgain.csv` (`make_treesgain.py`) | `fig-treesgain` |
+| Gain share, columns, splits: Neighbour nodes before and after | 15.4%; 144; 4,971 | `paper/data/treesgain.csv` (`make_treesgain.py`) | `fig-treesgain` |
+| Gain share, columns, splits: Candidate word identity | 13.5%; 1; 2,260 | `paper/data/treesgain.csv` (`make_treesgain.py`) | `fig-treesgain` |
+| Gain share, columns, splits: Shapes of the tokens next to it | 12.2%; 6; 147 | `paper/data/treesgain.csv` (`make_treesgain.py`) | `fig-treesgain` |
+| Gain share, columns, splits: Candidate shape, length, capitals | 11.7%; 3; 228 | `paper/data/treesgain.csv` (`make_treesgain.py`) | `fig-treesgain` |
+| Gain share, columns, splits: Screen title and span types | 10.3%; 42; 1,175 | `paper/data/treesgain.csv` (`make_treesgain.py`) | `fig-treesgain` |
+| Gain share, columns, splits: Counts and capitals of its node | 9.3%; 13; 349 | `paper/data/treesgain.csv` (`make_treesgain.py`) | `fig-treesgain` |
+| Gain share, columns, splits: Position inside its node | 2.7%; 4; 154 | `paper/data/treesgain.csv` (`make_treesgain.py`) | `fig-treesgain` |
+| Gain share, columns, splits: Own node role and flags | 2.0%; 12; 182 | `paper/data/treesgain.csv` (`make_treesgain.py`) | `fig-treesgain` |
+| Gain share, columns, splits: Label and hint words | 1.7%; 5; 145 | `paper/data/treesgain.csv` (`make_treesgain.py`) | `fig-treesgain` |
+| Gain share, columns, splits: Bag of words of its own node | 0.6%; 64; 95 | `paper/data/treesgain.csv` (`make_treesgain.py`) | `fig-treesgain` |

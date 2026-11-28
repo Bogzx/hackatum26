@@ -1,0 +1,14 @@
+# Command: python3 paper/data/make_treesgain.py --model <model.txt>
+# Model sha256: a8d717e2562d95a767b8793c06c649874386fb3d4c5583e6c8628b48aaf5465b; LightGBM 4.7.0; gain is training-data split gain, not causal.
+group,n_columns,gain_share_pct,splits
+"Words next to it, first and last word of its node",8,20.6,2894
+Neighbour nodes before and after,144,15.4,4971
+Candidate word identity,1,13.5,2260
+Shapes of the tokens next to it,6,12.2,147
+"Candidate shape, length, capitals",3,11.7,228
+Screen title and span types,42,10.3,1175
+Counts and capitals of its node,13,9.3,349
+Position inside its node,4,2.7,154
+Own node role and flags,12,2.0,182
+Label and hint words,5,1.7,145
+Bag of words of its own node,64,0.6,95

@@ -935,8 +935,13 @@ experiments were run on different states of the generator and of the word lists,
 up row for row. Calendar and browser have no real screens in the development set and are not covered.
 #tbd[the second set of folds: Notes, the permission dialogs and Messaging]
 
-#slot("loao", [#tbd[`loao`: accuracy on held-out template families against the number of families trained
-  on, and leave-one-app-out per held-out app, with intervals; the caption comes with the figure]])
+#slot("loao", [More template families at equal data raise the AUC on families never trained on, and a model
+  that never saw a stock app loses one to two hundredths of AUC on that app's generated screens. (a) AUC on
+  the five held-out families against the number of families trained on, 300,000 rows per run; D1 is the
+  unfactorized model's shape with its structural tokens and A1 the same without them, and the open points add
+  the grammar. (b) AUC on the generated screens of one stock app, for the model trained on everything and the
+  model trained without that app. Points are means, and bands and bars the lowest and highest seed, not
+  confidence intervals. Development data only.])
 <fig-loao>
 
 = Small reviewers <small>
@@ -1006,20 +1011,23 @@ nodes assume the reviewer knows which neighbours come before the candidate's nod
 them as one list.
 
 The trees read both which word the candidate is and where it sits (@fig-treesgain). Of the gain of their
-splits, the tokens around the candidate account for 33%, the candidate itself for 25% (its word 13%, its
-letter shape 9%), the neighbouring nodes for 14%, and the screen's title and the node counts for 10% each.
-Split gain is counted on the training data and is not a causal measure. #tbd[the split of the surrounding
-tokens into words and shapes, which comes with the figure]
+splits, 34% falls on columns that carry a word's identity: 13.5% on the candidate's own word and 20.6% on the
+words next to it and the first and last word of its node. Letter shapes take 24%, the candidate's own 11.7%
+and those of the tokens next to it 12.2%. The neighbouring nodes (15.4%) and the screen's title and value
+types (10.3%) carry both kinds of evidence. Split gain is counted on the training data and is not a causal
+measure.
 
-#slot("treesgain", [#tbd[`treesgain`: what the 100 KB trees read, the share of gain per group of columns; the
-  caption comes with the figure]])
+#slot("treesgain", [The 100 KB trees use the words themselves and their surroundings, not one or the other.
+  Share of the total split gain per group of columns, for the one candidate model (seed 0), with the number of
+  columns in each group. The gain is summed over all trees on the training data and is not a causal measure;
+  development data only.])
 <fig-treesgain>
 
 No single group of columns carries the result. In a larger configuration of about 800 KB, leaving out one
 group at a time (the sibling rows, the name priors, the hashed bags, the candidate's word itself) moves the
 held-out AUC by at most 0.0013 around 0.9743, and without the candidate's word the trees score 0.9748. That is
 one seed per ablation, and it says the groups can stand in for each other at that size, not that the word goes
-unused: the 100 KB trees spend 13% of their gain on the candidate's word alone. These trees are not evidence
+unused: the 100 KB trees spend 13.5% of their gain on the candidate's word alone. These trees are not evidence
 for or against the factorization of @factor.
 
 == What they score
