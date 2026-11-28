@@ -105,19 +105,35 @@ async function startApp(bundleName: string): Promise<void> {
   await sleep(1500);
 }
 
-async function observeApp(bundleName: string): Promise<RawScreen | undefined> {
+type Ready = (screen: RawScreen) => boolean;
+
+function byText(screen: RawScreen, text: string): RawNode | undefined {
+  return screen.nodes.find((n: RawNode) => n.text === text);
+}
+
+function hasEditable(screen: RawScreen): boolean {
+  return screen.nodes.some((n: RawNode) => n.flags.indexOf('editable') >= 0);
+}
+
+function shows(text: string): Ready {
+  return (screen: RawScreen) => byText(screen, text) !== undefined;
+}
+
+function anyScreen(screen: RawScreen): boolean {
+  return screen.nodes.length > 0;
+}
+
+// The app's screen once `ready` holds: a cold-started app is first read as a bare root before it has drawn, and a
+// tapped row needs a moment to open its page.
+async function observeApp(bundleName: string, ready: Ready = anyScreen): Promise<RawScreen | undefined> {
   for (let i = 0; i < 5; i++) {
     const r = await observe();
-    if (r !== undefined && r.kind === 'ok' && (r as RawScreen).app === bundleName) {
+    if (r !== undefined && r.kind === 'ok' && (r as RawScreen).app === bundleName && ready(r as RawScreen)) {
       return r as RawScreen;
     }
     await sleep(500);
   }
   return undefined;
-}
-
-function byText(screen: RawScreen, text: string): RawNode | undefined {
-  return screen.nodes.find((n: RawNode) => n.text === text);
 }
 
 function nodeById(screen: RawScreen, id: number): RawNode | undefined {
@@ -158,7 +174,7 @@ export default function agentTest() {
 
     it('reads_another_apps_screen_as_numbered_nodes_with_text_bounds_and_parents', 0, async () => {
       await startApp(CHAT);
-      const screen = await observeApp(CHAT);
+      const screen = await observeApp(CHAT, shows('Landlord'));
       expect(screen !== undefined).assertTrue();
       const s = screen as RawScreen;
       expect(s.nodes.length > 5).assertTrue();
@@ -198,21 +214,20 @@ export default function agentTest() {
 
     it('a_node_that_vanished_after_observe_is_not_found_and_nothing_is_touched', 0, async () => {
       await startApp(CHAT);
-      const list = await observeApp(CHAT);
+      const list = await observeApp(CHAT, shows('Priya Nair'));
       expect(list !== undefined).assertTrue();
       const s = list as RawScreen;
       const landlord = clickableAncestor(s, byText(s, 'Landlord') as RawNode) as RawNode;
-      const other = s.nodes.find((n: RawNode) => n.flags.indexOf('clickable') >= 0 && n.id !== landlord.id);
-      expect(other !== undefined).assertTrue();
+      const other = clickableAncestor(s, byText(s, 'Priya Nair') as RawNode);
+      expect(other !== undefined && (other as RawNode).id !== landlord.id).assertTrue();
       const open: DeviceAction = { type: 'tap', target: landlord.id };
       expect((await perform(open))?.kind).assertEqual('ok');
       await sleep(800);
       // No observe in between: the other row's id still refers to the list, which is gone now.
       const stale: DeviceAction = { type: 'tap', target: (other as RawNode).id };
       expect((await perform(stale))?.kind).assertEqual('not_found');
-      const still = await observeApp(CHAT);
+      const still = await observeApp(CHAT, hasEditable);
       expect(still !== undefined && byText(still as RawScreen, 'Landlord') !== undefined).assertTrue();
-      expect((still as RawScreen).nodes.some((n: RawNode) => n.flags.indexOf('editable') >= 0)).assertTrue();
     })
 
     it('the_agents_own_window_is_never_read', 0, async () => {
@@ -235,22 +250,19 @@ export default function agentTest() {
 
     it('tap_opens_the_tapped_conversation_and_back_returns', 0, async () => {
       await startApp(CHAT);
-      const list = await observeApp(CHAT);
+      const list = await observeApp(CHAT, shows('Landlord'));
       expect(list !== undefined).assertTrue();
       const row = clickableAncestor(list as RawScreen, byText(list as RawScreen, 'Landlord') as RawNode) as RawNode;
       const tap: DeviceAction = { type: 'tap', target: row.id };
       const tapped = await perform(tap);
       expect(tapped !== undefined && tapped.kind === 'ok').assertTrue();
-      const thread = await observeApp(CHAT);
+      const thread = await observeApp(CHAT, hasEditable);
       expect(thread !== undefined).assertTrue();
-      const editable = (thread as RawScreen).nodes.some((n: RawNode) => n.flags.indexOf('editable') >= 0);
-      expect(editable).assertTrue();
       const back: DeviceAction = { type: 'back' };
       const backed = await perform(back);
       expect(backed !== undefined && backed.kind === 'ok').assertTrue();
-      const again = await observeApp(CHAT);
+      const again = await observeApp(CHAT, (screen: RawScreen) => !hasEditable(screen));
       expect(again !== undefined && byText(again as RawScreen, 'Landlord') !== undefined).assertTrue();
-      expect((again as RawScreen).nodes.some((n: RawNode) => n.flags.indexOf('editable') >= 0)).assertFalse();
     })
   })
 }
