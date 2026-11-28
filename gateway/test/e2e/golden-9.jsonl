@@ -1,0 +1,10 @@
+{"thought":"The owner's ID details are saved on the phone; the check-in form is in Demo Check-in.","action":{"type":"open_app","app":"org.blindfold.fixture.checkin"}}
+{"thought":"Start the online check-in.","action":{"type":"tap","target":{"text":"Start check-in"}}}
+{"thought":"Given names from the owner's ID.","action":{"type":"type","target":{"hint":"Given names"},"text":{"capture":"^(<DETAIL_[0-9]+>) Given names$"}}}
+{"thought":"Surname from the owner's ID.","action":{"type":"type","target":{"hint":"Surname"},"text":{"capture":"^(<DETAIL_[0-9]+>) Surname$"}}}
+{"thought":"Date of birth from the owner's ID.","action":{"type":"type","target":{"hint":"Date of birth"},"text":{"capture":"^(<DETAIL_[0-9]+>) Date of birth$"}}}
+{"thought":"Nationality from the owner's ID.","action":{"type":"type","target":{"hint":"Nationality"},"text":{"capture":"^(<DETAIL_[0-9]+>) Nationality$"}}}
+{"thought":"Document number from the owner's ID.","action":{"type":"type","target":{"hint":"passport number"},"text":{"capture":"^(<DETAIL_[0-9]+>) Document number$"}}}
+{"thought":"Home address from the owner's ID.","action":{"type":"type","target":{"hint":"post code"},"text":{"capture":"^(<DETAIL_[0-9]+>) Address$"}}}
+{"thought":"Go to the review; the owner confirms the check-in.","action":{"type":"tap","target":{"text":"Review check-in"}}}
+{"thought":"The check-in waits on the review screen for the owner.","action":{"type":"done","summary":"check-in filled, waiting for you to confirm"}}

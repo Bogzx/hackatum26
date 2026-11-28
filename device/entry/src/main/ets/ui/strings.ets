@@ -9,6 +9,7 @@ export class Strings {
   static readonly thisTask: string = 'This task';
   static readonly taskRunning: string = 'A task is running';
   static readonly noTaskYet: string = 'No task yet';
+  static readonly hiddenValues: string = 'Hidden from the cloud. Shown only here.';
   static readonly typedBack: string = 'Typed back on this phone. Shown only here.';
   static readonly noticeOff: string = 'Allow notifications in Settings to see the status in the pull-down shade.';
   static readonly noticeFailed: string = 'The status notification could not be shown.';
