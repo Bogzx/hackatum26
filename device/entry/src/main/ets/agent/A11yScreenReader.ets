@@ -195,13 +195,15 @@ export class A11yScreenReader implements ScreenReader {
       }
     }
     // A text field's text is its value: an empty field sends '' and keeps its label in the hint, so the planner
-    // can tell it from a filled one. Other nodes fall back to their accessibility text.
+    // can tell it from a filled one. Other nodes fall back to their accessibility text. A field's accessibility
+    // text is its label only when it differs from the value: a web editor reports its content there too.
     const editable = bools[2];
+    const labelFromA11y = editable && strings[3] === '' && strings[2] !== strings[1];
     const node: RawNode = {
       id: id,
       role: strings[0],
       text: strings[1] !== '' || editable ? strings[1] : strings[2],
-      hint: strings[3] !== '' || !editable ? strings[3] : strings[2],
+      hint: labelFromA11y ? strings[2] : strings[3],
       bounds: await readBounds(el),
       flags: flags,
       parent: parent,
