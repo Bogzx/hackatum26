@@ -76,9 +76,10 @@ export function classifyField(node: RawNode, screen: RawScreen): FieldKind {
   return 'unknown';
 }
 
-// The field's own visible label: the closest non-input text node above it or to its left.
+// The field's own visible label: the closest non-input text node above it or to its left. When that node is a
+// button or another clickable control, its text names the control, so the field has no visible label ('').
 export function nearestLabel(node: RawNode, screen: RawScreen): string {
-  let best = '';
+  let best: RawNode | undefined = undefined;
   let bestDist = LABEL_RANGE + 1;
   for (const other of screen.nodes) {
     if (other.id === node.id || other.text.trim().length === 0 || isInputNode(other)) {
@@ -87,10 +88,13 @@ export function nearestLabel(node: RawNode, screen: RawScreen): string {
     const d = labelDistance(other.bounds, node.bounds);
     if (d < bestDist) {
       bestDist = d;
-      best = other.text;
+      best = other;
     }
   }
-  return best;
+  if (best === undefined || best.flags.indexOf('clickable') >= 0 || best.role.toLowerCase() === 'button') {
+    return '';
+  }
+  return best.text;
 }
 
 // Distance from a label's box to a field's box when the label sits above or to the left; otherwise large.

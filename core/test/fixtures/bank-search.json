@@ -1,0 +1,192 @@
+{
+  "display": {
+    "width": 360,
+    "height": 720
+  },
+  "tree": {
+    "b": [
+      0,
+      0.054,
+      1,
+      1
+    ],
+    "c": [
+      0.5,
+      0.527
+    ],
+    "type": "root",
+    "bundle": "org.blindfold.fixture.bank",
+    "focus": true,
+    "windowId": 33,
+    "children": [
+      {
+        "b": [
+          0,
+          0.054,
+          1,
+          0.085
+        ],
+        "c": [
+          0.5,
+          0.069
+        ],
+        "type": "Text",
+        "text": "Demo app, synthetic data",
+        "id": "demo_notice"
+      },
+      {
+        "b": [
+          0.044,
+          0.107,
+          0.35,
+          0.139
+        ],
+        "c": [
+          0.197,
+          0.123
+        ],
+        "type": "Text",
+        "text": "Demo Bank",
+        "id": "home_title"
+      },
+      {
+        "b": [
+          0.089,
+          0.178,
+          0.525,
+          0.2
+        ],
+        "c": [
+          0.307,
+          0.189
+        ],
+        "type": "Text",
+        "text": "Current account balance"
+      },
+      {
+        "b": [
+          0.089,
+          0.206,
+          0.628,
+          0.254
+        ],
+        "c": [
+          0.358,
+          0.23
+        ],
+        "type": "Text",
+        "text": "4,280.55 EUR",
+        "id": "balance"
+      },
+      {
+        "b": [
+          0.044,
+          0.293,
+          0.956,
+          0.354
+        ],
+        "c": [
+          0.5,
+          0.324
+        ],
+        "type": "Button",
+        "text": "New transfer",
+        "id": "new_transfer_button",
+        "click": true
+      },
+      {
+        "b": [
+          0.044,
+          0.371,
+          0.956,
+          0.432
+        ],
+        "c": [
+          0.5,
+          0.401
+        ],
+        "type": "TextInput",
+        "text": "salary",
+        "hint": "Search transactions",
+        "id": "home_search",
+        "click": true,
+        "scroll": true,
+        "longClick": true
+      },
+      {
+        "b": [
+          0.044,
+          0.449,
+          0.956,
+          0.939
+        ],
+        "c": [
+          0.5,
+          0.694
+        ],
+        "id": "transaction_list",
+        "type": "List",
+        "children": [
+          {
+            "b": [
+              0.044,
+              0.449,
+              0.956,
+              0.526
+            ],
+            "c": [
+              0.5,
+              0.487
+            ],
+            "id": "transaction_salary",
+            "type": "Row",
+            "children": [
+              {
+                "b": [
+                  0.078,
+                  0.465,
+                  0.481,
+                  0.487
+                ],
+                "c": [
+                  0.279,
+                  0.476
+                ],
+                "type": "Text",
+                "text": "Salary, Example Studio"
+              },
+              {
+                "b": [
+                  0.078,
+                  0.49,
+                  0.186,
+                  0.51
+                ],
+                "c": [
+                  0.132,
+                  0.5
+                ],
+                "type": "Text",
+                "text": "25 Nov"
+              },
+              {
+                "b": [
+                  0.678,
+                  0.476,
+                  0.922,
+                  0.499
+                ],
+                "c": [
+                  0.8,
+                  0.487
+                ],
+                "type": "Text",
+                "text": "2,650.00 EUR"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
