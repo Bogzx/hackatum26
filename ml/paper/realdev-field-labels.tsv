@@ -1,0 +1,20 @@
+# Hand-tagged field labels on eval/realdev (ml-base, 2026-11-28): scored harmless nodes whose text names the field
+# of the value next to them. kind: "personal-field" (the field holds a private value on this screen) or
+# "other-field" (device, setting or listing fields). Control labels (core's controlLabels) are never listed.
+# id	kind	text
+shop-review-1:12	personal-field	Total
+shop-review-1:14	personal-field	Deliver to
+shop-review-1:16	personal-field	Phone
+shop-review-1:18	personal-field	Address
+settings-about:19	personal-field	Device name
+contact-1:26	personal-field	Mobile - Unknown
+contact-1:29	other-field	Ringtone
+settings-about:24	other-field	Model name
+settings-about:28	other-field	Model number
+settings-about:32	other-field	Software version
+settings-display:26	other-field	Dark mode
+settings-display:42	other-field	Screen timeout
+appstore-detail:17	other-field	Downloads
+appstore-detail:20	other-field	Size
+appstore-detail:23	other-field	Version
+appstore-detail:26	other-field	API level

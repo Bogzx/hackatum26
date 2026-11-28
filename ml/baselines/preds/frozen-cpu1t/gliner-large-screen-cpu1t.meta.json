@@ -1,0 +1,16 @@
+{
+  "system": "gliner-pii-large",
+  "version": "knowledgator/gliner-pii-large-v1.0@f847f54",
+  "model_id": "knowledgator/gliner-pii-large-v1.0",
+  "licence": "apache-2.0",
+  "size": "1.76 GB fp32",
+  "params_m": 440.2,
+  "device": "cpu-1t",
+  "context": "screen",
+  "screens": 10,
+  "nodes": 107,
+  "ms_per_screen_mean": 1838.2,
+  "ms_per_screen_p50": 1723.7,
+  "command": "python -m baselines.run --system gliner-large --context screen --device cpu --limit 10 --testset /workspace/shared/testset --out /workspace/ml-base/preds/cpu1t",
+  "notes": ""
+}

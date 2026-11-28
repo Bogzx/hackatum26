@@ -1,0 +1,16 @@
+{
+  "system": "gliner2-pii",
+  "version": "fastino/gliner2-privacy-filter-PII-multi@1cb4166",
+  "model_id": "fastino/gliner2-privacy-filter-PII-multi",
+  "licence": "apache-2.0",
+  "size": "1.23 GB fp32",
+  "params_m": 307.1,
+  "device": "cpu-1t",
+  "context": "screen",
+  "screens": 10,
+  "nodes": 107,
+  "ms_per_screen_mean": 587.9,
+  "ms_per_screen_p50": 550.6,
+  "command": "python -m baselines.run --system gliner2 --context screen --device cpu --limit 10 --testset /workspace/shared/testset --out /workspace/ml-base/preds/cpu1t",
+  "notes": ""
+}

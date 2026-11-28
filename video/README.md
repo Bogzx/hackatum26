@@ -1,6 +1,9 @@
 # Demo video
 
-An 83 s video built with [HyperFrames](https://github.com/heygen-com/hyperframes) (Apache-2.0), which renders an
+The story is House Rules, the on-device layer that strips personal data from what an AI agent's model sees. The agent
+is only the demo client, so the shots show what the cloud saw against what the phone kept.
+
+A demo video of under 90 s, built with [HyperFrames](https://github.com/heygen-com/hyperframes) (Apache-2.0), which renders an
 HTML page to MP4 with headless Chrome and ffmpeg. `build.mjs` writes that page from `storyboard.json`, the
 recordings in `footage/` and the voice takes in `voice/`. A missing recording shows as a yellow PLACEHOLDER card.
 
@@ -21,7 +24,8 @@ node build.mjs --script       # rewrite SCRIPT.md after changing storyboard.json
 ```
 
 Options: `--emulator` (golden 7 was filmed on the emulator, not the Mate), `--invoice` (the photo beat shows the
-invoice photo instead of the ID), `--silent` (no voice takes required).
+invoice photo instead of the ID), `--no-shade` (no notification and vault screen: show My details), `--ask-first-app`
+(the "asks only once" behaviour is not on `main`), `--silent` (no voice takes required).
 
 The first run downloads Chrome Headless Shell into `~/.local/share/hackatum26-video/hf`. HyperFrames refuses a cache
 under a directory other accounts can write to, which is the case for a group-writable `~/.cache`; set

@@ -1,0 +1,246 @@
+# Baseline results (ml-base): frozen set, pairs set, dev pairs, realdev
+
+Every number here comes from the prediction files in `preds/` (its README covers the format and re-scoring) and
+the commands below. Model revisions are pinned in `systems.py` and the environment in `requirements.txt` (torch
+2.9.1+cu128, transformers 5.22.2, gliner 0.2.30, gliner2 2.2.0, presidio-analyzer 2.2.366, spaCy 3.8.18,
+onnxruntime 1.32.0, PrivacyGuard at 61219ad). No system was tuned on a test set. The judge prompt (judge-v2) was
+fixed before any run and checked only on generated dev pairs (section 3). GPU runs are batched (the judge: 32
+prompts, bf16), so the last digits of a score can vary with the GPU. Every system memoises its output per input
+text, so identical texts get identical scores (`EntitySystem.cached_entities`, `LlmJudge.yes_prob`).
+
+Systems: the PrivacyGuard rule detector (arXiv 2610.16778), GLiNER-PII edge and large (knowledgator), GLiNER2 PII
+(fastino), newmean-pii nano and large (q4 ONNX), Presidio (spaCy lg), distilbert-NER, spaCy-trf, and a Qwen3-8B
+judge asked per word whether it is personal data here (score = P(yes) / (P(yes) + P(no)) of the first answer
+token). Modes: `span` (the node's text alone), `screen` (the window's texts, one per line, hint before value) and
+`label` (the node with its field label and neighbours prepended).
+
+## 1. Frozen test set (`eval/testset`: 308 nodes, 55 screens, 179 values, 79 free-text, 26 common-word names, 584 harmless words)
+
+Commands (pod, RTX 4090): `baselines/run_all.sh /workspace/shared/testset <out>` and
+`baselines/run_context.sh /workspace/shared/testset <out>`. Scored on dev1 from a checkout of main 0f7f713 (floor:
+12/179 leaked, 87/584 hidden): `cd eval && npm run testset:board -- <out> --types free-text` (budget = the floor's
+87) and the same with `--budget 93`. Boards: `preds/tables/board-floor-free.md`, `board-93-free.md` and
+`board-87.md`. Columns: leaked of 179 / free-text of 79 / names of 26; hidden = harmless words of 584. CPU 1t =
+one thread, first 10 screens.
+
+| run | size | p50 ms/screen | CPU 1t p50 | alone, matched (<= 87 hidden): leaked / free / names / hidden | floor+model threshold at 87 | floor+model at 87: leaked / free / names | floor+model at 93: leaked / free / names / hidden |
+|---|---|---|---|---|---|---|---|
+| distilbert-ner-screen | 260.8 MB fp32 | 5.3 (cuda) | 136.1 | 126 / 26 / 4 / 47 | 0.983 | 12 / 12 / 7 | 12 / 12 / 7 / 93 |
+| distilbert-ner-span | 260.8 MB fp32 | 9.9 (cuda) |  | 124 / 24 / 3 / 48 | 0.998 | 12 / 12 / 7 | 11 / 11 / 6 / 93 |
+| gliner-edge-label | 180.7 MB fp32 | 22.9 (cuda) |  | 61 / 24 / 9 / 87 | 0.698 | 11 / 11 / 6 | 9 / 9 / 5 / 93 |
+| gliner-edge-screen | 180.7 MB fp32 | 11.6 (cuda) | 222.7 | 69 / 22 / 11 / 87 | 0.628 | 12 / 12 / 7 | 8 / 8 / 5 / 93 |
+| gliner-edge-span | 180.7 MB fp32 | 16.4 (cuda) |  | 70 / 24 / 13 / 87 | 0.743 | 12 / 12 / 7 | 12 / 12 / 7 / 93 |
+| gliner-large-label | 1.76 GB fp32 | 42.6 (cuda) |  | 72 / 5 / 1 / 58 | 0.931 | 8 / 8 / 4 | 8 / 8 / 4 / 93 |
+| gliner-large-screen | 1.76 GB fp32 | 34.8 (cuda) | 1723.7 | 69 / 4 / 0 / 39 | 0.819 | 10 / 10 / 6 | 8 / 8 / 4 / 93 |
+| gliner-large-span | 1.76 GB fp32 | 37.1 (cuda) |  | 65 / 4 / 0 / 83 | 0.969 | 8 / 8 / 4 | 4 / 4 / 0 / 93 |
+| gliner2-label | 1.23 GB fp32 | 30.9 (cuda) |  | 62 / 4 / 1 / 87 | 0.949 | 6 / 6 / 3 | 5 / 5 / 3 / 93 |
+| gliner2-screen | 1.23 GB fp32 | 17.6 (cuda) | 550.6 | 67 / 4 / 2 / 74 | 0.947 | 8 / 8 / 6 | 4 / 4 / 2 / 91 |
+| gliner2-span | 1.23 GB fp32 | 27.3 (cuda) |  | 57 / 5 / 2 / 84 | 0.985 | 9 / 9 / 5 | 5 / 5 / 2 / 93 |
+| llm-judge-label | 16.38 GB bf16 | 580.0 (cuda) | not run | 115 / 51 / 20 / 87 | 1.000 | 12 / 12 / 7 | 12 / 12 / 7 / 93 |
+| llm-judge-screen | 16.38 GB bf16 | 650.3 (cuda) | not run | 86 / 24 / 7 / 87 | 1.000 | 12 / 12 / 7 | 10 / 10 / 5 / 93 |
+| llm-judge-span | 16.38 GB bf16 | 443.8 (cuda) | not run | 102 / 36 / 14 / 87 | 1.000 | 12 / 12 / 7 | 12 / 12 / 7 / 93 |
+| newmean-large-screen | 20.7 MB q4 onnx | 7.1 (cpu) | 23.1 | 69 / 8 / 3 / 87 | 1.000 | 12 / 12 / 7 | 7 / 7 / 4 / 93 |
+| newmean-large-span | 20.7 MB q4 onnx | 93.6 (cpu) |  | 59 / 9 / 2 / 86 | 1.000 | 10 / 10 / 6 | 4 / 4 / 1 / 93 |
+| newmean-nano-screen | 2.6 MB q4 onnx | 5.3 (cpu) | 17.8 | 67 / 12 / 5 / 87 | 1.000 | 10 / 10 / 7 | 8 / 8 / 5 / 93 |
+| newmean-nano-span | 2.6 MB q4 onnx | 18.5 (cpu) |  | 49 / 9 / 2 / 87 | 1.000 | 9 / 9 / 5 | 6 / 6 / 3 / 93 |
+| presidio-screen | 445.1 MB (spaCy lg) | 16.7 (cpu) | 20.0 | 104 / 38 / 9 / 29 | 1.000 | 12 / 12 / 7 | 12 / 12 / 7 / 87 |
+| presidio-span | 445.1 MB (spaCy lg) | 119.2 (cpu) |  | 94 / 36 / 9 / 34 | 1.000 | 12 / 12 / 7 | 12 / 12 / 7 / 87 |
+| privacyguard-screen | 0.3 MB lexicons | 11.2 (cpu) | 20.8 | 137 / 65 / 22 / 14 | none | 12 / 12 / 7 | 11 / 11 / 6 / 91 |
+| privacyguard-span | 0.3 MB lexicons | 15.2 (cpu) |  | 142 / 66 / 23 / 11 | none | 12 / 12 / 7 | 12 / 12 / 7 / 92 |
+| spacy-trf-screen | 500.7 MB | 8.8 (cuda) | 194.8 | 89 / 34 / 8 / 47 | none | 12 / 12 / 7 | 12 / 12 / 7 / 87 |
+| spacy-trf-span | 500.7 MB | 13.6 (cuda) |  | 54 / 16 / 2 / 49 | none | 12 / 12 / 7 | 12 / 12 / 7 / 87 |
+
+## 2. Contextual pairs set (`eval/pairs`: 650 pairs, 545 node pairs), each system run once
+
+Command: `cd eval && npm run pairs:score -- --pred <name>=<file> ... --threshold <name>=<t>` at main 0f7f713, with
+the thresholds from the frozen board (`preds/tables/frozen-thresholds.json`). Pairwise accuracy (the private
+member scores higher; ties count 0.5), with the 95% bootstrap interval on node pairs. L, R, S and unseen are
+node-pair slices. Output: `preds/tables/pairs-score.md`.
+
+| run | size | mode | node (545) | L (210) | R (210) | S (125) | unseen (125) | word (105) | all (650) | threshold (frozen) | acc. at threshold, node |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| llm-judge-screen | 16.38 GB bf16 | alone | **94.1 [92.3, 96.0]** | 93.3 | 99.5 | 86.4 | 92.8 | 88.6 | 93.2 | 1 | n/a (frozen t shown as 1.000) |
+| newmean-nano-screen | 2.6 MB q4 onnx | alone | **84.2 [81.3, 87.3]** | 81.9 | 99.0 | 63.2 | 83.2 | 4.8 | 71.4 | 1 | n/a (frozen t shown as 1.000) |
+| llm-judge-label | 16.38 GB bf16 | alone | **84.1 [81.4, 86.6]** | 84.3 | 100.0 | 57.2 | 85.2 | 84.8 | 84.2 | 1 | n/a (frozen t shown as 1.000) |
+| newmean-large-screen | 20.7 MB q4 onnx | alone | **78.7 [75.4, 82.2]** | 95.7 | 97.6 | 18.4 | 74.4 | 83.8 | 79.5 | 1 | n/a (frozen t shown as 1.000) |
+| gliner-large-screen | 1.76 GB fp32 | alone | **71.7 [68.2, 75.2]** | 79.0 | 79.5 | 46.0 | 73.2 | 79.5 | 72.9 | 0.819 | 18.0 |
+| llm-judge-span + app name | 16.38 GB bf16 | alone | **65.4 [62.0, 68.8]** | 55.7 | 79.5 | 58.0 | 70.0 | 29.5 | 59.6 | 1 | n/a (frozen t shown as 1.000) |
+| gliner2-screen | 1.23 GB fp32 | alone | **65.3 [61.5, 69.1]** | 73.1 | 68.8 | 46.4 | 69.2 | 29.5 | 59.5 | 0.947 | 18.3 |
+| distilbert-ner-screen | 260.8 MB fp32 | alone | **60.5 [57.6, 63.6]** | 51.0 | 76.7 | 49.2 | 56.4 | 66.2 | 61.4 | 0.983 | 7.0 |
+| presidio-screen | 445.1 MB (spaCy lg) | alone | **56.0 [54.3, 57.5]** | 54.5 | 60.5 | 50.8 | 54.8 | 55.7 | 55.9 | 1 | n/a (frozen t shown as 1.000) |
+| gliner2-label | 1.23 GB fp32 | alone | **55.3 [51.3, 58.9]** | 62.1 | 53.6 | 46.8 | 67.2 | 53.8 | 55.1 | 0.949 | 13.4 |
+| privacyguard-screen | 0.3 MB lexicons | alone | **52.5 [51.7, 53.5]** | 56.9 | 49.5 | 50.0 | 50.0 | 50.0 | 52.1 | 0.5 (default) | 5.3 |
+| gliner-large-label | 1.76 GB fp32 | alone | **50.6 [46.9, 54.3]** | 54.5 | 51.7 | 42.4 | 62.8 | 60.5 | 52.2 | 0.931 | 9.0 |
+| gliner-edge-span | 180.7 MB fp32 | alone | **50.0 [50.0, 50.0]** | 50.0 | 50.0 | 50.0 | 50.0 | 85.7 | 55.8 | 0.743 | 0.0 |
+| gliner-large-span | 1.76 GB fp32 | alone | **50.0 [50.0, 50.0]** | 50.0 | 50.0 | 50.0 | 50.0 | 60.0 | 51.6 | 0.969 | 0.0 |
+| gliner2-span | 1.23 GB fp32 | alone | **50.0 [50.0, 50.0]** | 50.0 | 50.0 | 50.0 | 50.0 | 42.9 | 48.8 | 0.985 | 0.0 |
+| newmean-large-span | 20.7 MB q4 onnx | alone | **50.0 [50.0, 50.0]** | 50.0 | 50.0 | 50.0 | 50.0 | 34.3 | 47.5 | 1 | n/a (frozen t shown as 1.000) |
+| newmean-nano-span | 2.6 MB q4 onnx | alone | **50.0 [50.0, 50.0]** | 50.0 | 50.0 | 50.0 | 50.0 | 30.5 | 46.8 | 1 | n/a (frozen t shown as 1.000) |
+| privacyguard-span | 0.3 MB lexicons | alone | **50.0 [50.0, 50.0]** | 50.0 | 50.0 | 50.0 | 50.0 | 50.0 | 50.0 | 0.5 (default) | 0.0 |
+| gliner-edge-label | 180.7 MB fp32 | alone | **49.4 [45.8, 53.4]** | 61.9 | 40.0 | 44.4 | 50.0 | 72.4 | 53.2 | 0.698 | 9.2 |
+| floor (today) | rules | rules only | 49.8 [49.5, 50.0] | 49.5 | 50.0 | 50.0 | 50.0 | 65.2 | 52.3 | - | 0.0 |
+| distilbert-ner-screen | 260.8 MB fp32 | floor + model | 55.0 [52.9, 57.1] | 53.1 | 59.8 | 50.4 | 50.0 | 66.7 | 56.9 | 0.983 | 0.6 |
+| gliner-edge-label | 180.7 MB fp32 | floor + model | 46.1 [43.8, 48.6] | 48.1 | 44.3 | 46.0 | 48.4 | 67.1 | 49.5 | 0.698 | 1.3 |
+| gliner-edge-span | 180.7 MB fp32 | floor + model | 49.8 [49.5, 50.0] | 49.5 | 50.0 | 50.0 | 50.0 | 70.0 | 53.1 | 0.743 | 0.0 |
+| gliner-large-label | 1.76 GB fp32 | floor + model | 47.6 [45.0, 50.2] | 47.4 | 49.8 | 44.4 | 50.0 | 66.7 | 50.7 | 0.931 | 2.0 |
+| gliner-large-screen | 1.76 GB fp32 | floor + model | 57.7 [55.1, 60.4] | 59.0 | 60.5 | 50.8 | 50.0 | 67.6 | 59.3 | 0.819 | 2.2 |
+| gliner-large-span | 1.76 GB fp32 | floor + model | 49.8 [49.5, 50.0] | 49.5 | 50.0 | 50.0 | 50.0 | 65.2 | 52.3 | 0.969 | 0.0 |
+| gliner2-label | 1.23 GB fp32 | floor + model | 50.7 [48.3, 53.0] | 54.0 | 48.8 | 48.4 | 50.8 | 65.7 | 53.2 | 0.949 | 2.2 |
+| gliner2-screen | 1.23 GB fp32 | floor + model | 53.4 [50.7, 56.0] | 56.4 | 54.3 | 46.8 | 51.6 | 66.2 | 55.5 | 0.947 | 2.6 |
+| gliner2-span | 1.23 GB fp32 | floor + model | 49.6 [49.3, 49.9] | 49.0 | 50.0 | 50.0 | 50.0 | 64.8 | 52.1 | 0.985 | 0.0 |
+| llm-judge-label | 16.38 GB bf16 | floor + model | 63.4 [61.4, 65.5] | 62.4 | 69.5 | 54.8 | 52.4 | 67.1 | 64.0 | 1 | n/a (frozen t shown as 1.000) |
+| llm-judge-screen | 16.38 GB bf16 | floor + model | 68.5 [66.1, 70.6] | 65.2 | 70.0 | 71.6 | 53.2 | 67.1 | 68.3 | 1 | n/a (frozen t shown as 1.000) |
+| llm-judge-span | 16.38 GB bf16 | floor + model | 56.1 [53.9, 58.3] | 48.8 | 63.3 | 56.4 | 52.0 | 65.2 | 57.6 | 1 | n/a (frozen t shown as 1.000) |
+| newmean-large-screen | 20.7 MB q4 onnx | floor + model | 61.9 [59.6, 64.4] | 67.1 | 69.5 | 40.4 | 51.6 | 67.1 | 62.8 | 1 | n/a (frozen t shown as 1.000) |
+| newmean-large-span | 20.7 MB q4 onnx | floor + model | 49.4 [49.0, 49.8] | 48.6 | 50.0 | 50.0 | 50.0 | 66.2 | 52.2 | 1 | n/a (frozen t shown as 1.000) |
+| newmean-nano-screen | 2.6 MB q4 onnx | floor + model | 64.1 [61.7, 66.6] | 61.9 | 70.0 | 58.0 | 53.2 | 60.5 | 63.5 | 1 | n/a (frozen t shown as 1.000) |
+| newmean-nano-span | 2.6 MB q4 onnx | floor + model | 49.6 [49.3, 49.9] | 49.0 | 50.0 | 50.0 | 50.0 | 68.1 | 52.6 | 1 | n/a (frozen t shown as 1.000) |
+| presidio-screen | 445.1 MB (spaCy lg) | floor + model | 52.3 [51.4, 53.3] | 52.4 | 53.1 | 50.8 | 50.0 | 66.2 | 54.5 | 1 | n/a (frozen t shown as 1.000) |
+| privacyguard-screen | 0.3 MB lexicons | floor + model | 50.6 [50.0, 51.4] | 52.1 | 49.5 | 50.0 | 50.0 | 65.2 | 53.0 | 0.5 (default) | 1.3 |
+| privacyguard-span | 0.3 MB lexicons | floor + model | 49.8 [49.5, 50.0] | 49.5 | 50.0 | 50.0 | 50.0 | 65.2 | 52.3 | 0.5 (default) | 0.0 |
+
+## 3. Judge prompt variants on generated dev pairs (`devpairs-v2`: 1058 pairs on 1200 generated screens, EN/DE/PL)
+
+`python -m baselines.tune_judge --devpairs /workspace/shared/devpairs-v2 --out <dir> --variants judge-v2 judge-v3
+judge-v3p judge-v3s --context screen`, scored with the set's own `pairs_score.py`
+(`preds/tables/dev-judge-score.md`). The selection rule was fixed before the first run: node pairs first, then all.
+judge-v2 was kept.
+
+| prompt | what it adds | all (1058) | node (908) | word (150) | L (150) | R (463) | S (445) | ms/screen (dev) |
+|---|---|---|---|---|---|---|---|---|
+| **judge-v2** | per-word question, short list of what is not private | **92.8** [91.3, 94.2] | **92.0** [90.2, 93.8] | 98.0 | **84.0** | 95.5 | **93.0** | 101.6 |
+| judge-v3 | the frozen set's labelling rules (long list) | 90.7 [88.8, 92.5] | 89.3 [87.2, 91.2] | 99.3 | 70.7 | 98.7 | 89.2 | 249.5 |
+| judge-v3p | v3 + the pairs set's policy ("same words, decide from the screen") | 90.4 [88.6, 92.2] | 88.8 [86.7, 90.7] | 100.0 | 69.0 | 99.1 | 88.5 | 311.2 |
+| judge-v3s | the pairs set's policy alone (added after v3/v3p lost) | 83.0 [80.6, 85.2] | 80.4 [77.8, 82.9] | 98.7 | 62.7 | 92.7 | 79.8 | 129.2 |
+
+## 4. realdev (`eval/realdev` at main b0e5e7b: 234 nodes, 33 screens, 13 apps, 76 values, 40 free-text, 7 common-word names, 571 harmless words)
+
+realdev is a dev set (real Oniro screens, synthetic values), so these rows may be compared as often as needed. The
+runs used an RTX A5000 with the same code and revisions as sections 1 and 2:
+`CPU_SYSTEMS= baselines/run_all.sh <realdev dir> <out>; baselines/run_context.sh <realdev dir> <out>` (24 runs, 0
+failed). Core was at f1b50e2 (floor: 4/76 leaked, 88/571 hidden).
+
+Spans on core's control-label nodes are removed first, because the phone never asks a detector about them.
+`controlLabels` marks 180 nodes; 53 of them are scored and none holds a value. Commands:
+`tsx ml/paper/control_nodes.ts eval/realdev/screens.jsonl > control.txt`, then `python -m paper.drop_control
+--control control.txt --src <out> --dst <filtered>` (1357 spans dropped across the 24 files).
+
+Score: `cd eval && npm run -s realdev:score -- --pred <name>=<file> ... --types free-text` (budget 88) and the same
+with `--budget 94` (`preds/tables/realdev-score-88.txt`, `realdev-score-94.txt`). Columns: leaked of 76 /
+free-text of 40 / names of 7 / harmless hidden of 571.
+
+| run | size | alone, matched (<= 88 hidden): leaked / free / names / hidden | floor+model threshold at 88 | floor+model at 88: leaked / free / names | floor+model at 0.5: leaked / hidden | floor+model at 94: leaked / free / names / hidden |
+|---|---|---|---|---|---|---|
+| floor (rules only) | - | 4 / 4 / 3 / 88 | - | - | - | - |
+| distilbert-ner-screen | 260.8 MB fp32 | 48 / 12 / 2 / 44 | 0.996 | 4 / 4 / 3 | 3 / 115 | 4 / 4 / 3 / 93 |
+| distilbert-ner-span | 260.8 MB fp32 | 46 / 10 / 0 / 51 | 0.998 | 4 / 4 / 3 | 2 / 111 | 3 / 3 / 2 / 94 |
+| gliner-edge-label | 180.7 MB fp32 | 23 / 7 / 3 / 88 | 0.610 | 3 / 3 / 2 | 3 / 108 | 3 / 3 / 2 / 94 |
+| gliner-edge-screen | 180.7 MB fp32 | 28 / 8 / 3 / 88 | 0.587 | 4 / 4 / 3 | 4 / 92 | 4 / 4 / 3 / 93 |
+| gliner-edge-span | 180.7 MB fp32 | 31 / 12 / 4 / 87 | 0.768 | 4 / 4 / 3 | 4 / 110 | 4 / 4 / 3 / 94 |
+| gliner-large-label | 1.76 GB fp32 | 29 / 4 / 0 / 44 | 0.974 | 3 / 3 / 2 | 1 / 93 | 1 / 1 / 0 / 94 |
+| gliner-large-screen | 1.76 GB fp32 | 31 / 6 / 0 / 22 | 0.990 | 3 / 3 / 2 | 1 / 93 | 1 / 1 / 0 / 94 |
+| gliner-large-span | 1.76 GB fp32 | 30 / 5 / 0 / 64 | 0.977 | 1 / 1 / 0 | 1 / 94 | 1 / 1 / 0 / 94 |
+| gliner2-label | 1.23 GB fp32 | 24 / 1 / 0 / 78 | 0.976 | 3 / 3 / 2 | 1 / 105 | 1 / 1 / 0 / 93 |
+| gliner2-screen | 1.23 GB fp32 | 27 / 2 / 0 / 52 | 0.954 | 1 / 1 / 0 | 1 / 94 | 1 / 1 / 0 / 94 |
+| gliner2-span | 1.23 GB fp32 | 18 / 1 / 0 / 76 | 0.958 | 1 / 1 / 0 | 1 / 105 | 1 / 1 / 0 / 93 |
+| llm-judge-label | 16.38 GB bf16 | 27 / 14 / 3 / 88 | 1.000 | 4 / 4 / 3 | 2 / 202 | 4 / 4 / 3 / 94 |
+| llm-judge-screen | 16.38 GB bf16 | 13 / 4 / 0 / 88 | 1.000 | 4 / 4 / 3 | 1 / 160 | 2 / 2 / 1 / 94 |
+| llm-judge-span | 16.38 GB bf16 | 21 / 2 / 1 / 88 | 1.000 | 4 / 4 / 3 | 1 / 183 | 3 / 3 / 2 / 94 |
+| newmean-large-screen | 20.7 MB q4 onnx | 25 / 2 / 0 / 88 | 0.747 | 3 / 3 / 2 | 2 / 93 | 2 / 2 / 1 / 94 |
+| newmean-large-span | 20.7 MB q4 onnx | 27 / 2 / 0 / 88 | 1.000 | 4 / 4 / 3 | 2 / 106 | 3 / 3 / 2 / 94 |
+| newmean-nano-screen | 2.6 MB q4 onnx | 16 / 3 / 1 / 88 | 0.999 | 4 / 4 / 3 | 3 / 99 | 3 / 3 / 2 / 94 |
+| newmean-nano-span | 2.6 MB q4 onnx | 18 / 3 / 1 / 88 | 1.000 | 4 / 4 / 3 | 2 / 112 | 3 / 3 / 2 / 94 |
+| presidio-screen | 445.1 MB (spaCy lg) | 38 / 14 / 2 / 35 | 1.000 | 4 / 4 / 3 | 3 / 112 | 4 / 4 / 3 / 88 |
+| presidio-span | 445.1 MB (spaCy lg) | 36 / 14 / 3 / 35 | 1.000 | 4 / 4 / 3 | 3 / 109 | 4 / 4 / 3 / 88 |
+| privacyguard-screen | 0.3 MB lexicons | 67 / 37 / 6 / 28 | none | 4 / 4 / 3 | 3 / 93 | 3 / 3 / 2 / 93 |
+| privacyguard-span | 0.3 MB lexicons | 70 / 38 / 7 / 23 | 1.000 | 4 / 4 / 3 | 4 / 90 | 4 / 4 / 3 / 92 |
+| spacy-trf-screen | 500.7 MB | 36 / 13 / 2 / 77 | none | 4 / 4 / 3 | 3 / 127 | 4 / 4 / 3 / 88 |
+| spacy-trf-span | 500.7 MB | 76 / 40 / 7 / 0 | none | 4 / 4 / 3 | 1 / 133 | 4 / 4 / 3 / 88 |
+
+- At the floor's budget, three runs bring floor + model from 4/76 to 1/76 leaked: GLiNER2 screen, GLiNER2 span
+  and GLiNER-large span.
+- The judge adds nothing at the floor's budget (4/76 in every mode). At 0.5 it reaches 1/76 but hides 160-202
+  harmless words.
+- "1.000" is a threshold that rounds to 1.000; "none" means no threshold fits the budget.
+
+## 5. Per word on realdev, by token kind (where vs which word)
+
+`cd ml && python -m paper.word_auc --realdev ../eval/realdev --control control.txt --pred <name>=<filtered file> ...
+--csv words.csv`. The table is `preds/tables/realdev-word-auc.md` and the per-word data
+`preds/tables/realdev-words.csv.gz`. Words are runs of letters or digits in scored nodes outside control labels
+(692 in all). Each word gets one kind:
+
+- value: inside a gold span (194);
+- neighbour: harmless, in the same node as a value (120);
+- personal-field: a hand-tagged label of a private field (9 words in 6 nodes);
+- other-field: a device, settings or listing field label (16);
+- chrome: everything else (353).
+
+The field labels are listed in `ml/paper/realdev-field-labels.tsv`. A word's score is the highest score of any span
+that overlaps it (0 if none). AUC = P(a value word scores above a word of that kind), ties counted half, with a
+bootstrap 95% interval (1000 resamples, seed 0). The last five columns give the share of each kind scoring >= 0.5.
+
+realdev: 692 scored words outside control labels; value 194, neighbour 120, personal-field 9, other-field 16, chrome 353
+
+| system | AUC value vs neighbour | AUC value vs personal-field | AUC value vs other-field | AUC value vs chrome | AUC value vs all harmless | >=0.5: value | >=0.5: neighbour | >=0.5: personal-field | >=0.5: other-field | >=0.5: chrome |
+|---|---|---|---|---|---|---|---|---|---|---|
+| distilbert-ner-screen | 0.648 [0.61, 0.68] | 0.557 [0.41, 0.68] | 0.533 [0.42, 0.63] | 0.621 [0.58, 0.66] | 0.623 [0.59, 0.66] | 30% | 2% | 22% | 31% | 9% |
+| distilbert-ner-span | 0.666 [0.63, 0.70] | 0.680 [0.65, 0.71] | 0.659 [0.60, 0.71] | 0.628 [0.59, 0.67] | 0.639 [0.61, 0.68] | 35% | 3% | 0% | 6% | 12% |
+| gliner-edge-label | 0.939 [0.91, 0.96] | 0.938 [0.87, 0.99] | 0.922 [0.87, 0.96] | 0.848 [0.81, 0.88] | 0.874 [0.85, 0.90] | 44% | 2% | 0% | 0% | 8% |
+| gliner-edge-screen | 0.920 [0.89, 0.95] | 0.918 [0.78, 0.99] | 0.907 [0.81, 0.97] | 0.861 [0.83, 0.89] | 0.878 [0.85, 0.90] | 44% | 1% | 11% | 6% | 1% |
+| gliner-edge-span | 0.915 [0.88, 0.95] | 0.782 [0.56, 0.96] | 0.871 [0.79, 0.94] | 0.800 [0.76, 0.84] | 0.830 [0.80, 0.86] | 31% | 3% | 22% | 0% | 10% |
+| gliner-large-label | 0.803 [0.77, 0.84] | 0.794 [0.73, 0.84] | 0.814 [0.78, 0.85] | 0.788 [0.75, 0.83] | 0.793 [0.76, 0.83] | 54% | 2% | 0% | 0% | 2% |
+| gliner-large-screen | 0.792 [0.76, 0.83] | 0.804 [0.77, 0.84] | 0.804 [0.77, 0.84] | 0.790 [0.75, 0.83] | 0.791 [0.76, 0.83] | 55% | 2% | 0% | 0% | 1% |
+| gliner-large-span | 0.791 [0.75, 0.83] | 0.765 [0.69, 0.82] | 0.784 [0.73, 0.83] | 0.778 [0.74, 0.82] | 0.781 [0.74, 0.82] | 58% | 2% | 0% | 0% | 4% |
+| gliner2-label | 0.838 [0.80, 0.87] | 0.851 [0.82, 0.88] | 0.807 [0.75, 0.86] | 0.812 [0.77, 0.85] | 0.819 [0.78, 0.86] | 65% | 2% | 0% | 0% | 7% |
+| gliner2-screen | 0.820 [0.78, 0.86] | 0.832 [0.80, 0.86] | 0.832 [0.80, 0.86] | 0.806 [0.77, 0.84] | 0.811 [0.77, 0.85] | 63% | 2% | 0% | 0% | 4% |
+| gliner2-span | 0.878 [0.85, 0.91] | 0.852 [0.79, 0.90] | 0.897 [0.87, 0.92] | 0.848 [0.81, 0.88] | 0.857 [0.82, 0.89] | 65% | 5% | 0% | 0% | 9% |
+| llm-judge-label | 0.666 [0.61, 0.72] | 0.562 [0.37, 0.76] | 0.900 [0.79, 0.99] | 0.984 [0.98, 0.99] | 0.897 [0.87, 0.92] | 88% | 79% | 78% | 25% | 4% |
+| llm-judge-screen | 0.767 [0.71, 0.82] | 0.533 [0.34, 0.73] | 0.961 [0.91, 0.99] | 0.985 [0.98, 0.99] | 0.924 [0.90, 0.94] | 82% | 54% | 78% | 6% | 1% |
+| llm-judge-span | 0.646 [0.59, 0.71] | 0.943 [0.89, 0.98] | 0.984 [0.96, 1.00] | 0.971 [0.96, 0.98] | 0.892 [0.87, 0.92] | 79% | 79% | 0% | 0% | 1% |
+| newmean-large-screen | 0.824 [0.78, 0.87] | 0.797 [0.70, 0.89] | 0.826 [0.76, 0.89] | 0.852 [0.81, 0.89] | 0.844 [0.80, 0.88] | 61% | 2% | 0% | 0% | 2% |
+| newmean-large-span | 0.792 [0.74, 0.84] | 0.661 [0.59, 0.72] | 0.708 [0.64, 0.77] | 0.794 [0.75, 0.84] | 0.788 [0.74, 0.83] | 62% | 2% | 0% | 6% | 6% |
+| newmean-nano-screen | 0.869 [0.83, 0.90] | 0.786 [0.69, 0.87] | 0.869 [0.82, 0.91] | 0.890 [0.86, 0.92] | 0.883 [0.85, 0.91] | 62% | 4% | 0% | 0% | 3% |
+| newmean-nano-span | 0.895 [0.86, 0.92] | 0.823 [0.75, 0.89] | 0.904 [0.85, 0.95] | 0.881 [0.85, 0.91] | 0.884 [0.85, 0.91] | 75% | 3% | 11% | 0% | 10% |
+| presidio-screen | 0.757 [0.72, 0.80] | 0.771 [0.73, 0.80] | 0.771 [0.73, 0.81] | 0.725 [0.69, 0.77] | 0.735 [0.70, 0.77] | 42% | 2% | 0% | 0% | 9% |
+| presidio-span | 0.780 [0.74, 0.82] | 0.794 [0.76, 0.83] | 0.794 [0.76, 0.83] | 0.748 [0.71, 0.79] | 0.758 [0.72, 0.79] | 43% | 2% | 0% | 0% | 9% |
+| privacyguard-screen | 0.641 [0.61, 0.67] | 0.647 [0.62, 0.68] | 0.647 [0.62, 0.68] | 0.610 [0.58, 0.65] | 0.620 [0.59, 0.65] | 28% | 0% | 0% | 0% | 7% |
+| privacyguard-span | 0.630 [0.60, 0.66] | 0.637 [0.61, 0.67] | 0.637 [0.61, 0.67] | 0.607 [0.58, 0.64] | 0.614 [0.58, 0.65] | 26% | 0% | 0% | 0% | 6% |
+| spacy-trf-screen | 0.737 [0.70, 0.78] | 0.771 [0.73, 0.81] | 0.739 [0.66, 0.80] | 0.674 [0.64, 0.72] | 0.693 [0.65, 0.73] | 54% | 7% | 0% | 6% | 19% |
+| spacy-trf-span | 0.812 [0.77, 0.85] | 0.858 [0.83, 0.89] | 0.858 [0.83, 0.89] | 0.731 [0.69, 0.77] | 0.757 [0.72, 0.79] | 72% | 9% | 0% | 0% | 25% |
+
+## 6. The judge as a per-word labeller on generated screens (labels by construction)
+
+Code: `ml/distill/` (see its README). The candidates are exactly the phone's own (`ml/model/js/src/ids-cli.ts`,
+every allow-listed word).
+
+- Slice: `ml/model/py/gen.py --n 60 --seed 77` (split seed 1234, pair rate 0.25) at main 653d5c6 gives 76 screens
+  and 941 candidates (151 personal). `python -m distill.label --source gen77=<screens>,<meta> --out <dir>` takes
+  26 ms per candidate on an RTX 4090. Judge vs construction (`python -m distill.agreement`): **AUC 0.767** (names
+  0.862, organisations 0.651). At 0.5 it agrees on 64.2% of personal and 72.5% of harmless candidates. It gives
+  p ~ 1 to field labels such as "IBAN", "Date", "Owner" and "Betrag".
+- Template families, 300 dev screens each (`gen.py --n 300 --seed 4242 --only <family> --allow-unseen --pair-rate 0`):
+
+| family (commit) | candidates | personal | AUC | agree personal | agree harmless | confident value->harmless (p < 0.05) | confident harmless->personal (p > 0.95) |
+|---|---|---|---|---|---|---|---|
+| comms (6fc6368) | 9176 | 1148 | 0.838 | 63.2% | 84.8% | 332 | 835 |
+| forms (06ac715) | 5900 | 460 | 0.877 | 77.0% | 81.0% | 81 | 815 |
+| health (6596f50) | 5850 | 822 | 0.770 | 59.2% | 76.9% | 263 | 937 |
+| home (f81ea4b) | 6273 | 784 | 0.804 | 55.6% | 80.9% | 292 | 852 |
+| shop (6596f50) | 5915 | 645 | 0.854 | 52.4% | 88.3% | 264 | 456 |
+| travel (6596f50) | 6055 | 368 | 0.898 | 69.6% | 88.3% | 84 | 551 |
+
+  The harmless words the judge confidently calls personal are field labels and words around values ("Policy
+  number", "Amount due", "Door code", the "Dr." before a name). The values it confidently misses are generated firm
+  and person names built from common words ("Garden Laden", "Star Junk"). Media, work, wallet and grammar are added
+  when their runs finish.
+- train-real (42 real screens, unlabelled, synthetic values; 833 candidates): the judge gives p >= 0.5 on 141 and
+  p < 0.05 on 683. Every word it called personal outside value-holding nodes is harmless under the frozen set's
+  labelling rules (chrome, avatar initials, relationship labels). The labels are on the pod at
+  `/workspace/shared/distill-v1/`.
+
+## Large outputs
+
+Model weights and caches stay on the pods: `/workspace/ml-base/hf` (Hugging Face cache, pinned revisions),
+`/workspace/ml-base/preds*` (the same prediction files as `preds/`) and `/workspace/ml-base/distill-*` (judge
+labels). Everything needed to re-score is in `preds/`.

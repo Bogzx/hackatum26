@@ -6,46 +6,65 @@ State on 2026-11-28.
 
 ## Not built
 
-Not part of this build, although the [design](idea/BLINDFOLD.md) describes them: wireframes sent from the phone,
-typed questions about hidden values, and a service or library for other agents. No release with prebuilt HAPs is
-published.
+House Rules is meant to protect any agent, but today it and our demo client, Agent Assistant, ship in one app. There
+is no service, library or other interface for a third-party agent. Also not built, although the
+[design](idea/BLINDFOLD.md) describes them: wireframes sent from the phone and typed questions about hidden values. No
+release with prebuilt HAPs is published.
+
+Being built, not on `main`:
+
+- House Rules and Agent Assistant as two entries on the phone, with House Rules' own screen (switch, saved values) and
+  status notification. The system shows one launcher icon per bundle, so `main` has one app labelled House Rules.
+- House Rules deciding by itself during a task, with one question left for the owner: the first IBAN, card number or
+  password into a new app. `main` also asks in other cases, listed under the privacy limits below.
+- Golden path 8, a dinner invitation into the Mate's stock Calendar.
+- Filling a form from the fields of a photographed document in the app: the field extraction is in `core` (#302) and a
+  Demo Check-in app exists (#303), but the phone app has no screen to add a photo.
 
 Partly built:
 
-- **On-device model.** The phone is wired to run a MindSpore Lite detector on words the rules let through, and it can
-  only add masking (#151, #170). No trained model exists yet. The random placeholder marked 0 of 552 candidates on 18
-  screens as personal and left the frozen test set's result unchanged, so today it changes nothing. It costs about 9.6
-  ms per candidate on the emulator, up to about 445 ms for a screen with 48 (#170). A build without the model file
-  masks with the rules alone.
+- **On-device PII model.** The phone can run a MindSpore Lite detector on words the rules let through, and it can only
+  add masking (#151, #170). No trained model ships on `main`, so today the rules and word lists do all the masking.
+  With a random placeholder model it cost about 9.6 ms per candidate on the emulator, up to about 445 ms for a screen
+  with 48 (#170).
 
 ## On a Huawei phone
 
 On retail HarmonyOS 7 (Huawei Mate 80, API 26) a third-party app gets no accessibility extension, so the way House
 Rules reads and operates the screen on the Oniro emulator does not work there.
 
-- Installing the agent with the accessibility permission in a debug profile fails (error 9568289). AppGallery Connect
+- Installing the app with the accessibility permission in a debug profile fails (error 9568289). AppGallery Connect
   refuses to grant it: "check aclPermissionList failed, exist permission not in support scope". The same happens for
   the two permissions the setup helper needs.
 - The phone's Settings offer no way to turn on a third-party accessibility service, and Huawei's API reference says of
   the calls our extension uses that the capabilities are "no longer available in the system".
 - On 2026-11-28 the Huawei mentors confirmed that nothing can be done about this at the event.
 
-On the Mate the route is a UiTest runner instead: the agent loop runs inside the agent's test package, started from a
-laptop with `scripts/phone-runner.sh` (`aa test`), and masking still happens on the phone. It differs from the
-extension in these ways:
+On the Mate the route is a UiTest runner instead: House Rules and the agent loop run inside the app's test package,
+started from a laptop with `scripts/phone-runner.sh` (`aa test`), and masking still happens on the phone.
 
-- Screens are flat: no containers, no clickable rows and no clickable, scrollable or checkable flags.
-- Switches and sliders are not read. In live runs through the runner on the emulator, the Wi-Fi and brightness tasks
-  failed for that reason.
-- Images are not seen, so text in photos is not read on the Mate.
+What ran on the Mate on 2026-11-28, on a build of `035a409`:
+
+- Golden path 1, scripted, passed (66 s, 0 private values in the recordings).
+- Golden path 3 with the live model passed (96 s, one approval, the wrong field refused, 0 private values).
+- Golden path 7 with the live model saved the contact with the real name and number, with 0 private values in the
+  recordings. The driver's check failed because it expected the emulator's Contacts layout; #309 adapts it and has not
+  run on the Mate.
+- Golden path 7 with the emulator's scripted plan failed: the Mate's Contacts has other field hints.
+- These runs used a test build with a fixed app list, because inside the test process the runner saw none of the
+  user's apps. #306 has the laptop pass the app list in; it is verified on the emulator only.
+
+Limits of this route:
+
+- It needs a laptop to start and hold the runner.
+- Typing is slow: 9 to 22 s per field, including the wait and the next screen read. Other actions with their read
+  took 2.5 to 9 s.
+- Screens are flat: no containers and no clickable rows. Switches, check boxes, radios, sliders and icon images with a
+  developer key are read since #279, tested on the emulator, not on the Mate.
+- Text in photos has not been read on the Mate.
 - Status bar texts, such as the clock and battery level, are read with the screen.
-- Reads are slow. In a probe on the Mate one read took 1.2 to 1.6 s on the demo chat and bank form, 2.0 s on the
-  Settings home and 3.8 s on the new contact form.
-
-So far the signed apps install on the Mate, and UiTest probes there clicked and typed in the demo chat. On the
-emulator, golden paths 1, 3 and 7 passed through the runner with scripted plans. A full agent run on the Mate has not
-been reported yet.
-<!-- TODO: results of the Mate run -->
+- In a probe one read took 1.2 to 1.6 s on the demo chat and bank form, 2.0 s on the Settings home and 3.8 s on the
+  new contact form.
 
 We found no API for a third-party quick-settings tile on either HarmonyOS 7 or the Oniro emulator, so the Blindfold
 switch is only in the app.
@@ -56,9 +75,9 @@ A cross-model code review on 2026-11-28 found 13 issues. Twelve are fixed on `ma
 #65 and #69), among them private values written to the system log and an approval that opened behind the app in front.
 The thirteenth, values typed into the wrong app, is narrowed by #54 and described under the privacy limits below.
 
-- When a task ends, the phone stays in the app where it ended. The result is on the agent app's screen, which you have
+- When a task ends, the phone stays in the app where it ended. The result is on the phone app's screen, which you have
   to open.
-- For an approval or a question, the agent app brings itself to the front and afterwards reopens the app that was in
+- For an approval or a question, the phone app brings itself to the front and afterwards reopens the app that was in
   front. Both go through the launcher by tapping an icon at its position. Before the tap it checks that the launcher
   window it read is still in front. A window that appears between that check and the tap would still receive the tap.
   In one live run, before this check existed, such a tap pressed the demo bank's "Confirm transfer".
@@ -81,19 +100,24 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
 
 ## Limits of the privacy boundary
 
-- The agent app takes a task, Blindfold off, a gateway address or debug commands from launch parameters only when the
+- The phone app takes a task, Blindfold off, a gateway address or debug commands from launch parameters only when the
   system's caller uid is root (0) or the shell (2000) (#120). Any process running as root or shell can still do this;
   on a device that means someone with `hdc` access.
 - On a [frozen test set](../eval/testset/README.md) of synthetic private values on real Oniro screens (308 text nodes,
   55 screens, 10 apps), the rule and word-list masker let through 22 of 179 values at the freeze (#123). On `main` at
-  `ea66cca` it lets through 12 of 179, 7 of them among the 26 names made of common words, and hides 64 of 584 harmless
-  words (11.0%; `npm run testset:score`). On realdev, a hand-labelled development set of real screens, it lets through
-  4 of 76 and hides 84 of 571 (14.7%; `npm run realdev:score`).
-- The first app a value is typed into is trusted by the kind of field alone. If the model opens some other app with an
-  IBAN field before the bank, the IBAN is typed there without asking, and only the bank then asks. The code review
-  raised this and it is still open.
-- The approval does not say why it asks, for example that the value came from a password field or already went into
-  another app.
+  `c5c711a` it lets through 12 of 179, 7 of them among the 26 names made of common words, and hides 59 of 584 harmless
+  words (10.1%; `npm run testset:score`). On realdev, a hand-labelled development set of real screens, it lets through
+  4 of 76 and hides 63 of 571 (11.0%; `npm run realdev:score`).
+- Clock times are not masked (owner, 2026-11-28): the agent has to read an event's time to set a time picker, and a
+  time of day alone says little about anyone. Dates stay masked. Both labelled sets count times as private, so with
+  this rule the masker lets through 31 of 179 (testset) and 22 of 76 (realdev). Every value added to those counts is a
+  message, note or photo time, or the time half of a date and time.
+- Names, phone numbers, addresses, emails and amounts go into a field of their own kind in any app without asking.
+  An injected message that leads the model to another app's "Phone" field gets the phone number typed there. IBANs, card
+  numbers and saved details ask before their first app (#283, #313).
+- `main` asks the owner before typing a value into a search, message, password or unknown field, into a second app,
+  from a password field, or from a photo whose IBAN checksum fails. Only the first-app question says why it asks, by
+  naming the app.
 - A word on the common-word list passes even when it is private in context. The words that pass can reveal what a
   message is about.
 - Some names still reach the cloud. Runs of capitalised words in running text are now masked even when the words are
@@ -106,7 +130,7 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
 - A value saved in My details as a phone number in international form ("+49 151 ...") is not matched when a screen
   shows it in national form ("0151 ..."). The rules still mask it as a number, without your phone placeholder (#157).
 - If the saved details cannot be loaded, the task runs on the rules alone. The phone gets a note about it, which the
-  agent app does not show yet (#157).
+  phone app does not show yet (#157).
 - A value with no specific type (`<TEXT_n>`) is typed into name and address fields without asking, so any unclassified
   hidden text can go into those fields (#163).
 - First names that are also words, such as Will, Faith, Hope, Dawn and May, reach the cloud in clear. "Bill" and "Hall"
@@ -165,10 +189,10 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
 
 ## Platform and setup
 
-- Golden path results come from the Oniro Emulator. For the physical device see
+- Golden path results come from the Oniro Emulator unless they say Mate. For the physical device see
   [On a Huawei phone](#on-a-huawei-phone).
 - Enabling the accessibility extension needs a `system_basic` helper app, which is meant for the emulator. It has
-  to run again after every emulator restart and every reinstall of the agent app.
+  to run again after every emulator restart and every reinstall of the phone app.
 - The accessibility APIs used are deprecated since API 12.
 - The other toolchain issues are listed in the [README](../README.md).
 

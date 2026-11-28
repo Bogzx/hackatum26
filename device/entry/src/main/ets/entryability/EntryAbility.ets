@@ -3,13 +3,10 @@ import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window } from '@kit.ArkUI';
 import { StartCommand } from 'blindfold_core';
 import { EVENT_TO_EXT, publish } from '../bus/Bus';
-import { BusAgentControl } from '../ui/control/BusAgentControl';
-import { HttpGatewayProbe } from '../ui/control/HttpGatewayProbe';
+import { connectUi } from '../ui/composition';
 import { detailsModel } from '../ui/details/DetailsModel';
-import { pictureText } from '../ui/pictures/PictureText';
-import { SystemCaptureAccess } from '../ui/pictures/SystemCaptureAccess';
+import { houseModel } from '../ui/house/HouseModel';
 import { agentSession } from '../ui/session/AgentSession';
-import { AssetOwnerSecrets, OWNER_SPACE } from '../vault/AssetOwnerSecrets';
 import { commandFromWant, WantOk, WantRefused } from './WantCommand';
 
 const DOMAIN = 0xB1F0;
@@ -22,9 +19,7 @@ export default class EntryAbility extends UIAbility {
     } catch (err) {
       hilog.error(DOMAIN, TAG, 'Failed to set colorMode. Cause: %{public}s', JSON.stringify(err));
     }
-    agentSession.connect(new BusAgentControl(), new HttpGatewayProbe());
-    detailsModel.connect(new AssetOwnerSecrets(OWNER_SPACE));
-    pictureText.connect(new SystemCaptureAccess(this.context));
+    connectUi(this.context);
     this.forward(want);
   }
 
@@ -55,6 +50,11 @@ export default class EntryAbility extends UIAbility {
     }).catch((e: Error) => {
       hilog.error(DOMAIN, TAG, 'send failed %{public}s', JSON.stringify(e));
     });
+  }
+
+  // Brings the notification up to date, if the owner allowed it; asks for nothing here.
+  onForeground(): void {
+    houseModel.refresh();
   }
 
   onWindowStageCreate(windowStage: window.WindowStage): void {

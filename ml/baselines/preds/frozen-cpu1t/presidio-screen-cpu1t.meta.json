@@ -1,0 +1,16 @@
+{
+  "system": "presidio",
+  "version": "presidio-analyzer 2.2.366 + en_core_web_lg 3.8.0",
+  "model_id": "microsoft/presidio (default recognizers) + spacy/en_core_web_lg",
+  "licence": "MIT (presidio, en_core_web_lg)",
+  "size": "445.1 MB (spaCy lg)",
+  "params_m": 0.0,
+  "device": "cpu-1t",
+  "context": "screen",
+  "screens": 10,
+  "nodes": 107,
+  "ms_per_screen_mean": 23.3,
+  "ms_per_screen_p50": 20.0,
+  "command": "python -m baselines.run --system presidio --context screen --device cpu --limit 10 --testset /workspace/shared/testset --out /workspace/ml-base/preds/cpu1t",
+  "notes": ""
+}

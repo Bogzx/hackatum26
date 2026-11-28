@@ -1,0 +1,16 @@
+{
+  "system": "newmean-pii-nano",
+  "version": "newmean-ai/pii-nano@7dcc20b onnx/model_q4.onnx",
+  "model_id": "newmean-ai/pii-nano",
+  "licence": "apache-2.0",
+  "size": "2.6 MB q4 onnx",
+  "params_m": 0.0,
+  "device": "cpu-1t",
+  "context": "screen",
+  "screens": 10,
+  "nodes": 107,
+  "ms_per_screen_mean": 19.6,
+  "ms_per_screen_p50": 17.8,
+  "command": "python -m baselines.run --system newmean-nano --context screen --device cpu --limit 10 --testset /workspace/shared/testset --out /workspace/ml-base/preds/cpu1t",
+  "notes": ""
+}

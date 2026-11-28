@@ -321,3 +321,16 @@ describe('installed apps', () => {
     expect(sent.screen.nodes.map((n) => n.text)).toContain('Allow Files Service to send you notifications?');
   });
 });
+
+describe("the phone's list of what the task hid", () => {
+  it('holds the chat values with Blindfold on and is empty with Blindfold off, where the cloud saw them all', async () => {
+    const turns = [() => act({ type: 'open_app', app: CHAT }), done];
+    const hidden = async (blindfold: 'on' | 'off') => {
+      const w = world(turns);
+      await w.run('open the chat', 30, blindfold);
+      return w.user.events.filter((e) => e.stage === 'finished').map((e) => (e.hidden ?? []).length);
+    };
+    expect((await hidden('on'))[0]).toBeGreaterThan(0);
+    expect(await hidden('off')).toEqual([0]);
+  });
+});

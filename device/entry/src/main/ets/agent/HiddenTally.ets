@@ -6,7 +6,7 @@ import { HiddenCounts } from '../bus/Messages';
 // lists none.
 export class HiddenTally implements Planner {
   private inner: Planner;
-  private last: HiddenCounts = { model: 0, image: 0 };
+  private last: HiddenCounts = { total: 0, model: 0, image: 0 };
 
   constructor(inner: Planner) {
     this.inner = inner;
@@ -14,6 +14,7 @@ export class HiddenTally implements Planner {
 
   plan(request: PlanRequest): Promise<PlanResult> {
     this.last = {
+      total: request.handles.length,
       model: request.handles.filter((h) => h.source === 'model').length,
       image: request.handles.filter((h) => h.source === 'image').length,
     };
