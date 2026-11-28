@@ -6,7 +6,7 @@
 //
 //   node fixtures/checkin/tools/make-id.mjs --serial 127.0.0.1:55564
 //   node fixtures/checkin/tools/make-id.mjs --surname Müller --given "Anna Lena" --birth 03.07.1988 \
-//        --address "Hauptstraße 12a, 10115 Berlin" --serial 127.0.0.1:55556 [--name my-id.png] [--out DIR]
+//        --address "Musterstraße 12a, 10115 Musterstadt" --serial 127.0.0.1:55556 [--name my-id.png] [--out DIR]
 //        [--json FILE] [--no-push] [--seed N]
 //
 // --json writes what the card prints (and the phone should read) as JSON: { path, file, surname, given, birth,

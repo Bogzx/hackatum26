@@ -52,15 +52,15 @@ test('names print in capitals as a card does, with ß kept', () => {
 
 test('what the judge types is checked before a card is drawn', () => {
   const ok = checkPerson({ surname: ' Weiß ', given: 'Anna  Lena', birth: '29.02.1996',
-    address: 'Hauptstraße 12a, 10115 Berlin' }, 2026);
+    address: 'Musterstraße 12a, 10115 Musterstadt' }, 2026);
   assert.equal(ok.kind, 'ok');
   assert.deepEqual(ok.person, { surname: 'WEIß', given: 'ANNA LENA', birth: '29.02.1996',
-    address: 'Hauptstraße 12a, 10115 Berlin', nationality: 'UTOPIAN' });
+    address: 'Musterstraße 12a, 10115 Musterstadt', nationality: 'UTOPIAN' });
   const codes = (input) => {
     const r = checkPerson(input, 2026);
     return r.kind === 'invalid' ? r.errors.map((e) => `${e.field}:${e.code}`) : [];
   };
-  const good = { surname: 'Weiß', given: 'Anna', birth: '01.01.1990', address: 'Hauptstraße 12a, 10115 Berlin' };
+  const good = { surname: 'Weiß', given: 'Anna', birth: '01.01.1990', address: 'Musterstraße 12a, 10115 Musterstadt' };
   assert.deepEqual(codes({ ...good, surname: 'R2D2' }), ['surname:letters']);
   assert.deepEqual(codes({ ...good, given: '' }), ['given:empty']);
   assert.deepEqual(codes({ ...good, given: 'Maximiliane Theresia Konstanze' + ' Anna' }), ['given:too_long']);
@@ -68,15 +68,15 @@ test('what the judge types is checked before a card is drawn', () => {
   assert.deepEqual(codes({ ...good, birth: '31.02.1990' }), ['birth:date']);
   assert.deepEqual(codes({ ...good, birth: '1990-01-01' }), ['birth:date']);
   assert.deepEqual(codes({ ...good, birth: '01.01.2030' }), ['birth:date']);
-  assert.deepEqual(codes({ ...good, address: 'Hauptstraße, Berlin' }), ['address:address']);
+  assert.deepEqual(codes({ ...good, address: 'Musterstraße, Musterstadt' }), ['address:address']);
   assert.deepEqual(codes({ ...good, address: 'Sehr lange Straße mit einem wirklich langen Namen 1, 12345 Ort' }),
     ['address:too_long']);
 });
 
 test('a long address goes on two card lines at its last comma that fits', () => {
   assert.deepEqual(addressLines('Kastanienweg 14, 80331 Musterstadt'), ['Kastanienweg 14, 80331 Musterstadt']);
-  assert.deepEqual(addressLines('Große Hamburger Straße 12a, 10115 Berlin-Mitte'),
-    ['Große Hamburger Straße 12a', '10115 Berlin-Mitte']);
+  assert.deepEqual(addressLines('Große Musterallee 12a, 10115 Musterstadt-Mitte'),
+    ['Große Musterallee 12a', '10115 Musterstadt-Mitte']);
 });
 
 test('the document number and expiry are random but repeatable from one generator', () => {
@@ -94,12 +94,12 @@ test('golden path 9 checks the card make-id drew when GOLDEN9_CARD names its JSO
   const dir = mkdtempSync(join(tmpdir(), 'make-id-test-'));
   const json = join(dir, 'card.json');
   writeFileSync(json, JSON.stringify({ file: 'id-1.png', surname: 'WEIß', given: 'ANNA', birth: '01.01.1990',
-    nationality: 'UTOPIAN', document: 'C4K7M2P9R', expiry: '01.02.2030', address: 'Hauptstraße 12a, 10115 Berlin' }));
+    nationality: 'UTOPIAN', document: 'C4K7M2P9R', expiry: '01.02.2030', address: 'Musterstraße 12a, 10115 Musterstadt' }));
   const card = idCardOf({ GOLDEN9_CARD: json }, '/repo');
   assert.equal(card.path, join(dir, 'id-1.png'));
   assert.equal(card.file, 'id-1.png');
   assert.deepEqual(card.values, { given: 'ANNA', surname: 'WEIß', birth: '01.01.1990', nationality: 'UTOPIAN',
-    document: 'C4K7M2P9R', address: 'Hauptstraße 12a, 10115 Berlin' });
+    document: 'C4K7M2P9R', address: 'Musterstraße 12a, 10115 Musterstadt' });
   const specimen = idCardOf({}, '/repo');
   assert.equal(specimen.path, '/repo/fixtures/checkin/specimens/specimen-id.png');
   assert.equal(specimen.values.surname, 'VOSSBERG');
@@ -107,25 +107,25 @@ test('golden path 9 checks the card make-id drew when GOLDEN9_CARD names its JSO
 
 test('the many-IDs table marks each field exact only when the review shows it letter for letter', () => {
   const card = { surname: 'WEIß', given: 'JÖRG', birth: '15.11.1975', nationality: 'UTOPIAN', document: 'C4K7M2P9R',
-    address: 'Am Grün 3, 04109 Leipzig' };
+    address: 'Am Grünen Beispielweg 3, 04109 Beispielstadt' };
   const r = fieldResults(card, { review_name: 'JÖRG WEIB', review_birth: '15.11.1975', review_nationality: 'UTOPIAN',
-    review_document: 'C4K7M2P9R', review_address: 'Am Grun 3, 04109 Leipzig' });
+    review_document: 'C4K7M2P9R', review_address: 'Am Grunen Beispielweg 3, 04109 Beispielstadt' });
   assert.deepEqual(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v.exact])), { surname: false, given: true,
     birth: true, nationality: true, document: true, address: false });
-  assert.equal(r.address.shown, 'Am Grun 3, 04109 Leipzig');
+  assert.equal(r.address.shown, 'Am Grunen Beispielweg 3, 04109 Beispielstadt');
 });
 
 const testdata = (name) => readFileSync(new URL(`./testdata/${name}`, import.meta.url), 'utf8');
 
 test("a judge named Bo Li is no leak: values under 4 letters count only as whole words in the recording", () => {
   const card = { given: 'BO', surname: 'LI', birth: '17.08.1999', nationality: 'UTOPIAN', document: 'W714VVKGC',
-    address: 'Ringstraße 100, 1010 Wien' };
+    address: 'Musterring 100, 1010 Musterstadt' };
   const recorded = testdata('golden9-session-short-names.jsonl');
   assert.deepEqual(specimenLeaks(recorded, card),
     { given: 0, surname: 0, birth: 0, nationality: 0, document: 0, address: 0 });
   assert.deepEqual(specimenLeaks(`${recorded}\n{"text":"Guest Bo LI"}`, card),
     { given: 1, surname: 1, birth: 0, nationality: 0, document: 0, address: 0 });
-  assert.equal(specimenLeaks('{"text":"Ringstraße 100"}', card).address, 1);
+  assert.equal(specimenLeaks('{"text":"Musterring 100"}', card).address, 1);
 });
 
 test('the driver sees the system file picker over the agent app, so a failed import can close it', () => {
