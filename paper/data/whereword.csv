@@ -1,0 +1,25 @@
+# Command: python3 paper/data/make_whereword.py
+# Source: 3d25ed3:ml/baselines/preds/tables/realdev-word-auc.md
+# AUC and 95% bootstrap intervals; 1000 resamples, seed 0; 194 value words.
+system,kind,auc,low,high,harmless_words,value_words
+llm-judge-screen,chrome,0.985,0.98,0.99,353,194
+llm-judge-screen,neighbour,0.767,0.71,0.82,120,194
+llm-judge-screen,personal-field,0.533,0.34,0.73,9,194
+llm-judge-label,chrome,0.984,0.98,0.99,353,194
+llm-judge-label,neighbour,0.666,0.61,0.72,120,194
+llm-judge-label,personal-field,0.562,0.37,0.76,9,194
+llm-judge-span,chrome,0.971,0.96,0.98,353,194
+llm-judge-span,neighbour,0.646,0.59,0.71,120,194
+llm-judge-span,personal-field,0.943,0.89,0.98,9,194
+newmean-nano-screen,chrome,0.890,0.86,0.92,353,194
+newmean-nano-screen,neighbour,0.869,0.83,0.90,120,194
+newmean-nano-screen,personal-field,0.786,0.69,0.87,9,194
+gliner2-span,chrome,0.848,0.81,0.88,353,194
+gliner2-span,neighbour,0.878,0.85,0.91,120,194
+gliner2-span,personal-field,0.852,0.79,0.90,9,194
+gliner-edge-label,chrome,0.848,0.81,0.88,353,194
+gliner-edge-label,neighbour,0.939,0.91,0.96,120,194
+gliner-edge-label,personal-field,0.938,0.87,0.99,9,194
+gliner-large-screen,chrome,0.790,0.75,0.83,353,194
+gliner-large-screen,neighbour,0.792,0.76,0.83,120,194
+gliner-large-screen,personal-field,0.804,0.77,0.84,9,194
