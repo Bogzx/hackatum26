@@ -1,0 +1,406 @@
+{
+  "display": {
+    "width": 360,
+    "height": 720
+  },
+  "tree": {
+    "b": [
+      0,
+      0.054,
+      1,
+      1
+    ],
+    "c": [
+      0.5,
+      0.527
+    ],
+    "type": "root",
+    "bundle": "org.blindfold.agent",
+    "focus": true,
+    "windowId": 95,
+    "children": [
+      {
+        "b": [
+          0.044,
+          0.068,
+          0.178,
+          0.124
+        ],
+        "c": [
+          0.111,
+          0.096
+        ],
+        "type": "Button",
+        "text": "‹ Back",
+        "id": "photo_back",
+        "click": true,
+        "covered": true
+      },
+      {
+        "b": [
+          0.189,
+          0.081,
+          0.614,
+          0.113
+        ],
+        "c": [
+          0.401,
+          0.097
+        ],
+        "type": "Text",
+        "text": "Add from photo",
+        "id": "photo_title",
+        "covered": true
+      },
+      {
+        "b": [
+          0.45,
+          0.499,
+          0.55,
+          0.549
+        ],
+        "c": [
+          0.5,
+          0.524
+        ],
+        "type": "LoadingProgress",
+        "id": "photo_loading",
+        "covered": true
+      },
+      {
+        "b": [
+          0.083,
+          0.565,
+          0.917,
+          0.592
+        ],
+        "c": [
+          0.5,
+          0.578
+        ],
+        "type": "Text",
+        "text": "Choose a photo of a card or a document.",
+        "id": "photo_status",
+        "covered": true
+      },
+      {
+        "b": [
+          0,
+          0.054,
+          1,
+          1
+        ],
+        "c": [
+          0.5,
+          0.527
+        ],
+        "type": "ModalPage",
+        "focus": true,
+        "children": [
+          {
+            "b": [
+              0,
+              0.054,
+              1,
+              1
+            ],
+            "c": [
+              0.5,
+              0.527
+            ],
+            "type": "UIExtensionComponent",
+            "focus": true,
+            "children": [
+              {
+                "b": [
+                  0,
+                  0.054,
+                  1,
+                  1
+                ],
+                "c": [
+                  0.5,
+                  0.527
+                ],
+                "type": "SheetWrapper",
+                "click": true,
+                "focus": true,
+                "children": [
+                  {
+                    "b": [
+                      0,
+                      0.065,
+                      1,
+                      1
+                    ],
+                    "c": [
+                      0.5,
+                      0.533
+                    ],
+                    "type": "SheetPage",
+                    "click": true,
+                    "focus": true,
+                    "children": [
+                      {
+                        "b": [
+                          0,
+                          0.065,
+                          1,
+                          1
+                        ],
+                        "c": [
+                          0.5,
+                          0.533
+                        ],
+                        "type": "Navigation",
+                        "focus": true,
+                        "children": [
+                          {
+                            "b": [
+                              0,
+                              0.065,
+                              1,
+                              1
+                            ],
+                            "c": [
+                              0.5,
+                              0.533
+                            ],
+                            "type": "NavBar",
+                            "focus": true,
+                            "children": [
+                              {
+                                "b": [
+                                  0,
+                                  0.065,
+                                  1,
+                                  1
+                                ],
+                                "c": [
+                                  0.5,
+                                  0.533
+                                ],
+                                "type": "NavBarContent",
+                                "focus": true,
+                                "children": [
+                                  {
+                                    "b": [
+                                      0.067,
+                                      0.087,
+                                      0.822,
+                                      0.143
+                                    ],
+                                    "c": [
+                                      0.444,
+                                      0.115
+                                    ],
+                                    "type": "Blank"
+                                  },
+                                  {
+                                    "b": [
+                                      0.822,
+                                      0.087,
+                                      0.933,
+                                      0.143
+                                    ],
+                                    "c": [
+                                      0.878,
+                                      0.115
+                                    ],
+                                    "type": "Button",
+                                    "click": true,
+                                    "focus": true,
+                                    "children": [
+                                      {
+                                        "b": [
+                                          0.853,
+                                          0.103,
+                                          0.903,
+                                          0.128
+                                        ],
+                                        "c": [
+                                          0.878,
+                                          0.115
+                                        ],
+                                        "type": "SymbolGlyph",
+                                        "focus": true
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "b": [
+                                      0,
+                                      0.143,
+                                      1,
+                                      0.917
+                                    ],
+                                    "c": [
+                                      0.5,
+                                      0.53
+                                    ],
+                                    "id": "HomePageScroll",
+                                    "type": "Scroll",
+                                    "children": [
+                                      {
+                                        "b": [
+                                          0.033,
+                                          0.143,
+                                          1,
+                                          0.221
+                                        ],
+                                        "c": [
+                                          0.517,
+                                          0.182
+                                        ],
+                                        "type": "JsView",
+                                        "children": [
+                                          {
+                                            "b": [
+                                              0.078,
+                                              0.176,
+                                              0.956,
+                                              0.221
+                                            ],
+                                            "c": [
+                                              0.517,
+                                              0.199
+                                            ],
+                                            "text": "Location",
+                                            "type": "Row",
+                                            "children": [
+                                              {
+                                                "b": [
+                                                  0.078,
+                                                  0.176,
+                                                  0.236,
+                                                  0.221
+                                                ],
+                                                "c": [
+                                                  0.157,
+                                                  0.199
+                                                ],
+                                                "type": "Text",
+                                                "text": "Location"
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "b": [
+                                          0.044,
+                                          0.226,
+                                          0.956,
+                                          0.304
+                                        ],
+                                        "c": [
+                                          0.5,
+                                          0.265
+                                        ],
+                                        "longClick": true,
+                                        "type": "Row",
+                                        "children": [
+                                          {
+                                            "b": [
+                                              0.056,
+                                              0.226,
+                                              0.944,
+                                              0.304
+                                            ],
+                                            "c": [
+                                              0.5,
+                                              0.265
+                                            ],
+                                            "click": true,
+                                            "type": "Row",
+                                            "children": [
+                                              {
+                                                "b": [
+                                                  0.078,
+                                                  0.249,
+                                                  0.144,
+                                                  0.282
+                                                ],
+                                                "c": [
+                                                  0.111,
+                                                  0.265
+                                                ],
+                                                "type": "Image"
+                                              },
+                                              {
+                                                "b": [
+                                                  0.189,
+                                                  0.242,
+                                                  0.392,
+                                                  0.272
+                                                ],
+                                                "c": [
+                                                  0.29,
+                                                  0.257
+                                                ],
+                                                "type": "Text",
+                                                "text": "My phone"
+                                              },
+                                              {
+                                                "b": [
+                                                  0.189,
+                                                  0.272,
+                                                  0.411,
+                                                  0.289
+                                                ],
+                                                "c": [
+                                                  0.3,
+                                                  0.281
+                                                ],
+                                                "type": "Progress"
+                                              },
+                                              {
+                                                "b": [
+                                                  0.547,
+                                                  0.253,
+                                                  0.878,
+                                                  0.279
+                                                ],
+                                                "c": [
+                                                  0.713,
+                                                  0.266
+                                                ],
+                                                "type": "Text",
+                                                "text": "Used 4 GB of 8 GB"
+                                              },
+                                              {
+                                                "b": [
+                                                  0.889,
+                                                  0.249,
+                                                  0.922,
+                                                  0.282
+                                                ],
+                                                "c": [
+                                                  0.906,
+                                                  0.265
+                                                ],
+                                                "type": "SymbolGlyph"
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

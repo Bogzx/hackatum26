@@ -1,0 +1,553 @@
+{
+  "display": {
+    "width": 360,
+    "height": 720
+  },
+  "tree": {
+    "b": [
+      0,
+      0.054,
+      1,
+      1
+    ],
+    "c": [
+      0.5,
+      0.527
+    ],
+    "type": "root",
+    "bundle": "org.blindfold.agent",
+    "focus": true,
+    "windowId": 95,
+    "children": [
+      {
+        "b": [
+          0.044,
+          0.068,
+          0.178,
+          0.124
+        ],
+        "c": [
+          0.111,
+          0.096
+        ],
+        "type": "Button",
+        "text": "‹ Back",
+        "id": "detail_back",
+        "click": true
+      },
+      {
+        "b": [
+          0.189,
+          0.081,
+          0.461,
+          0.113
+        ],
+        "c": [
+          0.325,
+          0.097
+        ],
+        "type": "Text",
+        "text": "My details",
+        "id": "detail_title"
+      },
+      {
+        "b": [
+          0.044,
+          0.129,
+          0.956,
+          0.171
+        ],
+        "c": [
+          0.5,
+          0.15
+        ],
+        "type": "Text",
+        "text": "Hidden from the cloud. Typed only where it fits, or after you approve.",
+        "id": "detail_hint"
+      },
+      {
+        "b": [
+          0.044,
+          0.176,
+          0.356,
+          0.226
+        ],
+        "c": [
+          0.2,
+          0.201
+        ],
+        "type": "Button",
+        "text": "Add from photo",
+        "id": "detail_from_photo",
+        "click": true
+      },
+      {
+        "b": [
+          0.044,
+          0.249,
+          0.189,
+          0.293
+        ],
+        "c": [
+          0.117,
+          0.271
+        ],
+        "type": "Button",
+        "text": "Name",
+        "id": "detail_kind_name",
+        "click": true,
+        "sel": true
+      },
+      {
+        "b": [
+          0.206,
+          0.249,
+          0.336,
+          0.293
+        ],
+        "c": [
+          0.271,
+          0.271
+        ],
+        "type": "Button",
+        "text": "IBAN",
+        "id": "detail_kind_iban",
+        "click": true
+      },
+      {
+        "b": [
+          0.353,
+          0.249,
+          0.533,
+          0.293
+        ],
+        "c": [
+          0.443,
+          0.271
+        ],
+        "type": "Button",
+        "text": "Address",
+        "id": "detail_kind_address",
+        "click": true
+      },
+      {
+        "b": [
+          0.55,
+          0.249,
+          0.703,
+          0.293
+        ],
+        "c": [
+          0.626,
+          0.271
+        ],
+        "type": "Button",
+        "text": "Phone",
+        "id": "detail_kind_phone",
+        "click": true
+      },
+      {
+        "b": [
+          0.719,
+          0.249,
+          0.856,
+          0.293
+        ],
+        "c": [
+          0.787,
+          0.271
+        ],
+        "type": "Button",
+        "text": "Email",
+        "id": "detail_kind_email",
+        "click": true
+      },
+      {
+        "b": [
+          0.044,
+          0.307,
+          0.956,
+          0.368
+        ],
+        "c": [
+          0.5,
+          0.338
+        ],
+        "type": "TextInput",
+        "hint": "Name",
+        "id": "detail_input",
+        "click": true,
+        "scroll": true,
+        "longClick": true
+      },
+      {
+        "b": [
+          0.044,
+          0.382,
+          0.956,
+          0.443
+        ],
+        "c": [
+          0.5,
+          0.412
+        ],
+        "type": "Button",
+        "text": "Save",
+        "id": "detail_save",
+        "disabled": true
+      },
+      {
+        "b": [
+          0,
+          0.461,
+          1,
+          0.865
+        ],
+        "c": [
+          0.5,
+          0.663
+        ],
+        "id": "detail_list",
+        "scroll": true,
+        "type": "List",
+        "children": [
+          {
+            "b": [
+              0.067,
+              0.487,
+              0.203,
+              0.507
+            ],
+            "c": [
+              0.135,
+              0.497
+            ],
+            "type": "Text",
+            "text": "Surname"
+          },
+          {
+            "b": [
+              0.067,
+              0.51,
+              0.403,
+              0.535
+            ],
+            "c": [
+              0.235,
+              0.522
+            ],
+            "type": "Text",
+            "text": "••••••••",
+            "id": "detail15_value"
+          },
+          {
+            "b": [
+              0.631,
+              0.483,
+              0.767,
+              0.539
+            ],
+            "c": [
+              0.699,
+              0.511
+            ],
+            "type": "Button",
+            "text": "Show",
+            "id": "detail15_show",
+            "click": true
+          },
+          {
+            "b": [
+              0.778,
+              0.483,
+              0.956,
+              0.539
+            ],
+            "c": [
+              0.867,
+              0.511
+            ],
+            "type": "Button",
+            "text": "Remove",
+            "id": "detail15_remove",
+            "click": true
+          },
+          {
+            "b": [
+              0.067,
+              0.576,
+              0.261,
+              0.596
+            ],
+            "c": [
+              0.164,
+              0.586
+            ],
+            "type": "Text",
+            "text": "Given names"
+          },
+          {
+            "b": [
+              0.067,
+              0.599,
+              0.403,
+              0.624
+            ],
+            "c": [
+              0.235,
+              0.611
+            ],
+            "type": "Text",
+            "text": "••••••••",
+            "id": "detail16_value"
+          },
+          {
+            "b": [
+              0.631,
+              0.572,
+              0.767,
+              0.628
+            ],
+            "c": [
+              0.699,
+              0.6
+            ],
+            "type": "Button",
+            "text": "Show",
+            "id": "detail16_show",
+            "click": true
+          },
+          {
+            "b": [
+              0.778,
+              0.572,
+              0.956,
+              0.628
+            ],
+            "c": [
+              0.867,
+              0.6
+            ],
+            "type": "Button",
+            "text": "Remove",
+            "id": "detail16_remove",
+            "click": true
+          },
+          {
+            "b": [
+              0.067,
+              0.665,
+              0.261,
+              0.685
+            ],
+            "c": [
+              0.164,
+              0.675
+            ],
+            "type": "Text",
+            "text": "Date of birth"
+          },
+          {
+            "b": [
+              0.067,
+              0.688,
+              0.403,
+              0.713
+            ],
+            "c": [
+              0.235,
+              0.7
+            ],
+            "type": "Text",
+            "text": "••••••••",
+            "id": "detail17_value"
+          },
+          {
+            "b": [
+              0.631,
+              0.661,
+              0.767,
+              0.717
+            ],
+            "c": [
+              0.699,
+              0.689
+            ],
+            "type": "Button",
+            "text": "Show",
+            "id": "detail17_show",
+            "click": true
+          },
+          {
+            "b": [
+              0.778,
+              0.661,
+              0.956,
+              0.717
+            ],
+            "c": [
+              0.867,
+              0.689
+            ],
+            "type": "Button",
+            "text": "Remove",
+            "id": "detail17_remove",
+            "click": true
+          },
+          {
+            "b": [
+              0.067,
+              0.754,
+              0.233,
+              0.774
+            ],
+            "c": [
+              0.15,
+              0.764
+            ],
+            "type": "Text",
+            "text": "Nationality"
+          },
+          {
+            "b": [
+              0.067,
+              0.776,
+              0.403,
+              0.801
+            ],
+            "c": [
+              0.235,
+              0.789
+            ],
+            "type": "Text",
+            "text": "••••••••",
+            "id": "detail18_value"
+          },
+          {
+            "b": [
+              0.631,
+              0.75,
+              0.767,
+              0.806
+            ],
+            "c": [
+              0.699,
+              0.778
+            ],
+            "type": "Button",
+            "text": "Show",
+            "id": "detail18_show",
+            "click": true
+          },
+          {
+            "b": [
+              0.778,
+              0.75,
+              0.956,
+              0.806
+            ],
+            "c": [
+              0.867,
+              0.778
+            ],
+            "type": "Button",
+            "text": "Remove",
+            "id": "detail18_remove",
+            "click": true
+          },
+          {
+            "b": [
+              0.067,
+              0.843,
+              0.353,
+              0.863
+            ],
+            "c": [
+              0.21,
+              0.853
+            ],
+            "type": "Text",
+            "text": "Document number"
+          },
+          {
+            "b": [
+              0.631,
+              0.839,
+              0.767,
+              0.865
+            ],
+            "c": [
+              0.699,
+              0.852
+            ],
+            "type": "Button",
+            "text": "Show",
+            "id": "detail19_show",
+            "click": true
+          },
+          {
+            "b": [
+              0.778,
+              0.839,
+              0.956,
+              0.865
+            ],
+            "c": [
+              0.867,
+              0.852
+            ],
+            "type": "Button",
+            "text": "Remove",
+            "id": "detail19_remove",
+            "click": true
+          }
+        ]
+      },
+      {
+        "b": [
+          0.044,
+          0.89,
+          0.444,
+          0.915
+        ],
+        "c": [
+          0.244,
+          0.903
+        ],
+        "type": "Text",
+        "text": "Read text in pictures"
+      },
+      {
+        "b": [
+          0.044,
+          0.918,
+          0.711,
+          0.938
+        ],
+        "c": [
+          0.378,
+          0.928
+        ],
+        "type": "Text",
+        "text": "Screen capture allowed. Turn off in Settings.",
+        "id": "pictures_hint"
+      },
+      {
+        "b": [
+          0.839,
+          0.9,
+          0.939,
+          0.928
+        ],
+        "c": [
+          0.889,
+          0.914
+        ],
+        "type": "Toggle",
+        "id": "pictures_switch",
+        "checked": true,
+        "disabled": true
+      }
+    ]
+  }
+}

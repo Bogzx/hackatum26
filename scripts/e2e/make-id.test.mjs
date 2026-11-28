@@ -2,7 +2,7 @@
 // can read, with a machine-readable zone whose check digits hold and names transliterated as ICAO 9303 writes them.
 //   node --test scripts/e2e/make-id.test.mjs
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -10,7 +10,7 @@ import {
   addressLines, checkDigit, checkPerson, mrzName, printedName, randomDocument, td1,
 } from '../../fixtures/checkin/tools/idcard.mjs';
 import { fieldResults } from '../../fixtures/checkin/tools/golden9-people.mjs';
-import { idCardOf } from './golden.mjs';
+import { idCardOf, parseLayout, pickerShown, specimenLeaks } from './golden.mjs';
 
 const SPECIMEN = { surname: 'VOSSBERG', given: 'LIANA MAREN', birth: '12.03.1994', document: 'L7X4K2P9R',
   expiry: '30.08.2031', sex: 'F' };
@@ -113,4 +113,22 @@ test('the many-IDs table marks each field exact only when the review shows it le
   assert.deepEqual(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v.exact])), { surname: false, given: true,
     birth: true, nationality: true, document: true, address: false });
   assert.equal(r.address.shown, 'Am Grun 3, 04109 Leipzig');
+});
+
+const testdata = (name) => readFileSync(new URL(`./testdata/${name}`, import.meta.url), 'utf8');
+
+test("a judge named Bo Li is no leak: values under 4 letters count only as whole words in the recording", () => {
+  const card = { given: 'BO', surname: 'LI', birth: '17.08.1999', nationality: 'UTOPIAN', document: 'W714VVKGC',
+    address: 'Ringstraße 100, 1010 Wien' };
+  const recorded = testdata('golden9-session-short-names.jsonl');
+  assert.deepEqual(specimenLeaks(recorded, card),
+    { given: 0, surname: 0, birth: 0, nationality: 0, document: 0, address: 0 });
+  assert.deepEqual(specimenLeaks(`${recorded}\n{"text":"Guest Bo LI"}`, card),
+    { given: 1, surname: 1, birth: 0, nationality: 0, document: 0, address: 0 });
+  assert.equal(specimenLeaks('{"text":"Ringstraße 100"}', card).address, 1);
+});
+
+test('the driver sees the system file picker over the agent app, so a failed import can close it', () => {
+  assert.equal(pickerShown(parseLayout(testdata('agent-file-picker.json'))), true);
+  assert.equal(pickerShown(parseLayout(testdata('agent-details.json'))), false);
 });
