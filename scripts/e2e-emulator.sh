@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Runs the golden paths on an emulator: the demo installed and enabled, then for each path a gateway on a free
-# port and scripts/e2e/golden.mjs, which drives the path and checks the bank, the chat and the gateway recordings.
+# port and scripts/e2e/golden.mjs, which drives the path and checks the bank, the chat, Settings (path 4) and the
+# gateway recordings.
 #
-#   scripts/e2e-emulator.sh [--serial HOST:PORT] [--live] [--golden 1,2,3] [--dist DIR] [--data-dir DIR]
+#   scripts/e2e-emulator.sh [--serial HOST:PORT] [--live] [--golden 1,2,3,4] [--dist DIR] [--data-dir DIR]
 #                           [--skip-install] [--timeout-s N] [--quiet-s N]
 #
 # Serial: --serial, else ONIRO_DEVICE_SERIAL. HAPs from DIR (default dist/, see scripts/build-haps.sh).
@@ -12,7 +13,7 @@
 # clone's .env), which costs money: about 15 model calls per path.
 # Gateway data: a fresh folder per run with the script planner; with --live, gateway/data (or --data-dir), so the
 # spend ledger and its SPEND_CAP_USD carry over between runs. All paths of one run share it.
-# Artifacts (gateway logs and data, session copies, screenshots, bank dumps, summary.json per path) go to
+# Artifacts (gateway logs and data, session copies, screenshots, bank and Settings dumps, summary.json) go to
 # DIST/e2e/<UTC time>/.
 #
 # Exit codes: 0 every golden path passed; 1 a golden path failed; 2 usage or missing tool; 3 the gateway did not
@@ -24,7 +25,7 @@ SERIAL=${ONIRO_DEVICE_SERIAL:-}
 DIST="$ROOT/dist"
 PLANNER=script
 DATA_DIR=""
-GOLDEN=1,2,3
+GOLDEN=1,2,3,4
 SKIP_INSTALL=0
 TIMEOUT_S=240
 QUIET_S=30

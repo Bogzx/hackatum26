@@ -1,0 +1,17 @@
+
+-------------------------------[ability]-------------------------------
+
+
+----------------------------------ScreenlockService----------------------------------
+
+---------------------------------
+
+ Screenlock system state\tValue\t\tDescription
+ * screenState  		true		screen on / off status
+ * offReason  			0		screen failure reason
+ * interactiveState 		0		screen interaction status
+ * deviceLocked  		false		100
+ * authState  		4		100
+ * screenLocked  		true		100
+ * strongAuth  		100		0		0
+

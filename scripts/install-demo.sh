@@ -8,7 +8,8 @@
 # HAPs: each flag, else DIR/<agent|helper|chat|bank>.hap (DIR defaults to dist/, filled by scripts/build-haps.sh).
 # Installs agent, helper, chat, bank in that order, starts the helper (it calls accessibility.config.enableAbility
 # for org.blindfold.agent's extension), then checks the accessibility service lists the agent as a connected client
-# with the retrieve and gesture capabilities (after a reinstall it can be listed with none).
+# with the retrieve and gesture capabilities (after a reinstall it can be listed with none). Before the helper it
+# wakes the screen, keeps it on until the next reboot and swipes the lock screen away.
 # Safe to rerun, also after an emulator restart (which turns the extension off): an install replaces the old app,
 # and the helper counts "already on" as on.
 #   --reset-fixtures  uninstall chat and bank first, so the chat is back to its seeded messages
@@ -16,7 +17,7 @@
 #
 # Exit codes: 0 ready; 2 usage, missing tool or HAP; 3 device not reachable; 4 an install failed;
 #             5 the helper did not report the extension enabled; 6 the extension is enabled but not connected with
-#             its capabilities.
+#             its capabilities; 7 the screen stayed locked.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -25,6 +26,8 @@ HELPER_BUNDLE=org.blindfold.helper
 CHAT_BUNDLE=org.blindfold.fixture.chat
 BANK_BUNDLE=org.blindfold.fixture.bank
 ENABLE_TIMEOUT_S=15
+UNLOCK_TIMEOUT_S=10
+SCREEN_ON_MS=86400000
 
 SERIAL=${ONIRO_DEVICE_SERIAL:-}
 DIST="$ROOT/dist"
@@ -40,7 +43,7 @@ while [ $# -gt 0 ]; do
     --bank) BANK_HAP=${2:?}; shift 2 ;;
     --reset-fixtures) RESET_FIXTURES=1; shift ;;
     --clean) CLEAN=1; shift ;;
-    -h|--help) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "install-demo: unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -101,6 +104,24 @@ agent_connected() {
   case "$caps" in *retrieve/*) ;; *) return 1 ;; esac
   case "$caps" in *gesture/*) ;; *) return 1 ;; esac
 }
+
+# A booted emulator shows the lock screen, and the screen turns off and locks after 10 minutes without input. The
+# agent then sees only the lock screen (no apps), so wake the screen, keep it on until the next reboot, and swipe
+# the lock screen away until the screenlock service says unlocked.
+screen_locked() {
+  dev "hidumper -s ScreenlockService -a -all" | awk '$2 == "screenLocked" { print $3; exit }'
+}
+log "waking and unlocking the screen"
+dev "power-shell wakeup" >/dev/null
+deadline=$((SECONDS + UNLOCK_TIMEOUT_S))
+until [ "$(screen_locked)" = false ]; do
+  [ $SECONDS -lt $deadline ] ||
+    die 7 "the screen is still locked after ${UNLOCK_TIMEOUT_S}s (screenLocked='$(screen_locked)'; a PIN cannot be swiped away)"
+  oniro-app input --type swipe --fx 0.5 --fy 0.85 --fx2 0.5 --fy2 0.25 >/dev/null 2>&1 || true
+  sleep 1
+done
+# After the unlock: unlocking drops an override set while the screen was locked.
+dev "power-shell timeout -o $SCREEN_ON_MS" >/dev/null
 
 log "starting the helper"
 dev "aa force-stop $HELPER_BUNDLE" >/dev/null
