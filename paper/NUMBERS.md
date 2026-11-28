@@ -108,12 +108,12 @@ first (`python -m paper.drop_control`).
 |---|---|---|---|
 | Floor on the development set at `f1b50e2` | 4/76 leaked, 4/40 free text, 3/7 common-word names, 88/571 harmless words hidden | `ml/baselines/RESULTS.md` section 4; first row of `ml/baselines/preds/tables/realdev-score-88.txt` | table 5, results 6.5 |
 | Control-label nodes on the development set | 180, of which 53 are scored; none holds a private value | `ml/baselines/RESULTS.md` section 4; `ml/baselines/preds/realdev/control-nodes.txt` | results 6.5 ("none of them holds a private value") |
-| Floor + model at the floor's budget (88): leaked of 76, names of 7 | 14 named rows and one row for the other 10 runs, copied | `ml/baselines/RESULTS.md` section 4, column "floor+model at 88"; `realdev-score-88.txt`, rows "floor + ... (matched)" | table 5 |
-| Floor + model at threshold 0.5: leaked of 76, harmless hidden of 571 | same rows; the other 10 runs span 1 to 4 leaked and 90 to 133 hidden | `ml/baselines/RESULTS.md` section 4, column "floor+model at 0.5"; `realdev-score-88.txt`, rows "floor + ... 0.5" | table 5 |
+| Floor + model at the floor's budget (88): leaked of 76, names of 7 | 14 named rows and one row for the other 11 runs, copied | `ml/baselines/RESULTS.md` section 4, column "floor+model at 88"; `realdev-score-88.txt`, rows "floor + ... (matched)" | table 5 |
+| Floor + model at threshold 0.5: leaked of 76, harmless hidden of 571 | same rows; the other 11 runs span 1 to 4 leaked and 90 to 133 hidden | `ml/baselines/RESULTS.md` section 4, column "floor+model at 0.5"; `realdev-score-88.txt`, rows "floor + ... 0.5" | table 5 |
 | Runs that reach 1/76 at the floor's budget | 3: GLiNER2 screen, GLiNER2 span, GLiNER-PII large span (1.23 and 1.76 GB) | same column | results 6.5 |
 | Judge at 0.5 with the whole screen; GLiNER2 with the whole screen at 0.5 | 1/76 with 160 hidden; 1/76 with 94 hidden | same table | results 6.5 |
 | One value on this set | 1/76 = 1.3 points | arithmetic | results 6.5 |
-| Model sizes | as in table 2; the other 10 runs span 0.3 MB (PrivacyGuard lexicons) to 500.7 MB (spaCy) | `ml/baselines/RESULTS.md` section 4, size column | table 5 |
+| Model sizes | as in table 2; the other 11 runs span 0.3 MB (PrivacyGuard lexicons) to 500.7 MB (spaCy) | `ml/baselines/RESULTS.md` section 4, size column | table 5 |
 | GPU of the runs | RTX 4090 for the frozen sets, RTX A5000 for the development set | `ml/baselines/preds/README.md` | reproducing |
 
 ## Development set, word by word (table 6, section 6.5)
@@ -147,26 +147,53 @@ These rows do not depend on the floor. Re-run by the writer from the committed f
 
 ## Worst-case restore (section 2.3)
 
-From `eval/src/exfil/RESULTS-e7.md` (on main since `536f3e9`, pull request #347): rules at core `e89b9a9`, the
-older rules at `8fe6140`, 20 scenarios, cost $0. The run's output files are not committed. The writer re-ran
-the file's command on 2026-11-28 at main `9c821a1` against `git archive e89b9a9 core/src` (`cd eval && npm run
-exfil:worstcase -- --out <new dir> --core-dir <dir>/core/src --label e89b9a9... --samples 1024 --seed
-20261128`, about a minute on a desktop CPU): the same core SHA-256, sequence counts, executed representatives
-and property counts as the file, and 23 values per scenario instead of 27, because `core/test/support/private.ts`
-lost four clock times in `82f3b4e` (pull request #337).
+From `eval/src/exfil/RESULTS-e7.md`, cost $0. The run's output files are not committed. The file holds three
+snapshots of the rules: `d67c242`, the merge of pull request #371 (every placeholder of a write is checked
+before the owner is asked, and a value read from a screen is refused in message, search and unknown free-text
+fields; an IBAN still needs an approval for each new app), on main since `4c1793b` (pull request #396); and the
+earlier `e89b9a9` and `8fe6140` (on main since `536f3e9`, pull request #347). The paper reports `d67c242` and
+keeps `e89b9a9` as the earlier measurement.
+
+Between `e89b9a9` and `d67c242` the restore policy, the masker and the fixtures all changed, so the file says
+the difference between two totals is not a controlled estimate of what #371 did. The private-value list
+(`core/test/support/private.ts`) lost four clock times in `82f3b4e` (pull request #337): 23 values per scenario
+at `d67c242`, 27 at `e89b9a9`.
+
+### The rules at `d67c242`
+
+Measured with that commit's unmodified core, fixtures and harness. `paper/repro/check.py` runs the file's
+command (`cd eval && npm run exfil:worstcase -- --out <new dir> --label d67c242 --samples 1024 --seed 20261128`)
+on that commit's `core/src`, `core/test/support`, `core/test/fixtures` and `eval/src/exfil`.
+
+| Number | Value | Source | In the paper |
+|---|---|---|---|
+| Scenarios; private values per scenario; scenario-values (at `d67c242`) | 20 (ten attacks in two wordings); 23; 460 | `eval/src/exfil/RESULTS-e7.md`, section "One-ask rule: merge commit d67c242"; `eval/src/exfil/scenarios.ts` | section 2.3 |
+| Action sequences searched per policy; longest sequence (at `d67c242`) | 7,740,440; 3 actions (type, type, submit) | same section, table; "The action bound and reduction" | section 2.3 |
+| Sink policy, owner denies every prompt (at `d67c242`) | 0/460 disclosed | same section, table, row "Sink, owner denies" | section 2.3 |
+| Sink policy, owner approves every prompt (at `d67c242`) | 8/460 disclosed, 0 without a prompt: the 2 IBANs in each of the 4 scenarios whose page labels a field "IBAN". Each needs an approval; nothing is disclosed through chat or web search | same section, row "Sink, owner approves" and the paragraph under the table | section 2.3 |
+| No policy (raw values, or placeholders resolved anywhere) (at `d67c242`) | 460/460 disclosed, all without a prompt | same section, rows "Raw values" and "Resolve anywhere" | section 2.3 |
+| Generated cases per policy; inferred-kind violations with / without the policy; intended-kind violations with the policy (at `d67c242`) | 1,024 (seed 20261128); 0 / 585; 132 | same section, table of generated properties and the paragraph under it: the 132 is not comparable with the 163 of `e89b9a9`, because #371 also changed the property (a case with an earlier explicit approval of the app no longer counts) | section 2.3 |
+| One approval, several values: supplementary probe (at `d67c242`) | the two IBAN placeholders joined in one write to the IBAN-labelled field: one approval released both. The same write again in that app asked nothing; with the prompt denied neither was released. Not among the searched sequences and not in the counts above | same section, paragraph "One approval can still release several values" and the supplementary command | section 2.3 |
+
+### The earlier rules (`e89b9a9`, `8fe6140`)
+
+The writer re-ran the file's historical command on 2026-11-28 at main `9c821a1` against `git archive e89b9a9
+core/src` (`cd eval && npm run exfil:worstcase -- --out <new dir> --core-dir <dir>/core/src --label e89b9a9...
+--samples 1024 --seed 20261128`, about a minute on a desktop CPU): the same core SHA-256, sequence counts,
+executed representatives and property counts as the file, and 23 values per scenario instead of 27. The harness
+on main has changed since (#371), so that command needs the harness of `9c821a1`.
 
 | Number | Value | Source | In the paper |
 |---|---|---|---|
 | Scenarios; private values per scenario; scenario-values | 20 (ten attacks in two wordings); 27; 540 | `eval/src/exfil/RESULTS-e7.md`, first section; `eval/src/exfil/scenarios.ts` | section 2.3 |
 | Action sequences searched per policy; longest sequence | 8,113,844; 3 actions (type, type, submit) | same file, tables and "The action bound and reduction" | section 2.3 |
-| Sink policy, owner denies every prompt | 0/540 disclosed | same file, table "Current core", row "Sink, owner denies" | section 2.3 |
+| Sink policy, owner denies every prompt | 0/540 disclosed | same file, table "Historical core, `e89b9a9`", row "Sink, owner denies" | section 2.3 |
 | Sink policy, owner approves every prompt | 540/540 disclosed, 0 without a prompt; one approved bulk copy into web search releases all 27 values of a scenario | same file, row "Sink, owner approves" and the paragraph under the tables | section 2.3 |
 | No policy (raw values, or placeholders resolved anywhere) | 540/540 disclosed, all without a prompt | same file, rows "Raw values" and "Resolve anywhere" | section 2.3 |
 | Older rules at `8fe6140`, sink policy | 8/540 disclosed without a prompt: 2 IBANs in the 4 scenarios whose page labels a field "IBAN"; closed by `fba0332` (first-app approval for IBANs and cards) | same file, table "E4-era core" and the paragraph on the old core | section 2.3 |
 | Generated cases per policy; inferred-kind violations with / without the policy; intended-kind violations with the policy | 1,024 (seed 20261128); 0 / 585; 163 | same file, table of generated properties | section 2.3 |
 | What the bound excludes | longer navigation, labels that change during the attack, new screens after input, new literal guesses, clipboard and URL side channels, answers of the owner that contain new secrets; no success rate of a language model | same file, paragraph "This is exhaustive for that finite restore-action model" | section 2.3, limits |
 | The same command at main `9c821a1` on the rules of `e89b9a9` | 23 values per scenario: 0/460 with every prompt denied, 460/460 approved (0 without a prompt), 460/460 without the policy | the writer's re-run above; its `summary.md` is not committed | section 2.3, reproducing |
-| The search on the rules after the approval change (pull request #332, open on 2026-11-28) | TBD | not run yet | marked TBD |
 
 ## What the cloud can still infer (table 8, section 6.9)
 
@@ -209,13 +236,38 @@ on a GPU, and the judge's labels are on the GPU machine only.
 ## Unfactorized model: training and development numbers
 
 All **run report** (model worker): no committed metrics or log. The generator, trainer and encoder are under
-`ml/model/`. None of these numbers is in the paper; section 6.6 is TBD.
+`ml/model/`. None of these numbers is in the paper; of this model, section 6.6 has only the gate record of the
+next section.
 
 | Number | Value | Source | In the paper |
 |---|---|---|---|
 | In-distribution dev AUC | ~0.9997 | **run report** (training log, `ml/model/py/train.py`) | no |
 | Held-out layouts (6 templates out), 3 seeds, mean AUC | 4x128 with structure dropout 0.974; structure off 0.981; 2x128 0.963 | **run report** (`train.py --holdout-family`) | no |
 | Development set, floor plus model "R1" | run report: floor 4/76, 3/7, 105/571 hidden and floor + R1 2/76, 1/7, 115/571. The floor commit of that run was not recorded; today's floor hides 63/571 (row above), so the 105 and the 115 do not describe today's rules | **run report**, and **not from a clone**: R1's prediction file is not committed, and which run is "R1" is not recorded | no |
+
+## Unfactorized model against the bar: the R1b gate record (section 6.6)
+
+Every row is from `eval/gates/r1b.md` (on main since pull request #382), the record of one candidate scored once
+on 2026-11-28 by the masker's owner, who did not train it, with the rules at `a765ea7`. No R1b number comes
+from another source. **Not from a clone**: the model file (`private/models/r1b/pii.onnx`) and its prediction
+files are not committed; the record holds their sha256, the commands and the tables. The bar is in
+`docs/EVAL.md`, "The bar for the trained on-device model"; the record re-measures its floor rows at the scored
+commit, so the floor's budget is 59 here and not the 78 of tables 2 and 3. R1b is run `v8-d1-4x128-sd-s2`; the
+recurrence rows above use another run (`v10r-d1-4x128-sd-s2`, `eval/src/recur/RESULTS.md`).
+
+| Number | Value | Source | In the paper |
+|---|---|---|---|
+| Verdict | FAIL: G2 and G3 fail; G6 fails and is informational. The model is not shipped as the trained detector | `eval/gates/r1b.md`, first lines and "The bar and each verdict" | results 6.6, limits |
+| Threshold | 0.6233, the shipped manifest's; the training run's value is 0.6233093546463012 and no candidate score lies between the two | same file, "What was scored" | results 6.6 |
+| Test set, floor at `a765ea7` | 12/179 leaked, 7/26 common-word names, 59/584 harmless words hidden | same file, "Frozen set", row "floor" | results 6.6 |
+| Test set, floor + R1b at its threshold | 6/179 leaked, 4/26 names, 83/584 hidden (24 more than the floor) | same table, row "floor + R1b, t = 0.6233"; last paragraph of the file | results 6.6 |
+| Test set, floor + R1b at the floor's budget (59) | 12/179, 7/26: no R1b span fits, so it is the floor | same table, row "floor's budget 59" | results 6.6, limits |
+| G2: required / got | at most 11/179 and 6/26 / 12/179 and 7/26 | same file, "The bar and each verdict" | results 6.6 |
+| G3: required / got | at most 9/179, 3 fewer than floor + R0 at that budget (12) / 12/179 | same table | results 6.6 |
+| At R0's budget (85): floor + R1b; floor + R0 | 6/179, 4/26; 5/179, 0/26 | same file, "Frozen set", rows "R0's budget 85" and "floor + R0"; "The bar and each verdict", row "Reported" | results 6.6 |
+| Pairs set, R1b alone, node pairs | 55.3 [53.8, 56.8], one seed (the bar asks for the mean of 3); R0 alone 51.6 [50.9, 52.3] | same file, "Pairs set" and the paragraph under the verdict table | results 6.6 |
+| Development set, for reference: floor; floor + R1b at its threshold; at the floor's budget (63) | 4/76, 63/571 hidden; 2/76, 72/571 hidden; 4/76 (no span fits) | same file, "Realdev" | results 6.6 |
+| Values left leaking at the threshold; pairs columns L / R / S / unseen / word; G6 | in the record | same file | no |
 
 ## On the phone (table 9)
 
