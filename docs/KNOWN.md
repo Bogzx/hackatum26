@@ -30,8 +30,10 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
   "the user did not approve" (#91).
 - Screen reads can be slower than the agent's time budget on the emulator. After a cold start of Settings, and while
   the dark theme is redrawn, element queries took 0.7-1.6 s each, so reads timed out and golden path 4 ended with
-  "could not read the screen" in about 1 of 3 runs. This is being fixed in #98. One earlier run also failed this way on
-  the bank form (both reads exceeded the 4 s limit); a rerun passed.
+  "could not read the screen" in about 1 of 3 runs. Since #98 the agent tries a failed read 4 times in all (about
+  17.5 s at worst) instead of twice. On the emulator with that change, 3 of 3 cold-start runs of path 4 and one run of
+  path 1 passed; in one of them the read after the tap on Dark took 15.5 s and needed the fourth attempt. A screen that
+  still cannot be read after 4 attempts ends the task with `observe_failed`.
 - After a full on-device test run (`oniro-app test`), the system launcher (`com.ohos.sceneboard`) can restart while
   the next task lists the apps, and the task ends with "apps unavailable". Run the golden paths before
   `oniro-app test`, or start the task again.

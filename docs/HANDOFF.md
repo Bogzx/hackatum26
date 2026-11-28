@@ -2,7 +2,7 @@
 
 Replace this file, don't append to it. Keep it under 150 lines. History lives in git.
 
-## NOW (2026-11-28 08:20 EET)
+## NOW (2026-11-28 08:19 EET)
 
 - Goal: build Blindfold (decided 2026-11-28 ~04:30 by Bogdan) for the Huawei challenge at hackaTUM 2026. Design in
   [idea/BLINDFOLD.md](idea/BLINDFOLD.md); rules, golden paths and the LLM spend cap in [CLAUDE.md](../CLAUDE.md).
@@ -17,7 +17,7 @@ Replace this file, don't append to it. Keep it under 150 lines. History lives in
 
 ## State
 
-- On main (367ddfa, up to PR #97): core, gateway and panel, phone app, extension and helper, demo chat and bank,
+- On main (cc8dc65, up to PR #99): core, gateway and panel, phone app, extension and helper, demo chat and bank,
   build, install, demo (`demo.sh --reset`) and e2e scripts, live eval, `docs/ARCHITECTURE.md`, screenshots (#77).
   Prompt `plan-v5`.
 - Works: emulator e2e with scripted plans, independent rerun on f582a93, three rounds: golden paths 1, 2 and 3 passed
@@ -32,16 +32,15 @@ Replace this file, don't append to it. Keep it under 150 lines. History lives in
   The 43 are "Test Person", "Corner Market" and "Example Studio", all common words. The earlier "0 of 426" was wrong
   (#89). `plan-v4` check: 5/6 on, 6/6 off, 15 of 136 sent on. `plan-v5` check, Blindfold on: `rent` 2/3, `gp1` 1/1,
   10 of 111 sent, $0.0337.
-- Open: #98 (retry failed screen reads while an app starts). Its first version (e2115f3) failed 1 of 3
-  cold-start runs of path 4 on the emulator. The current version (257b828) retries every read error and had not run on
-  the emulator at 08:14.
+- #98 landed (main cc8dc65): every failed screen read gets 4 attempts. Verified on the emulator by device-b at its
+  head 257b828: cold-start path 4 3 of 3, path 1 passed; one 15.5 s read after the Dark tap needed the fourth attempt.
+  A read that fails all 4 (about 17.5 s) still ends the task `observe_failed`.
 - Open: flaky `SettledRead` on-device test; launcher restart after `oniro-app test` ([KNOWN.md](KNOWN.md)).
 
 ## Next
 
-1. Merge #98 if it is green and passes on the emulator, then update its line in KNOWN.md.
-2. Rehearse the [DEMO.md](DEMO.md) shot list (`demo.sh --reset` between runs) and record the video.
-3. [KNOWN.md](KNOWN.md) lists what stays open.
+1. Rehearse the [DEMO.md](DEMO.md) shot list (`demo.sh --reset` between runs) and record the video.
+2. [KNOWN.md](KNOWN.md) lists what stays open.
 
 ## Needs a human
 
