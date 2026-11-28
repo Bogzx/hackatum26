@@ -308,3 +308,110 @@ export function splitNotes(thought) {
   if (notes.length === 0) return { kind: 'plain', text: thought };
   return { kind: 'notes', notes, rest: thought.slice(at).replace(/^[\s.,;|]+/, '') };
 }
+
+/**
+ * The pair the compare view opens on: the newest session that has a run of the same task with Blindfold set the
+ * other way, and the newest such run.
+ * @param {Array<{ id: string, blindfoldOff: boolean }>} sessions newest first
+ * @param {Map<string, { task: string }>} starts session id → its task
+ * @returns {{ kind: 'ok', on: string, off: string, task: string } | { kind: 'none' }}
+ */
+export function comparePair(sessions, starts) {
+  for (const session of sessions) {
+    const task = starts.get(session.id)?.task;
+    if (!task) continue;
+    const other = sessions.find((s) => s.blindfoldOff !== session.blindfoldOff && starts.get(s.id)?.task === task);
+    if (!other) continue;
+    const [on, off] = session.blindfoldOff ? [other.id, session.id] : [session.id, other.id];
+    return { kind: 'ok', on, off, task };
+  }
+  return { kind: 'none' };
+}
+
+/**
+ * Each request's screen and the action the planner answered with, read from a session's records.
+ * @param {unknown[]} records
+ */
+function runOf(records) {
+  /** @type {Array<{ step: number, app: string, roles: Map<string, number>, action: { type?: unknown, target?: unknown, app?: unknown } }>} */
+  const run = [];
+  for (const record of records) {
+    const r = /** @type {{ kind?: unknown, step?: unknown, received?: unknown, response?: { action?: unknown } }} */ (record ?? {});
+    if (r.kind === 'request' && typeof r.step === 'number') {
+      let screen;
+      try {
+        screen = JSON.parse(str(r.received))?.screen;
+      } catch {
+        screen = undefined;
+      }
+      const roles = new Map();
+      for (const node of Array.isArray(screen?.nodes) ? screen.nodes : []) {
+        const role = str(node?.role);
+        roles.set(role, (roles.get(role) ?? 0) + 1);
+      }
+      run.push({ step: r.step, app: str(screen?.app), roles, action: {} });
+    } else if (r.kind === 'response' && run.length > 0) {
+      const action = r.response?.action;
+      if (action && typeof action === 'object') /** @type {NonNullable<typeof run[0]>} */ (run.at(-1)).action = action;
+    }
+  }
+  return run;
+}
+
+/** @param {Map<string, number>} a @param {Map<string, number>} b */
+function sameShape(a, b) {
+  let shared = 0;
+  let total = 0;
+  for (const role of new Set([...a.keys(), ...b.keys()])) {
+    shared += Math.min(a.get(role) ?? 0, b.get(role) ?? 0);
+    total += Math.max(a.get(role) ?? 0, b.get(role) ?? 0);
+  }
+  return total === 0 ? 0 : shared / total;
+}
+
+/**
+ * How alike two steps are: nothing unless they show the same app, more for the same kind of screen (its mix of
+ * node roles) and for the same action on the same target.
+ * @param {ReturnType<typeof runOf>[0]} a @param {ReturnType<typeof runOf>[0]} b
+ */
+function likeness(a, b) {
+  if (a.app !== b.app || a.app === '') return 0;
+  const sameAction = a.action.type === b.action.type && a.action.target === b.action.target && a.action.app === b.action.app;
+  return 1 + sameShape(a.roles, b.roles) + (sameAction ? 1 : 0);
+}
+
+/**
+ * Lines up two runs of one task, step by step, in order: the two runs can take different detours, so steps are
+ * paired by the app, screen and action they show, not by number. Steps with no partner are left out.
+ * @param {unknown[]} onRecords records of the Blindfold-on session
+ * @param {unknown[]} offRecords records of the Blindfold-off session
+ * @returns {Array<{ on: number, off: number }>} step numbers, in order
+ */
+export function alignSteps(onRecords, offRecords) {
+  const a = runOf(onRecords);
+  const b = runOf(offRecords);
+  const width = b.length + 1;
+  // best[i * width + j]: the highest total likeness of pairs found in a[i..] and b[j..].
+  const best = new Array((a.length + 1) * width).fill(0);
+  const total = (/** @type {number} */ i, /** @type {number} */ j) => best[i * width + j] ?? 0;
+  const like = a.map((x) => b.map((y) => likeness(x, y)));
+  const score = (/** @type {number} */ i, /** @type {number} */ j) => like[i]?.[j] ?? 0;
+  for (let i = a.length - 1; i >= 0; i--) {
+    for (let j = b.length - 1; j >= 0; j--) {
+      const paired = score(i, j) > 0 ? score(i, j) + total(i + 1, j + 1) : 0;
+      best[i * width + j] = Math.max(total(i + 1, j), total(i, j + 1), paired);
+    }
+  }
+  const pairs = [];
+  let i = 0;
+  let j = 0;
+  while (i < a.length && j < b.length) {
+    if (score(i, j) > 0 && total(i, j) === score(i, j) + total(i + 1, j + 1)) {
+      pairs.push({ on: a[i]?.step ?? 0, off: b[j]?.step ?? 0 });
+      i++;
+      j++;
+    } else if (total(i, j) === total(i + 1, j)) i++;
+    else j++;
+  }
+  return pairs;
+}

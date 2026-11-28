@@ -1,7 +1,7 @@
 // "What the cloud saw": a live view of every request the gateway recorded. Each step's screen is drawn as a
 // wireframe from the node bounds the phone sent; the exact bytes stay one click away as the evidence.
 // Recorded text comes from app screens and is untrusted, so it is only ever inserted as text nodes, never as HTML.
-import { hasFlag, layoutScreen, matchedIn, nodeLabel, screenBounds, sessionName, sessionStart, splitNotes } from './steps.js';
+import { alignSteps, comparePair, hasFlag, layoutScreen, matchedIn, nodeLabel, screenBounds, sessionName, sessionStart, splitNotes } from './steps.js';
 
 const POLL_MS = 1000;
 const SCRIPTED = 'Scripted planner, no model';
@@ -35,6 +35,9 @@ const state = {
   tabs: new Map(),
   // Session id → its task and start time. A session's first request never changes, so each is read once.
   starts: new Map(),
+  // The newest Blindfold-on and Blindfold-off runs of one task, and the compare view while it is open.
+  pair: { kind: 'none' },
+  compare: null,
 };
 
 function el(tag, props, ...children) {
@@ -509,14 +512,17 @@ function sessionButton(session) {
     {
       class: 'session',
       type: 'button',
-      title: start?.task,
+      title: rejected ? undefined : `${start?.task ?? ''} (${session.id})`,
       'aria-current': session.id === state.selected ? 'true' : 'false',
       onclick: () => selectSession(session.id, session.id !== state.sessions[0]?.id),
     },
     el('span', { class: 'session-task' }, title ? rich(title) : 'Task not received'),
-    el('span', { class: 'session-meta' }, `${time(start?.at ?? session.updatedAt)} · ${count(session)}`),
-    tags(session),
-    rejected ? null : el('span', { class: 'session-id' }, session.id),
+    el(
+      'span',
+      { class: 'session-row' },
+      el('span', { class: 'session-meta' }, `${time(start?.at ?? session.updatedAt)} · ${count(session)}`),
+      tags(session),
+    ),
   );
 }
 
@@ -539,6 +545,11 @@ function renderSessions() {
 
 function renderSteps() {
   const container = document.getElementById('steps');
+  document.body.classList.toggle('comparing', state.compare !== null);
+  if (state.compare) {
+    renderCompare(container);
+    return;
+  }
   if (state.sessions.length === 0) {
     fill(
       container,
@@ -559,13 +570,116 @@ function renderSteps() {
     el(
       'div',
       { class: 'session-head' },
-      el('h2', {}, state.selected === REJECTED ? 'Rejected requests' : `Session ${state.selected}`),
+      el(
+        'h2',
+        { title: state.selected === REJECTED ? undefined : state.selected },
+        state.selected === REJECTED ? 'Rejected requests' : first?.task ? rich(str(first.task)) : 'Task not received',
+      ),
       scripted ? el('span', { class: 'tag scripted' }, SCRIPTED) : null,
-      first?.task ? el('p', { class: 'task' }, el('b', {}, 'Task '), rich(str(first.task))) : null,
     ),
     [...steps].reverse().map((step) => stepCard(step, frame)),
   );
   fitText(container);
+}
+
+function stepOf(run, number) {
+  return run.steps.find((s) => s.request.step === number && s.body);
+}
+
+/** The session's frame cut just below the lowest thing drawn on either screen, so a half-empty screen is drawn
+ * bigger. Both sides get the same cut, so the two phones stay the same size. */
+function croppedFrame(frame, steps) {
+  let bottom = frame.screen.y1;
+  for (const step of steps) {
+    const target = targetId(step.response?.response?.action);
+    for (const { box } of layoutScreen(nodesOf(step.body), frame.screen, target).drawn) bottom = Math.max(bottom, box[3]);
+  }
+  const h = Math.min(frame.h, bottom - frame.y + FRAME_PAD * 4);
+  return h > 0 ? { ...frame, h } : frame;
+}
+
+function compareSide(run, number, off, frame) {
+  const step = stepOf(run, number);
+  if (!step) return el('section', { class: 'side' }, el('p', { class: 'caption waiting' }, 'Step not recorded'));
+  const action = step.response?.response?.action;
+  return el(
+    'section',
+    { class: `side${off ? ' off' : ''}`, 'aria-label': off ? 'Blindfold off' : 'Blindfold on' },
+    el(
+      'div',
+      { class: 'side-head' },
+      el('span', { class: `tag big ${off ? 'off' : 'on'}` }, off ? 'Blindfold off' : 'Blindfold on'),
+      el('span', { class: 'side-what' }, off ? 'the cloud got the real text' : 'the cloud got placeholders'),
+      el('span', { class: 'side-step' }, `Step ${number} · ${appLabel(step.body, step.body?.screen?.app)}`),
+    ),
+    el('p', { class: 'caption', title: action ? describeAction(action) : undefined }, action ? actionLine(action, step.body) : 'No action'),
+    wireframe(step, frame, off),
+  );
+}
+
+function moveCompare(delta) {
+  const c = state.compare;
+  if (!c) return;
+  const index = Math.min(c.pairs.length - 1, Math.max(0, c.index + delta));
+  if (index === c.index) return;
+  c.index = index;
+  renderSteps();
+}
+
+function renderCompare(container) {
+  const c = state.compare;
+  const bar = el(
+    'div',
+    { class: 'compare-bar' },
+    el('button', { type: 'button', class: 'btn', onclick: closeCompare }, '‹ All sessions'),
+    el('h2', { class: 'compare-title' }, el('span', { class: 'label' }, 'Same task, twice'), rich(c.task)),
+  );
+  if (c.pairs.length === 0) {
+    fill(container, bar, el('div', { class: 'empty' }, el('strong', {}, 'No screen in common'), 'The two runs never showed the same app.'));
+    return;
+  }
+  const pair = c.pairs[c.index];
+  bar.append(
+    el(
+      'div',
+      { class: 'stepper' },
+      el('button', { type: 'button', class: 'btn', 'aria-label': 'Previous step', disabled: c.index === 0, onclick: () => moveCompare(-1) }, '‹'),
+      el('span', { class: 'stepper-pos' }, `${c.index + 1} of ${c.pairs.length}`),
+      el('button', { type: 'button', class: 'btn', 'aria-label': 'Next step', disabled: c.index === c.pairs.length - 1, onclick: () => moveCompare(1) }, '›'),
+    ),
+  );
+  const shown = [stepOf(c.on, pair.on), stepOf(c.off, pair.off)].filter(Boolean);
+  const frame = croppedFrame(c.on.frame, shown);
+  fill(container, bar, el('div', { class: 'compare' }, compareSide(c.on, pair.on, false, frame), compareSide(c.off, pair.off, true, frame)));
+  fitText(container);
+}
+
+async function loadRun(id) {
+  const records = (await getJson(`/api/sessions/${encodeURIComponent(id)}`)).records;
+  const steps = buildSteps(records);
+  return { records, steps, frame: frameOf(steps) };
+}
+
+async function openCompare() {
+  const pair = state.pair;
+  if (pair.kind !== 'ok') return;
+  const [on, off] = await Promise.all([loadRun(pair.on), loadRun(pair.off)]);
+  const pairs = alignSteps(on.records, off.records);
+  // Opens on the last screen both runs reached: the filled-in form, where the difference is plainest.
+  state.compare = { task: pair.task, on, off, pairs, index: Math.max(0, pairs.length - 1) };
+  renderSteps();
+  window.scrollTo(0, 0);
+}
+
+function closeCompare() {
+  state.compare = null;
+  renderSteps();
+  document.getElementById('compare-open').focus();
+}
+
+function renderCompareButton() {
+  const button = document.getElementById('compare-open');
+  button.hidden = state.pair.kind !== 'ok';
 }
 
 function renderStatus() {
@@ -585,8 +699,14 @@ function renderStatus() {
   }
 }
 
+/** The sticky session list starts under the header, which grows when a search result wraps. */
+function measureHeader() {
+  document.documentElement.style.setProperty('--header-h', `${document.querySelector('.top').offsetHeight}px`);
+}
+
 function renderSearch() {
   const line = document.getElementById('search-result');
+  requestAnimationFrame(measureHeader);
   const result = state.search;
   if (!state.query.trim() || result === null) {
     line.replaceChildren();
@@ -639,6 +759,8 @@ async function poll() {
     state.down = false;
     state.sessions = ordered(list.sessions);
     await readStarts(state.sessions);
+    state.pair = comparePair(state.sessions, state.starts);
+    renderCompareButton();
     const newest = state.sessions[0]?.id ?? null;
     if (state.follow || !state.sessions.some((s) => s.id === state.selected)) state.selected = newest;
     const current = state.sessions.find((s) => s.id === state.selected);
@@ -674,11 +796,26 @@ document.getElementById('q').addEventListener('input', (e) => {
   }, 200);
 });
 document.getElementById('search-form').addEventListener('submit', (e) => e.preventDefault());
+document.getElementById('compare-open').addEventListener('click', () => {
+  openCompare().catch(() => {
+    state.down = true;
+    renderStatus();
+  });
+});
+document.addEventListener('keydown', (e) => {
+  if (!state.compare || e.target instanceof HTMLInputElement) return;
+  if (e.key === 'ArrowLeft') moveCompare(-1);
+  else if (e.key === 'ArrowRight') moveCompare(1);
+  else if (e.key === 'Escape') closeCompare();
+});
 
 let resizeTimer;
 window.addEventListener('resize', () => {
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => fitText(document.getElementById('steps')), 150);
+  resizeTimer = setTimeout(() => {
+    measureHeader();
+    fitText(document.getElementById('steps'));
+  }, 150);
 });
 
 void poll();
