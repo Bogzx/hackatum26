@@ -1,0 +1,9 @@
+{"thought": "the plumber's number is in the chat", "action": {"type": "open_app", "app": "org.blindfold.fixture.chat"}}
+{"thought": "open the conversation about the plumber", "action": {"type": "tap", "target": {"text": "who fixed our"}}}
+{"thought": "the message has the number; go to the home screen for Messaging", "action": {"type": "home"}}
+{"thought": "open Messaging from the dock", "action": {"type": "tap", "target": {"text": "Messaging"}}}
+{"thought": "start a new message", "action": {"type": "tap", "target": {"text": "New message", "role": "Button"}}}
+{"thought": "the plumber's number from the chat", "action": {"type": "type", "target": 39, "text": {"capture": ": <TEXT_[0-9]+>(?: <TEXT_[0-9]+>)*, (<PHONE_[0-9]+>)"}}}
+{"thought": "write the message from the task", "action": {"type": "type", "target": {"hint": "Text message", "flag": "editable"}, "text": {"capture": "Messaging: (.+)$"}}}
+{"thought": "send it", "action": {"type": "tap", "target": {"text": "Send"}}}
+{"thought": "the message is in the thread", "action": {"type": "done", "summary": "The plumber got the text."}}

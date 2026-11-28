@@ -11,6 +11,8 @@ import {
   homeAbility,
   mediaUri,
   missingTexts,
+  missingWholeTexts,
+  presentTexts,
   privateCounts,
   runMarker,
   runnerEndOf,
@@ -106,6 +108,19 @@ test('an everyday task stopped one screen short fails its check', () => {
     'settings-bluetooth': 'short-settings-1.json',
     'settings-storage': 'short-settings-1.json',
     'files-find': 'short-files-2.json',
+    'contacts-edit-number': 'short-contacts-5.json',
+    'contacts-email': 'short-contacts-5.json',
+    'contacts-dentist': 'short-contacts-5.json',
+    'messages-draft-new': 'short-messages-5.json',
+    'notes-todo': 'short-note-1.json',
+    'chat-dinner-note': 'short-note-1.json',
+    'chat-anna-list': 'short-note-1.json',
+    'chat-plumber-sms': 'short-messages-5.json',
+    'settings-battery': 'short-settings-1.json',
+    'settings-timezone': 'short-settings-1.json',
+    'settings-ringtone': 'short-settings-1.json',
+    'settings-notifications': 'short-settings-1.json',
+    'settings-text-size': 'short-settings-1.json',
   };
   for (const [id, dump] of Object.entries(short)) {
     const task = TASKS.find((t) => t.id === id);
@@ -193,6 +208,27 @@ test('every task has a plan file and an app screen to check afterwards', () => {
     assert.ok(task.apps.includes(task.expect.bundle), `${task.id}: expect.bundle is not one of its apps`);
     assert.ok(task.expect.texts.length > 0, `${task.id}: nothing to check`);
   }
+});
+
+// Scripted run on the emulator: typing the new number into the filled field put it after the old one, and the saved
+// contact showed "+4915100000001+4915100000013". The new number is in there, so a substring check would pass.
+test('a contact number typed after the old one instead of replacing it fails the edit-number task', () => {
+  const task = withMarker(TASKS.find((t) => t.id === 'contacts-edit-number'), { marker: 'frozen apples', digits: '0013' });
+  const appended = JSON.parse(data('./testdata/contacts-edit-appended-nodes.json'));
+  assert.deepEqual(missingWholeTexts(appended, task.expect.whole), task.expect.whole);
+  const replaced = appended.map((n) => (n.text === '+4915100000001+4915100000013' ? { ...n, text: '+49 151 0000 0013' } : n));
+  assert.deepEqual(missingWholeTexts(replaced, task.expect.whole), []);
+});
+
+// The edit sheet lies over the contact page, and the dump keeps the covered page: its "Ringtone" is there too.
+test('a contact edit left open without saving fails the edit tasks', () => {
+  const sheet = JSON.parse(data('./testdata/contacts-edit-sheet-nodes.json'));
+  for (const id of ['contacts-edit-number', 'contacts-email']) {
+    const { absent } = TASKS.find((t) => t.id === id).expect;
+    assert.notDeepEqual(presentTexts(sheet, absent), [], `${id} passes with the edit sheet open`);
+  }
+  const page = JSON.parse(data('./testdata/contacts-detail-nodes.json'));
+  assert.deepEqual(presentTexts(page, ['Edit contact']), []);
 });
 
 test('through the UiTest runner a task ends at the first task_end after its start, not at an earlier task\'s end', () => {

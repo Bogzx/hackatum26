@@ -1,0 +1,7 @@
+{"thought": "open Contacts", "action": {"type": "open_app", "app": "com.ohos.contacts"}}
+{"thought": "go to the contacts tab", "action": {"type": "tap", "target": {"text": "Contacts"}}}
+{"thought": "the first contact row is the masked name from the task", "action": {"type": "tap", "target": {"text": "<TEXT_", "role": "Text"}}}
+{"thought": "edit the contact", "action": {"type": "tap", "target": {"hint": "edit menu"}}}
+{"thought": "replace the number with the new one from the task", "action": {"type": "type", "target": {"hint": "Phone number", "flag": "editable"}, "text": {"capture": "number, (<PHONE_[0-9]+>)"}}}
+{"thought": "save the contact", "action": {"type": "tap", "target": {"hint": "save"}}}
+{"thought": "the contact page shows the new number", "action": {"type": "done", "summary": "The number is updated."}}

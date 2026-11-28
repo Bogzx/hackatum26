@@ -1,0 +1,7 @@
+{"thought": "Anna's message is in the chat", "action": {"type": "open_app", "app": "org.blindfold.fixture.chat"}}
+{"thought": "open the conversation with the food order", "action": {"type": "tap", "target": {"text": "party food"}}}
+{"thought": "the message lists the food; open Notepad", "action": {"type": "open_app", "app": "com.ohos.note"}}
+{"thought": "the icon at the top right starts a new note", "action": {"type": "tap", "target": 13}}
+{"thought": "the editor is still loading", "action": {"type": "wait", "ms": 2000}}
+{"thought": "type the list", "action": {"type": "type", "target": {"flag": "editable"}, "text": "two milk, one bread, three eggs"}}
+{"thought": "the note holds the list", "action": {"type": "done", "summary": "The shopping list is written."}}
