@@ -685,6 +685,7 @@ machine only. Rows proposed by r3-prior for r5-arch.
 | Device term: devhard candidates with chrome evidence (k- > 0), of them personal | 320, 0 | `ml/formula/RESULTS.md` | formula |
 | realdev at the floor's budget 51: floor; floor + E6; floor + rule (of 63 excl. clock times); personal candidates on realdev | 3/63; 2/63; 1/63; 9 of 444 | `ml/formula/RESULTS.md` "Check on realdev" | formula |
 | Registered frozen score: scoring core; budget (the floor's harmless words hidden at that core); primary endpoint | `a8fa3d9`; 57 of 584; values leaked excluding clock-time-only dates, of 160, strictly fewer than floor + E6 | `ml/formula/PREREG.md` "The command", "The test"; row "E6, frozen set: the floor at `a8fa3d9`" above | formula |
+| Timing against E6: E6's frozen and pairs aggregates shared; on main; constants committed; gap; grid in our notes (not in git) | 21:53 EET; 21:54 (`eval/gates/e6.md`, merge `0578aab`); 22:26 (`f7f3553`); 32 minutes; 20:40 | `ml/formula/PREREG.md` "Timing and exposure" (21:53, 20:40); `git log --first-parent main --format=%ci -- eval/gates/e6.md` (21:54:10); `git log -1 --format=%ci f7f3553` (22:26:49) | formula |
 
 
 ## E8b attacker table replay
