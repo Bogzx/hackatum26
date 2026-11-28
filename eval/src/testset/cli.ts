@@ -1,16 +1,18 @@
 // npm run testset:score -- [--pred <name>=<file.jsonl>]... [--threshold <t>] [--budget <words>] [--leaks]
+// [--types free-text|NAME,ORG,...]: also report the values of those gold types leaked.
 // Scores today's masker (the floor) on the frozen test set, then each prediction file alone and on top of the
 // floor (the product: floor + model), at --threshold (default 0.5) and at matched over-masking: the threshold at
 // which the system hides at most as many harmless words as the floor (or --budget words). No model calls.
 import { readFileSync } from 'node:fs';
 import { loadTestSet, parsePredictions, runFloor } from './load';
-import { atBudget, type Score, scoreNodes, type System, systemHidden } from './score';
+import { atBudget, parseSubset, type Score, scoreNodes, type Subset, subsetTally, type System, systemHidden } from './score';
 
 const args = process.argv.slice(2);
 const preds: [string, string][] = [];
 let threshold = 0.5;
 let budgetArg: number | undefined = undefined;
 let showLeaks = false;
+let subset: Subset | undefined = undefined;
 for (let i = 0; i < args.length; i++) {
   const a = args[i];
   if (a === '--pred') {
@@ -21,6 +23,11 @@ for (let i = 0; i < args.length; i++) {
   } else if (a === '--threshold') threshold = Number(args[++i]);
   else if (a === '--budget') budgetArg = Number(args[++i]);
   else if (a === '--leaks') showLeaks = true;
+  else if (a === '--types') {
+    const r = parseSubset(args[++i] ?? '');
+    if (r.kind !== 'ok') fail(r.reason);
+    subset = r.subset;
+  }
   else fail(`unknown argument ${a}`);
 }
 
@@ -42,6 +49,7 @@ const row = (system: string, t: string, s: Score): void => {
     system,
     t,
     `${s.leaked}/${s.values}`,
+    ...(subset === undefined ? [] : [subsetTally(s, subset)].map((t) => `${t.leaked}/${t.of}`)),
     `${s.nodesLeaked}/${s.nodesPersonal}`,
     `${s.wordNames.leaked}/${s.wordNames.of}`,
     `${s.harmlessHidden}/${s.harmless}`,
@@ -67,7 +75,8 @@ for (const [name, file] of preds) {
   }
 }
 
-const head = ['system', 'threshold', 'values leaked', 'nodes leaked', 'word-names leaked', 'harmless hidden', 'rate'];
+const subHead = subset === undefined ? [] : [`${subset.label} leaked`];
+const head = ['system', 'threshold', 'values leaked', ...subHead, 'nodes leaked', 'word-names leaked', 'harmless hidden', 'rate'];
 const widths = head.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i].length)));
 const fmt = (r: string[]): string => r.map((c, i) => c.padEnd(widths[i])).join('  ');
 console.log(fmt(head));

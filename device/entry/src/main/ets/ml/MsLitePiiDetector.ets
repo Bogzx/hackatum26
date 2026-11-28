@@ -3,6 +3,7 @@ import { util } from '@kit.ArkTS';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import {
   DetectorFailed,
+  MAX_CANDIDATES,
   DetectorUnavailable,
   PiiCandidate,
   PiiDetected,
@@ -16,8 +17,6 @@ const DOMAIN = 0xB1F0;
 const TAG = 'BFML';
 export const MODEL_FILE = 'pii.ms';
 export const MANIFEST_FILE = 'pii.json';
-// Candidates scored per screen; the rest get "not personal", which leaves the rules' decision as it is.
-export const MAX_CANDIDATES = 48;
 const THREADS = 2;
 
 interface Loaded {
@@ -43,6 +42,7 @@ export class MsLitePiiDetector implements PiiDetector {
   private maxCandidates: number;
   private loading: Promise<LoadResult> | undefined = undefined;
 
+  // Past maxCandidates (core's per-screen cap) a candidate gets "not personal": the rules' decision stays.
   constructor(files: ModelFiles, encoder: CandidateEncoder, maxCandidates: number = MAX_CANDIDATES) {
     this.files = files;
     this.encoder = encoder;

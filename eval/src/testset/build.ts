@@ -15,7 +15,7 @@ import type { GoldSpan, TestNode, TestScreen, TestSetMeta } from './types';
 
 export const TESTSET_DIR = join(import.meta.dirname, '..', '..', 'testset');
 
-interface DumpNode {
+export interface DumpNode {
   text?: string;
   id?: string;
   bundle?: string;
@@ -35,7 +35,7 @@ export type BuildResult = { kind: 'ok'; built: Built } | { kind: 'invalid'; erro
 const KEYBOARD = new Set(['?123', 'space', 'ABC', '=/<']);
 const STATUS_IDS = ['ClockStatusView', 'TimeView', 'BatteryComponent'];
 
-function preorder(tree: DumpNode): DumpNode[] {
+export function preorder(tree: DumpNode): DumpNode[] {
   const out: DumpNode[] = [];
   const walk = (n: DumpNode): void => {
     out.push(n);
@@ -65,7 +65,7 @@ function included(raw: RawNode, screen: RawScreen, dump: DumpNode, parent: DumpN
   return true;
 }
 
-function context(raw: RawScreen, n: RawNode): TestNode['context'] {
+export function context(raw: RawScreen, n: RawNode): TestNode['context'] {
   const texts = raw.nodes.filter((o) => o.text.trim().length > 0);
   const at = texts.findIndex((o) => o.id === n.id);
   const parent = raw.nodes.find((o) => o.id === n.parent);

@@ -1,12 +1,17 @@
+import { abilityDelegatorRegistry } from '@kit.TestKit';
 import agentTest from './Agent.test';
 import appCatalogTest from './AppCatalog.test';
 import busAgentControlTest from './BusAgentControl.test';
 import cropTest from './Crop.test';
+import detailsTest from './Details.test';
 import emptyFieldTest from './EmptyField.test';
 import httpPlannerTest from './HttpPlanner.test';
+import launchDialogTest from './LaunchDialog.test';
 import launcherTapTest from './LauncherTap.test';
 import ownerSecretsTest from './OwnerSecrets.test';
+import ownerSecretsSeedTest from './OwnerSecretsSeed.test';
 import piiDetectorTest from './PiiDetector.test';
+import piiEncodeGoldenTest from './PiiEncodeGolden.test';
 import screenGenerationTest from './ScreenGeneration.test';
 import textDetectorTest from './TextDetector.test';
 import textRecognizerTest from './TextRecognizer.test';
@@ -21,6 +26,7 @@ export default function testsuite() {
   appCatalogTest();
   httpPlannerTest();
   busAgentControlTest();
+  launchDialogTest();
   screenGenerationTest();
   emptyFieldTest();
   scrollEffectTest();
@@ -28,10 +34,16 @@ export default function testsuite() {
   userChannelForegroundTest();
   touchGuardTest();
   cropTest();
+  detailsTest();
   launcherTapTest();
   ownerSecretsTest();
+  const seed = abilityDelegatorRegistry.getArguments().parameters['-s vault_seed'];
+  if (seed !== undefined) {
+    ownerSecretsSeedTest(seed);
+  }
   wantCommandTest();
   textDetectorTest();
   textRecognizerTest();
   piiDetectorTest();
+  piiEncodeGoldenTest();
 }

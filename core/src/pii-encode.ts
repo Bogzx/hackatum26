@@ -1,16 +1,16 @@
-// pii-encode-v2: the phone's candidates for the PII detector and their 64 int32 ids for the on-phone model. The
-// spec is ml/model/ENCODING.md; ml/model/golden/pii-encode-v2.json pins this copy and the reference
+// pii-encode-v3: the phone's candidates for the PII detector and their 64 int32 ids for the on-phone model. The
+// spec is ml/model/ENCODING.md; ml/model/golden/pii-encode-v3.json pins this copy and the reference
 // (ml/model/js/src/encode.ts, candidates.ts) to the same ids. The model sees the screen as the floor masks it:
 // a word the floor hides reaches it only as its shape.
 
 import { classifyField, fieldLabel, isInputNode } from './fieldkind';
 import { CommonWords, visible, wordEnd } from './masker';
-import { PiiCandidate } from './ports';
+import { PiiCandidate, ScreenGist } from './ports';
 import { RawNode, RawScreen } from './result';
 import { findSpans } from './rules/index';
 import { isLetter, Span } from './rules/span';
 
-export const ENCODER_NAME = 'pii-encode-v2';
+export const ENCODER_NAME = 'pii-encode-v3';
 export const SEQ_LEN = 64;
 export const VOCAB = 8192;
 // Candidates per screen sent to the detector; words past it are left to the floor.
@@ -28,6 +28,10 @@ const LABEL_MAX = 4;
 const NEIGHBOUR_MAX = 4;
 const PER_NEIGHBOUR = 5;
 const NEIGHBOURS_EACH_SIDE = 2;
+const GIST_WORDS = 2;
+const GIST_TYPES = 2;
+// Rule types for the screen gist, most telling first; the encoder keeps the first two present.
+export const GIST_ORDER: string[] = ['IBAN', 'CARD', 'AMOUNT', 'PHONE', 'EMAIL', 'DATE', 'URL', 'NUM'];
 
 const FLAGS: string[] = ['clickable', 'editable', 'checkable', 'scrollable'];
 const PUNCT = '.,:;!?()/&@#';
@@ -138,12 +142,24 @@ function wordTokens(text: string, from: number, to: number, words: CommonWords, 
 // The candidates of a raw screen: every allow-listed word outside rule spans in a node's text (not hints, not
 // password fields), in node order, at most MAX_CANDIDATES.
 export function screenCandidates(raw: RawScreen, words: CommonWords): PiiCandidate[] {
+  return candidateSet(raw, words).candidates;
+}
+
+// The candidates with the node each one is in (nodes[i] for candidates[i]), so verdicts can be put back.
+export interface CandidateSet {
+  candidates: PiiCandidate[];
+  nodes: number[];
+}
+
+export function candidateSet(raw: RawScreen, words: CommonWords): CandidateSet {
+  const set: CandidateSet = { candidates: [], nodes: [] };
   const byId = new Map<number, RawNode>();
   for (const n of raw.nodes) {
     byId.set(n.id, n);
   }
   const texts: RawNode[] = raw.nodes.filter((n: RawNode) => n.text.trim().length > 0);
-  const out: PiiCandidate[] = [];
+  const out: PiiCandidate[] = set.candidates;
+  const gist = screenGist(raw);
   for (const n of raw.nodes) {
     if (n.text.trim().length === 0 || n.flags.indexOf('password') >= 0) {
       continue;
@@ -158,7 +174,7 @@ export function screenCandidates(raw: RawScreen, words: CommonWords): PiiCandida
         continue;
       }
       if (out.length >= MAX_CANDIDATES) {
-        return out;
+        return set;
       }
       const c: PiiCandidate = {
         id: out.length,
@@ -172,11 +188,65 @@ export function screenCandidates(raw: RawScreen, words: CommonWords): PiiCandida
         parentRole: parent === undefined ? '' : parent.role,
         parentFlags: parent === undefined ? [] : parent.flags.slice(),
         fieldKind: kind,
+        gist: gist,
       };
       out.push(c);
+      set.nodes.push(n.id);
     }
   }
-  return out;
+  return set;
+}
+
+// The screen's title and the rule types on it. Title: the topmost text node (by bounds y1, then x1; tree order
+// when any node has no bounds) that is not clickable, editable, a password or a button and has no clickable
+// ancestor. Types: the rule span types in the texts of all non-password nodes, in GIST_ORDER.
+export function screenGist(raw: RawScreen): ScreenGist {
+  const byId = new Map<number, RawNode>();
+  for (const n of raw.nodes) {
+    byId.set(n.id, n);
+  }
+  const positioned = raw.nodes.every((n: RawNode) => n.bounds.length >= 4);
+  let best: RawNode | undefined = undefined;
+  for (const n of raw.nodes) {
+    if (n.text.trim().length === 0 || n.flags.indexOf('clickable') >= 0 || n.flags.indexOf('editable') >= 0 ||
+      n.flags.indexOf('password') >= 0 || n.role.toLowerCase() === 'button' || hasClickableAncestor(n, byId)) {
+      continue;
+    }
+    if (best === undefined) {
+      best = n;
+    } else if (positioned && (n.bounds[1] < best.bounds[1] ||
+      (n.bounds[1] === best.bounds[1] && n.bounds[0] < best.bounds[0]))) {
+      best = n;
+    }
+  }
+  const present = new Set<string>();
+  for (const n of raw.nodes) {
+    if (n.flags.indexOf('password') < 0) {
+      for (const s of findSpans(n.text)) {
+        present.add(s.type);
+      }
+    }
+  }
+  const g: ScreenGist = {
+    title: best === undefined ? '' : best.text,
+    types: GIST_ORDER.filter((t: string) => present.has(t)),
+  };
+  return g;
+}
+
+function hasClickableAncestor(n: RawNode, byId: Map<number, RawNode>): boolean {
+  let p = n.parent;
+  for (let hops = 0; hops < byId.size && p >= 0; hops++) {
+    const node = byId.get(p);
+    if (node === undefined) {
+      return false;
+    }
+    if (node.flags.indexOf('clickable') >= 0) {
+      return true;
+    }
+    p = node.parent;
+  }
+  return false;
 }
 
 // The texts of the two text nodes before and the two after, in tree order, leaving out the node's ancestors and
@@ -265,6 +335,16 @@ export function candidateKeys(c: PiiCandidate, words: CommonWords): KeysResult {
   }
   if (c.fieldKind.length > 0) {
     keys.push('k:' + c.fieldKind);
+  }
+  let g = 0;
+  for (const t of tokenize(c.gist.title, words)) {
+    if (t.kind === 'w' && g < GIST_WORDS) {
+      keys.push('g:' + t.value);
+      g++;
+    }
+  }
+  for (let i = 0; i < c.gist.types.length && i < GIST_TYPES; i++) {
+    keys.push('gy:' + c.gist.types[i]);
   }
   keys.push(SEP_KEY);
   const from = Math.max(0, ci - NODE_BEFORE);
