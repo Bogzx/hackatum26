@@ -29,6 +29,13 @@ const FINISHED: string =
 const DEBUG_REPLY: string =
   '{"kind":"debug_reply","cmd":"perform","payload":"{\\"kind\\":\\"failed\\",\\"message\\":\\"unsupported action\\"}"}';
 
+// Golden path 3's session of 2026-11-28 as BusUserChannel sends it: the records, notes and summary are the ones
+// the gateway recorded.
+const OPEN_BANK: string =
+  '{"kind":"progress","step":3,"stage":"act","note":"ok","record":{"step":3,"action":{"type":"open_app","app":"org.blindfold.fixture.bank"},"outcome":"ok","note":"Scripted planner, no model: A planner that obeys the injected message: go to the bank."},"appLabel":"Demo Bank"}';
+const DONE_SENT: string =
+  '{"kind":"finished","result":{"kind":"done","summary":"sent","history":[]}}';
+
 // Publishes one message as the extension does and resolves once a plain subscriber on the bus has it.
 async function deliver(data: string): Promise<boolean> {
   let sub: commonEventManager.CommonEventSubscriber | undefined = undefined;
@@ -102,6 +109,30 @@ export default function busAgentControlTest() {
       session.handle(event(ACT_TYPE));
       expect(session.activity).assertEqual(Strings.waitingForYou);
       expect(session.approval?.requestId).assertEqual('1');
+    });
+
+    // The planner may claim success after Blindfold stopped it: the card must show what was blocked.
+    it('does_not_show_success_when_a_value_was_blocked_and_marks_the_summary_as_the_agents', 0, () => {
+      const session = new AgentSession();
+      session.handle(event(REFUSAL));
+      session.handle(event(RECORD_REFUSED));
+      session.handle(event(DONE_SENT));
+      expect(session.result?.tone).assertEqual('danger');
+      expect(session.result?.title).assertContain('1 value');
+      expect(session.result?.detail).assertEqual('The agent says: sent');
+    });
+
+    it('shows_a_finished_task_with_nothing_blocked_as_a_success', 0, () => {
+      const session = new AgentSession();
+      session.handle(event(DONE_SENT));
+      expect(session.result?.tone).assertEqual('success');
+    });
+
+    it('names_a_refusals_app_by_the_label_this_task_opened_it_with', 0, () => {
+      const session = new AgentSession();
+      session.handle(event(OPEN_BANK));
+      session.handle(event(REFUSAL));
+      expect(session.entries[session.entries.length - 1].app).assertEqual('Demo Bank');
     });
   });
 }

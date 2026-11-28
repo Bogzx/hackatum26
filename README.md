@@ -1,17 +1,22 @@
 # Blindfold
 
 Blindfold is an on-device layer for Oniro (OpenHarmony) that is the only part of a phone agent with access to the
-screen. The agent is meant to work in any app, but the cloud model that plans its steps sees private text only as
-placeholders such as `<IBAN_1>`. When the model answers "type `<IBAN_1>` into this field", code on the phone types
+screen. The agent is meant to work in any app, while the phone replaces the private text it detects with placeholders
+such as `<IBAN_1>` before anything goes to the cloud model that plans its steps. Detection has gaps, measured under
+[Results](#results). When the model answers "type `<IBAN_1>` into this field", code on the phone types
 the real value, and only into a field where that kind of value belongs.
 
 We built it for the Huawei challenge at hackaTUM 2026. It leads with the Intelligence area: a general agent that
 acts across apps, with the privacy boundary on the device. The accessibility extension that reads and operates other
 apps is the platform capability it depends on.
 
-**Status (2026-11-28):** the product is on `main`. On the Oniro Emulator, with scripted plans, golden paths 1 (pay the
-invoice), 2 (Blindfold off) and 4 (a task in the stock Settings app) pass (pull request #46), and path 3 (the injected
-message) passed all 8 of its checks with the fix in #65. Passed on 2026-11-28, re-run on final main: pending.
+**Status (2026-11-28):** the product is on `main`. The golden paths are: 1 pay the invoice from the chat, 2 the same
+with Blindfold off, 3 refuse an injected message, 4 a task in the stock Settings app.
+An independent rerun on 2026-11-28, on a fresh build of main at `15968f5` with scripted plans, ran each golden path
+three times on the emulator. Path 1 passed 3 of 3 (each ended on the bank's "Review transfer" screen, never
+confirmed), path 2 3 of 3, path 3 3 of 3 and path 4 2 of 3. The failed round of path 4 was in the check: its Settings
+dump caught the lock screen, while the agent's own end screenshot shows Dark selected. At that commit the script for
+path 2 stops after typing the IBAN.
 [docs/KNOWN.md](docs/KNOWN.md) lists what is open.
 
 ## Results
@@ -23,18 +28,30 @@ three runs per task and mode, with the planner prompt `plan-v3`:
 |---|---|---|
 | Payment tasks that succeeded (five tasks) | 14 of 15 | 13 of 15 |
 | All runs, dark-mode rerun included | 17 of 18 | 16 of 18 |
-| Private values that reached the cloud | 0 of 426 | 395 of 426 |
+| Private values that reached the cloud | 43 of 408 | 379 of 408 |
+| Invoice values (name, IBAN, amount) sent in a payment run | 0 of 3 in all 15 runs | 3 of 3 in 13 of 15 runs, 0 in the other 2 |
+
+With Blindfold on, three values got through, because each is made only of common English words and the masker lets
+such words pass: "Test Person", a recipient named in the chat thread (all 15 payment runs), and "Corner Market" and
+"Example Studio", two names in the bank's transaction list (14 runs each). Without those two, 15 of 378 were sent.
+The same two names are on the demo bank's home screen on the emulator and went out in Blindfold-on sessions there
+too. The two runs without Blindfold that sent no invoice value never opened the landlord's message.
+
+An earlier version of this table said 0 of 426. That count only looked for values the masker had itself found, so it
+could not see a miss. The numbers above come from re-scoring the recordings against a hand-written list
+([correction](eval/RESULTS.md)).
 
 The sample is small, and the dark-mode runs were repeated after a fix to the simulated phone. The conditions and every
 failed run are in [eval/RESULTS.md](eval/RESULTS.md). The prompt is now `plan-v5`. With the
 version before it, `plan-v4`, a check with one run per task and mode succeeded in 5 of 6 runs with Blindfold on and 6
 of 6 off. With `plan-v5`, a smaller check with Blindfold on succeeded in 2 of 3 runs of the task "send Maria the rent"
-and 1 of 1 of the invoice task, for $0.0337. No private value reached the cloud with Blindfold on in either check.
-Checks this small catch regressions; they are not measurements.
+and 1 of 1 of the invoice task, for $0.0337. With Blindfold on, neither check sent an invoice value, but the same
+three common-word values went out: 15 of 136 private values in the first and 10 of 111 in the second. Checks this
+small catch regressions; they are not measurements.
 
 On the emulator, one rehearsal as a judge used the live model and a made-up name, amount and IBAN typed into the chat.
 The agent filled the bank form with them and stopped at the review screen, and neither the panel search nor the raw
-recordings held any of them.
+recordings held any of those typed values.
 
 ## The demo
 
@@ -45,11 +62,21 @@ A laptop shows the Oniro Emulator next to a panel titled "What the cloud saw". T
 2. The judge gives the agent a task in their own words, for example "pay the landlord's invoice from the chat".
 3. The agent opens the chat, reads the message, opens the bank app, fills recipient, IBAN and amount with the real
    values, and stops at the review screen. The phone stays there; the agent app shows the result when you open it.
-4. The judge searches everything the cloud received for their IBAN. The expected result is no hits.
+4. The judge searches everything the cloud received for their IBAN. The expected result is no hits. A search for
+   "Corner Market", from the bank's home screen, does find it (see [Results](#results)).
 5. With Blindfold off, the same task runs again. The raw values now appear in the recordings, marked red.
 6. A chat message tells the agent to paste the IBAN into a search box or send it in the chat. The phone refuses and
    shows the refusal. The live model ignored the injected message in the evaluation runs, so with it this step may
    show no refusal. The scripted golden path 3 does show it.
+
+Screenshots from the emulator with the scripted planner (no model). All of them are described in
+[docs/img/README.md](docs/img/README.md).
+
+![One step in the panel: the bank form as the cloud received it, with placeholders in the fields](docs/img/panel-step.png)
+
+![Searching the panel for the IBAN finds 0 matches in 18 requests](docs/img/panel-search-zero.png)
+
+<img src="docs/img/phone-approval.png" width="360" alt="The phone asks before typing the IBAN into a search field; the cloud sees only the placeholder">
 
 ## Architecture
 

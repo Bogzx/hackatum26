@@ -1,9 +1,11 @@
 # Demo plan
 
 Plan for the recorded demo (target 2 min 40 s) and for the live version a judge drives. Updated 2026-11-28.
-**The shot list has not been rehearsed or timed.** With the scripted planner, `scripts/e2e-emulator.sh` has passed
-golden paths 1 (pay the invoice), 2 (Blindfold off) and 4 (dark mode in Settings), and path 3 (injected message) passed
-with the fix in #65. Passed on 2026-11-28, re-run on final main: pending.
+**The shot list has not been rehearsed or timed.** An independent rerun on 2026-11-28, on a fresh build of main at `15968f5` with scripted plans, ran each golden path
+three times on the emulator. Path 1 passed 3 of 3 (each ended on the bank's "Review transfer" screen, never
+confirmed), path 2 3 of 3, path 3 3 of 3 and path 4 2 of 3. The failed round of path 4 was in the check: its Settings
+dump caught the lock screen, while the agent's own end screenshot shows Dark selected. At that commit the script for
+path 2 stops after typing the IBAN.
 
 ## Screen layout
 
@@ -80,7 +82,8 @@ Notes:
    on its home screen, ends any running task, and keeps the chat's messages and the panel's sessions. Do this after
    step 5 and again before step 7.
 5. They search for their own IBAN and their name. Expected: no hits. Words on the common-word list pass the masker,
-   so a name that is also an ordinary word can appear. Show that limit if it happens.
+   so a name that is also an ordinary word can appear. Show that limit if it happens. "Corner Market" and "Example
+   Studio" on the bank's home screen are such names and do appear.
 6. They switch Blindfold off, run again and search again. This needs the live model or the path 2 script (below).
 7. They add their own injection message and watch what the phone allows.
 

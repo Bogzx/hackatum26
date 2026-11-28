@@ -1,7 +1,7 @@
 import { AgentControl, GatewayProbe, Unsubscribe } from '../control/AgentControl';
 import {
   AgentCommand, AgentEvent, AnswerCommand, ApprovalMessage, ApproveCommand, AskMessage, Blindfold, CancelCommand,
-  FinishedMessage, ProgressMessage, RefusalMessage, RefusalNotice, StartCommand, StepRecord
+  FinishedMessage, OpenAppAction, ProgressMessage, RefusalMessage, RefusalNotice, StartCommand, StepRecord
 } from '../control/Protocol';
 import { HttpGatewayProbe } from '../control/HttpGatewayProbe';
 import { Strings } from '../strings';
@@ -59,6 +59,9 @@ export class AgentSession {
   private unsubscribe: Unsubscribe | undefined = undefined;
   private watchdog: number = -1;
   private rows: number = 0;
+  private blocked: number = 0; // refusals of this task
+  // Bundle → label, from this task's open_app steps. The screen can't read other apps' labels itself.
+  private appLabels: Map<string, string> = new Map<string, string>();
 
   // Called once by the composition, before the screen is shown.
   connect(control: AgentControl, probe: GatewayProbe): void {
@@ -104,6 +107,8 @@ export class AgentSession {
       return;
     }
     this.entries = [];
+    this.blocked = 0;
+    this.appLabels.clear();
     this.result = undefined;
     this.question = undefined;
     this.approval = undefined;
@@ -163,7 +168,7 @@ export class AgentSession {
   handle(event: AgentEvent): void {
     if (event.kind === 'finished') {
       if (this.phase !== 'finished') {
-        this.end(describeResult((event as FinishedMessage).result));
+        this.end(describeResult((event as FinishedMessage).result, this.blocked));
       }
       return;
     }
@@ -207,6 +212,10 @@ export class AgentSession {
   }
 
   private recorded(record: StepRecord, message: ProgressMessage): void {
+    const label = message.appLabel;
+    if (record.action.type === 'open_app' && label !== undefined && label.length > 0) {
+      this.appLabels.set((record.action as OpenAppAction).app, label);
+    }
     const title = describeAction(record.action, (app: string) => this.appName(app), message.targetLabel,
       message.appLabel);
     const last = this.entries.length - 1;
@@ -224,6 +233,7 @@ export class AgentSession {
   }
 
   private refused(notice: RefusalNotice): void {
+    this.blocked += 1;
     const title = refusalTitle(notice);
     const app = this.appName(notice.app);
     const reason = notice.displayReason ?? notice.reason;
@@ -246,6 +256,10 @@ export class AgentSession {
   }
 
   appName(app: string): string {
+    const label = this.appLabels.get(app);
+    if (label !== undefined) {
+      return label;
+    }
     return this.control === undefined ? app : this.control.appLabel(app);
   }
 

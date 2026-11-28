@@ -58,10 +58,13 @@ export function classifyField(node: RawNode, screen: RawScreen): FieldKind {
   if (node.flags.indexOf('password') >= 0) {
     return 'password';
   }
-  // A search control stays one whatever its placeholder or label says it looks for.
+  // A search control or a message editor stays one whatever its placeholder or label says it holds.
   const role = node.role.toLowerCase();
   if (role === 'search') {
     return 'search';
+  }
+  if (role === 'textarea' || role === 'richeditor') {
+    return 'message';
   }
   const own = kindOf(node.hint);
   if (own !== 'unknown') {
@@ -70,9 +73,6 @@ export function classifyField(node: RawNode, screen: RawScreen): FieldKind {
   const label = kindOf(nearestLabel(node, screen));
   if (label !== 'unknown') {
     return label;
-  }
-  if (role === 'textarea' || role === 'richeditor') {
-    return 'message';
   }
   return 'unknown';
 }

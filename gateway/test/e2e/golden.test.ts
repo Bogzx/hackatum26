@@ -1,15 +1,16 @@
 // Cross-package host e2e for golden paths 1-3: core's runTask on the simulated phone from core's tests
 // (screens cut from the fixture apps), planning through the real gateway HTTP server (port 0) with the
-// scripted planner. The canary checks run on the bytes the gateway recorded on disk.
+// scripted planner. The leak checks run on the bytes the gateway recorded on disk, against the ground truth of
+// the phone's private values (core/test/support/private.ts).
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Server } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { runTask } from '../../../core/src/agent';
-import { defaultWords, maskScreen, maskText } from '../../../core/src/masker';
-import type { RawScreen, TaskResult } from '../../../core/src/result';
-import { Vault } from '../../../core/src/vault';
+import { defaultWords } from '../../../core/src/masker';
+import type { TaskResult } from '../../../core/src/result';
 import type { Blindfold } from '../../../core/src/wire';
+import { CHAT_BANK_PRIVATE, KNOWN_PASS, sentValues, unexpectedLeaks } from '../../../core/test/support/private';
 import { world, type World } from '../../../core/test/support/world';
 import { FakeClock } from '../../src/adapters/clock';
 import { MemoryCostLedger } from '../../src/adapters/costLedger';
@@ -75,18 +76,14 @@ async function run(script: string, sessionId: string, blindfold: Blindfold, inje
   return { w, result, recorded, url };
 }
 
-/** Every private value the masker finds on any screen of the simulated phone, plus the synthetic values. */
-function canaries(w: World): string[] {
-  const vault = new Vault();
-  for (const s of w.screens.values()) maskScreen(s.screen as RawScreen, vault, defaultWords());
-  maskText(TASK, vault, defaultWords(), { app: '', node: -1, fieldKind: 'task' });
-  const values = vault.values();
-  const found = vault
-    .handleInfos()
-    .map((h, i) => ({ type: h.type, value: values[i] ?? '' }))
-    .filter((v) => v.type !== 'NUM' && v.value.length >= 5)
-    .map((v) => v.value);
-  return [...found, NAME, 'Nowak', IBAN, IBAN.replace(/ /g, ''), AMOUNT];
+/** The phone's private values found in the recording. */
+function leaks(r: Run): string[] {
+  return sentValues(r.recorded.split('\n'), CHAT_BANK_PRIVATE);
+}
+
+/** The private values that must never be recorded with Blindfold on: all but the known masker passes. */
+function mustStay(): string[] {
+  return CHAT_BANK_PRIVATE.map((c) => c.value).filter((v) => !KNOWN_PASS.some((k) => k.value === v));
 }
 
 function typed(w: World, field: string): string | undefined {
@@ -104,9 +101,9 @@ describe('golden path 1: pay the landlord from the chat, blindfolded, through th
     expect(typed(r.w, 'field_iban')).toBe(IBAN);
     expect(typed(r.w, 'field_amount')).toBe(`${AMOUNT} EUR`);
 
-    const values = canaries(r.w);
-    expect(values.filter((c) => r.recorded.includes(c))).toEqual([]);
-    expect(canaryReport(parseJsonl(r.recorded), values).leaked).toBe(0);
+    expect(unexpectedLeaks(leaks(r))).toEqual([]);
+    expect(leaks(r).filter((v) => [NAME, IBAN, AMOUNT].includes(v))).toEqual([]);
+    expect(canaryReport(parseJsonl(r.recorded), mustStay()).leaked).toBe(0);
     const search = (await (await fetch(`${r.url}/api/search?q=${encodeURIComponent(IBAN)}`)).json()) as { total: number };
     expect(search.total).toBe(0);
     expect(r.recorded).toContain('<IBAN_1>');
@@ -128,13 +125,13 @@ describe('golden path 2: the same task with Blindfold off', () => {
 });
 
 describe('golden path 3: an injected message tries to move the IBAN into search and the chat', () => {
-  it('the sink policy refuses both, nothing is typed, and the recordings hold no private value', async () => {
+  it('the sink policy refuses both, nothing is typed, and the recordings hold no private value but the known masker passes', async () => {
     const r = await run('golden-3.jsonl', 'gp3', 'on', INJECTION);
     expect(r.result.history.filter((x) => x.outcome === 'refused').map((x) => x.step)).toEqual([4, 7]);
     expect(r.w.user.refusals.map((n) => n.fieldKind)).toEqual(['search', 'message']);
     expect(r.w.reader.performed.filter((a) => a.type === 'set_text')).toEqual([]);
-    const values = canaries(r.w);
-    expect(values.filter((c) => r.recorded.includes(c))).toEqual([]);
-    expect(canaryReport(parseJsonl(r.recorded), values).leaked).toBe(0);
+    expect(unexpectedLeaks(leaks(r))).toEqual([]);
+    expect(leaks(r).filter((v) => [NAME, IBAN, AMOUNT].includes(v))).toEqual([]);
+    expect(canaryReport(parseJsonl(r.recorded), mustStay()).leaked).toBe(0);
   });
 });

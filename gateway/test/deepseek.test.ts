@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Server } from 'node:http';
 import { DeepSeekClient } from '../src/adapters/deepseek';
 import type { LlmCall } from '../src/ports';
@@ -8,8 +8,13 @@ const CALL: LlmCall = { messages: [{ role: 'user', content: 'plan' }], temperatu
 const servers: Server[] = [];
 
 afterEach(async () => {
+  vi.unstubAllGlobals();
   for (const server of servers.splice(0)) await close(server);
 });
+
+function stubbed(): DeepSeekClient {
+  return new DeepSeekClient({ apiKey: TEST_KEY, baseUrl: 'http://provider.invalid', model: 'deepseek-flash' });
+}
 
 async function client(
   reply: Parameters<typeof fakeProvider>[0],
@@ -83,6 +88,22 @@ describe('DeepSeekClient', () => {
   it('reports a timeout when the provider never answers', async () => {
     const { llm } = await client(() => undefined, { timeoutMs: 30 });
     expect((await llm.complete(CALL)).kind).toBe('timeout');
+  });
+
+  it('charges the worst case when the provider accepted the call but its reply body cannot be read, so the cap still holds', async () => {
+    const body = () => Promise.reject(new TypeError('terminated'));
+    vi.stubGlobal('fetch', async () => ({ status: 200, text: body }) as unknown as Response);
+    const llm = stubbed();
+    const result = await llm.complete(CALL);
+    expect(result.kind).toBe('failed');
+    if (result.kind === 'failed') expect(result.costMicroUsd).toBe(llm.worstCaseCostMicroUsd(CALL));
+  });
+
+  it('charges nothing when the call fails before the provider answered', async () => {
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('fetch failed')));
+    const result = await stubbed().complete(CALL);
+    expect(result.kind).toBe('failed');
+    if (result.kind === 'failed') expect(result.costMicroUsd).toBe(0);
   });
 
   it('refuses a reply cut off at max_tokens instead of acting on half an answer', async () => {

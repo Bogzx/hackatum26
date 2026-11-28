@@ -2,7 +2,7 @@
 // (made up for this test; checksums are valid where the format has one), never real people's data.
 
 import { describe, expect, it } from 'vitest';
-import { defaultWords, maskText } from '../src/masker';
+import { defaultWords, maskTask, maskText } from '../src/masker';
 import { Origin, Vault } from '../src/vault';
 
 const origin: Origin = { app: 'org.example.any', node: 1, fieldKind: 'unknown' };
@@ -130,13 +130,28 @@ const CORPUS: [string, [string, string[]][]][] = [
     ['رمز ٤٨٢٩١٣', ['٤٨٢٩١٣']],
     ['Dear D’Angelo', ['D’Angelo']],
   ]],
+  ['secrets in the query or fragment of a bare URL', [
+    ['Open example.com?token=correct', ['example.com?token=correct']],
+    ['see example.org#access=river now', ['example.org#access=river']],
+    ['link shop.example.de/pay?code=summer&user=field', ['shop.example.de/pay?code=summer&user=field']],
+  ]],
+  ['a full name made of words a bank screen also uses', [
+    ['Pay Bill Hall now', ['Bill Hall']],
+  ]],
+  ['words split by directional format controls', [
+    ['Summer\u200efield', ['Summer\u200efield']],
+    ['Summer\u200ffield', ['Summer\u200ffield']],
+    ['Summer\u202afield', ['Summer\u202afield']],
+    ['Summer\u202efield', ['Summer\u202efield']],
+    ['Summer\u2066field', ['Summer\u2066field']],
+    ['River\u2069bank', ['River\u2069bank']],
+  ]],
 ];
 
 // Known limit: these names are also common words in the allow-list, so they pass in clear (docs/KNOWN.md).
 const KNOWN_LIMIT: [string, string[]][] = [
   ['Will is here', ['Will']],
   ['from Faith and Hope', ['Faith', 'Hope']],
-  ['Pay Bill now', ['Bill']],
 ];
 
 // Private substrings of length >= 4 that appear in the masked text.
@@ -178,6 +193,20 @@ describe('masker leak hunt', () => {
       const out = maskText(line, new Vault(), defaultWords(), origin);
       for (const v of values) {
         expect(out).toContain(v);
+      }
+    }
+  });
+
+  it('the task leaks none of them either: URL queries, names made of UI words, directional controls', () => {
+    const lines: [string, string[]][] = [
+      ['Open example.com?token=correct', ['correct']],
+      ['Pay Bill Hall now', ['Bill', 'Hall']],
+      ['send it to Summer\u2066field', ['Summer', 'field']],
+    ];
+    for (const [line, values] of lines) {
+      const out = maskTask(line, new Vault(), defaultWords());
+      for (const v of values) {
+        expect(out).not.toContain(v);
       }
     }
   });

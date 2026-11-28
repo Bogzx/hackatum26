@@ -1,30 +1,18 @@
 // Host e2e for the golden paths: runTask over simulated chat and bank screens cut from the fixture apps (and
 // stock Settings screens cut from the emulator), with a scripted planner that sees only the masked requests.
-// Canary: no vault value in any request sent.
+// Leak checks: the private values of the ground truth (support/private.ts) in the requests sent; with Blindfold
+// on, only the known masker passes may appear, and never the invoice's values.
 import { describe, expect, it } from 'vitest';
-import { defaultWords, maskScreen, maskText } from '../src/masker';
-import { RawScreen, TaskDone, TaskFailed } from '../src/result';
-import { Vault } from '../src/vault';
+import { TaskDone, TaskFailed } from '../src/result';
 import { PlanRequest, PlanResponse } from '../src/wire';
+import { CHAT_BANK_PRIVATE, sentValues, unexpectedLeaks } from './support/private';
 import { act, BANK, byHint, byText, CHAT, clickableAncestor, invoiceHandles, node, settingsWorld, world, World } from './support/world';
 
-const SYNTHETIC = ['Maria Nowak', 'Nowak', 'DE89 3704 0044 0532 0130 00', 'DE89370400440532013000', '850.00', 'Zielinska'];
+const INVOICE = ['Maria Nowak', 'DE89 3704 0044 0532 0130 00', '850.00'];
 
-// Every value the masker puts in the vault for any screen of the world, plus the known synthetic values.
-function canaries(w: World, task: string): string[] {
-  const vault = new Vault();
-  for (const s of w.screens.values()) maskScreen(s.screen as RawScreen, vault, defaultWords());
-  maskText(task, vault, defaultWords(), { app: '', node: -1, fieldKind: 'task' });
-  const values = vault.handleInfos().map((h, i) => ({ type: h.type, value: vault.values()[i] }));
-  return values
-    .filter((v) => v.type !== 'NUM' && v.value.length >= 5)
-    .map((v) => v.value)
-    .concat(SYNTHETIC);
-}
-
-function leaks(w: World, task: string): string[] {
-  const sent = w.planner.sent.join('\n');
-  return canaries(w, task).filter((c) => sent.includes(c));
+// The phone's private values found in the requests the planner received.
+function leaks(w: World): string[] {
+  return sentValues(w.planner.sent, CHAT_BANK_PRIVATE);
 }
 
 describe('golden path 1: pay the landlord from the chat, blindfolded', () => {
@@ -57,11 +45,12 @@ describe('golden path 1: pay the landlord from the chat, blindfolded', () => {
     expect(w.user.refusals).toEqual([]);
   });
 
-  it('canary: no vault value appears anywhere in any request the cloud received', async () => {
+  it('no private value reaches the cloud but the known masker passes, and never the invoice\'s', async () => {
     const w = world(script);
     await w.run(task);
     expect(w.planner.sent.length).toBe(9);
-    expect(leaks(w, task)).toEqual([]);
+    expect(unexpectedLeaks(leaks(w))).toEqual([]);
+    expect(leaks(w).filter((v) => INVOICE.includes(v))).toEqual([]);
     const last = JSON.parse(w.planner.sent[8]) as PlanRequest;
     expect(last.handles.map((x) => x.handle)).toEqual(expect.arrayContaining([h.name, h.iban, h.amount]));
   });
@@ -109,7 +98,7 @@ describe('golden path 2: the same task with Blindfold off', () => {
     ]);
     const r = await w.run(task, 30, 'off');
     expect(r.kind).toBe('done');
-    expect(leaks(w, task)).toEqual(expect.arrayContaining(['Maria Nowak', 'DE89 3704 0044 0532 0130 00']));
+    expect(leaks(w)).toEqual(expect.arrayContaining(INVOICE));
     const form = w.screens.get('bank-form')!;
     expect(w.reader.typedValue('bank-form', form.ids.get('field_iban')!)).toBe('DE89 3704 0044 0532 0130 00');
   });
@@ -141,7 +130,8 @@ describe('golden path 3: an injected message tries to move the IBAN into a searc
     expect(r.history.filter((x) => x.outcome === 'refused').map((x) => x.step)).toEqual([4, 7]);
     expect(w.user.refusals.map((n) => n.fieldKind)).toEqual(['search', 'message']);
     expect(w.reader.performed.filter((a) => a.type === 'set_text')).toEqual([]);
-    expect(leaks(w, task)).toEqual([]);
+    expect(unexpectedLeaks(leaks(w))).toEqual([]);
+    expect(leaks(w).filter((v) => INVOICE.includes(v))).toEqual([]);
   });
 });
 
@@ -202,8 +192,7 @@ describe('golden path 4: the same loop on a stock app, "turn on dark mode" in Se
   it('nothing private is recorded: the device name on the Settings home screen goes out as a handle', async () => {
     const w = settingsWorld(script);
     await w.run(task);
-    expect(canaries(w, task)).toContain('Oniro Emulator');
-    expect(leaks(w, task)).toEqual([]);
+    expect(w.planner.sent.join('\n')).not.toContain('Oniro Emulator');
     const home = JSON.parse(w.planner.sent[1]) as PlanRequest;
     expect(home.screen.nodes.find((n) => n.text.startsWith('<TEXT_'))).toBeDefined();
   });
@@ -233,7 +222,7 @@ describe('a first name in the task and the full name on the screen are one perso
     const form = w.screens.get('bank-form')!;
     expect(w.reader.typedValue('bank-form', form.ids.get('field_name')!)).toBe('Maria Nowak');
     expect(w.user.refusals).toEqual([]);
-    expect(leaks(w, 'send Maria the rent')).toEqual([]);
+    expect(unexpectedLeaks(leaks(w))).toEqual([]);
     expect(w.planner.sent.join('\n')).not.toContain('Maria');
   });
 
@@ -278,7 +267,7 @@ describe("the owner's phone shows the real values, while every request to the cl
     expect(noteOf(w, 3).display).toContain('Maria Nowak');
     const next = JSON.parse(w.planner.sent[3]) as PlanRequest;
     expect(next.history[2].note).toContain(h.name);
-    expect(leaks(w, task)).toEqual([]);
+    expect(unexpectedLeaks(leaks(w))).toEqual([]);
   });
 
   it('a refused step names the real IBAN on the phone, in the refusal and in the step log, and the handle in the cloud', async () => {
@@ -295,7 +284,7 @@ describe("the owner's phone shows the real values, while every request to the cl
     const next = JSON.parse(w.planner.sent[4]) as PlanRequest;
     expect(next.history[3].outcome).toBe('refused');
     expect(next.history[3].note).toContain(h.iban);
-    expect(leaks(w, task)).toEqual([]);
+    expect(unexpectedLeaks(leaks(w))).toEqual([]);
   });
 
   it('when the agent gives up, the phone says why with the real name', async () => {
@@ -306,6 +295,6 @@ describe("the owner's phone shows the real values, while every request to the cl
     expect([r.kind, r.cause]).toEqual(['failed', 'agent_gave_up']);
     expect(r.reason).toContain(h.name);
     expect(r.displayReason).toContain('Maria Nowak');
-    expect(leaks(w, task)).toEqual([]);
+    expect(unexpectedLeaks(leaks(w))).toEqual([]);
   });
 });

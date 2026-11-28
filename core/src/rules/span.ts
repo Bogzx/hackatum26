@@ -60,8 +60,10 @@ export function isLetter(c: number): boolean {
   return true;
 }
 
-// Characters that render as nothing (soft hyphen, zero-width space and joiners, word joiner, BOM). Inside a
-// word they must not split it into harmless-looking pieces ("Rose\u200bmary").
+// Characters that render as nothing (soft hyphen, zero-width space and joiners, directional marks, embeddings,
+// overrides and isolates, word joiner, BOM). Inside a word they must not split it into harmless-looking pieces
+// ("Rose\u200bmary", "Summer\u2066field").
 export function isInvisible(c: number): boolean {
-  return c === 0xad || (c >= 0x200b && c <= 0x200d) || c === 0x2060 || c === 0xfeff;
+  return c === 0xad || (c >= 0x200b && c <= 0x200f) || (c >= 0x202a && c <= 0x202e) || c === 0x2060 ||
+    (c >= 0x2066 && c <= 0x2069) || c === 0xfeff;
 }
