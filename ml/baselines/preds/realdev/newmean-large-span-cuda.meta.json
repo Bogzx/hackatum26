@@ -1,0 +1,16 @@
+{
+ "system": "newmean-pii-large",
+ "version": "newmean-ai/pii-large@1434be9 onnx/model_q4.onnx",
+ "model_id": "newmean-ai/pii-large",
+ "licence": "apache-2.0",
+ "size": "20.7 MB q4 onnx",
+ "params_m": 0.0,
+ "device": "cpu-all-threads",
+ "context": "span",
+ "screens": 33,
+ "nodes": 234,
+ "ms_per_screen_mean": 154.6,
+ "ms_per_screen_p50": 98.2,
+ "command": "python -m baselines.run --system newmean-large --context span --device cuda --testset /workspace/ml-base/realdev --out /workspace/ml-base/preds-realdev",
+ "notes": "inputs memoised across screens: ms/screen is a lower bound; control-label nodes left out"
+}

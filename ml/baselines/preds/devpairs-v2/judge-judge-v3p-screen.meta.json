@@ -1,0 +1,16 @@
+{
+  "system": "qwen3-8b-judge-v3p",
+  "version": "Qwen/Qwen3-8B@b968826 bf16 judge-v3p",
+  "model_id": "Qwen/Qwen3-8B",
+  "licence": "apache-2.0",
+  "size": "16.38 GB bf16",
+  "params_m": 8190.7,
+  "device": "cuda",
+  "context": "screen",
+  "screens": 1200,
+  "nodes": 2116,
+  "ms_per_screen_mean": 311.2,
+  "ms_per_screen_p50": 291.7,
+  "command": "python -m baselines.tune_judge --devpairs /workspace/shared/devpairs-v2 --out /workspace/ml-base/preds-dev --variants judge-v2 judge-v3 judge-v3p --context screen",
+  "notes": "dev pairs only"
+}
