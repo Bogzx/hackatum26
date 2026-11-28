@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { layoutScreen, nodeLabel, screenBounds, shownText, splitNotes, switchState } from '../public/steps.js';
+import { layoutScreen, nodeLabel, screenBounds, sessionStart, shownText, splitNotes, switchState } from '../public/steps.js';
 
 // Screens cut from real emulator runs (Blindfold on): the home screen, the chat list, the bank's empty form and
-// three Settings screens.
+// three Settings screens, and the first records of a recorded session.
 function sample(name: string): Array<Record<string, unknown>> {
   return JSON.parse(readFileSync(resolve(import.meta.dirname, 'samples', name), 'utf8'));
 }
@@ -133,6 +133,22 @@ describe('switchState', () => {
     const nodes = sample('settings-dark-mode.json');
     expect(switchState(node(nodes, 23))).toBeUndefined();
     expect(switchState(node(nodes, 27))).toBeUndefined();
+  });
+});
+
+describe('sessionStart', () => {
+  it('titles a session with the task the cloud received and the time it arrived', () => {
+    expect(sessionStart(sample('session-start.json'))).toEqual({
+      kind: 'ok',
+      task: 'set the screen timeout to <NUM_1> minutes',
+      at: sample('session-start.json')[0]?.at,
+    });
+  });
+
+  it('reports no task for a session that has no readable request', () => {
+    const [request, ...rest] = sample('session-start.json');
+    expect(sessionStart(rest)).toEqual({ kind: 'unknown' });
+    expect(sessionStart([{ ...request, received: String(request?.received).slice(0, 40) }])).toEqual({ kind: 'unknown' });
   });
 });
 

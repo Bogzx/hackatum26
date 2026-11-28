@@ -225,6 +225,25 @@ export function layoutScreen(nodes, screen, target) {
   return { drawn, listed: [...new Set(listed)] };
 }
 
+/**
+ * What a session was about, read from its first request: the task as the cloud received it and when it arrived.
+ * @param {unknown[]} records a session's records as `/api/sessions/<id>` returns them
+ * @returns {{ kind: 'ok', task: string, at: string } | { kind: 'unknown' }}
+ */
+export function sessionStart(records) {
+  for (const record of records) {
+    const { kind, at, received } = /** @type {{ kind?: unknown, at?: unknown, received?: unknown }} */ (record ?? {});
+    if (kind !== 'request') continue;
+    try {
+      const task = str(JSON.parse(str(received))?.task);
+      if (task) return { kind: 'ok', task, at: str(at) };
+    } catch {
+      continue;
+    }
+  }
+  return { kind: 'unknown' };
+}
+
 const NOTES_START = /^\s*notes\s*:\s*/i;
 const LABEL = /^([A-Za-z][\w '-]{0,39}?)\s*=\s*/;
 const NEXT_PAIR = /^\s*[,;]\s*(?=[A-Za-z][\w '-]{0,39}?\s*=)/;

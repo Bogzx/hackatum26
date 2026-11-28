@@ -205,9 +205,19 @@ h1 {
   border-color: var(--accent);
 }
 
+.session-task {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
 .session-id {
+  color: var(--muted);
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: 11px;
   overflow-wrap: anywhere;
 }
 
@@ -238,6 +248,11 @@ h1 {
 .tag.err {
   background: var(--danger-soft);
   color: var(--danger);
+}
+
+.tag.on {
+  background: var(--handle-soft);
+  color: var(--handle);
 }
 
 .tag.quiet {
@@ -815,8 +830,13 @@ pre {
     padding-bottom: 4px;
   }
 
+  .sessions li {
+    flex: 0 0 220px;
+    display: flex;
+  }
+
   .session {
-    min-width: 160px;
+    align-content: start;
   }
 
   .step {

@@ -1,7 +1,7 @@
 // "What the cloud saw": a live view of every request the gateway recorded. Each step's screen is drawn as a
 // wireframe from the node bounds the phone sent; the exact bytes stay one click away as the evidence.
 // Recorded text comes from app screens and is untrusted, so it is only ever inserted as text nodes, never as HTML.
-import { hasFlag, layoutScreen, nodeLabel, screenBounds, splitNotes } from './steps.js';
+import { hasFlag, layoutScreen, nodeLabel, screenBounds, sessionStart, splitNotes } from './steps.js';
 
 const POLL_MS = 1000;
 const SCRIPTED = 'Scripted planner, no model';
@@ -33,6 +33,8 @@ const state = {
   health: null,
   down: false,
   tabs: new Map(),
+  // Session id → its task and start time. A session's first request never changes, so each is read once.
+  starts: new Map(),
 };
 
 function el(tag, props, ...children) {
@@ -487,38 +489,52 @@ function ordered(sessions) {
 
 function tags(session) {
   const hits = state.search?.sessions.find((h) => h.id === session.id)?.hits ?? 0;
-  if (!session.blindfoldOff && hits === 0) return null;
+  const rejected = session.id === REJECTED;
+  if (rejected && hits === 0) return null;
   return el(
     'span',
     { class: 'session-tags' },
-    session.blindfoldOff ? el('span', { class: 'tag off' }, 'Blindfold off') : null,
+    rejected ? null : el('span', { class: `tag ${session.blindfoldOff ? 'off' : 'on'}` }, `Blindfold ${session.blindfoldOff ? 'off' : 'on'}`),
     hits > 0 ? el('span', { class: 'tag hit' }, plural(hits, 'match', 'es')) : null,
+  );
+}
+
+/** A session named by its task, start time and Blindfold setting; the device's id underneath. */
+function sessionButton(session) {
+  const start = state.starts.get(session.id);
+  const rejected = session.id === REJECTED;
+  const title = rejected ? 'Rejected requests' : start?.task;
+  return el(
+    'button',
+    {
+      class: 'session',
+      type: 'button',
+      title: start?.task,
+      'aria-current': session.id === state.selected ? 'true' : 'false',
+      onclick: () => selectSession(session.id, session.id !== state.sessions[0]?.id),
+    },
+    el('span', { class: 'session-task' }, title ? rich(title) : 'Task not received'),
+    el('span', { class: 'session-meta' }, `${time(start?.at ?? session.updatedAt)} · ${count(session)}`),
+    tags(session),
+    rejected ? null : el('span', { class: 'session-id' }, session.id),
+  );
+}
+
+/** Reads the task of every session not read yet. */
+async function readStarts(sessions) {
+  const unread = sessions.filter((s) => s.id !== REJECTED && !state.starts.has(s.id));
+  await Promise.all(
+    unread.map(async (s) => {
+      const start = sessionStart((await getJson(`/api/sessions/${encodeURIComponent(s.id)}`)).records);
+      if (start.kind === 'ok') state.starts.set(s.id, start);
+    }),
   );
 }
 
 function renderSessions() {
   const list = document.getElementById('session-list');
   list.closest('nav').hidden = state.sessions.length === 0;
-  list.replaceChildren(
-    ...state.sessions.map((s) =>
-      el(
-        'li',
-        {},
-        el(
-          'button',
-          {
-            class: 'session',
-            type: 'button',
-            'aria-current': s.id === state.selected ? 'true' : 'false',
-            onclick: () => selectSession(s.id, s.id !== state.sessions[0]?.id),
-          },
-          el('span', { class: 'session-id' }, s.id === REJECTED ? 'Rejected requests' : s.id),
-          el('span', { class: 'session-meta' }, `${count(s)} · ${time(s.updatedAt)}`),
-          tags(s),
-        ),
-      ),
-    ),
-  );
+  list.replaceChildren(...state.sessions.map((s) => el('li', {}, sessionButton(s))));
 }
 
 function renderSteps() {
@@ -620,6 +636,7 @@ async function poll() {
     state.health = health;
     state.down = false;
     state.sessions = ordered(list.sessions);
+    await readStarts(state.sessions);
     const newest = state.sessions[0]?.id ?? null;
     if (state.follow || !state.sessions.some((s) => s.id === state.selected)) state.selected = newest;
     const current = state.sessions.find((s) => s.id === state.selected);
@@ -630,7 +647,7 @@ async function poll() {
       renderSteps();
       if (state.query.trim()) await runSearch();
     }
-    const listSignature = JSON.stringify([state.selected, state.sessions]);
+    const listSignature = JSON.stringify([state.selected, state.sessions, state.starts.size]);
     if (listSignature !== lastListSignature) {
       lastListSignature = listSignature;
       renderSessions();
