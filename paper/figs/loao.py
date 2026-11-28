@@ -4,8 +4,8 @@
 Reads only paper/data/loao.csv. After more seeds land, run:
   python3 paper/data/make_loao.py && paper/build.sh
 Means/ranges and available-seed annotations follow the regenerated rows.
-The app panel covers the four stock-app folds in loao.json; the single-seed
-permission-dialog/Notes and Messaging folds are excluded in the caption.
+The app panel covers both fold sets in loao.json and loao2.json.
+Permission dialogs and Notes share one held-out fold.
 """
 import csv
 from pathlib import Path
@@ -91,7 +91,7 @@ def main():
             err = [[row['mean'] - row['low']], [row['high'] - row['mean']]] if int(row['seeds']) > 1 else None
             right.errorbar(row['mean'], y, xerr=err, fmt=marker, color=style.C['floor'],
                            markerfacecolor=style.C['floor'] if mode == 'seen' else 'white', capsize=3)
-    right.set_yticks(range(len(apps)), apps)
+    right.set_yticks(range(len(apps)), [app.replace(' + ', '\n+ ') for app in apps])
     right.invert_yaxis()
     right.set_ylim(len(apps) - .4, -.6)
     right.set_xlim(max(0, min(r['low'] for r in loao) - .004), 1.002)
