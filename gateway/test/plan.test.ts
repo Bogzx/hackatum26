@@ -10,9 +10,9 @@ import { FakeLlm, type FakeStep } from '../src/adapters/fakeLlm';
 import { JsonlRecorder, MemoryRecorder } from '../src/adapters/recorder';
 import { FileReplyCache, MemoryReplyCache } from '../src/adapters/replyCache';
 import { createServer } from '../src/http/server';
-import { plan } from '../src/planner/plan';
-import type { LlmClient } from '../src/ports';
-import { PROMPT_VERSION } from '../src/prompt/v3';
+import { MAX_TOKENS, plan, TEMPERATURE } from '../src/planner/plan';
+import type { LlmCall, LlmClient, LlmResult } from '../src/ports';
+import { planMessages, PROMPT_VERSION } from '../src/prompt/v3';
 import { request } from './fixtures';
 import { close, completion, fakeProvider, listen, tempDir, TEST_KEY } from './helpers';
 
@@ -102,6 +102,9 @@ describe('POST /api/plan', () => {
     ['an unknown node flag', JSON.stringify(request({
       screen: { app: 'a', nodes: [{ id: 1, role: 'Text', text: '', hint: '', bounds: [0, 0, 1, 1], flags: ['hot'], parent: -1 }] },
     }))],
+    ['a node with two bounds numbers', JSON.stringify(request({
+      screen: { app: 'a', nodes: [{ id: 1, role: 'Text', text: '', hint: '', bounds: [0, 0], flags: [], parent: -1 }] },
+    }))],
     ['a body over 256 KB', JSON.stringify(request({ task: 'x'.repeat(300 * 1024) }))],
   ];
   it.each(badBodies)('rejects %s with bad_request without calling the model', async (_name, body) => {
@@ -111,6 +114,18 @@ describe('POST /api/plan', () => {
     expect(result.status).toBe(400);
     expect(result.body).toMatchObject({ kind: 'error', code: 'bad_request' });
     expect(llm.calls).toHaveLength(0);
+  });
+
+  it('plans on a screen where the phone could not read one node\'s position (bounds []) instead of ending the task', async () => {
+    const llm = new FakeLlm([TYPE_IBAN]);
+    const gw = await gateway(llm);
+    const base = request();
+    const nodes = base.screen.nodes.map((n) => (n.id === 4 ? { ...n, bounds: [] } : n));
+    const { status, body } = await post(gw.url, JSON.stringify(request({ screen: { ...base.screen, nodes } })));
+    expect(status).toBe(200);
+    expect(body).toMatchObject({ kind: 'action', action: { type: 'type', target: 3 } });
+    const prompt = llm.calls[0]?.messages.map((m) => m.content).join('\n') ?? '';
+    expect(prompt).toMatch(/^\s*#4 Button "Continue" \[clickable\]$/m);
   });
 
   it('keeps rejected bodies in the record too, so the panel shows everything the cloud saw', async () => {
@@ -223,6 +238,56 @@ describe('POST /api/plan against the provider API', () => {
   it('gives llm_failed when the provider answers with another model', async () => {
     const gw = await gateway(await deepseek((_c, _n, res) => res.end(completion(TYPE_IBAN, { model: 'deepseek-other' }))));
     expect((await post(gw.url, JSON.stringify(request()))).body).toMatchObject({ kind: 'error', code: 'llm_failed' });
+  });
+
+  /** What the gateway reserves against the cap for the first model call of `body`. */
+  function worstCase(llm: LlmClient, body = request()): number {
+    const call: LlmCall = { messages: planMessages(body), temperature: TEMPERATURE, maxTokens: MAX_TOKENS };
+    return llm.worstCaseCostMicroUsd(call);
+  }
+
+  const unbillable: [string, unknown][] = [
+    ['no usage', undefined],
+    ['usage null', null],
+    ['negative token counts', { prompt_tokens: -5, completion_tokens: 50 }],
+    ['token counts as strings', { prompt_tokens: '1000', completion_tokens: '50' }],
+    ['a fractional token count', { prompt_tokens: 1000.5, completion_tokens: 50 }],
+    ['no completion tokens', { prompt_tokens: 1000 }],
+  ];
+  it.each(unbillable)('charges the worst case for a reply with %s, so the spend cap still holds', async (_name, usage) => {
+    const llm = await deepseek((_c, _n, res) => res.end(completion(TYPE_IBAN, { usage })));
+    const gw = await gateway(llm);
+    const { status, body } = await post(gw.url, JSON.stringify(request()));
+    expect(status).toBe(502);
+    expect(body).toMatchObject({ kind: 'error', code: 'llm_failed' });
+    expect(gw.ledger.spentMicroUsd()).toBe(worstCase(llm));
+  });
+
+  it('gives llm_failed for a reply body of JSON null, charges its worst case and frees its reservation', async () => {
+    const llm = await deepseek((_c, _n, res) => res.end('null'));
+    const gw = await gateway(llm);
+    const { status, body } = await post(gw.url, JSON.stringify(request()));
+    expect(status).toBe(502);
+    expect(body).toMatchObject({ kind: 'error', code: 'llm_failed' });
+    const spent = gw.ledger.spentMicroUsd();
+    expect(spent).toBe(worstCase(llm));
+    expect(gw.ledger.reserve(gw.ledger.capMicroUsd - spent).kind).toBe('reserved');
+  });
+
+  it('settles a call whose adapter throws at its worst case and answers llm_failed, so no reservation is stranded', async () => {
+    class Throwing extends FakeLlm {
+      override async complete(): Promise<LlmResult> {
+        throw new TypeError('adapter bug');
+      }
+    }
+    const gw = await gateway(new Throwing([TYPE_IBAN], 700), 1000);
+    const { status, body } = await post(gw.url, JSON.stringify(request()));
+    expect(status).toBe(502);
+    expect(body).toMatchObject({ kind: 'error', code: 'llm_failed' });
+    expect(gw.ledger.spentMicroUsd()).toBe(700);
+    expect(gw.ledger.reserve(300).kind).toBe('reserved');
+    const session = await (await fetch(`${gw.url}/api/sessions/sess-1`)).text();
+    expect(session).toContain('"result":"failed"');
   });
 
   it('never puts the API key in a response, a record or a log line', async () => {

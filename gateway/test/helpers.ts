@@ -47,8 +47,16 @@ export async function fakeProvider(
 
 export function completion(
   content: string,
-  options: { model?: string; finishReason?: string; promptTokens?: number; completionTokens?: number } = {},
+  options: { model?: string; finishReason?: string; promptTokens?: number; completionTokens?: number; usage?: unknown } = {},
 ): string {
+  const usage =
+    'usage' in options
+      ? options.usage
+      : {
+          prompt_tokens: options.promptTokens ?? 1000,
+          completion_tokens: options.completionTokens ?? 50,
+          total_tokens: (options.promptTokens ?? 1000) + (options.completionTokens ?? 50),
+        };
   return JSON.stringify({
     id: 'cmpl-test',
     object: 'chat.completion',
@@ -56,10 +64,6 @@ export function completion(
     choices: [
       { index: 0, message: { role: 'assistant', content }, finish_reason: options.finishReason ?? 'stop' },
     ],
-    usage: {
-      prompt_tokens: options.promptTokens ?? 1000,
-      completion_tokens: options.completionTokens ?? 50,
-      total_tokens: (options.promptTokens ?? 1000) + (options.completionTokens ?? 50),
-    },
+    usage,
   });
 }

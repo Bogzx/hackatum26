@@ -4,7 +4,7 @@ import type { PlanErrorCode, PlanRequest, PlanResponse, Usage } from '../../../c
 import { parseJson, scopeOf, validateAction, type ActionScope } from '../../../core/src/validate';
 import { REJECTED_SESSION } from '../adapters/recorder';
 import { cacheKey } from '../adapters/replyCache';
-import type { ChatMessage, CostLedger, LlmCall, LlmClient, PlanScript, Recorder, ReplyCache } from '../ports';
+import type { ChatMessage, CostLedger, LlmCall, LlmClient, LlmResult, PlanScript, Recorder, ReplyCache } from '../ports';
 import { planMessages, PROMPT_VERSION, repairMessages } from '../prompt/v3';
 import { checkPlanRequest } from './request';
 
@@ -111,6 +111,18 @@ function reply(deps: PlanDeps, request: PlanRequest, messages: ChatMessage[], at
   return callModel({ ...planner, recorder: deps.recorder }, request, messages, attempt);
 }
 
+/** An adapter that throws still yields a typed failure, charged at its worst case so its reservation is settled.
+ * Only the error's name is kept: its message could hold anything the adapter saw. */
+async function complete(llm: LlmClient, call: LlmCall, worstCase: number): Promise<LlmResult> {
+  try {
+    return await llm.complete(call);
+  } catch (thrown) {
+    const name = thrown instanceof Error ? thrown.name : typeof thrown;
+    const usage = { promptTokens: 0, completionTokens: 0 };
+    return { kind: 'failed', message: `the LLM adapter threw ${name}`, usage, costMicroUsd: worstCase, exchanges: [] };
+  }
+}
+
 async function callModel(
   deps: ModelPlanner & { recorder: Recorder },
   request: PlanRequest,
@@ -128,15 +140,16 @@ async function callModel(
     return { kind: 'ok', content: hit.content, usage: free };
   }
 
-  const reservation = deps.ledger.reserve(deps.llm.worstCaseCostMicroUsd(call));
+  const worstCase = deps.llm.worstCaseCostMicroUsd(call);
+  const reservation = deps.ledger.reserve(worstCase);
   if (reservation.kind === 'refused') {
     await deps.recorder.append(request.sessionId, { ...record, cached: false, result: 'spend_cap' });
     const message = `spend cap reached (${reservation.spentMicroUsd} of ${deps.ledger.capMicroUsd} micro-USD)`;
     return { kind: 'error', code: 'spend_cap', message, usage: { ...free, cached: false } };
   }
-  const result = await deps.llm.complete(call);
+  const result = await complete(deps.llm, call, worstCase);
   // A timed-out call may still be billed, so it is charged at its worst case.
-  const cost = result.kind === 'timeout' ? deps.llm.worstCaseCostMicroUsd(call) : result.costMicroUsd;
+  const cost = result.kind === 'timeout' ? worstCase : result.costMicroUsd;
   await deps.ledger.settle(reservation.id, cost);
   await deps.recorder.append(request.sessionId, {
     ...record,
