@@ -442,7 +442,8 @@ in them comes from a generator or a public data set, and every training file is 
 identifying values with a script that ignores case and separators. Thresholds, prompts and model variants were
 chosen on development data only: a second hand-labelled set of 234 nodes on 33 other real screens from 13
 apps, with 76 private values and 571 harmless words, and pairs produced by the training-data generator. Each
-baseline was run once on each frozen set.
+baseline was run once on each frozen set. A third development set, devhard, puts the development set's layouts
+to one use: names made of ordinary words, in large number (@devhard).
 
 == Systems compared
 
@@ -717,6 +718,49 @@ the reason the context score needs a word prior next to it and a threshold per w
 Two cheaper signals of where a string sits do not work alone either. Developer keys on components and the
 recurrence of a text across the screens of one app are free on the phone, and neither separates private text
 from the app's own (@shortcuts).
+
+== A set made of common-word names <devhard>
+
+The test set holds 26 names made of ordinary words, too few to say how large the hole in a word list is.
+Devhard is a development set built for that one case. It takes the 33 layouts of the development set in 20
+variants each and writes names of people and of firms that are ordinary words into the labelled slots: 4,680
+nodes on 660 screens, with 1,520 private values, 540 of them common-word names. It reuses the development
+set's layouts, so it is development data and not a held-out set.
+
+#figure(
+  table(
+    columns: (1fr, auto, auto, auto),
+    align: (left, right, right, right),
+    stroke: none,
+    inset: (x: 6pt, y: 3.2pt),
+    table.hline(stroke: 0.7pt),
+    table.header([*Floor plus*], [*Names (540)*], [*Values (1,260)*], [*Hidden (12,140)*]),
+    table.hline(stroke: 0.4pt),
+    [nothing (the floor alone)], [320], [348], [1,260],
+    table.hline(stroke: 0.4pt),
+    table.cell(colspan: 4)[_at the floor's budget_],
+    [GLiNER2, label context (the best of 18 runs)], [223], [247], [1,260],
+    [Qwen3-8B judge, whole screen], [317], [345], [1,260],
+    [newmean-pii nano, whole screen], [320], [348], [1,260],
+    table.hline(stroke: 0.4pt),
+    table.cell(colspan: 4)[_at a threshold of 0.5_],
+    [GLiNER-PII large, span], [59], [68], [1,440],
+    [Qwen3-8B judge, whole screen], [35], [57], [3,079],
+    table.hline(stroke: 0.7pt),
+  ),
+  caption: [Devhard, floor plus model, with the rules at commit `9c821a1`. Names are the common-word names
+    leaked, values all private values leaked, hidden the harmless words hidden. Dates that hold only a clock
+    time are left out, because the rules show clock times on purpose; that leaves 1,260 of the 1,520 values. The
+    floor's budget is the 1,260 harmless words it hides itself, which happens to be the same number.],
+) <tab-devhard>
+
+The floor leaks 320 of the 540 names (@tab-devhard). Held to the floor's budget, no detector helps much. The
+best of the 18 runs, GLiNER2 with the label context, still leaks 223, the judge leaks 317, and the 2.6 MB
+tagger adds nothing. A detector can catch these names when it may hide more. At its threshold of 0.5,
+GLiNER-PII large on the node's text brings the floor down to 59 of 540 and hides 180 more harmless words, 11.9%
+of them against the floor's 10.4%. The judge gets to 35 and hides 3,079, or 25.4%. This is the test set's
+finding again with 540 names in place of 26: what a word list misses can be caught, but with these detectors
+only by hiding more than the list does.
 
 == The unfactorized model <unfact>
 
@@ -1595,4 +1639,6 @@ files, and without the model file those commands cannot be run. For @tab-infer t
 needs the 8B model on a GPU, and rebuilding the views needs the earlier model's predictions. Those predictions
 on the development set are not committed, so the last
 number of @shortcuts (2 of 76 with the recurrence rule and without it) cannot be re-run. The recordings of the
-live agent runs quoted in @app-write and @limits are on our machine only. `paper/NUMBERS.md` marks each such number.
+live agent runs quoted in @app-write and @limits are on our machine only. The devhard set of @tab-devhard is not
+on main yet, so its committed score tables can be read and not re-scored. `paper/NUMBERS.md` marks each such
+number.
