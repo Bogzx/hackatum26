@@ -8,6 +8,7 @@ import {
 } from 'blindfold_core';
 import { EVENT_TO_EXT, EVENT_TO_UI, publish, subscribe, unsubscribe } from '../../../main/ets/bus/Bus';
 import { DebugCommand, DebugReply } from '../../../main/ets/bus/Messages';
+import { OWN_WINDOW } from '../../../main/ets/agent/A11yScreenReader';
 
 // On-device tests of the accessibility adapters, through the extension's debug commands on the bus (the test HAP
 // shares the agent's bundle, so the bus accepts it). Needs the demo installed (scripts/install-demo.sh): the helper
@@ -109,6 +110,19 @@ async function startApp(bundleName: string): Promise<void> {
 
 type Ready = (screen: RawScreen) => boolean;
 
+// The reader refuses the agent's own window, so that refusal says the agent's screen is in front.
+async function ownWindowInFront(): Promise<boolean> {
+  for (let i = 0; i < 12; i++) {
+    const r = await observe();
+    if (r !== undefined && r.kind === 'error' && (r as ObserveError).code === 'no_window' &&
+      (r as ObserveError).message === OWN_WINDOW) {
+      return true;
+    }
+    await sleep(500);
+  }
+  return false;
+}
+
 function byText(screen: RawScreen, text: string): RawNode | undefined {
   return screen.nodes.find((n: RawNode) => n.text === text);
 }
@@ -134,6 +148,8 @@ function anyScreen(screen: RawScreen): boolean {
 async function observeApp(bundleName: string, ready: Ready = anyScreen): Promise<RawScreen | undefined> {
   for (let i = 0; i < 5; i++) {
     const r = await observe();
+    hilog.info(0xB1F0, 'BFTEST', 'observeApp %{public}s read %{public}s %{public}s', bundleName,
+      r === undefined ? 'nothing' : r.kind, r !== undefined && r.kind === 'ok' ? (r as RawScreen).app : '');
     if (r !== undefined && r.kind === 'ok' && (r as RawScreen).app === bundleName && ready(r as RawScreen)) {
       return r as RawScreen;
     }
@@ -281,6 +297,8 @@ export default function agentTest() {
       const result = (finished as FinishedMessage).result;
       expect(result.kind).assertEqual('planner_error');
       expect((result as TaskPlannerError).code).assertEqual('unavailable');
+      // The result card is on the agent's screen, which comes to the front once the task has ended.
+      expect(await ownWindowInFront()).assertTrue();
     })
 
     // hilog is readable by anyone with hdc. The agent logs which events it sends, never the screen or a value: a
@@ -298,9 +316,10 @@ export default function agentTest() {
       expect(thread !== undefined).assertTrue();
       expect((thread as RawScreen).nodes.some((n: RawNode) => n.text.indexOf('3704 0044') >= 0)).assertTrue();
       const log = (await delegator.executeShellCommand('hilog -x -T BFHOST')).stdResult;
-      expect(log.indexOf('to ui debug_reply') >= 0).assertTrue();
+      expect(log.indexOf('to ui') >= 0).assertTrue();
       expect(log.indexOf('3704 0044') < 0).assertTrue();
       expect(log.indexOf('Landlord') < 0).assertTrue();
+      expect(log.indexOf('to ui debug_reply') >= 0).assertTrue();
     })
 
     it('tap_opens_the_tapped_conversation_and_back_returns', 0, async () => {
