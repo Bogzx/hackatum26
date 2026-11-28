@@ -117,11 +117,14 @@ export class A11yScreenReader implements ScreenReader {
         flags.push(names[i]);
       }
     }
+    // A text field's text is its value: an empty field sends '' and keeps its label in the hint, so the planner
+    // can tell it from a filled one. Other nodes fall back to their accessibility text.
+    const editable = bools[2];
     const node: RawNode = {
       id: id,
       role: strings[0],
-      text: strings[1] !== '' ? strings[1] : strings[2],
-      hint: strings[3],
+      text: strings[1] !== '' || editable ? strings[1] : strings[2],
+      hint: strings[3] !== '' || !editable ? strings[3] : strings[2],
       bounds: await readBounds(el),
       flags: flags,
       parent: parent,

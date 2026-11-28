@@ -117,8 +117,8 @@ function hasEditable(screen: RawScreen): boolean {
   return screen.nodes.some((n: RawNode) => n.flags.indexOf('editable') >= 0);
 }
 
-function editableByText(screen: RawScreen, text: string): RawNode | undefined {
-  return screen.nodes.find((n: RawNode) => n.text === text && n.flags.indexOf('editable') >= 0);
+function editableByHint(screen: RawScreen, hint: string): RawNode | undefined {
+  return screen.nodes.find((n: RawNode) => n.hint === hint && n.flags.indexOf('editable') >= 0);
 }
 
 function shows(text: string): Ready {
@@ -171,11 +171,11 @@ async function openTransferForm(): Promise<void> {
   expect((await perform(transfer))?.kind).assertEqual('ok');
 }
 
-// An empty field shows its label as text; set_text puts the value in.
+// A field is found by its label (the hint); set_text puts the value in.
 async function typeField(label: string, value: string): Promise<void> {
-  const form = await observeApp(BANK, (screen: RawScreen) => editableByText(screen, label) !== undefined);
+  const form = await observeApp(BANK, (screen: RawScreen) => editableByHint(screen, label) !== undefined);
   expect(form !== undefined).assertTrue();
-  const target = (editableByText(form as RawScreen, label) as RawNode).id;
+  const target = (editableByHint(form as RawScreen, label) as RawNode).id;
   const typed: DeviceAction = { type: 'set_text', target: target, value: value };
   expect((await perform(typed))?.kind).assertEqual('ok');
 }
@@ -316,9 +316,9 @@ export default function agentTest() {
       await openTransferForm();
       await typeField('Recipient name', 'Maria Nowak');
       await typeField('IBAN', 'DE89 3704 0044 0532 0130 00');
-      const form = await observeApp(BANK, (screen: RawScreen) => editableByText(screen, 'Amount (EUR)') !== undefined);
+      const form = await observeApp(BANK, (screen: RawScreen) => editableByHint(screen, 'Amount (EUR)') !== undefined);
       expect(form !== undefined).assertTrue();
-      const amount = editableByText(form as RawScreen, 'Amount (EUR)') as RawNode;
+      const amount = editableByHint(form as RawScreen, 'Amount (EUR)') as RawNode;
       const field: DeviceAction = { type: 'tap', target: amount.id };
       expect((await perform(field))?.kind).assertEqual('ok');
       await typeField('Amount (EUR)', '850.00');
