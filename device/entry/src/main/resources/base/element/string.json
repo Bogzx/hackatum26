@@ -2,27 +2,27 @@
   "string": [
     {
       "name": "module_desc",
-      "value": "Blindfold agent"
+      "value": "House Rules agent"
     },
     {
       "name": "EntryAbility_desc",
-      "value": "Blindfold agent"
+      "value": "House Rules agent"
     },
     {
       "name": "EntryAbility_label",
-      "value": "Blindfold"
+      "value": "House Rules"
     },
     {
       "name": "AgentAccessibility_desc",
-      "value": "Reads the screen and acts for the Blindfold agent"
+      "value": "Reads the screen and acts for the House Rules agent"
     },
     {
       "name": "AgentAccessibility_label",
-      "value": "Blindfold agent"
+      "value": "House Rules agent"
     },
     {
       "name": "a11y_rationale",
-      "value": "Blindfold reads the foreground app and performs the steps of your task"
+      "value": "House Rules reads the foreground app and performs the steps of your task"
     }
   ]
 }
