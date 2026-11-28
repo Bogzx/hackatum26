@@ -390,7 +390,7 @@ and no bake-off input bundle is committed. The per-point rows of the sweep are i
 | Sweep, student `s32-nokd.q4`: shape, parameters, bytes | 2 layers, width 32, embedding 32, 4,096 ids; 158,594 parameters; 92,632 bytes (92.6 KB; "93 KB" in the claim) | `pareto.csv` row `s32-nokd.q4`, columns `layers`, `width`, `emb`, `vocab`, `params`, `bytes` | `small`, `tab-small`, `tab-small-frozen`, introduction, limits |
 | Sweep: size ratio of `s32-nokd.q4` to `d1.fp32` | 80 (7,405,740 / 92,632 = 79.9) | arithmetic on the two rows above | `small` |
 | Sweep, `s32-nokd.q4`: held-out AUC; realdev leaked without clock times, all types, word names | 0.945 (0.9449); 0/63, 0/76, 0/7; 0.010 below D1's 0.9552 | `pareto.csv` row `s32-nokd.q4`, columns `ho_auc`, `rd_leaked`, `rd_leaked_all`, `rd_word_names` | `small`, `tab-small` |
-| Sweep, the distilled twin `s32.q4`: held-out AUC; realdev leaked | 0.947; 1/63 | `pareto.csv` row `s32.q4` | `small` |
+| Sweep, the distilled twin `s32.q4`: held-out AUC; realdev leaked without clock times, all types, word names | 0.947 (0.9471); 1/63, 1/76, 0/7 | `pareto.csv` row `s32.q4`, columns `ho_auc`, `rd_leaked`, `rd_leaked_all`, `rd_word_names` | `small`, `tab-small` |
 | Sweep: seeds | one per student | `ml/model/py/size/RESULTS.md` "Limits" | `small`, `fig-sizefront` |
 | Plain-code runner against PyTorch | 22 weight files, 200 or 1,000 devpairs candidates each; largest difference in P(personal) 1.7e-06; the committed test allows 1e-5 | `ml/model/py/size/RESULTS.md` "Plain-code runner"; `results/runner.csv` column `max_abs_diff` (largest: `s64.fp16`) | `small` |
 | Plain-code runner in Node v24.20.0 on dev1, one thread: ms per candidate, median ms per realdev screen, ms for 48 candidates | small shape (v4096-e32-d32-l2) 1.027, 15.27, 49.29; D1 shape (v8192-e128-d128-l4) 26.263, 393.82, 1,260.64. The paper rounds to 1.0, 15, 49 and 26, 1.26 s | `results/runner.csv`, columns `ms_per_candidate`, `ms_per_screen_median`, `ms_per_48_candidates`; 30 realdev screens with candidates | `small` |
@@ -452,6 +452,10 @@ their sha256. The checker never opens the frozen sets, so these rows are read, n
 - The small reviewers (`small`) on the frozen sets, and on a phone or the emulator: not measured.
 - E9 on devhard and at a fixed false-positive rate; the byte-level model; D1 trained on the trees' rows: not
   measured or not on main.
+- E9's two small students over three seeds (leaks of 63, held-out AUC) and the candidate its selection rule picks
+  for the frozen sets: not on main. The text carries seed 0 only, marked as one seed, and a TBD for the rest.
+- The trees' seeds 1 and 2 on the development set's 63 values, and their dry run at the freeze commit: not on
+  main. The text carries seed 0 (the row of `ml/bakeoff/trees/RESULTS.md`) and a TBD for the other two.
 - Any run on a physical device.
 - Any second annotator or user study.
 
