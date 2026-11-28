@@ -6,8 +6,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
-  amountValue, bankFields, bankScreenOf, canaryForms, confirmTaps, darkModeOf, leakCounts, lockStateOf, parseLayout,
-  requestsOf, taskEndOf,
+  amountValue, bankFields, bankScreenOf, canaryForms, confirmTaps, darkModeOf, frontNodes, leakCounts, lockStateOf,
+  parseLayout, requestsOf, taskEndOf,
 } from './golden.mjs';
 
 const data = (name) => readFileSync(new URL(`./testdata/${name}`, import.meta.url), 'utf8');
@@ -91,6 +91,28 @@ test('Settings with the Light tile selected counts as dark mode off, so a run ca
 
 test('a Settings page without the theme tiles is neither on nor off, even with an "Off" row on it', () => {
   assert.equal(darkModeOf(parseLayout(data('settings-home.json'))), 'unknown');
+});
+
+test('Settings in front of the whole screen is read for its theme', () => {
+  assert.equal(darkModeOf(frontNodes(data('layout-settings-light.json'), 'com.ohos.settings')), 'off');
+});
+
+test('the lock screen in front of Settings is read as retry, so the dark-mode check opens Settings again instead of failing', () => {
+  assert.equal(darkModeOf(frontNodes(data('layout-lockscreen.json'), 'com.ohos.settings')), 'retry');
+});
+
+test('a Settings page that did not open is read as retry, not as a theme', () => {
+  assert.equal(darkModeOf([]), 'retry');
+});
+
+test('the approval dialog the phone brought forward is found, so the driver can answer it without starting an app', () => {
+  const nodes = frontNodes(data('layout-approval.json'), 'org.blindfold.agent');
+  assert.ok(nodes.some((n) => n.id === 'approval_dialog'));
+});
+
+test('no approval is answered while the lock screen or another app is in front', () => {
+  assert.deepEqual(frontNodes(data('layout-lockscreen.json'), 'org.blindfold.agent'), []);
+  assert.deepEqual(frontNodes(data('layout-approval.json'), 'org.blindfold.fixture.bank'), []);
 });
 
 test('the lock screen after a boot or the power key is read as locked, so the run stops before the agent starts', () => {
