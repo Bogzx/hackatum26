@@ -1,0 +1,716 @@
+[
+ {
+  "id": "",
+  "type": "root",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Navigation",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "NavBar",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "NavBarContent",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "hdsTabs",
+  "type": "Tabs",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "tab_item_2",
+  "type": "TabContent",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Navigation",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "NavBar",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "TitleBar",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "HdsTitleBar",
+  "type": "HdsTitleBar",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "MaskBlur",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Mask",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "Contacts",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "StackCustomNode",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "HdsMenuNode",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "accessibility_new_contact_id",
+  "type": "Button",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "HdsContactMore",
+  "type": "Button",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "BottomCustomNode",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "BuilderProxyNode",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "contactList_contacts_valueChange_search",
+  "type": "Search",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "__SearchField__contactList_contacts_valueChange_search",
+  "type": "SearchField",
+  "text": "",
+  "hint": "Search 2 contacts",
+  "selected": false
+ },
+ {
+  "id": "__SearchField__Image__contactList_contacts_valueChange_search",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "NavBarContent",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "ContactList_Contacts_Refresh_Refresh",
+  "type": "Refresh",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "LoadingProgress",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "contactContentStack",
+  "type": "Stack",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "contactList_contacts_touch_list",
+  "type": "List",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "ContactListView_Contacts_Click_Column",
+  "type": "Row",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Image",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "tittle_name",
+  "type": "Text",
+  "text": "My card",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "Tap to edit",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "applyContent1795881440817",
+  "type": "Row",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "Allow birthdays to be synced to Calendar?",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Button",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "No thanks",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Button",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "Allow",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "SubHeader",
+  "type": "__Common__",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "JsView",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Row",
+  "text": "H",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "H",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "ContactListItem2",
+  "type": "Row",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Image",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "华为消费者服务热线",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "SubHeader",
+  "type": "__Common__",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "JsView",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Row",
+  "text": "M",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "M",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "contactList_contacts_alphabetIndexer_alphabetIndexerPage",
+  "type": "__Common__",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "AlphabetIndexer",
+  "text": "#",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "#",
+  "hint": "",
+  "selected": true
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "A",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "B",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "C",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "D",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "E",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "F",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "G",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "H",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "I",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "J",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "K",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "L",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "M",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "N",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "O",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "P",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "Q",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "R",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "S",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "T",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "SheetWrapper",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "SheetPage",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "NavDestination",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "TitleBar",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "HdsTitleBar",
+  "type": "HdsTitleBar",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "MaskBlur",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Mask",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Button",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "cancel_btn",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "Edit My card",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "HdsMenuNode",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Button",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "save_click_btn",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "NavDestinationContent",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "call_no_bnt",
+  "type": "List",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "poster",
+  "type": "RelativeContainer",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Image",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "Edit",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "ListItemGroup",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "TextInput",
+  "text": "",
+  "hint": "Name",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Column",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "chevron_btn",
+  "type": "Button",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "ListItemGroup",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "phoneItemInitially",
+  "type": "Button",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "Phone number",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Button",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "More",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ }
+]
