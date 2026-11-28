@@ -1,5 +1,5 @@
 // npm run live -- [--tasks gp1,gp3,rent,asked,check,dark] [--modes on,off] [--runs 3] [--budget-usd 0.40]
-//                 [--concurrency 1] [--planner deepseek|fake|script --script <file>]
+//                 [--run-cap-usd 0.03] [--concurrency 1] [--planner deepseek|fake|script --script <file>]
 // npm run dry: every task in both modes once with the no-model planner (PLANNER=fake), for 0 USD.
 // Runs each task with Blindfold on and off against the real gateway and model, writes every run's gateway
 // DATA_DIR, results.json and summary.md under eval/runs/<time>/ (gitignored), and prints the table.
@@ -7,7 +7,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { Blindfold } from '../../core/src/wire';
-import { runCap, runId, runOne, type RunRecord, type RunSpec } from './run';
+import { PER_RUN_CAP_MICRO_USD, runCap, runId, runOne, type RunRecord, type RunSpec } from './run';
 import { summaryTable, totals } from './summary';
 import { TASKS } from './tasks';
 
@@ -20,6 +20,7 @@ const taskIds = arg('tasks', TASKS.map((t) => t.id).join(',')).split(',');
 const modes = arg('modes', 'on,off').split(',') as Blindfold[];
 const runs = Number(arg('runs', '3'));
 const budgetMicroUsd = Math.round(Number(arg('budget-usd', '0.40')) * 1_000_000);
+const runCapMicroUsd = Math.round(Number(arg('run-cap-usd', String(PER_RUN_CAP_MICRO_USD / 1_000_000))) * 1_000_000);
 const concurrency = Number(arg('concurrency', '1'));
 const planner = arg('planner', 'deepseek');
 const tasks = TASKS.filter((t) => taskIds.includes(t.id));
@@ -29,12 +30,13 @@ const valid =
   Number.isInteger(runs) &&
   runs >= 1 &&
   budgetMicroUsd >= 0 &&
+  runCapMicroUsd > 0 &&
   Number.isInteger(concurrency) &&
   concurrency >= 1;
 if (!valid) {
   console.error(
     `usage: npm run live -- [--tasks ${TASKS.map((t) => t.id).join(',')}] [--modes on,off] [--runs N] ` +
-      '[--budget-usd X] [--concurrency N] [--planner deepseek|fake|script --script <file>]',
+      '[--budget-usd X] [--run-cap-usd X] [--concurrency N] [--planner deepseek|fake|script --script <file>]',
   );
   process.exit(2);
 }
@@ -69,7 +71,7 @@ function line(r: RunRecord): string {
 async function worker(): Promise<void> {
   for (let spec = queue.shift(); spec !== undefined; spec = queue.shift()) {
     const base = { id: runId(spec), task: spec.task.id, mode: spec.mode, n: spec.n };
-    const cap = runCap(budgetMicroUsd, spent, inFlightCaps);
+    const cap = runCap(budgetMicroUsd, spent, inFlightCaps, runCapMicroUsd);
     if (cap <= 0) {
       records.push({ kind: 'not_run', ...base, reason: 'budget' });
       continue;

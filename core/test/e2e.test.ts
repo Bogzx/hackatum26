@@ -188,6 +188,17 @@ describe('golden path 4: the same loop on a stock app, "turn on dark mode" in Se
     }
   });
 
+  it('the planner sees which tile is selected: Light before the tap, Dark after it', async () => {
+    const w = settingsWorld(script);
+    await w.run(task);
+    const selected = (i: number) =>
+      (JSON.parse(w.planner.sent[i]) as PlanRequest).screen.nodes
+        .filter((n) => n.flags.includes('selected'))
+        .map((n) => n.role + ':' + n.text);
+    expect(selected(2)).toEqual(['Column:Light']);
+    expect(selected(3)).toEqual(['Column:Dark']);
+  });
+
   it('nothing private is recorded: the device name on the Settings home screen goes out as a handle', async () => {
     const w = settingsWorld(script);
     await w.run(task);
