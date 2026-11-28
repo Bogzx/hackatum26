@@ -2,7 +2,7 @@
 // handle by handle under the sink policy. Literal text from the planner is typed as is.
 
 import { classifyField, FieldKind, fieldLabel, nearestLabel } from './fieldkind';
-import { ApprovalReason, ApprovalRequest, RefusalNotice, SetTextAction, UserChannel } from './ports';
+import { ApprovalReason, ApprovalRequest, ApprovalValue, RefusalNotice, SetTextAction, UserChannel } from './ports';
 import { RawNode, RawScreen } from './result';
 import { isValidIban } from './rules';
 import { ValueType } from './rules/span';
@@ -109,7 +109,7 @@ export async function restoreType(
     const request: ApprovalRequest = {
       reason: requestReason(reasons),
       handle: asked.map((e: VaultEntry) => e.handle).join(' '),
-      valueType: sharedType(asked),
+      values: countByType(asked),
       value: out,
       fieldKind: field,
       app: screen.app,
@@ -129,14 +129,22 @@ export async function restoreType(
   return ok;
 }
 
-// The type the approval names: the values' own when they share one, else private text.
-function sharedType(entries: VaultEntry[]): string {
+// The values the approval names: each type once, with how many of the asked values have it.
+function countByType(entries: VaultEntry[]): ApprovalValue[] {
+  const out: ApprovalValue[] = [];
   for (const e of entries) {
-    if (e.type !== entries[0].type) {
-      return 'TEXT';
+    let k = 0;
+    while (k < out.length && out[k].type !== e.type) {
+      k++;
+    }
+    if (k === out.length) {
+      const v: ApprovalValue = { type: e.type, count: 1 };
+      out.push(v);
+    } else {
+      out[k].count++;
     }
   }
-  return entries[0].type;
+  return out;
 }
 
 interface Judged {

@@ -46,17 +46,23 @@ export interface Planner {
 }
 
 // The phone asks before vault values go into a field the sink policy does not accept by itself, once per type
-// action: `handle` lists the values asked about (space-separated), `valueType` is their type (TEXT when they
-// differ), and `value` is the whole text that would be typed, real values included: shown on the phone only.
+// action: `handle` lists the values asked about (space-separated), `values` counts them by type in the order they
+// come (the dialog names each type with its count; a yes releases exactly these values), and `value` is the whole
+// text that would be typed, real values included: shown on the phone only.
 // Why the owner is asked, the only two cases left (owner, 2026-11-28): an IBAN, card number or owner detail going into
 // an app it has not gone into in this task (first_app), and a value read from a password field going into an app
 // (secret_origin). A yes allows that app for the rest of the task.
 export type ApprovalReason = 'first_app' | 'secret_origin';
 
+export interface ApprovalValue {
+  type: string;
+  count: number;
+}
+
 export interface ApprovalRequest {
   reason: ApprovalReason;
   handle: string;
-  valueType: string;
+  values: ApprovalValue[];
   value: string;
   fieldKind: string;
   app: string;
