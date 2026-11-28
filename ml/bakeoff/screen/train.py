@@ -157,7 +157,7 @@ def main() -> None:
         print(json.dumps(h), flush=True)
         torch.save(model.state_dict(), run / "model.pt")
 
-    for name in ["devpairs", "realdev", "heldout"]:
+    for name in ["devpairs", "realdev", "devhard", "heldout"]:
         prefix = f"{a.bundle}/{name}"
         b_ids, _, b_node, b_screen, _ = data.read(prefix)
         s = predict(model, torch.from_numpy(b_ids).to(dev), torch.from_numpy(b_node).to(dev),

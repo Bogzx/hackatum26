@@ -2,8 +2,8 @@
 screens, and time it on one CPU thread.
 
 Usage: python export.py --run <run dir> --bundle <bake-off bundle> [--screens 300]
-Writes <run>/screen.onnx (fp32) and <run>/screen.int8.onnx (onnxruntime dynamic quantisation; its held-out
-predictions go to <run>/heldout.int8.jsonl, realdev and devpairs likewise).
+Writes <run>/screen.onnx (fp32) and <run>/screen.int8.onnx (onnxruntime dynamic quantisation), and the ONNX
+models' predictions on every bundle set: <run>/<set>.jsonl (fp32) and <run>/<set>.int8.jsonl.
 """
 
 import argparse
@@ -82,10 +82,12 @@ def main() -> None:
         report[tag] = {"bytes": path.stat().st_size, "ms_per_screen_p50": round(statistics.median(times), 2),
                        "screens": len(pick)}
     q = session(run / "screen.int8.onnx")
-    for name in ["devpairs", "realdev", "heldout"]:
+    for name in ["devpairs", "realdev", "devhard", "heldout"]:
         b_ids, _, b_node, b_screen, _ = data.read(f"{a.bundle}/{name}")
-        p, _ = run_screens(q, b_ids, b_node, data.pieces(b_screen))
-        write_pred(f"{a.bundle}/{name}.meta.jsonl", p, str(run / f"{name}.int8.jsonl"))
+        parts = data.pieces(b_screen)
+        for tag, one in [(".int8", q), ("", session(run / "screen.onnx"))]:
+            p, _ = run_screens(one, b_ids, b_node, parts)
+            write_pred(f"{a.bundle}/{name}.meta.jsonl", p, str(run / f"{name}{tag}.jsonl"))
     (run / "export.json").write_text(json.dumps(report, indent=1))
     print(json.dumps(report))
 
