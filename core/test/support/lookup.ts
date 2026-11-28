@@ -106,3 +106,33 @@ export function boundsOf(dump: Dump, element: string | { type: string; text: str
   };
   return find(dump.tree as unknown as FullNode);
 }
+
+// A raw `uitest dumpLayout` JSON as the Mate gives it (`attributes` with string values, `children`; bounds as
+// "[l,t][r,b]" pixels), in the dump shape above: bounds as fractions of the screen, the window's bundle and focus.
+interface UitestNode {
+  attributes?: Record<string, string>;
+  children?: UitestNode[];
+}
+
+export function fromUitest(raw: unknown): Dump {
+  const root = raw as UitestNode;
+  const px = (s: string | undefined): number[] => (s ?? '').match(/-?\d+/g)?.map(Number) ?? [];
+  const screen = px(root.attributes?.bounds);
+  const [w, h] = [screen[2], screen[3]];
+  const convert = (n: UitestNode, top: boolean): FullNode => {
+    const a = n.attributes ?? {};
+    const b = px(a.bounds);
+    const out: FullNode = {};
+    if (!top && b.length === 4) out.b = [b[0] / w, b[1] / h, b[2] / w, b[3] / h];
+    if (a.type) out.type = a.type;
+    if (a.text) out.text = a.text;
+    if (a.hint) out.hint = a.hint;
+    if (a.id) out.id = a.id;
+    if (a.bundleName) out.bundle = a.bundleName;
+    if (a.focused === 'true') out.focus = true;
+    const kids = (n.children ?? []).map((c) => convert(c, false));
+    if (kids.length > 0) out.children = kids;
+    return out;
+  };
+  return { display: { width: w, height: h }, tree: convert(root, true) as unknown as Dump['tree'] };
+}
