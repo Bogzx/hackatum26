@@ -54,6 +54,15 @@ function screenRead(text: string, fingerprint: string, sideways: boolean = false
   return r;
 }
 
+// A window that has not drawn yet (a cold start): the root and nothing else.
+function emptyRead(fingerprint: string): LayoutRead {
+  const root: RawNode = { id: 0, role: 'root', text: '', hint: '', bounds: [0, 0, 360, 720], flags: [], parent: NO_PARENT };
+  const screen: RawScreen = { kind: 'ok', app: CHAT, nodes: [root] };
+  const r = new LayoutRead(screen, ['root'], false);
+  r.fingerprint = fingerprint;
+  return r;
+}
+
 // Full reads in order (the last one repeats), and a probe that tells the fingerprint of the screen as it is now.
 class ScriptedScreen implements ScreenSource, ScreenProbe {
   reads: number = 0;
@@ -165,6 +174,15 @@ export default function uiTestScreenTest() {
       const src = new ScriptedScreen([screenRead('Page', 'a', true), screenRead('Page', 'b')], ['a', 'b']);
       const r = await new UiTestScreenReader(src, src).observe();
       expect(JSON.stringify((r as RawScreen).nodes[1].bounds)).assertEqual(JSON.stringify([10, 100, 200, 140]));
+    });
+
+    // A window still drawing reads as its root alone, and so does the probe: that is no screen to plan on, so it is
+    // read again until the app has drawn.
+    it('a_window_with_nothing_but_its_root_is_read_again_not_confirmed_by_the_probe', 0, async () => {
+      const src = new ScriptedScreen([emptyRead('e'), screenRead('Hello', 'h')], ['e', 'h']);
+      const r = await new UiTestScreenReader(src, src).observe();
+      expect((r as RawScreen).nodes.length).assertEqual(2);
+      expect((r as RawScreen).nodes[1].text).assertEqual('Hello');
     });
 
     // A source that cannot probe ('') settles by two equal full reads, as before.

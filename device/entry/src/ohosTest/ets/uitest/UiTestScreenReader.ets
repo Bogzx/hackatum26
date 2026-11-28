@@ -94,9 +94,11 @@ export class UiTestScreenReader implements ScreenReader {
     return (now as LayoutRead).screen;
   }
 
-  // The probe confirms `read` is still the screen. A page sliding in is never confirmed.
+  // The probe confirms `read` is still the screen. A page sliding in is never confirmed, nor a window with no node
+  // besides its root (an app still drawing).
   private async unchanged(read: LayoutRead): Promise<boolean> {
-    if (this.probe === undefined || read.fingerprint === '' || sideways(read.screen.nodes)) {
+    if (this.probe === undefined || read.fingerprint === '' || sideways(read.screen.nodes) ||
+      read.screen.nodes.length <= 1) {
       return false;
     }
     const now = await (this.probe as ScreenProbe).fingerprint();
