@@ -2,6 +2,7 @@ import { common } from '@kit.AbilityKit';
 import { fileIo } from '@kit.CoreFileKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { ImageNode, ImageTextLine, ImageTextRead, RawNode, RawScreen, ScreenReader } from 'blindfold_core';
+import { windowsOf, WindowBox } from './Covered';
 import { OcrImageText } from './OcrImageText';
 import { captureNode, NodePixels, toPng } from './ScreenCapture';
 
@@ -27,6 +28,7 @@ class CaptureReport {
   lines: number[][] = []; // line boxes in screen coordinates (detector only: no text)
   readMs: number = 0;
   text: string = ''; // file with the read lines, beside the PNG
+  windows: WindowBox[] = []; // the windows the extension lists (layer, bounds, active), for the covered check
 }
 
 // One reader for every debug call, as the agent keeps one per session: each new one loads both models again.
@@ -74,6 +76,7 @@ export async function captureDebug(ctx: common.Context, reader: ScreenReader): P
   const node = largestImage(screen);
   report.node = node !== undefined ? node.id : 0;
   report.bounds = node !== undefined ? node.bounds : root;
+  report.windows = await windowsOf(ctx).list();
   const got = await captureNode(report.bounds, root);
   if (got.kind !== 'ok') {
     report.kind = got.kind;

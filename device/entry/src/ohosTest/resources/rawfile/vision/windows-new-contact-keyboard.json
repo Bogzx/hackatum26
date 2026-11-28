@@ -1,0 +1,48 @@
+{
+ "display": [
+  360,
+  720
+ ],
+ "windows": [
+  {
+   "layer": 104,
+   "bounds": [
+    0,
+    411,
+    360,
+    720
+   ],
+   "active": false
+  },
+  {
+   "layer": 1,
+   "bounds": [
+    0,
+    0,
+    360,
+    720
+   ],
+   "active": false
+  },
+  {
+   "layer": 2202,
+   "bounds": [
+    0,
+    0,
+    360,
+    39
+   ],
+   "active": false
+  },
+  {
+   "layer": 102,
+   "bounds": [
+    0,
+    0,
+    360,
+    720
+   ],
+   "active": true
+  }
+ ]
+}
