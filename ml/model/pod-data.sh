@@ -5,7 +5,8 @@
 # Screens do not depend on the floor, so `screens` runs before a freeze and `encode` after it.
 # Recipe: 300k train steps in 32 shards (seeds 101-132), 30k dev steps in 8 shards (seeds 201-208, --allow-unseen),
 # split seed 1234; every shard then gets flat UiTest-lookup variants (py/lookup.py, rate $LOOKUP_RATE, sheet rate
-# 0.5, seed = shard) for the Mate's reader, then the clock-time rule (py/relabel.py); train negatives kept at 0.6 (seed = shard); real negatives =
+# 0.5, seed = shard) for the Mate's reader, then the clock-time rule (py/relabel.py) and a simulated
+# name memory (py/memory.py); train negatives kept at 0.6 (seed = shard); real negatives =
 # out/realneg.jsonl (value-free stock screens) repeated 30 times.
 set -euo pipefail
 STAGE=${1:?screens or encode}
@@ -39,6 +40,10 @@ screens() {
   # One labelling rule for every family: a clock time is not personal (py/relabel.py, mirrors core's TIME).
   (cd "$HERE/py" && ls "$OUT"/shards/*.raw.jsonl | sed 's/\.raw\.jsonl$//' |
     xargs -P "$JOBS" -I{} sh -c "nice -n 10 '$PY' relabel.py --in {}.raw.jsonl --out {}.rl.jsonl > /dev/null && mv {}.rl.jsonl {}.raw.jsonl")
+  # Simulated name memory per screen (py/memory.py; seed = shard): used only by an encoder that reads it (m:name).
+  (cd "$HERE/py" && ls "$OUT"/shards/*.raw.jsonl | sed 's/\.raw\.jsonl$//' | awk '{print $0, NR}' |
+    xargs -P "$JOBS" -L 1 sh -c 'nice -n 10 "$0" memory.py --in "$1.raw.jsonl" --out "$1.mem.jsonl" --seed "$2" \
+      > /dev/null && mv "$1.mem.jsonl" "$1.raw.jsonl"' "$PY")
   cp "$OUT/shards/train-0.raw.jsonl.split.json" "$OUT/split.json"
   for f in "$OUT"/shards/*.raw.jsonl.split.json; do cmp -s "$f" "$OUT/split.json" || { echo "split differs: $f"; exit 1; }; done
   (cd "$HERE/js" && ls "$OUT"/shards/*.raw.jsonl | sed 's/\.raw\.jsonl$//' |
