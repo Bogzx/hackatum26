@@ -21,6 +21,7 @@ from typing import ClassVar
 import lexicon as L
 from gen import WIDTH, Gen, Screen, Text, text
 
+from templates import chrome as C
 from templates import template
 
 FAMILY = "grammar"
@@ -29,74 +30,6 @@ APP = "train.grammar"
 
 # ---- word pools (harmless unless a slot says otherwise) -----------------------------------------------------
 
-STATUS = {
-    "en": ["Outgoing", "Incoming", "Missed", "Delivered", "Pending", "Shipped", "Declined", "Approved", "Active",
-           "Paused", "Online", "Offline", "Busy", "Away", "Draft", "Sent", "Read", "Unread", "Archived", "Expired",
-           "Verified", "Synced", "Connected", "In progress", "Completed", "Cancelled", "Out for delivery",
-           "Waiting", "Confirmed", "On hold", "Open", "Closed", "Paid", "Due soon", "Overdue", "New", "Blocked",
-           "Muted", "Favourite", "Shared", "Private", "Public", "Available", "Sold out", "Low stock"],
-    "de": ["Ausgehend", "Eingehend", "Verpasst", "Zugestellt", "Ausstehend", "Versendet", "Abgelehnt",
-           "Genehmigt", "Aktiv", "Pausiert", "Online", "Offline", "Beschäftigt", "Entwurf", "Gesendet", "Gelesen",
-           "Ungelesen", "Archiviert", "Abgelaufen", "Bestätigt", "Verbunden", "In Bearbeitung", "Erledigt",
-           "Storniert", "Bezahlt", "Überfällig", "Neu", "Blockiert", "Stumm", "Geteilt", "Privat", "Verfügbar"],
-    "pl": ["Wychodzące", "Przychodzące", "Nieodebrane", "Dostarczono", "Oczekuje", "Wysłano", "Odrzucono",
-           "Zatwierdzono", "Aktywne", "Wstrzymane", "Online", "Offline", "Zajęty", "Szkic", "Przeczytane",
-           "Nieprzeczytane", "Zarchiwizowane", "Wygasło", "Potwierdzone", "Połączono", "W toku", "Zakończone",
-           "Anulowane", "Zapłacono", "Zaległe", "Nowe", "Zablokowane", "Wyciszone", "Udostępnione", "Prywatne"],
-}
-CATEGORY = {
-    "en": ["Groceries", "Travel", "Health", "Shopping", "Entertainment", "Utilities", "Transport", "Dining",
-           "Fitness", "Education", "Work", "Family", "Kids", "Home", "Garden", "Pets", "Sports", "Music",
-           "Books", "Electronics", "Clothing", "Beauty", "Gifts", "Insurance", "Savings", "Income", "Fees"],
-    "de": ["Lebensmittel", "Reisen", "Gesundheit", "Einkaufen", "Freizeit", "Verkehr", "Essen", "Sport",
-           "Bildung", "Arbeit", "Familie", "Kinder", "Haushalt", "Garten", "Haustiere", "Musik", "Bücher",
-           "Kleidung", "Geschenke", "Versicherung", "Sparen", "Einkommen", "Gebühren"],
-    "pl": ["Zakupy spożywcze", "Podróże", "Zdrowie", "Zakupy", "Rozrywka", "Transport", "Jedzenie", "Sport",
-           "Edukacja", "Praca", "Rodzina", "Dzieci", "Dom", "Ogród", "Zwierzęta", "Muzyka", "Książki", "Ubrania",
-           "Prezenty", "Ubezpieczenie", "Oszczędności", "Dochód", "Opłaty"],
-}
-PRODUCTS = {
-    "en": ["Coffee beans", "Phone case", "Running shoes", "Desk lamp", "Notebook", "Tea set", "Headphones",
-           "Water bottle", "Yoga mat", "Backpack", "Wall clock", "Rain jacket", "Wool socks", "Garden hose",
-           "Dog food", "Olive oil", "Green tea", "Blue jeans", "Night cream", "Travel adapter", "Bike light",
-           "Desk chair", "Kitchen scale", "Board game", "Puzzle"],
-    "de": ["Kaffeebohnen", "Handyhülle", "Laufschuhe", "Schreibtischlampe", "Notizbuch", "Teeservice",
-           "Kopfhörer", "Trinkflasche", "Rucksack", "Wanduhr", "Regenjacke", "Wollsocken", "Olivenöl", "Grüner Tee",
-           "Fahrradlicht", "Bürostuhl", "Küchenwaage", "Brettspiel"],
-    "pl": ["Kawa ziarnista", "Etui na telefon", "Buty do biegania", "Lampka", "Notes", "Słuchawki", "Butelka",
-           "Plecak", "Zegar ścienny", "Kurtka przeciwdeszczowa", "Skarpety", "Oliwa", "Zielona herbata",
-           "Krzesło biurowe", "Waga kuchenna", "Gra planszowa"],
-}
-PLACES = {
-    "en": ["Pharmacy", "Bakery", "Gym", "Cafe", "Park", "Library", "Airport", "Train station", "Hospital",
-           "Post office", "Supermarket", "Cinema", "Museum", "Beach", "Office", "Parking", "Petrol station",
-           "Restaurant", "Hotel", "School", "Stadium", "Market", "Harbour", "City centre"],
-    "de": ["Apotheke", "Bäckerei", "Fitnessstudio", "Café", "Park", "Bibliothek", "Flughafen", "Bahnhof",
-           "Krankenhaus", "Post", "Supermarkt", "Kino", "Museum", "Strand", "Büro", "Parkplatz", "Tankstelle",
-           "Restaurant", "Hotel", "Schule", "Markt", "Hafen", "Innenstadt"],
-    "pl": ["Apteka", "Piekarnia", "Siłownia", "Kawiarnia", "Park", "Biblioteka", "Lotnisko", "Dworzec",
-           "Szpital", "Poczta", "Supermarket", "Kino", "Muzeum", "Plaża", "Biuro", "Parking", "Stacja paliw",
-           "Restauracja", "Hotel", "Szkoła", "Rynek", "Port", "Centrum"],
-}
-ACTIVITIES = {
-    "en": ["Lunch", "Team standup", "Gym", "Dentist", "Flight", "Yoga", "Dinner", "Call", "Haircut", "Training",
-           "Breakfast", "Coffee", "Review", "Planning", "Swimming", "Running", "Football", "Piano lesson",
-           "Book club", "Date night", "Movie night", "Shopping", "Cleaning", "Laundry", "Meditation"],
-    "de": ["Mittagessen", "Teammeeting", "Sport", "Zahnarzt", "Flug", "Yoga", "Abendessen", "Anruf", "Friseur",
-           "Training", "Frühstück", "Kaffee", "Planung", "Schwimmen", "Laufen", "Fußball", "Klavierstunde",
-           "Kinoabend", "Einkaufen", "Putzen", "Wäsche"],
-    "pl": ["Obiad", "Spotkanie zespołu", "Siłownia", "Dentysta", "Lot", "Joga", "Kolacja", "Telefon", "Fryzjer",
-           "Trening", "Śniadanie", "Kawa", "Planowanie", "Pływanie", "Bieganie", "Piłka nożna", "Lekcja pianina",
-           "Wieczór filmowy", "Zakupy", "Sprzątanie", "Pranie"],
-}
-WEEKDAYS = {
-    "en": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun", "Monday", "Friday", "Sunday", "Weekdays", "Weekends",
-           "Every day", "Never", "Today", "Yesterday", "Tomorrow", "Last week", "This month"],
-    "de": ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So", "Montag", "Freitag", "Sonntag", "Werktags", "Täglich", "Nie",
-           "Heute", "Gestern", "Morgen", "Letzte Woche"],
-    "pl": ["Pon", "Wt", "Śr", "Czw", "Pt", "Sob", "Nd", "Poniedziałek", "Piątek", "Niedziela", "Codziennie",
-           "Nigdy", "Dzisiaj", "Wczoraj", "Jutro", "Zeszły tydzień"],
-}
 LINES = {
     "en": ["Your order is on its way.", "Tap to see more.", "No new messages.", "Backup completed.",
            "Your storage is almost full.", "Update available.", "You're all caught up.", "Try again later.",
@@ -200,19 +133,19 @@ KINDS: dict[str, list[tuple[str, int]]] = {
                 ("status", 2), ("app", 1), ("prose", 2), ("with_name", 2), ("weekday", 1), ("decoy", 1)],
     "money": [("org", 2), ("name", 2), ("given", 1), ("prose", 1), ("reference", 3), ("amount", 3), ("date", 2), ("category", 3),
               ("status", 2), ("iban", 1), ("with_name", 1), ("homograph", 1), ("place", 1)],
-    "shop": [("product", 4), ("decoy", 3), ("prose", 1), ("given", 1), ("amount", 2), ("status", 2), ("category", 2), ("homograph", 2),
+    "shop": [("nameish", 2), ("product", 4), ("decoy", 3), ("prose", 1), ("given", 1), ("amount", 2), ("status", 2), ("category", 2), ("homograph", 2),
              ("number", 2), ("org", 1), ("idcode", 1), ("address", 1), ("name", 1)],
-    "media": [("decoy", 4), ("homograph", 4), ("prose", 1), ("given", 1), ("number", 2), ("category", 2), ("app", 1), ("chrome", 1),
+    "media": [("nameish", 3), ("decoy", 4), ("homograph", 4), ("prose", 1), ("given", 1), ("number", 2), ("category", 2), ("app", 1), ("chrome", 1),
               ("with_name", 1), ("weekday", 1), ("name", 1)],
-    "event": [("activity", 4), ("with_name", 2), ("given", 2), ("time", 2), ("date", 2), ("address", 1), ("city", 1),
+    "event": [("nameish", 1), ("activity", 4), ("with_name", 2), ("given", 2), ("time", 2), ("date", 2), ("address", 1), ("city", 1),
               ("place", 2), ("sensitive", 1), ("status", 1), ("name", 1), ("weekday", 1), ("homograph", 1)],
-    "setting": [("chrome", 4), ("status", 3), ("prose", 1), ("given", 1), ("number", 2), ("homograph", 2), ("city", 1), ("app", 2),
+    "setting": [("nameish", 2), ("chrome", 4), ("status", 3), ("prose", 1), ("given", 1), ("number", 2), ("homograph", 2), ("city", 1), ("app", 2),
                 ("weekday", 1), ("with_name", 1), ("name", 1), ("decoy", 1)],
-    "file": [("file", 4), ("with_name", 1), ("given", 1), ("date", 2), ("number", 2), ("decoy", 2), ("category", 1),
+    "file": [("nameish", 1), ("file", 4), ("with_name", 1), ("given", 1), ("date", 2), ("number", 2), ("decoy", 2), ("category", 1),
              ("homograph", 1), ("name", 1), ("app", 1)],
-    "place": [("place", 3), ("org", 2), ("given", 1), ("prose", 1), ("address", 2), ("city", 2), ("status", 2), ("number", 1),
+    "place": [("nameish", 1), ("place", 3), ("org", 2), ("given", 1), ("prose", 1), ("address", 2), ("city", 2), ("status", 2), ("number", 1),
               ("homograph", 2), ("category", 1), ("decoy", 1)],
-    "account": [("name", 2), ("given", 2), ("email", 2), ("prose", 1), ("phone", 1), ("idcode", 1), ("status", 2), ("homograph", 2),
+    "account": [("nameish", 1), ("name", 2), ("given", 2), ("email", 2), ("prose", 1), ("phone", 1), ("idcode", 1), ("status", 2), ("homograph", 2),
                 ("date", 1), ("chrome", 2), ("org", 1), ("secret", 1)],
     "booking": [("idcode", 2), ("name", 2), ("given", 1), ("prose", 1), ("city", 2), ("date", 2), ("time", 1), ("status", 2), ("amount", 1),
                 ("category", 1), ("place", 2), ("homograph", 1), ("address", 1)],
@@ -368,6 +301,7 @@ class Grammar:
         self.r = g.r
         self.lang = g.lang
         self.depth = 0
+        self.nameish_label = ""
         self.framed = False  # the value being built has a label or a frame that says what it is
         self.used_words: list[str] = []  # residue words this screen used in a harmless sense
         self.used_names: list[str] = []  # residue words this screen used inside a personal value
@@ -418,6 +352,9 @@ class Grammar:
         """A name- or firm-shaped harmless string; name-shaped only where a label says what it is ("Playlist
         name"), since a bare person name with no cue is not harmless on any real screen."""
         return self.g.decoy() if self.framed else self.g.org()
+
+    def menu(self) -> str:
+        return self.g.chrome() if self.r.random() < 0.5 else C.pick(self.g, "menu")
 
     def framed_value(self, m: str) -> Text:
         self.framed = True
@@ -482,11 +419,11 @@ class Grammar:
         if m == "prose":
             return text(self.L(LINES))
         if m == "chrome":
-            return text(g.chrome())
+            return text(self.menu())
         if m == "status":
-            return text(self.L(STATUS))
+            return text(C.pick(g, "status"))
         if m == "category":
-            return text(self.L(CATEGORY))
+            return text(C.pick(g, "category"))
         if m == "relation":
             return text(g.rel())
         if m == "reference":
@@ -500,20 +437,23 @@ class Grammar:
         if m == "homograph":
             return text(self.homograph())
         if m == "product":
-            return text(self.L(PRODUCTS))
+            return text(C.pick(g, "product" if r.random() < 0.7 else "product_category"))
         if m == "place":
-            return text(self.L(PLACES))
+            return text(C.pick(g, "place_category"))
         if m == "activity":
-            return text(self.L(ACTIVITIES))
+            return text(C.pick(g, "activity"))
         if m == "weekday":
-            return text(self.L(WEEKDAYS))
+            return text(C.pick(g, "time"))
+        if m == "nameish":  # "Gold" plan, "Rose" colour, "Leo" star sign: its own label, kept for field()
+            self.nameish_label, w = C.nameish(g)
+            return text(w)
         if m == "file":
             k = r.random()
             if k < 0.4:
                 return text(r.choice(["IMG_", "Scan_", "VID_", "Screenshot_", "Doc_"]) + str(r.randint(100, 99999))
                             + r.choice(FILE_EXT))
             if k < 0.7:
-                return text(self.r.choice(CATEGORY["en"] + PRODUCTS["en"]).replace(" ", "_") + r.choice(FILE_EXT))
+                return text(self.r.choice(C.CATEGORY["en"] + C.PRODUCT["en"]).replace(" ", "_") + r.choice(FILE_EXT))
             return text(self.homograph().replace(" ", "_") + r.choice(FILE_EXT))
         if m == "number":
             return text(r.choice([f"{r.randint(1, 128)} GB", f"{r.randint(1, 100)}%", f"{r.randint(2, 30)} items",
@@ -647,7 +587,7 @@ class Grammar:
         """One labelled value: label left, label above, label as the input's hint, inline "Label: value", or
         no label at all. The label names the meaning; the value's label comes from the meaning alone."""
         r = self.r
-        lab = self.label(m)
+        lab = self.nameish_label if m == "nameish" else self.label(m)
         role = r.choice(["TextInput", "TextInput", "TextField"]) if editable else "Text"
         flags = ["clickable", "editable"] if editable else []
         filled = not editable or r.random() < 0.75
@@ -739,7 +679,7 @@ class Grammar:
         if k < 0.35:
             return text(self.L(HEADERS[kind]))
         if k < 0.55:
-            return text(self.g.chrome())
+            return text(C.pick(self.g, "header") if self.r.random() < 0.5 else self.menu())
         if k < 0.75:  # a detail page about one record: its title is the record's first field
             return self.value(self.meanings(kind, 1)[0])
         if k < 0.85:
@@ -760,12 +700,12 @@ class Grammar:
                 kids.append(leaf("Button", "", ["clickable"], h=48, w=56,
                                  hint=self.L(ICON_HINTS)))
             else:
-                kids.append(leaf("Button", self.g.chrome(), ["clickable"], h=48, w=120))
+                kids.append(leaf("Button", self.menu(), ["clickable"], h=48, w=120))
         return box(r.choice(["Row", "Navigation", "Flex"]), kids, "row", pad=16, gap=12)
 
     def bottom_bar(self) -> N:
         r = self.r
-        items = [leaf(r.choice(["Button", "TabItem"]), self.g.chrome(), ["clickable"], h=72)
+        items = [leaf(r.choice(["Button", "TabItem"]), self.menu(), ["clickable"], h=72)
                  for _ in range(r.randint(3, 5))]
         return box(r.choice(["Row", "Tabs", "Flex"]), items, "row", gap=0)
 
@@ -777,7 +717,7 @@ class Grammar:
         if r.random() < 0.3:
             m = self.meanings(kind, 1)[0]
             kids.append(self.field(m, self.value(m), r.choice(["above", "hint"]), editable=True))
-        kids.append(box("Row", [leaf("Button", self.g.chrome(), ["clickable"], h=56) for _ in range(2)], "row"))
+        kids.append(box("Row", [leaf("Button", self.menu(), ["clickable"], h=56) for _ in range(2)], "row"))
         return box(r.choice(["Dialog", "Column", "Stack"]), kids, pad=24)
 
     def screen(self, weights: dict[str, float] | None = None, n_sections: tuple[int, int] = (1, 3),
