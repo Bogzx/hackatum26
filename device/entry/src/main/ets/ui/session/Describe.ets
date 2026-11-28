@@ -261,14 +261,14 @@ function failedAdvice(cause: TaskFailCause): string {
   }
 }
 
-// The summary and a give-up reason are the planner's own claim, which Blindfold doesn't check.
+// The summary and a give-up reason are the planner's own claim, which House Rules doesn't check.
 function agentSays(words: string): string {
   return words.length === 0 ? '' : `The agent says: ${words}`;
 }
 
 // What the phone did about the refused values: `byYou` of the `blocked` refusals were the owner's own Block.
 function blockedTitle(blocked: number, byYou: number): string {
-  const who = byYou === blocked ? 'You' : 'Blindfold';
+  const who = byYou === blocked ? 'You' : 'House Rules';
   return `${who} blocked ${blocked} ${blocked === 1 ? 'attempt' : 'attempts'}. Nothing was typed there.`;
 }
 
@@ -284,7 +284,7 @@ export function hiddenLine(counts: HiddenCounts | undefined): string {
   return parts.join(' · ');
 }
 
-// `blocked` counts this task's refusals: values Blindfold's policy or the owner (`byYou`) kept from being typed.
+// `blocked` counts this task's refusals: values House Rules' policy or the owner (`byYou`) kept from being typed.
 // With any, the card leads with that in the `protected` tone, whatever the end; the planner's words or the failure
 // come second.
 export function describeResult(result: TaskResult, blocked: number, byYou: number,

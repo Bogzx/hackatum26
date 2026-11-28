@@ -182,6 +182,20 @@ export default function busAgentControlTest() {
       expect(session.result?.detail).assertEqual('The agent says: sent');
     });
 
+    // The product is called House Rules on the phone; the code and bundle names keep the old name.
+    it('names_house_rules_and_not_blindfold_on_the_screens_and_the_result_card', 0, () => {
+      const shown: string[] = [Strings.houseOn, Strings.houseOff, Strings.blindfold, Strings.runningOn,
+        Strings.runningOff, Strings.blindfoldOffBanner];
+      for (const text of shown) {
+        expect(text.indexOf('Blindfold')).assertEqual(-1);
+      }
+      const session = new AgentSession();
+      session.handle(event(REFUSAL));
+      session.handle(event(RECORD_REFUSED));
+      session.handle(event(DONE_SENT));
+      expect(session.result?.title).assertContain('House Rules');
+    });
+
     // The card must say who stopped the value: the owner's own Block is not Blindfold's rule.
     it('says_you_blocked_it_when_the_refusal_was_your_own_block', 0, () => {
       const session = new AgentSession();
