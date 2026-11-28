@@ -79,6 +79,34 @@ describe('scripted planner', () => {
     expect((await post(url, 1)).body).toMatchObject({ action: { type: 'type', target: 3, text: '<IBAN_1>' } });
   });
 
+  // The Mate's Calendar as its lookup reader gives it: picker items are children of their picker, and the month view
+  // behind the new-event sheet keeps its own add button ahead of the sheet's save.
+  const mateCalendar = {
+    app: 'com.huawei.hmos.calendar',
+    nodes: [
+      { id: 0, role: 'root', text: '', hint: '', bounds: [0, 0, 1280, 2832], flags: [], parent: -1 },
+      { id: 1, role: 'Button', text: '', hint: 'phone add agenda', bounds: [916, 161, 1056, 301], flags: ['clickable'], parent: 0 },
+      { id: 2, role: 'Button', text: '', hint: 'add agenda', bounds: [1084, 220, 1224, 360], flags: ['clickable'], parent: 0 },
+      { id: 3, role: 'DatePicker', text: 'Nov282026', hint: '', bounds: [140, 1080, 740, 1780], flags: [], parent: 0 },
+      { id: 4, role: 'TimePicker', text: 'PM 5:30', hint: '', bounds: [740, 1080, 1140, 1780], flags: [], parent: 0 },
+      { id: 5, role: 'Text', text: '29', hint: '', bounds: [873, 1206, 1006, 1332], flags: ['clickable'], parent: 4 },
+      { id: 6, role: 'Text', text: '28', hint: '', bounds: [340, 1332, 540, 1528], flags: ['selected'], parent: 3 },
+      { id: 7, role: 'Text', text: '29', hint: '', bounds: [340, 1528, 540, 1654], flags: ['clickable'], parent: 3 },
+    ],
+  };
+
+  it("picks a date picker's day by its picker when the time picker shows the same number", async () => {
+    const url = await scripted([{ action: { type: 'tap', target: { text: '29', parent: 'DatePicker' } } }]);
+    const response = await fetch(`${url}/api/plan`, { method: 'POST', body: JSON.stringify(request({ step: 1, screen: mateCalendar })) });
+    expect(await response.json()).toMatchObject({ kind: 'action', action: { type: 'tap', target: 7 } });
+  });
+
+  it('prefers the node whose hint is exactly the selector, so save is not the month view\'s add button', async () => {
+    const url = await scripted([{ action: { type: 'tap', target: { hint: 'add agenda' } } }]);
+    const response = await fetch(`${url}/api/plan`, { method: 'POST', body: JSON.stringify(request({ step: 1, screen: mateCalendar })) });
+    expect(await response.json()).toMatchObject({ kind: 'action', action: { type: 'tap', target: 2 } });
+  });
+
   it('taps the clickable row when the selector names the label inside it', async () => {
     const url = await scripted([{ action: { type: 'tap', target: { text: 'Landlord' } } }]);
     const screen = {

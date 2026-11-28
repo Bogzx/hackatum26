@@ -38,6 +38,9 @@ scripts/phone-demo.sh task   --host <host> "save the plumber Anna recommended in
 scripts/phone-demo.sh stop   --host <host>
 ```
 
+If you install by hand on an emulator, as on dev2, run `scripts/build-haps.sh` before `scripts/install-demo.sh`: the
+installer needs `dist/checkin.hap` too.
+
 The panel is on that host's port 8115 (`ssh -L 8115:127.0.0.1:8115 <host>`). `deploy` has been run end to end on the
 emulator only; run it and `check` on the Mate well before showing it. Say that on the Mate the agent runs through a
 test runner started from the laptop, because retail HarmonyOS gives third-party apps no accessibility service
