@@ -4,8 +4,8 @@
 
 export interface Decoded {
   text: string;
-  // Mean probability of the kept characters (Paddle's line confidence). Kept for logs only: a confident read can
-  // still be wrong, so it never decides whether a value may be typed.
+  // Mean probability of the kept characters (Paddle's line confidence). An unsure read is dropped (TextRecognizer);
+  // a confident read can still be wrong, so it never decides whether a value may be typed.
   confidence: number;
 }
 

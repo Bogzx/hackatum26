@@ -16,13 +16,25 @@ const IN_H = 48;
 const IN_W = 640;
 const NORM = new Norm([0.5, 0.5, 0.5], [0.5, 0.5, 0.5]);
 
+// Below this line confidence the recognizer is guessing (PaddleOCR's drop_score): stock Contacts' empty call log
+// picture reads as "3" at 0.12, printed lines read at 0.97-0.99. High confidence still proves nothing (a wrong read
+// can score 0.997), so this only drops reads, it never vouches for one.
+const MIN_CONFIDENCE = 0.5;
+
 export interface Recognized {
   kind: 'ok';
   line: Decoded;
   ms: number;
 }
 
-export type RecognizeResult = Recognized | ModelFailure;
+// The box was read, but too unsure to count as text (an icon or a drawing the detector took for a line).
+export interface Unreadable {
+  kind: 'unreadable';
+  confidence: number;
+  ms: number;
+}
+
+export type RecognizeResult = Recognized | Unreadable | ModelFailure;
 
 export class TextRecognizer {
   private ctx: common.Context;
@@ -85,7 +97,12 @@ export class TextRecognizer {
         return modelFailure('failed', `recognizer output [${shape.join(',')}] does not fit a dictionary of ` +
           `${this.dict.length}`);
       }
-      const r: Recognized = { kind: 'ok', line: ctcDecode(probs, steps, classes, this.dict), ms: Date.now() - t0 };
+      const line = ctcDecode(probs, steps, classes, this.dict);
+      if (line.confidence < MIN_CONFIDENCE) {
+        const u: Unreadable = { kind: 'unreadable', confidence: line.confidence, ms: Date.now() - t0 };
+        return u;
+      }
+      const r: Recognized = { kind: 'ok', line: line, ms: Date.now() - t0 };
       return r;
     } catch (e) {
       return modelFailure('failed', `recognize: ${errorText(e as Object)}`);
