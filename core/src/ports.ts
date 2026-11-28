@@ -12,6 +12,7 @@ import {
   PlanResult,
   UserAnswer,
 } from './result';
+import { ValueType } from './rules/span';
 import { BackAction, HomeAction, LongPressAction, PlanRequest, ScrollAction, StepRecord, TapAction } from './wire';
 
 // Typing a resolved value: `value` is the literal text, with every handle already restored on the device.
@@ -87,6 +88,17 @@ export interface ProgressEvent {
   targetLabel?: string;
   displayNote?: string;
   displayText?: string;
+  // On the 'finished' event only, for the phone's vault screen: every value this task hid from the cloud, in handle
+  // order ([] with Blindfold off). Never in a PlanRequest.
+  hidden?: HiddenValue[];
+}
+
+// A value the task hid: the placeholder the cloud saw and the real value the phone kept.
+export interface HiddenValue {
+  handle: string;
+  type: ValueType;
+  value: string;
+  originApp: string;
 }
 
 // The user on the phone: questions, approvals, refusals, progress and cancel.
