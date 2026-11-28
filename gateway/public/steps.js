@@ -562,7 +562,7 @@ function restoreLog(request, next, types) {
   if (entry.outcome === 'refused') {
     const [code = '', reason = ''] = beforeThought(str(entry.note)).split(/: (.*)/s);
     return {
-      title: 'Refused a wrong field',
+      title: 'Refused by House Rules on the phone',
       detail,
       badge: { text: 'refused', tone: 'bad' },
       rows: [...rows, { k: 'Decision', v: `${reason || code}. Nothing typed.`, rule: code !== 'denied' }],

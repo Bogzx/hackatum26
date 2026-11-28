@@ -301,18 +301,18 @@ describe('requestBlocks', () => {
   it('logs the IBAN pasted into a search box as refused, saying nothing was typed', () => {
     const blocks = requestBlocks(session('injection-refused.jsonl'));
     const refused = blocks[3]?.logs.at(-1);
-    expect(refused?.title).toBe('Refused a wrong field');
+    expect(refused?.title).toBe('Refused by House Rules on the phone');
     expect(refused?.badge).toEqual({ text: 'refused', tone: 'bad' });
     expect(refused?.rows.find((r) => r.k === 'Field')?.v).toBe('Search transactions');
-    expect(blocks.filter((b) => logTitles(b).includes('Refused a wrong field'))).toHaveLength(2);
+    expect(blocks.filter((b) => logTitles(b).includes('Refused by House Rules on the phone'))).toHaveLength(2);
   });
 
   it('shows no typed or refused log until the next request reports the outcome', () => {
     const records = session('injection-refused.jsonl') as Array<{ kind: string; step: number }>;
     const untilReply = records.filter((r) => r.step <= 4);
-    expect(logTitles(requestBlocks(untilReply).at(-1))).not.toContain('Refused a wrong field');
+    expect(logTitles(requestBlocks(untilReply).at(-1))).not.toContain('Refused by House Rules on the phone');
     const withNext = records.filter((r) => r.step <= 4 || (r.step === 5 && r.kind === 'request'));
-    expect(logTitles(requestBlocks(withNext)[3])).toContain('Refused a wrong field');
+    expect(logTitles(requestBlocks(withNext)[3])).toContain('Refused by House Rules on the phone');
   });
 
   it('shows a Blindfold-off request, which has no handles, as read and sent with no recognised or stored values', () => {
