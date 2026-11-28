@@ -3,18 +3,18 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { buildPairs, PAIRS_DIR, serializePairs } from '../src/pairs/build';
 import { build, serialize, TESTSET_DIR } from '../src/testset/build';
-import { words } from '../src/testset/score';
 import { frozenWordList, liveWordList } from '../src/testset/wordlist';
 
 // Core's word list grows: every word of every value in both frozen sets is now on it, so every flag the live
-// list gives flips to true (core #161 did this to "repairs").
+// list gives flips to true (core #161 did this to "repairs"). The factory is hoisted, so it imports what it needs.
 vi.mock('../../core/src/masker', async (actual) => {
   const real = await actual<typeof import('../../core/src/masker')>();
+  const fs = await import('node:fs');
   const added: string[] = [];
-  for (const dir of [TESTSET_DIR, PAIRS_DIR]) {
-    for (const line of readFileSync(join(dir, 'nodes.jsonl'), 'utf8').split('\n')) {
+  for (const set of ['testset', 'pairs']) {
+    for (const line of fs.readFileSync(new URL(`../${set}/nodes.jsonl`, import.meta.url), 'utf8').split('\n')) {
       const rec = line.trim() === '' ? undefined : (JSON.parse(line) as { spans?: { value: string }[] });
-      for (const s of rec?.spans ?? []) for (const [a, b] of words(s.value)) added.push(s.value.slice(a, b).toLowerCase());
+      for (const s of rec?.spans ?? []) added.push(...(s.value.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []));
     }
   }
   const { WORDS_EN } = await import('../../core/src/data/words_en');
