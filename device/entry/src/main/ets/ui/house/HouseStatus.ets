@@ -18,10 +18,10 @@ export function valueCount(n: number): string {
 
 export function statusView(facts: HouseFacts): StatusView {
   const parts: string[] = [
-    facts.hidden < 0 ? 'No task yet' : `${valueCount(facts.hidden)} hidden this task`
+    facts.hidden < 0 ? 'No task yet' : `${facts.hidden} hidden this task`
   ];
   if (facts.saved >= 0) {
-    parts.push(`vault: ${valueCount(facts.saved)}`);
+    parts.push(`${facts.saved} saved`);
   }
   return {
     on: facts.on,

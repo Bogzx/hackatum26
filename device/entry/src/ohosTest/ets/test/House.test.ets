@@ -5,7 +5,7 @@ import { FakeGatewayProbe } from '../../../main/ets/ui/control/FakeAgentControl'
 import { AgentControl, AgentListener, GatewayListener, Unsubscribe } from '../../../main/ets/ui/control/AgentControl';
 import { AgentCommand } from '../../../main/ets/ui/control/Protocol';
 import { HouseModel } from '../../../main/ets/ui/house/HouseModel';
-import { StatusView } from '../../../main/ets/ui/house/HouseStatus';
+import { statusView, StatusView } from '../../../main/ets/ui/house/HouseStatus';
 import { PostOutcome, StatusNotifier } from '../../../main/ets/ui/house/StatusNotifier';
 import { AgentSession } from '../../../main/ets/ui/session/AgentSession';
 import { FakeOwnerSecrets } from '../../../main/ets/vault/FakeOwnerSecrets';
@@ -98,6 +98,12 @@ export default function houseTest() {
       await rig.house.post();
       expect(rig.notifier.last().body !== before).assertTrue();
       expect(rig.notifier.last().body.indexOf('12') >= 0).assertTrue();
+    });
+
+    // A longer body wraps in the shade of a 360 px phone, and the system breaks it in the middle of a word.
+    it('the_notification_body_stays_on_one_line_with_large_counts', 0, () => {
+      const body = statusView({ on: true, hidden: 999, saved: 999 }).body;
+      expect(body.length <= 34).assertTrue();
     });
 
     it('an_unchanged_state_is_not_posted_again_but_a_return_to_the_screen_brings_it_back', 0, async () => {
