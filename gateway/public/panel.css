@@ -219,6 +219,10 @@ header.top.off .kept strong {
   background: var(--raised);
   font-weight: 600;
 }
+.k-button.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
 .k-icon {
   justify-content: center;
   padding: 0;

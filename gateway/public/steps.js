@@ -734,7 +734,7 @@ export function vaultRows(records) {
  * @typedef {'field' | 'button' | 'switch' | 'text' | 'icon' | 'box' | 'bar' | 'scrim' | 'sheet'} ItemKind
  * @typedef {{ kind: ItemKind, x: number, y: number, w: number, h: number, parts: Part[], hint: boolean,
  *   on: boolean, target: boolean, dim: boolean, selected: boolean, glyph: string, font: number,
- *   oneLine: boolean }} TwinItem
+ *   oneLine: boolean, primary: boolean }} TwinItem
  * @typedef {{ parts: Part[], tone: 'ok' | 'bad' | 'neutral' }} Caption
  * @typedef {{ id: string, app: string, aspect: number, off: boolean, items: TwinItem[], caption: Caption,
  *   full: string }} TwinStep
@@ -762,6 +762,9 @@ const NOISE_WIDTH = 8;
 const TWIN_ICON_WIDTH = 18;
 // Roles that open over the page with a dimmed layer under them.
 const SHEETS = new Set(['SheetPage', 'Dialog']);
+// A button at least this wide and this far down (percent of the screen) can be the screen's main action.
+const PRIMARY_WIDTH = 80;
+const PRIMARY_TOP = 50;
 // Text sizes in percent of the screen height: the largest a title gets, the smallest anything gets, and the share of
 // its box a line of text fills (a text's box fits its lines; a button or field is taller than its one line).
 const MAX_FONT = 4.6;
@@ -846,7 +849,7 @@ function twinItems(nodes, target) {
     const y = pct(((y1 - screen.y1) / height) * 100);
     return { x, y, w: pct(pct(((x2 - screen.x1) / width) * 100) - x), h: pct(pct(((y2 - screen.y1) / height) * 100) - y) };
   };
-  const blank = { parts: [], hint: false, on: false, target: false, dim: false, selected: false, glyph: '', font: 0, oneLine: false };
+  const blank = { parts: [], hint: false, on: false, target: false, dim: false, selected: false, glyph: '', font: 0, oneLine: false, primary: false };
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const inSheet = (/** @type {WireNode} */ node) => {
     for (let /** @type {WireNode | undefined} */ n = node, depth = 0; n && depth < 64; n = byId.get(n.parent), depth++) if (SHEETS.has(str(n.role))) return true;
@@ -903,8 +906,13 @@ function twinItems(nodes, target) {
       glyph: kind === 'icon' ? glyphOf(nodes, node) : '',
       font,
       oneLine: kind === 'text' && h < font * LINE * 1.8,
+      primary: false,
     });
   }
+  // The screen's main action: its lowest full-width button in the lower half, which phones draw in their accent.
+  const actions = items.filter((i) => i.kind === 'button' && i.w >= PRIMARY_WIDTH && i.y >= PRIMARY_TOP);
+  const main = actions.reduce((low, i) => (!low || i.y > low.y ? i : low), /** @type {TwinItem | undefined} */ (undefined));
+  if (main) main.primary = true;
   return { items, aspect: width / height };
 }
 

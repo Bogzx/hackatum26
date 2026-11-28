@@ -117,6 +117,7 @@ function itemNode(item) {
   if (item.on) cls.push('on');
   if (item.selected) cls.push('selected');
   if (item.oneLine) cls.push('one');
+  if (item.primary) cls.push('primary');
   if (item.kind === 'text' && item.font >= TITLE_FONT) cls.push('title');
   if (item.target) cls.push('target');
   if (item.kind === 'icon' && item.glyph.startsWith('letter:')) cls.push('app');
