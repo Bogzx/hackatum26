@@ -147,12 +147,23 @@ export default function uiTestPerformTest() {
       expect(text(s, idOf(s, composer))).assertEqual('Second');
     });
 
-    // After typing, the keyboard is up over the app; the next tap first closes it, then lands on its target.
+    // Typing closes the keyboard again, so the form's Review button below the fields is on the next screen.
+    it('set_text_leaves_the_keyboard_down_and_the_form_visible', 0, async () => {
+      const rig = new Rig();
+      let s = await openBankForm(rig);
+      expect((await rig.perform({ type: 'set_text', target: idOf(s, composer), value: 'x' })).kind).assertEqual('ok');
+      s = await rig.observe();
+      expect(rig.reader.lastRead()?.keyboardShown).assertFalse();
+      expect(idOf(s, (n: RawNode) => n.text === 'Review') >= 0).assertTrue();
+    });
+
+    // The keyboard is up over the app (a tap into a field); the next tap first closes it, then lands on its target.
     it('a_tap_with_the_keyboard_up_closes_it_first', 0, async () => {
       const rig = new Rig();
       let s = await openBankForm(rig);
-      const name = idOf(s, composer);
-      expect((await rig.perform({ type: 'set_text', target: name, value: 'x' })).kind).assertEqual('ok');
+      const field = s.nodes[idOf(s, composer)].bounds;
+      await rig.driver.click(Math.round((field[0] + field[2]) / 2), Math.round((field[1] + field[3]) / 2));
+      await sleep(1000);
       s = await rig.observe();
       expect(rig.reader.lastRead()?.keyboardShown).assertTrue();
       const back = idOf(s, (n: RawNode) => n.text === '‹ Back');

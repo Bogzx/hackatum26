@@ -302,7 +302,10 @@ export class UiTestActionPerformer implements ActionPerformer {
     // Typed key by key into the field, replacing its text. Never the paste mode: it puts the value on the
     // clipboard, where any app can read it.
     await field.inputText(value, { paste: false, addition: false });
-    return ok();
+    // Typing brings the keyboard up over the lower part of the app, where it hides what the planner needs next (a
+    // form's Review button). The accessibility performer types without it; here it is closed after typing.
+    const after = await this.liveWithoutKeyboard(planned.screen.app);
+    return after instanceof LayoutRead ? ok() : after as ActionOutcome;
   }
 
   private async scroll(planned: LayoutRead, before: LayoutRead, id: number, direction: Direction):
