@@ -12,10 +12,15 @@
 //
 //   node scripts/e2e/golden.mjs --serial HOST:PORT --gateway http://127.0.0.1:P --device-gateway http://10.0.2.2:P
 //        --data-dir DIR --chat-hap HAP --out DIR [--golden 1,2,3,4,5,6,7] [--timeout-s 240] [--quiet-s 30]
+//        [--runner-log FILE]
+//
+// --runner-log: the agent runs in the UiTest runner (scripts/phone-runner.sh), and the task's end is taken from the
+// runner's log (`blindfold-runner: task_end ...`) instead of the phone's hilog, which the Mate does not show for our
+// app. The runner serves one task at a time, so the first task_end after the start is this task's.
 //
 // Exit codes: 0 every selected golden path passed, 1 at least one failed, 2 usage or environment error.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const AGENT = 'org.blindfold.agent';
@@ -89,6 +94,7 @@ function parseArgs(argv) {
   const names = {
     '--serial': 'serial', '--gateway': 'gateway', '--device-gateway': 'deviceGateway', '--data-dir': 'dataDir',
     '--chat-hap': 'chatHap', '--out': 'out', '--golden': 'golden', '--timeout-s': 'timeoutS', '--quiet-s': 'quietS',
+    '--runner-log': 'runnerLog',
   };
   for (let i = 0; i < argv.length; i += 2) {
     const key = names[argv[i]];
@@ -388,6 +394,11 @@ export function taskEndOf(log, session) {
   return ends.at(-1)?.[1] ?? '';
 }
 
+/** The results of the tasks the UiTest runner reported in its log ("blindfold-runner: task_end result=done steps=9"), oldest first. */
+export function runnerTaskEnds(log) {
+  return [...log.matchAll(/blindfold-runner: task_end result=(\S+) steps=\d+/g)].map((m) => m[1]);
+}
+
 // ---------- gateway ----------
 async function getJson(url) {
   const res = await fetch(url);
@@ -410,11 +421,25 @@ function answerApproval() {
   return frontNodesOf(AGENT).some((n) => n.id === 'approval_dialog') && tap('approval_block');
 }
 
+/** The runner's log as written so far ('' before it exists). */
+function runnerLog(args) {
+  return existsSync(args.runnerLog) ? readFileSync(args.runnerLog, 'utf8') : '';
+}
+
+/**
+ * The phone's end of the task opened as session `id`: from the runner's log (the task_end after the
+ * `runnerEndsBefore` that were there at the start), else from the agent's hilog line for that session.
+ */
+function phoneEndOf(args, id, runnerEndsBefore) {
+  if (args.runnerLog) return runnerTaskEnds(runnerLog(args))[runnerEndsBefore] ?? '';
+  return taskEndOf(agentLog(), id);
+}
+
 /**
  * Waits for the session the task opens, then until the phone logs task_end for it (the gateway recording `done` is
  * not the end: the phone may still act on it); `onQuiet` may answer the phone (returns true if so).
  */
-async function waitForTask(args, before, onQuiet = () => false) {
+async function waitForTask(args, before, runnerEndsBefore, onQuiet = () => false) {
   const t0 = Date.now();
   let id = '';
   while (id === '') {
@@ -431,7 +456,7 @@ async function waitForTask(args, before, onQuiet = () => false) {
   let printed = 0;
   for (;;) {
     // The log is read before the records, so the records of an ended task are complete.
-    const phoneEnd = taskEndOf(agentLog(), id);
+    const phoneEnd = phoneEndOf(args, id, runnerEndsBefore);
     records = (await getJson(`${args.gateway}/api/sessions/${encodeURIComponent(id)}`)).records;
     if (records.length !== lastCount) {
       lastCount = records.length;
@@ -660,6 +685,7 @@ async function runGolden(args, key) {
   const lock = lockStateOf(dev('hidumper -s ScreenlockService -a -all'));
   check('screen is unlocked when the task starts', lock === 'unlocked', lock);
   const sessionsBefore = await sessionIds(args.gateway);
+  const runnerEndsBefore = args.runnerLog ? runnerTaskEnds(runnerLog(args)).length : 0;
   start(AGENT, [['task', golden.task], ['blindfold', golden.blindfold], ['gateway', args.deviceGateway]]);
   let approvals = 0;
   const onQuiet = () => {
@@ -670,7 +696,7 @@ async function runGolden(args, key) {
     }
     return answered;
   };
-  const task = await waitForTask(args, sessionsBefore, onQuiet);
+  const task = await waitForTask(args, sessionsBefore, runnerEndsBefore, onQuiet);
 
   const prefix = join(args.out, `golden${key}`);
   oniro(['screenshot', '-o', `${prefix}-end.jpeg`]);

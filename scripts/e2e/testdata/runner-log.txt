@@ -1,0 +1,19 @@
+start ability successfully.
+
+OHOS_REPORT_SUM: 1
+OHOS_REPORT_STATUS: class=AgentRunner
+
+
+OHOS_REPORT_STATUS: class=AgentRunner
+OHOS_REPORT_STATUS: current=1
+OHOS_REPORT_STATUS: id=JS
+OHOS_REPORT_STATUS: numtests=1
+OHOS_REPORT_STATUS: stream=
+OHOS_REPORT_STATUS: test=serves_the_agent_app_until_stopped
+OHOS_REPORT_STATUS_CODE: 1
+
+blindfold-runner: ready source=lookup
+blindfold-runner: command start
+blindfold-runner: task_end result=planner_error steps=7
+blindfold-runner: command start
+blindfold-runner: task_end result=done steps=9
