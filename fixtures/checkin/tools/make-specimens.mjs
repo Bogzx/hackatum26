@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Draws the two synthetic documents for "Add from photo": a SPECIMEN identity card of the made-up state Utopia
 // (ICAO 9303 specimen code UTO, TD1 machine-readable zone with real check digits) and a SPECIMEN health insurance
-// card. Every person, number and address is made up. Needs ImageMagick 7 (`magick`) and the Noto Sans fonts.
+// card. Every person, number and address is made up; the phone number is from the Bundesnetzagentur's block for
+// fiction (+49 30 23125 xxx). Needs ImageMagick 7 (`magick`) and the Noto Sans fonts.
 //
 //   node fixtures/checkin/tools/make-specimens.mjs     writes fixtures/checkin/specimens/*.png and the same files
 //                                                      into the agent's on-device test resources (rawfile/photo)
@@ -110,7 +111,7 @@ function insuranceCard() {
     ...label(28, 348, 'Insurer'),
     ...value(28, 382, 'Demo Health Mutual'),
     ...label(520, 348, 'Emergency line'),
-    ...value(520, 382, '+49 30 5550 1847'),
+    ...value(520, 382, '+49 30 23125 847'),
     ...label(28, 424, 'Email'),
     ...value(28, 458, 'claims@demo-health.example'),
     ...text(REG, 16, '#B3261E', 28, 590, 'Synthetic specimen for a software demo. Not a real card.'),
