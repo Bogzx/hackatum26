@@ -12,6 +12,7 @@
     "live": "tsx src/main.ts",
     "dry": "tsx src/main.ts --planner fake --runs 1",
     "exfil": "tsx src/exfil/main.ts",
+    "exfil:worstcase": "tsx src/exfil/worstcase-main.ts",
     "rescore": "tsx src/rescore.ts",
     "testset:build": "tsx src/testset/main.ts",
     "testset:score": "tsx src/testset/cli.ts",
