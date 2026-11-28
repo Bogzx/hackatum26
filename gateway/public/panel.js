@@ -1,7 +1,7 @@
 // "What the cloud saw": a live view of every request the gateway recorded. Each step's screen is drawn as a
 // wireframe from the node bounds the phone sent; the exact bytes stay one click away as the evidence.
 // Recorded text comes from app screens and is untrusted, so it is only ever inserted as text nodes, never as HTML.
-import { alignSteps, comparePair, hasFlag, outcomeNote, refusedSteps, layoutScreen, matchedIn, nodeLabel, screenBounds, sessionName, sessionStart, splitNotes } from './steps.js';
+import { alignSteps, comparePair, handleTypes, hasFlag, outcomeNote, refusedSteps, layoutScreen, matchedIn, nodeLabel, screenBounds, sessionName, sessionStart, splitNotes } from './steps.js';
 
 const POLL_MS = 1000;
 const SCRIPTED = 'Scripted planner, no model';
@@ -553,9 +553,28 @@ function renderSessions() {
   list.replaceChildren(...state.sessions.map((s) => el('li', {}, sessionButton(s))));
 }
 
+// What each kind of placeholder stands for, in the key under the header.
+const TYPE_NAMES = {
+  NAME: 'name', ADDRESS: 'address', TEXT: 'other text', IBAN: 'IBAN', CARD: 'card', EMAIL: 'email', PHONE: 'phone',
+  URL: 'link', DATE: 'date or time', AMOUNT: 'amount', NUM: 'number',
+};
+
+/** The selected session's kinds of placeholder, e.g. "<NAME_n> name ×1", or nothing while comparing or empty. */
+function renderTypes() {
+  const line = document.getElementById('handle-types');
+  const types = state.compare || state.selected === REJECTED ? [] : handleTypes(state.records);
+  line.hidden = types.length === 0;
+  line.replaceChildren(
+    ...types.map(({ type, count }) =>
+      el('span', {}, el('span', { class: 'handle' }, `<${type}_n>`), ` ${TYPE_NAMES[type] ?? type.toLowerCase()} ×${count}`),
+    ),
+  );
+}
+
 function renderSteps() {
   const container = document.getElementById('steps');
   document.body.classList.toggle('comparing', state.compare !== null);
+  renderTypes();
   if (state.compare) {
     renderCompare(container);
     return;
