@@ -22,7 +22,7 @@ State of the rehearsals:
 Demo Chat holds a thread from "Anna (neighbour)" with a made-up plumber's name and number. The task: "save the plumber
 Anna recommended in the chat as a contact".
 
-On screen: the phone, and the panel, headed "House Rules". Say, in this order: the agent reads the chat only through
+On screen: the phone, and the panel (its browser tab is titled "House Rules"). Say, in this order: the agent reads the chat only through
 House Rules; the cloud gets `<TEXT_n>` and `<PHONE_n>`; the phone types the real name and number into Huawei's own
 Contacts app. Then open the saved contact, and press Ctrl+F in the panel's browser tab for the number: 0 matches.
 
