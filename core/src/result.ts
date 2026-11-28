@@ -1,0 +1,125 @@
+// Typed result variants shared by the ports and the use cases. Every failure is a variant with a `kind`,
+// never null, undefined, an empty list or a thrown string.
+
+import { AppEntry, PlanActionResponse, PlanErrorResponse, StepRecord } from './wire';
+
+// One node of the foreground window as the device read it: unmasked text. Never leaves the device.
+export interface RawNode {
+  id: number;
+  role: string;
+  text: string;
+  hint: string;
+  bounds: number[]; // x1, y1, x2, y2
+  flags: string[];
+  parent: number; // -1 for a root
+}
+
+export interface RawScreen {
+  kind: 'ok';
+  app: string; // bundle name of the foreground app
+  nodes: RawNode[];
+}
+
+export type ObserveErrorCode = 'no_window' | 'timeout' | 'failed';
+
+export interface ObserveError {
+  kind: 'error';
+  code: ObserveErrorCode;
+  message: string;
+}
+
+export type ObserveResult = RawScreen | ObserveError;
+
+export interface OutcomeOk {
+  kind: 'ok';
+}
+
+export interface OutcomeNotFound {
+  kind: 'not_found';
+  message: string;
+}
+
+export interface OutcomeFailed {
+  kind: 'failed';
+  message: string;
+}
+
+export type ActionOutcome = OutcomeOk | OutcomeNotFound | OutcomeFailed;
+
+export interface AppListOk {
+  kind: 'ok';
+  apps: AppEntry[];
+}
+
+export interface AppListError {
+  kind: 'error';
+  message: string;
+}
+
+export type AppListResult = AppListOk | AppListError;
+
+export interface UserAnswered {
+  kind: 'answer';
+  text: string;
+}
+
+export interface UserCancelled {
+  kind: 'cancelled';
+}
+
+export type UserAnswer = UserAnswered | UserCancelled;
+
+export interface ApprovalGranted {
+  kind: 'approved';
+}
+
+export interface ApprovalDenied {
+  kind: 'denied';
+}
+
+export type Approval = ApprovalGranted | ApprovalDenied;
+
+// The gateway could not be reached or sent something that is not a PlanResponse.
+export interface PlannerUnavailable {
+  kind: 'unavailable';
+  message: string;
+}
+
+export type PlanResult = PlanActionResponse | PlanErrorResponse | PlannerUnavailable;
+
+export interface TaskDone {
+  kind: 'done';
+  summary: string;
+  history: StepRecord[];
+}
+
+// agent_gave_up: the planner chose `fail`. observe_failed: the screen could not be read twice in a row.
+// invalid_actions: three invalid actions in a row.
+export type TaskFailCause = 'agent_gave_up' | 'observe_failed' | 'invalid_actions';
+
+export interface TaskFailed {
+  kind: 'failed';
+  cause: TaskFailCause;
+  reason: string;
+  history: StepRecord[];
+}
+
+export interface TaskCancelled {
+  kind: 'cancelled';
+  history: StepRecord[];
+}
+
+export interface TaskStepLimit {
+  kind: 'step_limit';
+  history: StepRecord[];
+}
+
+// code is a PlanErrorCode from the gateway, or 'unavailable' when the gateway could not be reached.
+export interface TaskPlannerError {
+  kind: 'planner_error';
+  code: string;
+  message: string;
+  history: StepRecord[];
+}
+
+export type TaskResult = TaskDone | TaskFailed | TaskCancelled | TaskStepLimit | TaskPlannerError;
