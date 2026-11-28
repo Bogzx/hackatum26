@@ -3,6 +3,8 @@ import { MAX_SECRET_CHARS, SECRET_KINDS, SecretFailure, SecretKind } from '../..
 import { PictureTextRow } from '../pictures/PictureTextRow';
 import { Strings } from '../strings';
 import { Theme } from '../view/Theme';
+import { photoImport, PhotoImportModel } from '../../vault/PhotoImportModel';
+import { PhotoImportScreen } from '../../vault/PhotoImportScreen';
 import { DetailRow, DetailsModel, detailsModel } from './DetailsModel';
 
 function kindName(kind: SecretKind): string {
@@ -15,6 +17,8 @@ function kindName(kind: SecretKind): string {
       return 'Address';
     case 'phone':
       return 'Phone';
+    case 'detail':
+      return 'Detail';
     default:
       return 'Email';
   }
@@ -47,6 +51,15 @@ function failureText(reason: SecretFailure): string {
 @ComponentV2
 export struct DetailsScreen {
   @Local model: DetailsModel = detailsModel;
+  @Local photo: PhotoImportModel = photoImport;
+
+  // What an import saved shows in the list when the import closes.
+  @Monitor('photo.phase')
+  photoChanged(): void {
+    if (this.photo.phase === 'closed' && this.model.open) {
+      this.model.load();
+    }
+  }
 
   private noticeText(): string {
     switch (this.model.notice) {
@@ -126,7 +139,7 @@ export struct DetailsScreen {
   Saved(row: DetailRow) {
     Row({ space: 4 }) {
       Column({ space: 2 }) {
-        Text(kindName(row.kind)).fontSize(12).fontColor(Theme.muted)
+        Text(row.kind === 'detail' && row.label.length > 0 ? row.label : kindName(row.kind)).fontSize(12).fontColor(Theme.muted)
         Text(row.text()).id(`${row.key}_value`).fontSize(15).fontColor(Theme.text)
       }
       .alignItems(HorizontalAlign.Start)
@@ -195,6 +208,15 @@ export struct DetailsScreen {
   }
 
   build() {
+    if (this.photo.isOpen()) {
+      PhotoImportScreen()
+    } else {
+      this.Details()
+    }
+  }
+
+  @Builder
+  Details() {
     Column() {
       Column({ space: 4 }) {
         Row({ space: 4 }) {
@@ -209,6 +231,16 @@ export struct DetailsScreen {
           Text(Strings.myDetails).id('detail_title').fontSize(20).fontWeight(FontWeight.Bold).fontColor(Theme.text)
         }
         Text(Strings.detailsHint).id('detail_hint').fontSize(13).fontColor(Theme.muted)
+        Button('Add from photo')
+          .id('detail_from_photo')
+          .fontSize(14)
+          .height(36)
+          .padding({ left: 0, right: 8 })
+          .fontColor(Theme.accent)
+          .backgroundColor(Color.Transparent)
+          .onClick(() => {
+            photoImport.start();
+          })
       }
       .alignItems(HorizontalAlign.Start)
       .width('100%')

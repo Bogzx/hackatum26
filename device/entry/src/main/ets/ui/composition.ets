@@ -4,6 +4,8 @@ import { hilog } from '@kit.PerformanceAnalysisKit';
 import { subscribe } from '../bus/Bus';
 import { NotificationBanners } from '../bus/Banners';
 import { AssetOwnerSecrets, OWNER_SPACE } from '../vault/AssetOwnerSecrets';
+import { photoImport, StoreDetailSaver } from '../vault/PhotoImportModel';
+import { PickedPhotoSource } from '../vault/PhotoSource';
 import { BusAgentControl } from './control/BusAgentControl';
 import { HttpGatewayProbe } from './control/HttpGatewayProbe';
 import { detailsModel } from './details/DetailsModel';
@@ -33,6 +35,8 @@ function listen(event: string, on: boolean): void {
 // run in one process and share these models; the first one to start connects them.
 export function connectUi(context: common.UIAbilityContext): void {
   pictureText.connect(new SystemCaptureAccess(context));
+  // Like screen capture, with the context of the screen that starts now: the picker is opened from it.
+  photoImport.connect(new PickedPhotoSource(context), new StoreDetailSaver(new AssetOwnerSecrets(OWNER_SPACE)));
   if (connected) {
     return;
   }

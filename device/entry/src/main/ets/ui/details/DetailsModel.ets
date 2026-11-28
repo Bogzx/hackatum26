@@ -15,9 +15,11 @@ export class DetailRow {
   readonly value: string;
   readonly shown: boolean;
   readonly removing: boolean;
+  readonly label: string; // a detail's name; '' for the other kinds
 
-  constructor(key: string, kind: SecretKind, value: string, shown: boolean, removing: boolean) {
+  constructor(key: string, kind: SecretKind, value: string, shown: boolean, removing: boolean, label: string = '') {
     this.key = key;
+    this.label = label;
     this.kind = kind;
     this.value = value;
     this.shown = shown;
@@ -108,7 +110,7 @@ export class DetailsModel {
 
   toggle(key: string): void {
     this.rows = this.rows.map((r: DetailRow) => r.key === key ?
-      new DetailRow(r.key, r.kind, r.value, !r.shown, false) : r);
+      new DetailRow(r.key, r.kind, r.value, !r.shown, false, r.label) : r);
   }
 
   // The first tap asks, the second removes.
@@ -119,7 +121,7 @@ export class DetailsModel {
       return;
     }
     if (!row.removing) {
-      this.rows = this.rows.map((r: DetailRow) => new DetailRow(r.key, r.kind, r.value, r.shown, r.key === key));
+      this.rows = this.rows.map((r: DetailRow) => new DetailRow(r.key, r.kind, r.value, r.shown, r.key === key, r.label));
       return;
     }
     const visit = this.visit;
@@ -153,7 +155,7 @@ export class DetailsModel {
     }
     this.rows = (result as SecretList).secrets.map((s: OwnerSecret) => {
       this.made += 1;
-      return new DetailRow(`detail${this.made}`, s.kind, s.value, false, false);
+      return new DetailRow(`detail${this.made}`, s.kind, s.value, false, false, s.label ?? '');
     });
     this.list = 'ready';
   }
