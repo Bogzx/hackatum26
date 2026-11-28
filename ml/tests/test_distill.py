@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 
+from distill.agreement import auc, confident
 from distill.label import Source, label_screens, main, parse_source, run_source
 
 DATA = Path(__file__).parent / "data" / "distill"
@@ -133,3 +134,21 @@ def test_a_finished_source_does_not_load_the_model_again(tmp_path):
     shutil.copy(DATA / "gen.meta.jsonl", tmp_path / "gen.jsonl")
     src = f"gen={DATA / 'gen.jsonl'},{DATA / 'gen.meta.jsonl'}"
     assert main(["--source", src, "--out", str(tmp_path), "--device", "cpu"]) == 0
+
+
+def test_agreement_counts_judge_ties_as_half_so_a_saturated_judge_is_not_scored_perfect():
+    # every candidate at p=0.99 except harmless "Senden": a judge that says yes to everything else
+    rows = rows_for(
+        "chat_thread-6", FakeJudge({"Gute", "Nacht", "und", "bis", "morgen", "Herr", "Ho", "hat"})
+    )
+    pos = [r for r in rows if r["construction"] == 1]
+    neg = [r for r in rows if r["construction"] == 0]
+    assert len(pos) == 1 and len(neg) == 8
+    assert auc(rows) == pytest.approx((7 * 0.5 + 1) / 8)
+
+
+def test_confident_disagreements_name_the_labelled_value_the_judge_calls_harmless():
+    rows = rows_for("transfer_review-1", FakeJudge({"IBAN"}))
+    missed, flagged = confident(rows)
+    assert {r["word"] for r in missed} == {"Diamond"}
+    assert [r["word"] for r in flagged] == ["IBAN"]
