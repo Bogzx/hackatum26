@@ -1,23 +1,25 @@
+import { agentSession } from '../ui/session/AgentSession';
+import { AgentScreen } from '../ui/view/AgentScreen';
+import { Theme } from '../ui/view/Theme';
+
 @Entry
 @Component
 struct Index {
-  @State message: string = 'Hello World';
+  // Back on a pending approval means Block; it never leaves the approval unanswered behind the screen.
+  onBackPress(): boolean {
+    if (agentSession.approval !== undefined) {
+      agentSession.decide(false);
+      return true;
+    }
+    return agentSession.question !== undefined;
+  }
 
   build() {
-    RelativeContainer() {
-      Text(this.message)
-        .id('HelloWorld')
-        .fontSize($r('app.float.page_text_font_size'))
-        .fontWeight(FontWeight.Bold)
-        .alignRules({
-          center: { anchor: '__container__', align: VerticalAlign.Center },
-          middle: { anchor: '__container__', align: HorizontalAlign.Center }
-        })
-        .onClick(() => {
-          this.message = 'Welcome';
-        })
+    Column() {
+      AgentScreen()
     }
-    .height('100%')
     .width('100%')
+    .height('100%')
+    .backgroundColor(Theme.surface)
   }
 }
