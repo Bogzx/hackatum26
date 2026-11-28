@@ -21,10 +21,12 @@ interface KindWords {
   words: string[];
 }
 
-// A postal address or a part of one (street, house number, post code, city).
+// A postal address or a part of one (street, house number, post code, city), or where something takes place (an
+// event's location: a venue's name and its address).
 const ADDRESS_WORDS: string[] = ['address', 'adresse', 'adres', 'anschrift', 'street', 'straße', 'strasse', 'ulica',
   'house number', 'hausnummer', 'numer domu', 'post code', 'postcode', 'postal code', 'zip', 'plz', 'postleitzahl',
-  'kod pocztowy', 'city', 'town', 'stadt', 'wohnort', 'miasto', 'miejscowość'];
+  'kod pocztowy', 'city', 'town', 'stadt', 'wohnort', 'miasto', 'miejscowość', 'location', 'place', 'venue', 'where',
+  'ort', 'veranstaltungsort', 'treffpunkt', 'miejsce', 'lokalizacja', 'gdzie'];
 
 // Checked in order; a keyword matches at the start of a word of the label.
 const KEYWORDS: KindWords[] = [

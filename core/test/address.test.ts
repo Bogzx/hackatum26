@@ -3,6 +3,7 @@
 // Demo Chat and Demo Shop cut from the emulator; all values are synthetic.
 import { describe, expect, it } from 'vitest';
 import { classifyField, kindOf } from '../src/fieldkind';
+import { sinkVerdict } from '../src/sink';
 import { FakeUserChannel } from '../src/fakes/others';
 import { defaultWords, maskScreen, maskTask, maskText } from '../src/masker';
 import { RawScreen } from '../src/result';
@@ -53,6 +54,15 @@ describe('address fields', () => {
       expect([label, kindOf(label)]).toEqual([label, 'address']);
     }
     expect(kindOf('E-mail address')).toBe('email');
+  });
+
+  // Label words only: no real calendar dump yet (the Mate's calendar comes from device-b).
+  it("a calendar event's location field is an address field, so the place from the chat is typed without a question", () => {
+    for (const label of ['Location', 'Add location', 'Place', 'Venue', 'Where', 'Ort', 'Veranstaltungsort', 'Treffpunkt',
+      'Miejsce', 'Lokalizacja', 'Gdzie']) {
+      expect([label, kindOf(label)]).toEqual([label, 'address']);
+    }
+    expect(sinkVerdict('ADDRESS', kindOf('Location'))).toBe('allow');
   });
 
   it("Jonas's details from the chat go into the delivery form without a single question", async () => {
