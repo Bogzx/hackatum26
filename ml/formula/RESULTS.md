@@ -14,7 +14,8 @@ Cost: $0. The pre-registered rule is in `PREREG.md`.
 
 Slot kinds on devhard: input 80 candidates (all personal), prose 6,105 (565), row 120 (none), static 3,380 (480).
 
-r_kappa, how often the planner acts on a node of that kind in a step: row 359/3,045 = 0.118, static 836/13,237 =
+r_kappa, the fraction of text-node exposures of that kind that lie in the acted-on subtree (one exposure per text
+node per step, so a node shown in several steps counts in each): row 359/3,045 = 0.118, static 836/13,237 =
 0.063, prose 168/3,441 = 0.049, input 0/1,107 (text-bearing inputs; typing goes into empty fields). A tap on a node
 without text credits the text nodes under it.
 
