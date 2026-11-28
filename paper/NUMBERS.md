@@ -352,3 +352,30 @@ committed file under `paper/data/`, and the row names the script that regenerate
 - Layout variety vs transfer (experiment E2), the factorized model (E6): no result yet.
 - Any run on a physical device.
 - Any second annotator or user study.
+
+
+## Figure 9: variety and app transfer (development data)
+
+| Number | Value | Source | In the paper |
+|---|---|---|---|
+| Figure 9: E2 A1 k=1, AUC mean and seed range | 0.743 [0.529, 0.854]; 3 seeds | `ml/loao/results/e2.csv`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: E2 A1 k=2, AUC mean and seed range | 0.878 [0.837, 0.925]; 3 seeds | `ml/loao/results/e2.csv`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: E2 A1 k=4, AUC mean and seed range | 0.932 [0.923, 0.944]; 3 seeds | `ml/loao/results/e2.csv`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: E2 A1 k=8, AUC mean and seed range | 0.952 [0.947, 0.955]; 3 seeds | `ml/loao/results/e2.csv`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: E2 A1 k=12, AUC mean and seed range | 0.956 [0.955, 0.957]; 2 seeds | `ml/loao/results/e2.csv`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: E2 A1 k=12g, AUC mean and seed range | 0.960 [0.958, 0.961]; 3 seeds | `ml/loao/results/e2.csv`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: E2 D1 k=1, AUC mean and seed range | 0.746 [0.537, 0.856]; 3 seeds | `ml/loao/results/e2.csv`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: E2 D1 k=2, AUC mean and seed range | 0.836 [0.751, 0.891]; 3 seeds | `ml/loao/results/e2.csv`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: E2 D1 k=4, AUC mean and seed range | 0.910 [0.893, 0.933]; 3 seeds | `ml/loao/results/e2.csv`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: E2 D1 k=8, AUC mean and seed range | 0.947 [0.940, 0.951]; 3 seeds | `ml/loao/results/e2.csv`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: E2 D1 k=12, AUC mean and seed range | 0.953 [0.951, 0.956]; 2 seeds | `ml/loao/results/e2.csv`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: E2 D1 k=12g, AUC mean and seed range | 0.958 [0.957, 0.958]; 3 seeds | `ml/loao/results/e2.csv`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: LOAO App Store seen, AUC mean and seed range | 0.999 [0.999, 0.999]; 2 seeds; realdev 60 harmless / 0 personal candidates | `ml/loao/results/loao.json`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: LOAO App Store unseen, AUC mean and seed range | 0.987 [0.987, 0.987]; 1 seed; realdev 60 harmless / 0 personal candidates | `ml/loao/results/loao.json`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: LOAO Settings seen, AUC mean and seed range | 0.999 [0.999, 0.999]; 2 seeds; realdev 41 harmless / 0 personal candidates | `ml/loao/results/loao.json`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: LOAO Settings unseen, AUC mean and seed range | 0.977 [0.977, 0.977]; 1 seed; realdev 41 harmless / 0 personal candidates | `ml/loao/results/loao.json`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: LOAO Files seen, AUC mean and seed range | 0.999 [0.999, 0.999]; 2 seeds; realdev 34 harmless / 0 personal candidates | `ml/loao/results/loao.json`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: LOAO Files unseen, AUC mean and seed range | 0.980 [0.980, 0.980]; 1 seed; realdev 34 harmless / 0 personal candidates | `ml/loao/results/loao.json`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: LOAO Contacts seen, AUC mean and seed range | 0.994 [0.994, 0.994]; 2 seeds; realdev 16 harmless / 3 personal candidates | `ml/loao/results/loao.json`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: LOAO Contacts unseen, AUC mean and seed range | 0.977 [0.977, 0.977]; 1 seed; realdev 16 harmless / 3 personal candidates | `ml/loao/results/loao.json`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9 E2 design | k = 1, 2, 4, 8, 12; 12 + grammar is a separate condition; 300,000 training rows per run; 5 evaluation families never trained on | `ml/loao/RESULTS.md`, E2 design, main `b7b6cc6` | `fig-loao` |
