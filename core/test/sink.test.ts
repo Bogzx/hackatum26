@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyField } from '../src/fieldkind';
+import { classifyField, nearestLabel } from '../src/fieldkind';
 import { FakeUserChannel } from '../src/fakes/others';
 import { defaultWords, maskText } from '../src/masker';
 import { RawScreen } from '../src/result';
@@ -7,12 +7,14 @@ import { restoreType } from '../src/restore';
 import { Vault } from '../src/vault';
 import bankForm from './fixtures/bank-form.json';
 import bankHome from './fixtures/bank-home.json';
+import bankSearch from './fixtures/bank-search.json';
 import chatThread from './fixtures/chat-thread.json';
 import { Dump, loadDump, LoadedScreen } from './support/dump';
 
 const form = loadDump(bankForm as Dump);
 const home = loadDump(bankHome as Dump);
 const chat = loadDump(chatThread as Dump);
+const search = loadDump(bankSearch as Dump);
 
 function seeded(): Vault {
   const vault = new Vault();
@@ -100,5 +102,20 @@ describe('sink policy: real values go only where that kind of value belongs', ()
     expect(r.kind).toBe('refused');
     expect(JSON.stringify(r)).not.toContain('3704');
     expect(JSON.stringify(user.refusals)).not.toContain('3704');
+  });
+});
+
+describe('the approval on the phone names the field the value would go into', () => {
+  it('an IBAN for the bank\'s search box asks about "Search transactions", not the "New transfer" button above it', async () => {
+    const user = new FakeUserChannel([], false, -1);
+    const r = await typeInto(search, 'home_search', '<IBAN_1>', user);
+    expect(user.approvals.map((a) => [a.fieldKind, a.fieldLabel])).toEqual([['search', 'Search transactions']]);
+    expect(r.kind === 'refused' && r.code).toBe('denied');
+  });
+
+  it('a button between the search box and the balance means the box has no visible label, not the balance', () => {
+    const box = search.screen.nodes[id(search, 'home_search')];
+    expect(nearestLabel(box, search.screen)).toBe('');
+    expect(classifyField(box, search.screen)).toBe('search');
   });
 });

@@ -106,7 +106,7 @@ function findNode(screen: RawScreen, id: number): RawNode | undefined {
   return undefined;
 }
 
+// What the approval calls the field: its own hint, else the label next to it.
 function fieldLabel(node: RawNode, screen: RawScreen): string {
-  const label = nearestLabel(node, screen);
-  return label.length > 0 ? label : node.hint;
+  return node.hint.length > 0 ? node.hint : nearestLabel(node, screen);
 }
