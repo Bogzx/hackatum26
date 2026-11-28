@@ -169,7 +169,7 @@ def numeric_tokens(s: str) -> list[Decimal]:
 class Context:
     def __init__(self, root: Path):
         self.root = root.resolve()
-        self.deadline = time.monotonic() + 270
+        self.deadline = time.monotonic() + 170
         self.cache: dict[str, dict] = {}
         self.ready = False
         self._temporary = None
@@ -209,7 +209,7 @@ class Context:
     def run(self, args: list[str], cwd: Path, timeout: float = 90, binary: bool = False):
         remaining = self.deadline - time.monotonic()
         if remaining <= 0:
-            raise Skip('270-second total command budget exhausted')
+            raise Skip('170-second total command budget exhausted')
         env = dict(os.environ, CUDA_VISIBLE_DEVICES='', HIP_VISIBLE_DEVICES='', OMP_NUM_THREADS='1',
                    NODE_OPTIONS='--max-old-space-size=1536', npm_config_update_notifier='false',
                    PYTHONDONTWRITEBYTECODE='1')
@@ -995,21 +995,29 @@ def summarize(results: list[Result]) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--only', default='', help='case-insensitive substring of Number, section, or Source')
+    parser.add_argument('--figures-only', action='store_true', help='only CSV regeneration, figure reads/rendering and number coverage')
     args = parser.parse_args()
+    if args.figures_only and args.only:
+        parser.error('--figures-only and --only cannot be combined')
     if hasattr(os, 'getpriority'):
         current = os.getpriority(os.PRIO_PROCESS, 0)
         if current < 15:
             os.nice(15 - current)
     ctx = Context(Path(__file__).resolve().parents[2])
+    # Figure and ledger jobs share one budget; neither can reset the other's clock.
     try:
         rows = parse_tables(ctx.read('paper/NUMBERS.md'))
     except (ValueError, OSError, Skip) as exc:
         print(f'DIFF ledger expected parseable NUMBERS.md; got {exc}')
         print('0 OK, 1 DIFF, 0 SKIP')
         return 1
-    selected = [r for r in rows if args.only.casefold() in f'{r.number} {r.section} {r.source}'.casefold()]
+    selected = [] if args.figures_only else [r for r in rows if args.only.casefold() in f'{r.number} {r.section} {r.source}'.casefold()]
     results = []
+    figures = []
     try:
+        if not args.only and (ctx.root / 'paper/figs').is_dir():
+            from check_figs import audit
+            figures = audit(ctx.root, ctx.deadline, emit=lambda r: print(' '.join(str(r).split()), flush=True))
         for row in selected:
             result = evaluate(row, ctx)
             results.append(result)
@@ -1017,8 +1025,12 @@ def main() -> int:
             print(f'{result.status} L{row.line} {row.number}: {detail}', flush=True)
     finally:
         ctx.close()
-    print(summarize(results))
-    return int(any(r.status == 'DIFF' for r in results))
+    if figures:
+        from check_figs import summarize as summarize_figures
+        print(summarize_figures(results + figures))
+    else:
+        print(summarize(results))
+    return int(any(r.status in ('DIFF', 'MISSING ROW') for r in results + figures))
 
 
 if __name__ == '__main__':
