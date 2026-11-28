@@ -5,7 +5,7 @@
 #import "common.typ": tbd, slot, e6-outcome
 
 #set document(title: "The word and where it sits: two-page summary")
-#set page(paper: "a4", margin: (x: 2cm, y: 1.8cm), numbering: "1")
+#set page(paper: "a4", margin: (x: 2cm, y: 1.6cm), numbering: "1")
 #set text(font: "New Computer Modern", size: 10pt, lang: "en")
 #set par(justify: true, leading: 0.58em)
 #show heading: it => block(above: 1em, below: 0.5em, text(size: 11pt, it))
@@ -30,7 +30,7 @@ with placeholders before an agent sees it, and it types a real value back only i
 kind of value, or after the owner agrees. The agent in our experiments is a small client that exists to
 demonstrate the layer and to measure it.
 
-#slot("system", placement: none, width: 80%, [House Rules is the only component that reads the screen: the planner sees
+#slot("system", placement: none, width: 70%, [House Rules is the only component that reads the screen: the planner sees
   placeholders, and a real value is typed only into a field of its kind. The values are synthetic.])
 
 = The words a word list cannot judge
@@ -40,7 +40,7 @@ it is on a list of common words. Among what still gets through are common words 
 "Corner Market", a made-up shop, is private in a bank's list of transactions and harmless as the title of the
 shop's own app. No reading of the string settles it.
 
-#slot("pairs", placement: none, width: 72%, [The same word is private on one screen and harmless on another, so a detector
+#slot("pairs", placement: none, width: 62%, [The same word is private on one screen and harmless on another, so a detector
   that scores the word alone gets exactly one half on such pairs, and only the context can separate them.])
 
 = Two terms, and what follows
@@ -55,7 +55,7 @@ screens the prior cancels: $op("logit") p(w, c^+) - op("logit") p(w, c^-) = g_th
 reads only the string therefore scores exactly one half on such pairs, whatever its size, and a benchmark of
 such pairs measures what a detector takes from the screen.
 
-#slot("frontier1", placement: none, [Context separates identical words, and a larger detector that
+#slot("frontier1", placement: none, width: 72%, [Context separates identical words, and a larger detector that
   reads only the string still ties at exactly 50%. Left: systems with a measured file or directory size. Right:
   systems whose reported size is a parameter estimate, so only their accuracy is drawn. The dashed corner is
   the target fixed before training for the factorized model (E6), not a result. E6 is one seed scored once:
@@ -69,7 +69,7 @@ such pairs measures what a detector takes from the screen.
     columns: (1.5fr, 1.1fr, 1.2fr),
     align: (left, right, left),
     stroke: none,
-    inset: (x: 5pt, y: 3pt),
+    inset: (x: 5pt, y: 2.4pt),
     table.hline(stroke: 0.7pt),
     table.header([*Measurement*], [*Value*], [*Row in `paper/NUMBERS.md`*]),
     table.hline(stroke: 0.4pt),

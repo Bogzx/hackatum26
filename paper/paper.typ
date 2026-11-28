@@ -757,8 +757,8 @@ hiding one more harmless word, and the judge adds nothing with any of its three 
   words. Each panel adds one detector to the same floor, with the rules at `f1b50e2` (4 of 76 values leaked, 88
   of 571 harmless words hidden). Symbols and lines are the thresholds a run attains, not interpolated operating
   points. An open symbol is the lowest threshold within the floor's budget, which the dotted vertical line
-  marks. The horizontal axis is logarithmic. All 24 runs are drawn. This is the floor of @tab-dev, not today's
-  rules and not the test set's 11 leaks.])
+  marks. The horizontal axis is logarithmic. All 24 runs are drawn. This is the floor of @tab-dev, not the
+  rules at the freeze commit `5fd5a84` and not the test set's 11 leaks.])
 <fig-overmask>
 
 Read one word at a time, the judge with the whole screen separates the words of private values from the app's
