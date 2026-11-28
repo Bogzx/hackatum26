@@ -163,6 +163,20 @@ describe('versions and single counts', () => {
     }
   });
 
+  it('a percentage or an age rating alone on screen stays readable like a lone number: "100%", "23+"', () => {
+    const shown = ['100%', '7%', '23+'];
+    const out = maskScreen(screen(shown.map((t): [string, string, string, string[]] => ['Text', t, '', []])), new Vault(), words);
+    expect(out.nodes.slice(1).map((n) => n.text)).toEqual(shown);
+  });
+
+  it('a percentage over 100, a decimal one, or one typed into a field stays masked', () => {
+    const out = maskScreen(screen([['Text', '250%', '', []], ['Text', '0.8%', '', []], ['TextInput', '30%', '', ['editable']],
+      ['Text', '123+', '', []]]), new Vault(), words);
+    for (const [i, digits] of [[1, '250'], [2, '8'], [3, '30'], [4, '123']] as [number, string][]) {
+      expect(out.nodes[i].text).not.toContain(digits);
+    }
+  });
+
   it('one of a thing stays readable like several: "After 1 minute", "1 contact"', () => {
     const out = maskScreen(screen([['Text', 'After 1 minute', '', []], ['Text', '1 contact', '', []]]), new Vault(), words);
     expect(out.nodes.slice(1).map((n) => n.text)).toEqual(['After 1 minute', '1 contact']);
