@@ -3,7 +3,7 @@
 How we used AI tools to build Blindfold at hackaTUM 2026 (Huawei / Oniro challenge). What the AI feature inside the
 product does with data is a separate document, [docs/AI-INTEGRATION.md](docs/AI-INTEGRATION.md).
 
-State on 2026-11-28 07:00 EET. Results and lessons from the build are near the end.
+State on 2026-11-28. Results and lessons from the build are near the end.
 
 ## Tools and models
 
@@ -83,10 +83,10 @@ it works on any app's accessibility tree and nothing may branch on a demo app's 
 
 ## Results and lessons from the build
 
-- By 07:01 EET on 2026-11-28 the orchestrator had merged 61 pull requests, after CI. Each worker worked in its own git
+- By 07:21 EET on 2026-11-28 the orchestrator had merged 77 pull requests, after CI. Each worker worked in its own git
   worktree.
-- A cross-model review (Codex) of the code that Claude workers had written found 13 issues. Pull requests #53, #54, #56
-  and #57 fixed seven of them and narrowed an eighth. The ones still open are listed in
+- A cross-model review (Codex) of the code that Claude workers had written found 13 issues. Pull requests #53, #54, #56,
+  #57, #65 and #69 fixed twelve of them, and #54 narrowed the thirteenth, which is listed in
   [docs/KNOWN.md](docs/KNOWN.md). A separate leak hunt on the masker led to more fixes (#61).
 - The live evaluation changed the product. Its first run had the payment tasks at 10 of 15 with Blindfold on against 13
   of 15 off. A masker change (#37) and two new planner prompt versions (#35, #45) followed, and the final run had 14 of
@@ -96,7 +96,13 @@ it works on any app's accessibility tree and nothing may branch on a demo app's 
   nothing (#33), and a soft keyboard that took the tap meant for the bank's Review button (#50). Both fixes came with
   on-device tests that failed before them.
 - A live rehearsal, tapping through the demo as a judge would, showed that the approval dialog opens in the agent app
-  behind the app in front, so the phone seems to freeze, and that the task fails after the answer.
+  behind the app in front, so the phone seemed to freeze, and that the task failed after the answer. #65 brought the
+  agent app to the front for approvals, questions and the result.
+- That fix caused a worse bug. In a live run, the launcher tap that was meant to open the agent app at the end of the
+  task landed on the demo bank, which the test driver had brought to the front in between, and pressed "Confirm
+  transfer". #73 removes the bring-forward at the end of a task and checks the launcher window again before a tap.
+- A fresh clone, followed by an agent from an empty home directory, showed that the README alone was not enough to
+  build the demo: the JDK step and the demo script were missing.
 
 ## What went wrong and what we changed
 
