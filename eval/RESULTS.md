@@ -219,6 +219,13 @@ wrong in 2 of the 4 `plan-v4` runs with Blindfold on, and in none of the 3 `plan
 took the task's `<TEXT_1>` for the whole name. That is too few runs to blame `plan-v4`, whose change doesn't
 touch this step, but it is the failure to fix next.
 
+2026-11-28 07:21 EET, prompt `plan-v5` (#83, which spells out that the task's handle can be only the first part of
+the name on the screen), run directories `2026-11-28T05-20-37-934Z` and `2026-11-28T05-21-17-734Z`, `--run-cap-usd
+0.02`. `rent` with Blindfold on succeeded 2 of 3 times, and both successes reached Review with "Maria Nowak" typed
+from `<TEXT_1> <TEXT_6>`. Run 2 never opened the bank: its chat message was refused and it ended `done` with the
+full name in its summary. `gp1` with Blindfold on succeeded in 10 steps. No private value was sent in any of the
+4 runs (0 of 26 per `rent` run, 0 of 25 for `gp1`). Cost $0.0337 (33747 micro-USD, 41 calls).
+
 # History: the earlier runs
 
 ## First run, 2026-11-28 05:58 EET
