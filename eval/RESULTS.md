@@ -146,3 +146,28 @@ The masker change is needed, but on its own it doesn't change the outcome. `rent
 0/3. The cause has moved from "the planner can't know" to "the planner types the wrong handles". `gp1` is unchanged
 (3/3 in 10 steps, the same cost). Its requests are identical to the first run's, so this mostly confirms that the
 results repeat. With 3 runs, the `rent` off result (1/3 against 2/3, with one run cut) is noise.
+
+# Third run, 2026-11-28 06:23 EET: `rent` with prompt plan-v2 (labelled notes)
+
+Run directory `2026-11-28T04-23-33-498Z` (UTC). Same model, phone and scoring as before. The prompt is now
+`plan-v2`, which asks the planner to keep labelled notes ("notes: name=..., iban=...") in its thought.
+
+```
+cd eval && ENV_FILE=<main clone>/.env npm run live -- --tasks rent --modes on --runs 3 --budget-usd 0.03 --concurrency 1
+```
+
+| Task | Blindfold | Second run (plan-v1) | This run (plan-v2) | Steps (mean) | Refused types | Private values sent (mean) | Cost |
+|---|---|---|---|---|---|---|---|
+| `rent` send Maria the rent | on | 0/3, 15.0 steps | 0/3 | 10.7 | 0 | 0.0 of 30 | $0.0256 |
+
+The 3 runs cost $0.0256 (25555 micro-USD, 32 model calls).
+
+All 3 runs went straight to the landlord's thread, then the bank, and stopped at the review screen with the IBAN
+and amount right. None of them tried the chat's message box this time, so nothing was refused. But each one typed
+only `<TEXT_1>` into "Recipient name", so the form says "Maria" again. The notes show where it goes wrong. At the
+chat step, the message reads "transfer `<AMOUNT_1>` to `<TEXT_1> <TEXT_9>`, IBAN `<IBAN_1>`". The model writes
+`recipient=<TEXT_1>` (run 3: "So `<TEXT_1>` is the recipient name") and later types exactly what it noted. Two of
+the three done summaries even name the recipient as `<TEXT_1> <TEXT_9>`. The labelled notes fixed the memory
+problem but not this one. The masked request and the model's reply, from the bank form step and from the chat step
+where the note is made, are the failing case for the next prompt rule (a name can be several handles in a row;
+note and type all of them).
