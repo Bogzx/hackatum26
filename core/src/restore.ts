@@ -166,8 +166,8 @@ function refuseAndShow(user: UserChannel, vault: Vault, entry: VaultEntry, field
   code: RefusalCode): RestoreRefused {
   const reason =
     code === 'denied'
-      ? 'the user did not approve typing ' + entry.handle + ' into a ' + field + ' field'
-      : entry.handle + ' is a ' + entry.type + ' value and this is a ' + field + ' field';
+      ? 'the user did not approve typing ' + entry.handle + ' into ' + article(field) + ' field'
+      : entry.handle + ' is ' + article(entry.type) + ' value and this is ' + article(field) + ' field';
   const notice: RefusalNotice = {
     handle: entry.handle,
     valueType: entry.type,
@@ -178,6 +178,13 @@ function refuseAndShow(user: UserChannel, vault: Vault, entry: VaultEntry, field
   };
   user.showRefusal(notice);
   return refused(code, entry.handle, field, reason);
+}
+
+// The word with "a" or "an". The words are value types and field kinds: "an" before a vowel sound ("an IBAN",
+// "an unknown field"), "a URL".
+function article(word: string): string {
+  const w = word.toLowerCase();
+  return 'aeio'.indexOf(w.charAt(0)) >= 0 || w.startsWith('un') ? 'an ' + word : 'a ' + word;
 }
 
 function refused(code: RefusalCode, handle: string, field: string, note: string): RestoreRefused {

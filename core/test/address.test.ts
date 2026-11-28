@@ -116,3 +116,24 @@ describe('address fields', () => {
     expect(r.kind === 'refused' && r.code).toBe('wrong_field');
   });
 });
+
+describe('refusal text', () => {
+  // Shape only: no "a" before a word that starts with a vowel sound ("a address field", "a IBAN value").
+  const badArticle = /\ba (?!URL)[aeiou]/i;
+
+  it('the reasons the phone shows for a refused or denied value read "an" before a vowel', async () => {
+    const s = afterChat();
+    maskText('IBAN DE89 3704 0044 0532 0130 00', s.vault, words, { app: 'org.example.chat', node: 1, fieldKind: 'unknown' });
+    const user = new FakeUserChannel([], false, -1);
+    const refused = await type(delivery, id(delivery, 'field_street'), '<IBAN_1>', s.vault, user);
+    const unlabelled = { ...delivery.screen, nodes: delivery.screen.nodes.map((n) =>
+      n.id === id(delivery, 'field_city') ? { ...n, hint: '' } : n.text === 'Post code and city' ? { ...n, text: 'Extra' } : n) };
+    const denied = await type(unlabelled, id(delivery, 'field_city'), s.city, s.vault, user);
+    expect([refused.kind === 'refused' && refused.code, denied.kind === 'refused' && denied.code]).toEqual(['wrong_field', 'denied']);
+    expect(user.refusals.map((r) => r.fieldKind)).toEqual(['address', 'unknown']);
+    for (const r of user.refusals) {
+      expect(r.reason).not.toMatch(badArticle);
+      expect(r.displayReason ?? '').not.toMatch(badArticle);
+    }
+  });
+});
