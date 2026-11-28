@@ -3,7 +3,7 @@
 # port and scripts/e2e/golden.mjs, which drives the path and checks the bank, the shop (path 5), the chat, Settings
 # (path 4) and the gateway recordings.
 #
-#   scripts/e2e-emulator.sh [--serial HOST:PORT] [--live] [--golden 1,2,3,4,5] [--dist DIR] [--data-dir DIR]
+#   scripts/e2e-emulator.sh [--serial HOST:PORT] [--live] [--golden 1,2,3,4,5,6] [--dist DIR] [--data-dir DIR]
 #                           [--skip-install] [--timeout-s N] [--quiet-s N]
 #
 # Serial: --serial, else ONIRO_DEVICE_SERIAL. HAPs from DIR (default dist/, see scripts/build-haps.sh).
@@ -25,7 +25,7 @@ SERIAL=${ONIRO_DEVICE_SERIAL:-}
 DIST="$ROOT/dist"
 PLANNER=script
 DATA_DIR=""
-GOLDEN=1,2,3,4,5
+GOLDEN=1,2,3,4,5,6
 SKIP_INSTALL=0
 TIMEOUT_S=240
 QUIET_S=30

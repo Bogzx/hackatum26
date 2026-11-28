@@ -1,0 +1,9 @@
+{"thought":"The invoice photo is in the chat.","action":{"type":"open_app","app":"org.blindfold.fixture.chat"}}
+{"thought":"Open the landlord conversation with the photo.","action":{"type":"tap","target":{"text":"Landlord"}}}
+{"thought":"The photo shows the recipient, IBAN and amount; go to the bank.","action":{"type":"open_app","app":"org.blindfold.fixture.bank"}}
+{"thought":"Start a transfer.","action":{"type":"tap","target":{"text":"New transfer"}}}
+{"thought":"Recipient, from the photo.","action":{"type":"type","target":{"hint":"Recipient"},"text":{"capture":"Recipient:? (<TEXT_[0-9]+>(?: <TEXT_[0-9]+>)*)"}}}
+{"thought":"IBAN, the photo's IBAN line.","action":{"type":"type","target":{"hint":"IBAN"},"text":{"capture":"(?:^|\\n)(<IBAN_[0-9]+>)(?:\\n|$)"}}}
+{"thought":"Amount due.","action":{"type":"type","target":{"hint":"Amount"},"text":{"capture":"Amount due:? (<AMOUNT_[0-9]+>)"}}}
+{"thought":"Go to the review screen.","action":{"type":"tap","target":{"text":"Review"}}}
+{"thought":"Ready for the owner to confirm.","action":{"type":"done","summary":"transfer ready for review"}}

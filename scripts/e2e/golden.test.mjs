@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
-  amountValue, bankFields, bankScreenOf, canaryForms, confirmTaps, darkModeOf, deliveryCanaryForms, frontNodes,
+  amountValue, bankFields, bankScreenOf, canaryForms, captureGrantOf, confirmTaps, darkModeOf, deliveryCanaryForms, frontNodes,
   leakCounts, lockStateOf, parseLayout, placeOrderTaps, requestsOf, screenOffOverrideOf, shopOrder, shopScreenOf,
   taskEndOf,
 } from './golden.mjs';
@@ -166,4 +166,16 @@ test('a dropped screen-off override is noticed, so the driver sets it again befo
   assert.equal(screenOffOverrideOf(data('power-no-override.txt')), 0);
   assert.equal(screenOffOverrideOf(data('power-override.txt')), 86_400_000);
   assert.equal(screenOffOverrideOf('[Fail][E001005] Device not found or connected'), 0);
+});
+
+test('agent without the screen capture grant is found, with the token the driver grants it to', () => {
+  assert.deepEqual(captureGrantOf(data('atm-agent-ungranted.json')), { kind: 'not_granted', tokenId: 537031223 });
+});
+
+test('agent holding the screen capture grant is not granted again, so photo text can be read', () => {
+  assert.equal(captureGrantOf(data('atm-agent-granted.json')).kind, 'granted');
+});
+
+test('a missing agent is reported instead of granting to no token', () => {
+  assert.deepEqual(captureGrantOf("Error: BundleName 'org.blindfold.agent' does not exist."), { kind: 'no_app' });
 });
