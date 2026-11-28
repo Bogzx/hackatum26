@@ -48,7 +48,7 @@ import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { frontNodes, lockStateOf, parseLayout, requestsOf, runnerTaskEnds, taskEndOf } from '../e2e/golden.mjs';
+import { frontNodes, lockStateOf, parseLayout, requestsOf, runnerTaskEnds, taskEndOf, unlockStepOf } from '../e2e/golden.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
@@ -337,12 +337,27 @@ export function presentTexts(nodes, texts) {
 
 // ---------- stage ----------
 
+/**
+ * Swipes up while the lock service dump from `readLock` says locked, as golden.mjs's unlockStepOf decides; returns its
+ * last answer: 'unlocked', 'still_locked' or 'lock_state_unknown' (never a blind swipe: on an unlocked phone with
+ * gesture navigation each one goes Home).
+ */
+export async function unlockWith(readLock, swipe) {
+  let step = unlockStepOf(lockStateOf(readLock()), 0);
+  for (let swipes = 1; step === 'swipe'; swipes++) {
+    await swipe();
+    step = unlockStepOf(lockStateOf(readLock()), swipes);
+  }
+  return step;
+}
+
 async function unlock() {
   dev('power-shell wakeup');
-  for (let i = 0; i < 10 && lockStateOf(dev('hidumper -s ScreenlockService -a -all')) !== 'unlocked'; i++) {
+  const step = await unlockWith(() => dev('hidumper -s ScreenlockService -a -all'), async () => {
     oniro(['input', '--type', 'swipe', '--fx', '0.5', '--fy', '0.85', '--fx2', '0.5', '--fy2', '0.25']);
     await pause(1000);
-  }
+  });
+  if (step !== 'unlocked') console.error(`coverage: unlock: ${step}`);
   dev(`power-shell timeout -o ${SCREEN_ON_MS}`);
 }
 

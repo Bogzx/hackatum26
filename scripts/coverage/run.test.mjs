@@ -23,6 +23,7 @@ import {
   selectTasks,
   stepsOf,
   switchState,
+  unlockWith,
   withMarker,
 } from './run.mjs';
 
@@ -308,4 +309,30 @@ test('on the Oniro emulator every task keeps the bundles it names', () => {
   const installed = installedBundles(data('./testdata/bm-dump-a-emulator.txt'));
   for (const task of TASKS) assert.deepEqual(onPhone(task, installed), { kind: 'ok', task }, task.id);
   assert.deepEqual(stageApps(TASKS, installed), [...new Set(TASKS.flatMap((t) => t.apps))]);
+});
+
+/** A phone whose lock service answers with the given dumps in turn (the last one repeats); counts the swipes. */
+function lockScreen(...dumps) {
+  let swipes = 0;
+  const read = () => dumps[Math.min(swipes, dumps.length - 1)];
+  return { read, swipe: async () => { swipes++; }, swipes: () => swipes };
+}
+
+test('the stage never swipes while the lock state cannot be read, so an unlocked phone is not sent Home 10 times', async () => {
+  const phone = lockScreen(data('../e2e/testdata/screenlock-no-target.txt'));
+  assert.equal(await unlockWith(phone.read, phone.swipe), 'lock_state_unknown');
+  assert.equal(phone.swipes(), 0);
+});
+
+test('the stage swipes a locked phone only until the lock service says unlocked', async () => {
+  const locked = data('../e2e/testdata/screenlock-locked.txt');
+  const phone = lockScreen(locked, locked, data('../e2e/testdata/screenlock-unlocked.txt'));
+  assert.equal(await unlockWith(phone.read, phone.swipe), 'unlocked');
+  assert.equal(phone.swipes(), 2);
+});
+
+test('the stage gives up on a lock that stays after 10 swipes', async () => {
+  const phone = lockScreen(data('../e2e/testdata/screenlock-locked.txt'));
+  assert.equal(await unlockWith(phone.read, phone.swipe), 'still_locked');
+  assert.equal(phone.swipes(), 10);
 });
