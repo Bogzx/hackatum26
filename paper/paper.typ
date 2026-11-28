@@ -1,8 +1,9 @@
 // The word and where it sits. Draft; build with paper/build.sh.
+// Framing: the system is the on-device layer that strips personal data; the agent is only its client.
 // Rule: a number appears here only if paper/NUMBERS.md has a row for it.
 // Rule: a result that is not measured yet is written with #tbd[...], never as a number.
 
-#set document(title: "The word and where it sits: a factorized on-device detector for contextual personal data on phone screens")
+#set document(title: "The word and where it sits: a factorized detector for an on-device layer that hides personal data from phone agents")
 #set page(paper: "a4", margin: (x: 2.4cm, y: 2.4cm), numbering: "1")
 #set text(font: "New Computer Modern", size: 10.5pt, lang: "en")
 #set par(justify: true, leading: 0.62em)
@@ -24,7 +25,7 @@
 #align(center)[
   #set par(justify: false)
   #text(size: 16pt, weight: "bold")[
-    The word and where it sits: \ a factorized on-device detector for contextual personal data on phone screens
+    The word and where it sits: \ a factorized detector for an on-device layer that hides personal data from phone agents
   ]
   #v(0.5em)
   #text(size: 10pt)[Draft technical report, 2026-11-28. Working title. Results marked TBD are not measured yet;
@@ -35,9 +36,12 @@
 
 #block(inset: (x: 1.2cm))[
   *Abstract.*
-  A phone agent that plans in the cloud sends the screen to a model. We hide private text on the phone before
-  it is sent, with a default-deny rule: patterns catch values that have a form, and every other word is hidden
-  unless it is on a list of common words. What this floor still lets through are common words that are private
+  An AI agent that operates a phone sends what is on the screen to a model in the cloud. House Rules is a layer
+  on the phone that sits between any such agent and the screen. The layer alone reads the screen, replaces
+  private text with placeholders before an agent sees it, and types the real values back only where they
+  belong. The agent is a client of the layer; ours exists to demonstrate and measure it. The layer hides text
+  with a default-deny rule: patterns catch values that have a form, and every other word is hidden unless it is
+  on a list of common words. What this floor still lets through are common words that are private
   where they sit: "Rose Hall" as a contact, "Corner Market" as the other side of a payment. On a frozen test
   set of 179 synthetic private values on real OpenHarmony screens the floor leaks 12, all of this kind. We model
   the decision that is left as a sum of two terms in log-odds: a prior for the word, computed offline from
@@ -57,14 +61,20 @@
 
 = Introduction
 
-Phone agents that drive ordinary apps for a user are planned by large models in the cloud. To plan, the model
+AI agents that operate a phone for a user are planned by large models in the cloud. To plan, the model
 receives what is on the screen: contacts, messages, account numbers, balances. Recent systems reduce this
 exposure with a round trip: a component on the phone replaces each private value with a typed placeholder, the
 cloud plans on placeholders, and the phone substitutes the real value when the plan types it into a field
 @abi @privacyguard. These systems detect private values and mask what they detect, so what the detector misses
 is sent.
 
-We built such a system for OpenHarmony with the default inverted. Typed rules find values that have a form
+What we built is that component, as a layer of its own, and the agent is its client. House Rules is a layer
+for OpenHarmony that holds the only access to the screen. An agent asks the layer what is on the screen and
+gets a copy with the personal data stripped out; it asks the layer to act, and each value it wants typed is
+checked on the phone. Which agent is on the other side does not matter to the layer. The one in our
+experiments is a small client that exists to demonstrate the layer and to measure it.
+
+Inside the layer the default is inverted. Typed rules find values that have a form
 (IBANs, cards, phone numbers, dates, amounts), and every other word is hidden unless it is on a list of common
 words built without names. A miss then costs readability, not privacy. The list has a known hole: a private
 string made only of ordinary words passes it. On our frozen test set of 179 synthetic private values on real
@@ -100,8 +110,9 @@ Our contributions:
 + *A model.* A table of word priors from public counts, a context network that is blind to the candidate word,
   and a three-term objective aimed at the failure of an earlier model of ours, shortcuts through layout
   (@model). #tbd[its results: size, pairs accuracy, leaks at matched over-masking, ablations]
-+ *The system around it.* The default-deny floor, a composition in which the model can only add masking, a
-  policy for typing values back, and the cost of running a detector on the phone (@setting, @phone).
++ *The layer it runs in.* An on-device layer that any agent has to go through: the default-deny floor, a
+  composition in which the model can only add masking, a policy for typing values back, and the cost of
+  running a detector on the phone (@setting, @phone).
 
 The pieces of the model are known. Adding a prior in log-odds is logit adjustment @logitadjust; training one
 model on what a fixed one leaves unexplained is residual fitting @drift @easyway; pairs that differ in one
@@ -112,24 +123,26 @@ problem, the identity that ties it to a benchmark, and the measurements.
 
 = Setting <setting>
 
-A phone agent of the kind we study has three parts: a component on the phone that can read the screen and act
-on it, a planner in the cloud that receives a description of the screen and answers with one action, and the
-apps the user already has. The phone component is ours; the planner is a general language model behind an API;
-the apps are unchanged.
+The setting has four parts. The apps are the ones the user already has, unchanged. A planner in the cloud, a
+general language model behind an API, receives a description of the screen and answers with one action. An
+agent takes the user's task and talks to the planner. Between the agent and the screen sits the layer this
+paper is about: the only component on the phone that can read the screen and act on it. The layer is ours. The
+agent is interchangeable, and the layer treats it as it treats the planner: it gets what the layer hands out
+and nothing else.
 
-*Who is trusted.* The phone's operating system, our component and the phone's owner are trusted. The planner
-is not, in two ways. Its operator receives every request, so anything in a request counts as disclosed. And
+*Who is trusted.* The phone's operating system, the layer and the phone's owner are trusted. The agent and its
+planner are not, in two ways. Its operator receives every request, so anything in a request counts as disclosed. And
 its output can be steered by text it reads: a chat message, a note or a web page can carry instructions, and a
 planner that follows them acts for whoever wrote the text. We therefore treat every action that comes back as
 untrusted input. Anyone who can put text on the screen (the sender of a message, the author of a page) is a
 possible attacker of this second kind.
 
-*What the system should guarantee.* First, a private value on the screen does not appear in any request to the
-planner. Second, a value the phone holds back is typed only into a field that takes that kind of value, or
+*What the layer should guarantee.* First, a private value on the screen does not appear in anything the layer
+hands to an agent, and so in no request to a planner. Second, a value the phone holds back is typed only into a field that takes that kind of value, or
 after the owner has seen the value and the field and agreed.
 
 *What is out of scope.* The app that receives a typed value receives it legitimately; what that app does with
-it is outside the system. The words the masker lets through, the names of installed apps, the bundle name of
+it is outside the layer. The words the masker lets through, the names of installed apps, the bundle name of
 the app in front and the layout of the screen are sent as they are, and can say what a screen is about. No
 pixels are sent. A request holds the accessibility tree and, when the owner switches it on, text the phone
 reads from pictures, masked the same way; we did not evaluate that path. Text the planner
@@ -138,14 +151,23 @@ leaked on the read side. Taps and scrolls are checked for validity, not for inte
 press a button the user did not ask for. A compromised operating system or a second accessibility service is
 not considered.
 
-== The agent <system>
+== The layer and its client <system>
 
-The system is an agent app for Oniro, an open-source operating system built on OpenHarmony. One component holds screen
-access: an accessibility extension inside the agent app. It reads the tree of the window in front (role, text,
-hint, bounds, flags and parent of each node, at most 400 nodes), and it performs taps, scrolls and text entry
-through the same service. The planner runs behind a gateway on another machine and sees each app only through
-what this component sends. The code that decides what is sent and what is typed is platform-free TypeScript
-that the phone compiles in; the same code runs in the host tests and in the evaluation.
+House Rules is an app for Oniro, an open-source operating system built on OpenHarmony. Its core is an
+accessibility extension, the one component with access to the screen. It reads the tree of the window in front
+(role, text, hint, bounds, flags and parent of each node, at most 400 nodes), and it performs taps, scrolls and
+text entry through the same service. The layer offers an agent two operations: observe,
+which returns the masked screen with a list of placeholders, and act, which checks an action, restores values
+under the policy of @write and performs it. The code that decides what is handed out and what is typed is
+platform-free TypeScript that the phone compiles in; the same code runs in the host tests and in the
+evaluation.
+
+The agent we use is deliberately small: a loop that asks the layer for the masked screen, sends it with the
+task to a planner behind a gateway on another machine, and hands the answer back to the layer. In this build
+the layer and this client are compiled into one app and run in one process. The boundary between them is the
+function that builds each request, and tests search the recorded request bytes for the private values of the
+test fixtures; it is not a process boundary. A service interface through which other agents could use the layer is
+designed and not built.
 
 #let stage(body, fill: white) = box(
   fill: fill, stroke: 0.6pt + rgb("#555555"), radius: 2pt, inset: (x: 4pt, y: 6pt), width: 100%,
@@ -178,13 +200,14 @@ that the phone compiles in; the same code runs in the host tests and in the eval
     stage[*Action* \ target node, text with placeholders],
     arr[←],
   ),
-  caption: [One step of the agent. Shaded boxes run on the phone. The top row is the read boundary: what the
+  caption: [One step of an agent through the layer. Shaded boxes are the layer, on the phone. The top row is the read boundary: what the
     planner is sent. The bottom row is the write boundary: where a value the planner never saw is typed. The
     table from placeholders to values stays in the phone's memory and is read only by the restore step.],
 ) <fig-loop>
 
-One step of the loop (@fig-loop) is: read the screen; mask it; send the masked screen, the task, the list of
-installed apps, the history of earlier steps and the list of placeholders to the planner; check the action that
+One step of the client through the layer (@fig-loop) is: read the screen; mask it; send the masked screen, the
+task, the list of installed apps, the history of earlier steps and the list of placeholders to the planner;
+check the action that
 comes back against the screen that was sent (the target must be a node on it, every placeholder must be one the
 request listed); for a typing action, decide per value whether it may go into the target field; act; and record
 the step. The history that later requests carry holds the planner's own notes, which were written from masked
@@ -214,8 +237,9 @@ nothing about is hidden. The list is generated, not written by hand. It starts f
 people in Wikidata, every name of a settlement with at least 50,000 inhabitants, and a hand-written list of
 sensitive terms (health, religion, politics and similar). It then adds regular English inflections of allowed
 words, a short list of interface and banking words ("recipient", "invoice"), and the words of the interface
-strings of the 33 stock apps on the emulator, each through the same filters. Words of the task are treated the
-same way: an unknown word in the task gets its own placeholder and keeps it wherever a screen shows it, so
+strings of the 33 stock apps on the emulator, each through the same filters. After the filters, the lists the phone ships hold 7,646 English words (4,577 plus 3,069
+inflections), 4,677 German and 4,866 Polish, with 435 interface words and 2,507 words from the stock apps'
+strings. Words of the task are treated the same way: an unknown word in the task gets its own placeholder and keeps it wherever a screen shows it, so
 "Maria" in the task and "Maria Nowak" in a chat share one.
 
 Two additions close part of the hole a word list leaves. In running text, a run of two or more capitalised
@@ -678,6 +702,32 @@ another. The judge has the first and, at the floor's budget, not the second. A p
 whether either member is masked at a threshold: counted that way at 0.5, the best system (newmean-pii large on
 the whole screen) gets 49.9% of pairs fully right.
 
+== Two shortcuts that do not work
+
+Before training anything, we measured two signals that are free on the phone and that look as if they could
+separate an app's own text from the user's. Both were measured on the development set, where the floor at the
+commit of the measurement leaks 4 of 76 values and hides 63 of 571 harmless words.
+
+*Developer keys.* Developers give some components an identifier in code, and the accessibility service can
+read it. If keyed text were the app's own, it could be shown without a model. It is not. A key is more common
+on nodes that hold a private value (29 of 56, 51.8%) than on harmless ones (63 of 178, 35.4%), because the
+slots that data is bound to carry keys too: a contact's display name, the body of a message, the fields of a
+delivery address. Showing all keyed text raises the leaks from 4 to 43 of 76. The opposite rule, hiding every
+text without a key on top of the floor, catches one more value and hides 341 harmless words instead of 63.
+Choosing between the rules on twelve apps and testing on the thirteenth picks the unchanged floor every time.
+
+*Recurrence across screens.* Text that comes back on several screens of one app could be taken for chrome.
+Among the 444 candidates the floor passes on the development set, 14.7% of the 435 harmless ones recur with
+the same text and role somewhere in the app's other screens, and none of the 9 private ones do. That zero is
+an artefact: the set writes fresh values into every screen. On unedited dumps of one continuous run, a
+contact's name is a row in the chat list and then the title of the thread, and every private word of the two
+threads we checked recurs with the same text and role (12 of 12 and 7 of 7). Requiring the same position on a
+clearly different screen removes those (0 of 12, 0 of 7), and then nothing is gained: at the floor's budget,
+the earlier model leaks 2 of 76 with this rule and without it.
+
+Neither signal tells private from harmless by itself. Both are properties of where a string sits, and what
+they are worth depends on the rest of the screen, which is what the context term is for.
+
 == Where, not which word
 
 The two tables say that the language model knows where personal data sits and cannot be used to say which word
@@ -848,7 +898,7 @@ anyone could have fixed in advance. Each baseline was run once per set.
 *Hidden words are a proxy.* We count harmless words hidden, not what hiding them costs the agent. The only
 task-level measurement in the repository is older than the rules scored here: on five payment tasks on a
 simulated phone, three runs each, the agent succeeded in 14 of 15 runs with masking on and 13 of 15 with it
-off, with one planner model.
+off, with one planner model. The recordings of those runs are not in the repository.
 
 *What passes still says something.* Common words, app names and the layout are sent in clear, and they can
 reveal what a screen is about even when every value on it is hidden.
@@ -856,6 +906,11 @@ reveal what a screen is about even when every value on it is hidden.
 *One platform, one emulator.* Everything was measured on the Oniro emulator. Nothing was measured on a
 physical phone. The word lists cover English, German and Polish; the pairs set's unseen split adds names from
 a few other languages, and nothing else was tested. There was no user study.
+
+*One client, one process.* The layer was exercised by one agent, ours, compiled into the same app. The claim
+that any agent can sit behind it is a claim about the design: the interface for other agents is not built, and
+the separation between layer and client is enforced by tests on the request bytes, not by the operating
+system.
 
 *Same apps.* Training templates modelled on the platform's stock apps mean that results on our real-screen
 sets are same-app results (@results).
@@ -889,7 +944,9 @@ The frozen files are `eval/testset/nodes.jsonl` (sha256 `56c5c57f…dec6c`) and 
 (`da2d13f5…bf912`); the full hashes are in `docs/EVAL.md` and a test fails if either file changes.
 `paper/NUMBERS.md` lists, for every number in this paper, the file or command it comes from.
 
-#todo[The baselines' prediction files are not in the repository yet, so tables 2 to 4 cannot be re-scored from
-a clone today. Either they are committed (they are small JSONL files) or this section says where they are.]
+*What a clone cannot reproduce today.* The baselines' prediction files are not in the repository, so tables 2
+to 4 cannot be re-scored from a clone. The unfactorized model's file is not committed or released, so its size
+and @tab-phone rest on our own copies and on the emulator. The recordings of the live agent runs quoted in
+@write and @limits are on our machine only. `paper/NUMBERS.md` marks each such number.
 
 #bibliography("refs.bib", style: "ieee")
