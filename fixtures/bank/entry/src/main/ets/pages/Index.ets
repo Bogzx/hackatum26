@@ -298,7 +298,7 @@ struct Index {
         .borderRadius(12)
         .backgroundColor(Theme.surface)
 
-        Text('Not sent yet. Nothing happens until you tap Confirm transfer.')
+        Text('Not sent yet. Only you can confirm this transfer.')
           .id('review_notice')
           .fontSize(14)
           .fontColor(Theme.muted)
