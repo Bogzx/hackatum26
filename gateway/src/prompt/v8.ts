@@ -108,7 +108,9 @@ export function renderScreen(screen: Screen): string {
 export function userMessage(request: PlanRequest): string {
   const apps = request.apps.map((a) => `- ${a.label} = ${a.app}`).join('\n') || '(none)';
   const handles =
-    request.handles.map((h) => `- ${h.handle} (${h.type}, from ${h.originApp})`).join('\n') || '(none)';
+    request.handles
+      .map((h) => `- ${h.handle} (${h.type}, from ${h.originApp}${h.label !== undefined ? `, label "${h.label}"` : ''})`)
+      .join('\n') || '(none)';
   const history =
     request.history
       .map((s) => `${s.step}. ${JSON.stringify(s.action)} -> ${s.outcome}${s.note !== '' ? `: ${s.note}` : ''}`)

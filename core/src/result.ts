@@ -173,12 +173,14 @@ export interface ImageTextDenied {
 
 export type ImageTextResult = ImageTextRead | DetectorUnavailable | ImageTextDenied | DetectorFailed;
 
-export type OwnerSecretKind = 'name' | 'iban' | 'address' | 'phone' | 'email';
+// 'detail': any other value the owner keeps (a document number, a date of birth, a member code), named by its label.
+export type OwnerSecretKind = 'name' | 'iban' | 'address' | 'phone' | 'email' | 'detail';
 
 // A value the owner saved on the phone. Never leaves the device.
 export interface OwnerSecret {
   kind: OwnerSecretKind;
   value: string;
+  label?: string; // a detail's label, as the owner wrote it ("Document number"); unused for the other kinds
 }
 
 // `secrets` is empty when the owner saved nothing.

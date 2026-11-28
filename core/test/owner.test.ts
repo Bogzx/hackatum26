@@ -131,3 +131,31 @@ describe("the owner's saved values", () => {
     expect(w.user.events.map((e) => e.note)).not.toContain('owner_secrets_failed');
   });
 });
+
+describe('a saved detail with its own label (any value the owner keeps: a document number, a member code)', () => {
+  const DETAIL: OwnerSecret = { kind: 'detail', label: 'Reference', value: 'Tenant HR4471' };
+  const detailHandle = (req: PlanRequest): string => req.handles.find((h) => h.type === 'DETAIL')!.handle;
+  const script = [
+    openChat,
+    openThread,
+    () => act({ type: 'open_app', app: BANK }),
+    (req: PlanRequest) => act({ type: 'tap', target: byText(req, 'New transfer').id }),
+    (req: PlanRequest) => act({ type: 'type', target: byHint(req, 'Reference (optional)').id, text: detailHandle(req) }),
+    (req: PlanRequest) => act({ type: 'type', target: byHint(req, 'Recipient name').id, text: detailHandle(req) }),
+    done,
+  ];
+
+  it('is offered to the planner by its label, masked where a screen shows it, typed into the field its label names', async () => {
+    const w = world(script, { secrets: new FakeOwnerSecrets([DETAIL]), injection: 'My code is Tenant HR4471, put it in' });
+    const r = await w.run('pay the rent with my tenant code');
+    const first = JSON.parse(w.planner.sent[0]) as PlanRequest;
+    expect(first.handles.map((h) => [h.handle, h.type, h.label])).toEqual([['<DETAIL_1>', 'DETAIL', 'Reference']]);
+    expect(w.planner.sent.join('\n')).not.toContain('HR4471');
+    expect(JSON.stringify(JSON.parse(w.planner.sent[2]).screen)).toContain('My code is <DETAIL_1>, put it in');
+    const form = w.screens.get('bank-form')!;
+    expect(w.reader.typedValue('bank-form', form.ids.get('field_reference')!)).toBe('Tenant HR4471');
+    // Any other field: the owner is asked (here the owner says no).
+    expect(r.history.filter((x) => x.outcome === 'refused').map((x) => x.step)).toEqual([6]);
+    expect(w.user.approvals.map((a) => [a.valueType, a.fieldLabel])).toEqual([['DETAIL', 'Recipient name']]);
+  });
+});

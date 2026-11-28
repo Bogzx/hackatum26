@@ -4,6 +4,7 @@ import { FakeUserChannel } from '../src/fakes/others';
 import { defaultWords, maskScreen, maskText } from '../src/masker';
 import { RawScreen } from '../src/result';
 import { Destinations, restoreType } from '../src/restore';
+import { detailVerdict } from '../src/sink';
 import { Vault } from '../src/vault';
 import bankForm from './fixtures/bank-form.json';
 import bankHome from './fixtures/bank-home.json';
@@ -221,5 +222,20 @@ describe('a value also seen in a password field keeps the password restriction',
     const r = await restoreType(action, form.screen, vault, user, new Destinations());
     expect(user.approvals.map((a) => [a.handle, a.fieldKind])).toEqual([[handle, 'name']]);
     expect(r.kind === 'refused' && r.code).toBe('denied');
+  });
+});
+
+describe("an owner detail goes on its own only into the field its label names", () => {
+  it('matches the label as whole words in the hint or label, ignoring case, punctuation and extra words', () => {
+    expect(detailVerdict('Document number', ['', 'Document number *'])).toBe('allow');
+    expect(detailVerdict('document  number', ['Your DOCUMENT-NUMBER', ''])).toBe('allow');
+    expect(detailVerdict('Date of birth', ['Date of birth (DD.MM.YYYY)', ''])).toBe('allow');
+  });
+
+  it('asks for a field that names something else, only part of the label, or nothing', () => {
+    expect(detailVerdict('Document number', ['Phone number', ''])).toBe('ask');
+    expect(detailVerdict('Document number', ['Number', 'Document'])).toBe('ask');
+    expect(detailVerdict('Document number', ['', ''])).toBe('ask');
+    expect(detailVerdict('', ['Document number', ''])).toBe('ask');
   });
 });

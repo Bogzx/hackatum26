@@ -135,6 +135,18 @@ describe('POST /api/plan', () => {
     expect(sent.handles.map((h) => h.source)).toEqual(['rule', 'model']);
   });
 
+  it('plans for a phone that offers an owner detail by its label, and the model is told which handle that label is', async () => {
+    const llm = new FakeLlm([TYPE_IBAN]);
+    const gw = await gateway(llm);
+    const handles: HandleInfo[] = [
+      { handle: '<IBAN_1>', type: 'IBAN', originApp: 'org.example.chat', source: 'rule' },
+      { handle: '<DETAIL_1>', type: 'DETAIL', originApp: '', source: 'owner', label: 'Document number' },
+    ];
+    const { status } = await post(gw.url, JSON.stringify(request({ handles })));
+    expect(status).toBe(200);
+    expect(JSON.stringify(llm.calls[0])).toContain('<DETAIL_1> (DETAIL, from , label \\"Document number\\")');
+  });
+
   it('plans on a screen where the phone could not read one node\'s position (bounds []) instead of ending the task', async () => {
     const llm = new FakeLlm([TYPE_IBAN]);
     const gw = await gateway(llm);

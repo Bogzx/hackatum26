@@ -8,6 +8,48 @@ import { ValueType } from './rules/span';
 
 export type SinkVerdict = 'allow' | 'ask' | 'refuse';
 
+// An owner detail goes on its own only into a field whose hint or visible label holds the detail's label as whole
+// words, ignoring case, punctuation and spacing ("Document number" fits "Document number *"); any other field asks.
+export function detailVerdict(label: string, fieldTexts: string[]): SinkVerdict {
+  const want = words(label);
+  if (want.length === 0) {
+    return 'ask';
+  }
+  for (const t of fieldTexts) {
+    const have = words(t);
+    for (let i = 0; i + want.length <= have.length; i++) {
+      let all = true;
+      for (let k = 0; k < want.length && all; k++) {
+        all = have[i + k] === want[k];
+      }
+      if (all) {
+        return 'allow';
+      }
+    }
+  }
+  return 'ask';
+}
+
+// Lower-case runs of letters and digits.
+function words(text: string): string[] {
+  const out: string[] = [];
+  let cur = '';
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charAt(i);
+    const lower = c.toLowerCase();
+    if (lower !== c.toUpperCase() || (c >= '0' && c <= '9')) {
+      cur += lower;
+    } else if (cur.length > 0) {
+      out.push(cur);
+      cur = '';
+    }
+  }
+  if (cur.length > 0) {
+    out.push(cur);
+  }
+  return out;
+}
+
 export function sinkVerdict(type: ValueType, field: FieldKind): SinkVerdict {
   switch (field) {
     case 'iban':
