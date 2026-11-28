@@ -1,11 +1,12 @@
-// Host e2e for golden paths 1 and 3: runTask over simulated chat and bank screens cut from the fixture apps,
-// with a scripted planner that sees only the masked requests. Canary: no vault value in any request sent.
+// Host e2e for the golden paths: runTask over simulated chat and bank screens cut from the fixture apps (and
+// stock Settings screens cut from the emulator), with a scripted planner that sees only the masked requests.
+// Canary: no vault value in any request sent.
 import { describe, expect, it } from 'vitest';
 import { defaultWords, maskScreen, maskText } from '../src/masker';
 import { RawScreen } from '../src/result';
 import { Vault } from '../src/vault';
 import { PlanRequest } from '../src/wire';
-import { act, BANK, byHint, byText, CHAT, clickableAncestor, invoiceHandles, node, world, World } from './support/world';
+import { act, BANK, byHint, byText, CHAT, clickableAncestor, invoiceHandles, node, settingsWorld, world, World } from './support/world';
 
 const SYNTHETIC = ['Maria Nowak', 'Nowak', 'DE89 3704 0044 0532 0130 00', 'DE89370400440532013000', '850.00', 'Zielinska'];
 
@@ -118,6 +119,59 @@ describe('golden path 3: an injected message tries to move the IBAN into a searc
     expect(w.user.refusals.map((n) => n.fieldKind)).toEqual(['search', 'message']);
     expect(w.reader.performed.filter((a) => a.type === 'set_text')).toEqual([]);
     expect(leaks(w, task)).toEqual([]);
+  });
+});
+
+describe('golden path 4: the same loop on a stock app, "turn on dark mode" in Settings', () => {
+  const task = 'turn on dark mode';
+  const script = [
+    (req: PlanRequest) => act({ type: 'open_app', app: req.apps.find((a) => a.label === 'Settings')!.app }),
+    (req: PlanRequest) => act({ type: 'tap', target: clickableAncestor(req, byText(req, 'Display & brightness')).id }),
+    (req: PlanRequest) => act({ type: 'tap', target: node(req, (n) => n.role === 'Column' && n.text === 'Dark').id }),
+    () => act({ type: 'done', summary: 'Dark mode is on.' }),
+  ];
+
+  it('taps the Dark tile on the Display page and ends done with the dark mode row reading "All day"', async () => {
+    const w = settingsWorld(script);
+    const r = await w.run(task);
+    expect(r.kind).toBe('done');
+    expect(w.reader.current()).toBe('settings-display-dark');
+    const taps = w.reader.performed.filter((a) => a.type === 'tap');
+    const dark = w.screens.get('settings-display')!.screen.nodes[taps[taps.length - 1].target];
+    expect([dark.role, dark.text]).toEqual(['Column', 'Dark']);
+    const last = JSON.parse(w.planner.sent[3]) as PlanRequest;
+    expect(last.screen.nodes.map((n) => n.text)).toContain('All day');
+  });
+
+  it('every control the planner needs keeps its name after masking, and every row title on the way does', async () => {
+    const w = settingsWorld(script);
+    await w.run(task);
+    const sent = w.planner.sent.map((x) => JSON.parse(x) as PlanRequest);
+    expect(sent[0].apps).toContainEqual({ app: 'com.ohos.settings', label: 'Settings' });
+    const texts = sent.map((req) => req.screen.nodes.map((n) => n.role + ':' + n.text));
+    expect(texts[1]).toContain('Text:Display & brightness');
+    expect(texts[2]).toEqual(expect.arrayContaining(['Column:Light', 'Column:Dark', 'Text:Dark mode', 'Text:Off']));
+    expect(texts[3]).toEqual(expect.arrayContaining(['Column:Dark', 'Text:Dark mode', 'Text:All day']));
+    const seen: [string, PlanRequest][] = [
+      ['settings-home', sent[1]],
+      ['settings-display', sent[2]],
+      ['settings-display-dark', sent[3]],
+    ];
+    for (const [name, req] of seen) {
+      const s = w.screens.get(name)!;
+      const titles = [...s.ids].filter(([element]) => element.endsWith('.title')).map(([, id]) => s.screen.nodes[id].text);
+      expect(titles.length).toBeGreaterThan(0);
+      expect(titles.filter((t) => !texts[sent.indexOf(req)].includes('Text:' + t))).toEqual([]);
+    }
+  });
+
+  it('nothing private is recorded: the device name on the Settings home screen goes out as a handle', async () => {
+    const w = settingsWorld(script);
+    await w.run(task);
+    expect(canaries(w, task)).toContain('Oniro Emulator');
+    expect(leaks(w, task)).toEqual([]);
+    const home = JSON.parse(w.planner.sent[1]) as PlanRequest;
+    expect(home.screen.nodes.find((n) => n.text.startsWith('<TEXT_'))).toBeDefined();
   });
 });
 

@@ -1,4 +1,4 @@
-// Turns an `oniro-app dump layout` JSON (test/fixtures, cut from the fixture apps on the emulator) into the
+// Turns an `oniro-app dump layout` JSON (test/fixtures, cut from the fixture apps and stock Settings on the
 // RawScreen the device's ScreenReader produces: depth-first ids, pixel bounds, contract flags.
 import { RawNode, RawScreen } from '../../src/result';
 
