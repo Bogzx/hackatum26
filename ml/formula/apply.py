@@ -39,17 +39,18 @@ def main() -> None:
     c = json.load(open(a.constants, encoding="utf-8"))
     kappa = {r["id"]: r["kappa"] for r in read_jsonl(a.kappa)}
     pred: dict[str, list[dict]] = defaultdict(list)
-    n = 0
+    n = skipped = 0
     for r in read_jsonl(a.scores):
-        if r["id"] not in kappa:
-            raise SystemExit(f"candidate in a node that is not scored: {r['id']}")
+        if r["id"] not in kappa:  # a node the set does not score: the scorers ignore it too
+            skipped += 1
+            continue
         z = rule_logit(c, kappa[r["id"]], float(r["logit"]), float(r["g"]))
         pred[r["id"]].append({"start": r["start"], "end": r["end"], "score": 1.0 / (1.0 + math.exp(-z))})
         n += 1
     with open(a.out, "w", encoding="utf-8") as fh:
         for k in sorted(pred):
             fh.write(json.dumps({"id": k, "spans": pred[k]}) + "\n")
-    print(f"apply: {n} candidates in {len(pred)} nodes -> {a.out}")
+    print(f"apply: {n} candidates in {len(pred)} nodes -> {a.out} ({skipped} outside scored nodes, skipped)")
 
 
 if __name__ == "__main__":
