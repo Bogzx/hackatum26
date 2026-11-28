@@ -4,6 +4,7 @@ import { image } from '@kit.ImageKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { DetectorFailed, ImageTextResult } from 'blindfold_core';
 import { PhotoText } from './PhotoText';
+import { PhotoProgress } from './ScanBoxes';
 
 export interface PhotoPicked {
   kind: 'ok';
@@ -24,7 +25,7 @@ export type PhotoPick = PhotoPicked | PhotoPickCancelled | PhotoPickFailed;
 // Where "Add from photo" gets a photo and its text lines.
 export interface PhotoSource {
   pick(): Promise<PhotoPick>;
-  read(uri: string): Promise<ImageTextResult>;
+  read(uri: string, progress?: PhotoProgress): Promise<ImageTextResult>;
 }
 
 // The system file picker (no storage permission: the owner picks one image file and the app gets read access to
@@ -57,14 +58,14 @@ export class PickedPhotoSource implements PhotoSource {
     }
   }
 
-  async read(uri: string): Promise<ImageTextResult> {
+  async read(uri: string, progress?: PhotoProgress): Promise<ImageTextResult> {
     let file: fileIo.File | undefined = undefined;
     let source: image.ImageSource | undefined = undefined;
     try {
       file = fileIo.openSync(uri, fileIo.OpenMode.READ_ONLY);
       source = image.createImageSource(file.fd);
       // A reader per photo: its two models (~150 MB) are not kept in the app between imports.
-      const r = await new PhotoText(this.ctx).read(source);
+      const r = await new PhotoText(this.ctx).read(source, progress);
       if (r.kind !== 'ok') {
         hilog.warn(0xB1F0, 'BFPHOTO', 'read %{public}s: %{public}s', r.kind, JSON.stringify(r));
       }

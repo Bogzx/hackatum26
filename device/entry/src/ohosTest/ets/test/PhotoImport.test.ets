@@ -3,6 +3,7 @@ import { DetectorFailed, ImageTextLine, ImageTextRead, ImageTextResult, OwnerSec
 import { FakeOwnerSecrets } from '../../../main/ets/vault/FakeOwnerSecrets';
 import { PhotoDraft, PhotoImportModel, StoreDetailSaver } from '../../../main/ets/vault/PhotoImportModel';
 import { PhotoPick, PhotoPickCancelled, PhotoPicked, PhotoSource } from '../../../main/ets/vault/PhotoSource';
+import { PhotoProgress, ScanBox } from '../../../main/ets/vault/ScanBoxes';
 import { SecretList } from '../../../main/ets/vault/OwnerSecrets';
 
 // Lines of the synthetic specimen ID card as the phone's OCR read them (PhotoText on the emulator).
@@ -34,7 +35,13 @@ class ScriptedSource implements PhotoSource {
     return this.picked;
   }
 
-  async read(uri: string): Promise<ImageTextResult> {
+  async read(uri: string, progress?: PhotoProgress): Promise<ImageTextResult> {
+    if (progress !== undefined) {
+      progress.size(1050, 660);
+      for (const l of (this.result as ImageTextRead).lines ?? []) {
+        progress.line(l);
+      }
+    }
     return this.result;
   }
 }
@@ -124,6 +131,44 @@ export default function photoImportTest() {
       const plain = await model(new ScriptedSource(picked(), lines([line('Happy birthday!', [0, 0, 200, 30])])),
         new FakeOwnerSecrets());
       expect(plain.phase).assertEqual('nothing');
+    })
+
+    // The scan screen draws a box per line while reading and a labelled box over each kept field's value.
+    it('every_line_read_becomes_a_box_on_the_photo_and_each_field_knows_where_its_value_is', 0, async () => {
+      const m = await model(new ScriptedSource(picked(), lines(SPECIMEN)), new FakeOwnerSecrets());
+      expect(m.seen.length).assertEqual(SPECIMEN.length);
+      expect(m.photoRatio).assertEqual(1050 / 660);
+      const surname = m.drafts.find((x: PhotoDraft) => x.label === 'Surname');
+      const box = (surname as PhotoDraft).box as ScanBox;
+      expect(Math.round(box.x * 1050)).assertEqual(268);
+      expect(Math.round(box.y * 660)).assertEqual(121);
+      expect(Math.round((box.x + box.w) * 1050)).assertEqual(414);
+      expect(Math.round((box.y + box.h) * 660)).assertEqual(150);
+    })
+
+    it('a_two_line_value_gets_one_box_around_both_lines_and_an_edit_keeps_it', 0, async () => {
+      const addr = [
+        line('Address', [268, 360, 360, 384]),
+        line('Hauptstrasse 12a', [268, 388, 440, 414]),
+        line('80331 Muenchen', [268, 416, 430, 442]),
+      ];
+      const m = await model(new ScriptedSource(picked(), lines(addr)), new FakeOwnerSecrets());
+      const d = m.drafts[0];
+      expect(d.value).assertEqual('Hauptstrasse 12a, 80331 Muenchen');
+      const box = d.box as ScanBox;
+      expect(Math.round(box.y * 660)).assertEqual(388);
+      expect(Math.round((box.y + box.h) * 660)).assertEqual(442);
+      m.setValue(d.key, 'Elsewhere 1');
+      m.setLabel(d.key, 'Home');
+      expect((m.drafts[0].box as ScanBox).h).assertEqual(box.h);
+    })
+
+    it('closing_drops_the_photo_and_its_boxes', 0, async () => {
+      const m = await model(new ScriptedSource(picked(), lines(SPECIMEN)), new FakeOwnerSecrets());
+      expect(m.photoUri.length > 0).assertTrue();
+      m.close();
+      expect(m.photoUri).assertEqual('');
+      expect(m.seen.length).assertEqual(0);
     })
 
     it('closing_drops_the_read_values', 0, async () => {

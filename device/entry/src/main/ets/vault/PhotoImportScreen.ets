@@ -1,15 +1,17 @@
 import { Theme } from '../ui/view/Theme';
 import { MAX_LABEL_CHARS, MAX_SECRET_CHARS, SecretFailure } from './OwnerSecrets';
 import { photoImport, PhotoDraft, PhotoImportModel } from './PhotoImportModel';
+import { ScanBox } from './ScanBoxes';
 
 class Copy {
   static readonly title: string = 'Add from photo';
   static readonly back: string = '‹ Back';
   static readonly picking: string = 'Choose a photo of a card or a document.';
   static readonly reading: string = 'Reading the photo on this phone';
-  static readonly readingHint: string = 'The photo and its text stay on the phone.';
+  static readonly readingLines: string = 'lines read';
+  static readonly neverSent: string = 'The photo is never sent.';
   static readonly reviewHint: string =
-    'Read on this phone. Fix or rename each field; only the ones you keep are saved, encrypted.';
+    'Fix or rename each field; only the ones you keep are saved, encrypted.';
   static readonly keep: string = 'Keep';
   static readonly label: string = 'Label';
   static readonly value: string = 'Value';
@@ -22,6 +24,14 @@ class Copy {
   static readonly done: string = 'Done';
   static readonly savedHint: string = 'The agent sees only a placeholder for each, and the phone types it only into ' +
     'a field with the same label; anywhere else it asks you first.';
+}
+
+function pct(fraction: number): string {
+  return `${(fraction * 100).toFixed(2)}%`;
+}
+
+function secondsText(ms: number): string {
+  return `${(ms / 1000).toFixed(1)} s`;
 }
 
 function unusedText(n: number): string {
@@ -64,6 +74,80 @@ export struct PhotoImportScreen {
     .width('100%')
     .padding({ left: 16, right: 16, top: 10, bottom: 4 })
     .backgroundColor(Theme.surface)
+  }
+
+  // The picked photo with a box over every line read so far (while reading) or over each kept field's value, with
+  // the field's label as a chip above it (when done). Boxes and chips only fade in (0.2 s); every box is on screen
+  // without the motion. The SDK has no call for the system's reduce-motion setting, so the fade is the only motion.
+  @Builder
+  Photo(done: boolean) {
+    Column() {
+      Stack({ alignContent: Alignment.TopStart }) {
+        Image(this.model.photoUri)
+          .id('photo_image')
+          .width('100%')
+          .height('100%')
+          .objectFit(ImageFit.Contain)
+          .borderRadius(6)
+          .accessibilityText('The photo you picked')
+        if (!done) {
+          ForEach(this.model.seen, (b: ScanBox, i: number) => {
+            Row()
+              .position({ x: pct(b.x), y: pct(b.y) })
+              .width(pct(b.w))
+              .height(pct(b.h))
+              .border({ width: 1.5, color: Theme.accent, radius: 2 })
+              .transition(TransitionEffect.OPACITY.animation({ duration: 220 }))
+          }, (_b: ScanBox, i: number) => `seen${i}`)
+        } else {
+          ForEach(this.model.drafts, (d: PhotoDraft) => {
+            if (d.box !== undefined && d.keep) {
+              Row()
+                .position({ x: pct(d.box.x), y: pct(d.box.y) })
+                .width(pct(d.box.w))
+                .height(pct(d.box.h))
+                .border({ width: 1.5, color: Theme.accent, radius: 2 })
+                .transition(TransitionEffect.OPACITY.animation({ duration: 260 }))
+              Text(d.label.length > 0 ? d.label : Copy.label)
+                .fontSize(10)
+                .fontColor(Theme.onAccent)
+                .backgroundColor(Theme.accent)
+                .borderRadius(3)
+                .padding({ left: 4, right: 4 })
+                .height(15)
+                .maxLines(1)
+                .position({ x: pct(d.box.x), y: pct(d.box.y) })
+                .markAnchor({ x: 0, y: 15 })
+                .transition(TransitionEffect.OPACITY.animation({ duration: 260, delay: 120 }))
+            }
+          }, (d: PhotoDraft) => `${d.key}:${d.keep}:${d.label}`)
+        }
+      }
+      .width(`${Math.min(100, (this.model.photoRatio > 0 ? this.model.photoRatio : 1.6) * 68)}%`)
+      .aspectRatio(this.model.photoRatio > 0 ? this.model.photoRatio : 1.6)
+    }
+    .width('100%')
+    .flexShrink(0)
+    .alignItems(HorizontalAlign.Center)
+    .padding({ left: 12, right: 12, top: 8, bottom: 4 })
+  }
+
+  @Builder
+  Reading() {
+    Column({ space: 8 }) {
+      this.Photo(false)
+      Row({ space: 8 }) {
+        LoadingProgress().id('photo_loading').width(20).height(20).color(Theme.accent)
+        Text(`${Copy.reading} · ${this.model.seen.length} ${Copy.readingLines}`)
+          .id('photo_status')
+          .fontSize(14)
+          .fontColor(Theme.text)
+      }
+      Text(Copy.neverSent).id('photo_never_sent').fontSize(13).fontColor(Theme.muted)
+    }
+    .width('100%')
+    .layoutWeight(1)
+    .padding({ top: 4 })
   }
 
   @Builder
@@ -158,6 +242,13 @@ export struct PhotoImportScreen {
 
   @Builder
   Review() {
+    this.Photo(true)
+    Text(`Read on this phone in ${secondsText(this.model.readMs)}. ${Copy.neverSent}`)
+      .id('photo_privacy')
+      .fontSize(13)
+      .fontColor(Theme.text)
+      .width('100%')
+      .padding({ left: 16, right: 16, top: 2, bottom: 2 })
     Text(Copy.reviewHint)
       .id('photo_hint')
       .fontSize(13)
@@ -229,7 +320,7 @@ export struct PhotoImportScreen {
       if (this.model.phase === 'picking') {
         this.Waiting(Copy.picking, '')
       } else if (this.model.phase === 'reading') {
-        this.Waiting(Copy.reading, Copy.readingHint)
+        this.Reading()
       } else if (this.model.phase === 'review' || this.model.phase === 'saving') {
         this.Review()
       } else if (this.model.phase === 'nothing') {
