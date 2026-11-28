@@ -5,6 +5,7 @@ import { defaultWords, maskScreen, maskTask, maskText } from '../src/masker';
 import { RawNode, RawScreen } from '../src/result';
 import { Origin, Vault } from '../src/vault';
 import calculatorDump from './fixtures/calculator-expression.json';
+import annaThread from './fixtures/chat-thread-anna.json';
 import filesDialogDump from './fixtures/files-notification-dialog.json';
 import connectivityDump from './fixtures/settings-connectivity.json';
 import { Dump, loadDump } from './support/dump';
@@ -89,6 +90,21 @@ describe('small numbers on screen', () => {
     for (const [i, digits] of [[1, '12'], [2, '7'], [3, '34'], [4, '12'], [5, '7'], [6, '27']] as [number, string][]) {
       expect(out.nodes[i].text).not.toContain(digits);
     }
+  });
+});
+
+describe('who someone is to the owner', () => {
+  it('a trade or a relation in the task stays readable, so the planner saves the person, not "plumber Anna"', () => {
+    expect(task('save the plumber Anna recommended in the chat as a contact'))
+      .toMatch(/^save the plumber <TEXT_\d+> recommended in the chat as a contact$/);
+    expect(task('ask the electrician my neighbour knows')).toBe('ask the electrician my neighbour knows');
+  });
+
+  it("a chat message keeps who and what it is about readable, and the names and number masked", () => {
+    const out = maskScreen(loadDump(annaThread as unknown as Dump).screen, new Vault(), words).nodes.map((n) => n.text);
+    expect(out).toContainEqual(expect.stringMatching(/^<TEXT_\d+> \(neighbour\)$/));
+    expect(out).toContainEqual(expect.stringMatching(
+      /^The plumber who fixed our boiler: <TEXT_\d+>, <PHONE_\d+>\. Say I sent you!$/));
   });
 });
 
