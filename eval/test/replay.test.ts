@@ -133,3 +133,23 @@ it('distinguishes repeated strong slots from genuinely weak downstream name uses
   expect(result.rows.find(r => r.node.node === 32)?.strongSlot).toBe(true);
   expect(result.rows.find(r => r.node.node === 17)?.strongSlot).toBe(false);
 });
+
+it('reports immediate-capture product behavior separately from delayed replay', () => {
+  const session = { id: 'immediate', origin: 'test', steps: [step('contact-new-2')] };
+  const delayed = replay([session]);
+  const immediate = replay([session], () => new SimulatedNameMemory(), 'test-before', { captureTiming: 'before' });
+  expect(delayed.sessions[0].steps[0].matches).toEqual([]);
+  expect(immediate.sessions[0].steps[0].matches.some(m => m.name === 'Dawn Rivers')).toBe(true);
+  expect(immediate.overall.rule.leaked).toBeLessThanOrEqual(delayed.overall.rule.leaked);
+});
+
+import { singleWordProbe } from '../src/replay/sessions';
+it('keeps a single-name probe private in name contexts and harmless on a later UI row', () => {
+  const probe = singleWordProbe(readDevelopment(new URL('../realdev/', import.meta.url).pathname));
+  expect(probe.steps.slice(0, 2).every(s => s.nodes[0].spans[0].value === 'Will')).toBe(true);
+  expect(probe.steps[2].nodes[0].spans).toEqual([]);
+  const result = replay([probe]);
+  expect(result.sessions[0].steps[1].matches.some(m => m.name === 'Will')).toBe(true);
+  expect(result.sessions[0].steps[2].matches.some(m => m.name === 'Will')).toBe(true);
+  expect(result.overall.rule.harmlessHidden).toBeGreaterThanOrEqual(result.overall.off.harmlessHidden);
+});

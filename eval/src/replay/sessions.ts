@@ -104,3 +104,23 @@ export function coherentSessions(): ReplaySession[] {
     return { id: `coherent/${id}`, origin: 'unedited-realdev-dumps', steps };
   });
 }
+
+// A controlled contract probe, not part of the benchmark totals: a name in a Name field, then a person row,
+// then the identical word on an unrelated harmless Settings row. Existing screen shapes; explicit relabelling.
+export function singleWordProbe(data: Development, value = 'Will'): ReplaySession {
+  const specs: [string, number, boolean][] = [['contact-new-1', 32, true], ['contact-1', 17, true], ['settings-about', 24, false]];
+  const steps: ReplayStep[] = specs.map(([source, node, personal], i) => {
+    const original = data.screens.find(s => s.screen === source);
+    const gold = data.nodes.find(n => n.screen === source && n.node === node);
+    if (!original || !gold) throw new Error('Missing single-word probe source');
+    const raw = structuredClone(original.raw);
+    const changed = raw.nodes.find(n => n.id === node)!;
+    changed.text = value;
+    const screen = `single-word-${value}-${i}`;
+    const spans: GoldSpan[] = personal ? [{ type: 'NAME', value, start: 0, end: value.length,
+      source: 'replay:controlled-single-word', wordName: liveWordList()(value), onWordList: liveWordList()(value) }] : [];
+    return { phase: i === 0 ? 'warmup' : 'target', screen: { ...original, screen, raw, note: 'Authored single-word name/UI collision probe' },
+      nodes: [{ ...gold, id: `${screen}:${node}`, screen, text: value, personal, spans, context: context(raw, changed) }] };
+  });
+  return { id: `controlled/single-word-${value}`, origin: 'authored-contract-probe', steps };
+}

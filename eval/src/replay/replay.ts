@@ -1,5 +1,5 @@
-import type { RawScreen } from '../../../core/src/result';
-import { floorHidden } from '../testset/floor';
+import type { RawNode, RawScreen } from '../../../core/src/result';
+import { floorHidden, type Aligned } from '../testset/floor';
 import { scoreNodes, type Score } from '../testset/score';
 import type { TestNode, TestScreen } from '../testset/types';
 import { SimulatedNameMemory, isPersonNameSlot, type NameMemory, type Capture } from './memory';
@@ -12,6 +12,15 @@ export interface StepResult extends Comparison {
   matches: { node: number; start: number; end: number; name: string }[];
 }
 export interface EvaluatedNode { node: TestNode; off: boolean[]; rule: boolean[]; session: string; phase: string; screenKey: string; strongSlot: boolean; memorySpans: [number, number][] }
+export interface ReplayOptions {
+  captureTiming?: 'before' | 'after';
+  floor?: (raw: RawScreen) => Map<number, Aligned>;
+  mask?: (raw: RawScreen, memory: NameMemory) => Map<number, Aligned>;
+  membership?: (raw: RawScreen, memory: NameMemory) => Map<number, [number, number][]>;
+  candidates?: (raw: RawScreen, memory: NameMemory) => unknown[];
+  strongSlot?: (node: RawNode, raw: RawScreen) => boolean;
+}
+
 export interface ReplayResult {
   implementation: string;
   overall: Comparison;
@@ -19,7 +28,7 @@ export interface ReplayResult {
   byApp: Record<string, Comparison>;
   sessions: { id: string; origin: string; overall: Comparison; steps: StepResult[] }[];
   rows: EvaluatedNode[];
-  inputs: { key: string; raw: RawScreen; rememberedNames: string[] }[];
+  inputs: { key: string; raw: RawScreen; rememberedNames: string[]; candidates?: unknown[] }[];
 }
 
 export function compare(rows: EvaluatedNode[]): Comparison {
@@ -33,7 +42,7 @@ export function compare(rows: EvaluatedNode[]): Comparison {
 }
 
 export function replay(sessions: ReplaySession[], factory: () => NameMemory = () => new SimulatedNameMemory(),
-  implementation = 'simulation: explicit-name-slots'): ReplayResult {
+  implementation = 'simulation: explicit-name-slots', options: ReplayOptions = {}): ReplayResult {
   const rows: EvaluatedNode[] = [];
   const inputs: ReplayResult['inputs'] = [];
   const results: ReplayResult['sessions'] = [];
@@ -46,9 +55,12 @@ export function replay(sessions: ReplaySession[], factory: () => NameMemory = ()
     const steps: StepResult[] = [];
     for (const [i, step] of session.steps.entries()) {
       const raw = step.screen.raw;
+      const early = options.captureTiming === 'before' ? memory.capture(raw) : [];
       const screenKey = `${session.id}/${i}`;
-      inputs.push({ key: screenKey, raw, rememberedNames: memory.names() });
-      const floor = floorHidden(raw);
+      inputs.push({ key: screenKey, raw, rememberedNames: memory.names(), candidates: options.candidates?.(raw, memory) });
+      const floor = (options.floor ?? floorHidden)(raw);
+      const masked = options.mask?.(raw, memory);
+      const membership = options.membership?.(raw, memory);
       const matches: StepResult['matches'] = [];
       const stepRows: EvaluatedNode[] = [];
       for (const source of step.nodes) {
@@ -62,16 +74,19 @@ export function replay(sessions: ReplaySession[], factory: () => NameMemory = ()
         const aligned = floor.get(source.node);
         if (aligned?.kind !== 'ok') throw new Error(`Floor alignment failed: ${source.id}`);
         const off = aligned.hidden;
-        const rule = off.slice();
-        const memorySpans = memory.spans(source.text);
+        const actual = masked?.get(source.node);
+        if (masked && actual?.kind !== 'ok') throw new Error(`Core memory alignment failed: ${source.id}`);
+        const rule = actual?.kind === 'ok' ? actual.hidden.slice() : off.slice();
+        if (off.some((hidden, k) => hidden && !rule[k])) throw new Error(`Memory removed a floor mask: ${source.id}`);
+        const memorySpans = membership ? membership.get(source.node) ?? [] : memory.spans(source.text);
         for (const [start, end] of memorySpans) {
-          for (let k = start; k < end; k++) rule[k] = true;
+          if (!masked) for (let k = start; k < end; k++) rule[k] = true;
           matches.push({ node: source.node, start, end, name: source.text.slice(start, end) });
         }
-        stepRows.push({ node: { ...source, id: `${session.id}/${i}/${source.id}` }, off, rule, session: session.id, phase: step.phase, screenKey, strongSlot: isPersonNameSlot(rawNode, raw), memorySpans });
+        stepRows.push({ node: { ...source, id: `${session.id}/${i}/${source.id}` }, off, rule, session: session.id, phase: step.phase, screenKey, strongSlot: (options.strongSlot ?? isPersonNameSlot)(rawNode, raw), memorySpans });
       }
-      // Capture AFTER scoring: the current screen cannot seed its own memory masks.
-      const captures = memory.capture(raw);
+      // Default is delayed capture; a core adapter explicitly selects product timing.
+      const captures = options.captureTiming === 'before' ? early : memory.capture(raw);
       steps.push({ screen: step.screen.screen, app: raw.app, phase: step.phase, captures, matches, ...compare(stepRows) });
       sessionRows.push(...stepRows);
     }

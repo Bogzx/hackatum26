@@ -1,8 +1,73 @@
-# Name-memory replay: first simulation results
+# Name-memory replay: core candidate and delayed simulation
 
-Measured 2026-11-28 at floor commit `831ef785947234aaa3252a5f64213152a212f4fc`.
-This is the first offline result. Core's NameMemory and ml-model's actual `m:name` predictions are pending.
-The current implementation is `simulation: explicit-name-slots`, not the product memory.
+Core comparison: **613bb159e321cc5f2362c23609fab5ab0d4c8b7e**, explicitly requested by orch2.
+Its base is `831ef785947234aaa3252a5f64213152a212f4fc`. The candidate is local, unmerged and unreviewed.
+Measurements are offline, on development inputs, 2026-11-28. Actual model predictions are still pending.
+
+## Direct core result
+
+The adapter snapshots the requested commit into this worktree's ignored cache using `git show`, then calls
+its `capturedNames`, `mergeNames`, `maskScreenWith`, `candidateSet`, `candidateKeys` and `encodeCandidate`.
+It never writes to the core worker's checkout. All source bytes are hashed and checked after the run.
+The supplied `pii-encode-memory.json` golden vector matches both the actual keys and the 64 encoded IDs.
+
+Unlike the delayed simulation below, TaskRun captures **before masking the current screen**. The adapter
+uses that timing, core's actual capture guards and control-label exclusions. Memory-off calls the same
+candidate core with no remembered names. The measured off counts equal the original floor counts.
+
+| Core condition | Values leaked off -> rule / total | Word-names leaked off -> rule / total | Harmless hidden off -> rule / total |
+|---|---:|---:|---:|
+| Four coherent sessions | 3 -> 3 / 55 | 0 -> 0 / 0 | 17 -> 17 / 250 |
+| Original realdev | 4 -> 3 / 76 | 3 -> 2 / 7 | 63 -> 63 / 571 |
+| Original realdev, weak contexts only | 3 -> 3 / 74 | 2 -> 2 / 6 | 63 -> 63 / 571 |
+| Original devhard | 348 -> 310 / 1520 | 320 -> 282 / 540 | 1260 -> 1260 / 11420 |
+| Original devhard, weak contexts only | 308 -> 308 / 1480 | 280 -> 280 / 500 | 1260 -> 1260 / 11420 |
+| Warmed realdev, downstream targets | 4 -> 1 / 76 | 3 -> 0 / 7 | 63 -> 63 / 571 |
+| Warmed realdev, weak downstream contexts | 3 -> 1 / 74 | 2 -> 0 / 6 | 63 -> 63 / 571 |
+| Warmed devhard, downstream targets | 348 -> 33 / 1520 | 320 -> 5 / 540 | 1260 -> 1260 / 11420 |
+| Warmed devhard, weak downstream contexts | 308 -> 31 / 1480 | 280 -> 3 / 500 | 1260 -> 1260 / 11420 |
+| Warmed realdev, including warmup screens | 8 -> 1 / 100 | 7 -> 0 / 13 | 63 -> 63 / 763 |
+| Warmed devhard, including warmup screens | 828 -> 39 / 2000 | 800 -> 11 / 1020 | 1260 -> 1260 / 15260 |
+
+The original-realdev gain is `Dawn Rivers` in the current Name input. It is a same-screen capture gain,
+not evidence of cross-screen recurrence. Ordinary weak contexts and the coherent runs gain nothing.
+The constructed warmup experiment supplies the missing earlier strong context and does reduce later leaks.
+That conditional gain must not be presented as observed task success or natural-session coverage.
+
+Per-app **core** downstream results after warmup (all target contexts):
+
+| App | Realdev leaks off -> rule / total | Devhard leaks off -> rule / total |
+|---|---:|---:|
+| Contacts | 2 -> 0 / 8 | 80 -> 4 / 160 |
+| Notes | 0 -> 0 / 8 | 40 -> 0 / 160 |
+| Settings | 0 -> 0 / 1 | 20 -> 0 / 20 |
+| Demo Chat | 2 -> 1 / 49 | 168 -> 28 / 980 |
+| Demo Shop | 0 -> 0 / 10 | 40 -> 1 / 200 |
+| App Store, Files, Calculator, Camera, Messaging, Permission manager, Photos, Flashlight | 0 -> 0 / 0 | 0 -> 0 / 0 |
+
+Every app's harmless-hidden count is unchanged; the full denominators and four LOAO partitions are in
+`core-results.json`. The four held-out apps use the same fixed rule; no learned-model LOAO result exists yet.
+`core-results.audit.jsonl` records the core run. Its match entries are remembered **candidate tokens** from
+core's encoder (after the 48-candidate cap and control exclusion), not an exhaustive list of every name
+substring. Scoring uses the actual core mask, including names beyond the detector's candidate cap.
+
+The core guard differs from the initial brief and simulation: it captures only input fields; a single word
+must be absent from **all** common-word lists; a multi-word name is rejected only if all components are
+UI/platform words. It also exempts control labels from remembered-name masking. Thus a common one-word
+name such as `Will` is not learned from a Name input. The controlled single-word probes below measure this
+contract difference. These policy choices need the orchestrators' acceptance before claiming the original
+single-word-name requirement is met.
+
+The aggregate realdev leak/budget criterion passes offline, but the final shipping decision remains open:
+the core candidate is not merged/reviewed, ordinary later weak-context gains are unobserved, the single-word
+policy differs from the brief, and this worker has not validated persistence or device golden paths.
+Rule + model is pending actual predictions. The exported core corpus contains actual `m:name` keys and IDs;
+this is an encoder/rule arm, not an inferred model result.
+
+## Delayed host simulation (comparison)
+
+The simulation uses the same base floor and scores before capture. Its first result was committed in
+`e42958d`; `results.json` and `audit.jsonl` retain this separate condition with current harness hashes.
 
 Name memory reduces later leaks when a synthetic Name-field screen supplies the name first. On downstream
 realdev, leaks fall from 4 to 1 with 63 harmless words hidden in both conditions. On downstream devhard,
@@ -12,7 +77,7 @@ will encounter such a slot. Restricting downstream scoring to weak contexts give
 308 -> 42 on devhard, again with no extra harmless hiding. The four unedited coherent sessions and ordinary per-app replay show no gain
 under this conservative capture simulation.
 
-## Conditions and counts
+## Simulation conditions and counts
 
 Each arrow is memory off -> name rule only. A value leaks if any gold letter or digit remains visible.
 “Word-names” is the scorer's `wordName` slice, not a count of individual name tokens. Harmless words use
@@ -82,7 +147,7 @@ offsets and target text remain unchanged, and warmup versus target scores are re
 No testset, pairs, or `.agents/reports/dumps` inputs were used for this replay measurement. No emulator,
 network model, training job or paid API was used.
 
-## Capture and chronology
+## Simulation capture and chronology
 
 The host simulation accepts an entire alphabetic name from an explicit Name, Full name, First name,
 Last name, Recipient, Sender, Payee or Beneficiary slot, including the listed German/Polish equivalents.
@@ -103,10 +168,9 @@ starts empty. A memory can span apps within a session; a test exercises that pat
 sessions are same-app sessions and do not estimate cross-app task performance.
 
 This first simulation does not infer names from an unlabeled contact-detail page, import pre-existing vault
-names, persist encrypted state, or implement the new encoder. The core integration must replace these
-approximations before a final result. Changing capture timing or rules requires a new run and new hashes.
+names, persist encrypted state, or implement the new encoder. The direct core arm above measures the candidate implementation separately; encrypted persistence and device behavior remain outside this host evaluation. Changing capture timing or rules requires a new run and new hashes.
 
-## Per-app downstream results after synthetic warmup (all target contexts)
+## Simulation per-app downstream results after synthetic warmup (all target contexts)
 
 The harmless-hidden count is unchanged in every cell. The off column is also the original no-warmup replay
 result because target bytes and the floor are identical.
@@ -173,10 +237,46 @@ nice -n 15 eval/node_modules/.bin/tsx eval/src/replay/main.ts --devhard-dir ../h
 
 Omit `--devhard-dir` for the committed realdev and coherent sources alone. Pass repeatable
 `--predictions <bundle.json>` arguments when the model owner supplies predictions. Output defaults to
-`eval/src/replay/results.json` and `audit.jsonl`; `--output` changes the result path and puts the audit beside it.
+`eval/src/replay/results.json` and `audit.jsonl`; `--output` changes the result path and puts an audit file named from that output beside it.
 
-Verification: `cd eval && npm test -- test/replay.test.ts` passed **11 tests**; `cd eval && npm run typecheck` passed. They assert chronology, session isolation, capture guards, exact matching,
+Verification: `cd eval && npm test -- test/replay.test.ts` passed **13 tests**; `cd eval && npm run typecheck` passed. They assert chronology, session isolation, capture guards, exact matching,
 unchanged target labels, additive masking, prediction validation and held-out calibration isolation. No test
 pins a count from the current floor. Exact measurement counts are recorded here with the floor commit.
 The measurement command above completed successfully; adding `--export-corpus eval/src/replay/.cache/corpus` produced the model handoff files. Dependencies were installed locally with `npm ci --ignore-scripts --offline`. Core/device golden paths have not been run
 by this worker; they remain part of the final integration decision.
+
+
+## Reproduce the pinned core arm
+
+```sh
+nice -n 15 eval/node_modules/.bin/tsx eval/src/replay/main.ts --core-root ../hackatum26-vault-mem --core-commit 613bb15 --devhard-dir ../hackatum26-devhard/eval/devhard --output eval/src/replay/core-results.json --export-corpus eval/src/replay/.cache/core-corpus
+```
+
+The source checkout is only a git-object source. The committed snapshot, golden-vector check and runtime
+imports are inside `eval/src/replay/.cache/core/613bb159e321cc5f2362c23609fab5ab0d4c8b7e/`.
+The model handoff is `eval/src/replay/.cache/core-corpus/`: one JSON file per study, with exact corpus hashes,
+raw screens, prior/current remembered names according to capture timing, and core-produced candidate keys/IDs.
+Exported candidate start/end and membership spans are UTF-16 offsets; prediction-bundle offsets are Unicode
+code points and must be converted against the raw node text. Both capture and the mask execute from that pinned snapshot. Masking must retain every scored floor-hidden
+position or the run fails. The fixture checks encoding equality, not model accuracy.
+
+`single-word-Will` and `single-word-Mark` are separate authored diagnostics, excluded from benchmark totals. It copies the
+realdev Name input and Contacts detail row, replacing each with the private name `Will` or `Mark`, then replaces a
+harmless Settings row label with the same word. Only those three nodes are scored, with explicit labels.
+It measures both the common-single-name guard and a later harmless collision across apps. The raw screen
+shapes come from realdev; this text/label substitution is synthetic, not an observed session.
+
+
+| Authored single-word probe | Off private leaks / total | Simulation private leaks | Core private leaks | Harmless hidden off -> simulation / core |
+|---|---:|---:|---:|---:|
+| Will | 2/2 | 1/2 | 2/2 | 0 -> 1 / 0 |
+| Mark | 0/2 | 0/2 | 0/2 | 1 -> 1 / 1 |
+
+Core does not capture `Will`; the simulation captures it and protects its later private use, but exceeds the
+budget on the harmless collision. `Mark` is not on this floor's general common-word list, so the floor already
+hides both private occurrences and the harmless label. Core and simulation both capture it. These probes
+illustrate the capture/over-masking tradeoff; neither policy improves their leak count at the floor budget.
+
+The final artifact check verified both result manifests against every current harness-source hash and exported
+corpus hash. Every exported core candidate has 64 keys/IDs, and `m:name` is present exactly when its core
+`remembered` flag is true. No model was run during this check.

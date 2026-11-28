@@ -1,6 +1,6 @@
 {
-  "measuredAt": "2026-11-28T17:09:52.736Z",
-  "baseCommit": "831ef785947234aaa3252a5f64213152a212f4fc",
+  "measuredAt": "2026-11-28T17:26:30.989Z",
+  "baseCommit": "e42958d12d23182a7aed91c7b1bf23a06c89233b",
   "sources": [
     {
       "path": "eval/realdev/nodes.jsonl",
@@ -58,24 +58,1128 @@
     },
     {
       "file": "replay.ts",
-      "sha256": "5497be9fb3ba0cc35714e5864f8af68966b3422c3d78812d9554bfade26eace3"
+      "sha256": "cfb842abb7a076e8cbc29545819e042c8b3cf4d820627b80dbc3f9288436de06"
     },
     {
       "file": "sessions.ts",
-      "sha256": "70545d2153ac2a1fb1a4b1027feee1e3ff01295e71d3739f2f3445d1d1fa4764"
+      "sha256": "b28ad8532d40add151975b802e8d9ccfd9b5e878d5d9390b0c75cdfb09cdf095"
     },
     {
       "file": "model.ts",
       "sha256": "2c671734da302436f50ffcb8af08ccb9fd3e66157bca5cae092b8fc308ce90d8"
     },
     {
+      "file": "core.ts",
+      "sha256": "e6756aff6460277fdc7550de3288465baca9e831178a99b86fd6e388a963c183"
+    },
+    {
       "file": "main.ts",
-      "sha256": "65ddd4a2b9258c8338ed5dfb42acbf86eb3bb51da1181810c77ce60d5456de0e"
+      "sha256": "9c9e138e63ee2abe077a393d7ee6ee00c3fcf9e6f909e0ab44f0c4fe9d203639"
     }
   ],
   "modelStatus": "pending actual m:name predictions; no substitute model scored",
   "coreStatus": "pending core NameMemory; explicit-name-slot simulation only",
   "studies": {
+    "single-word-Will": {
+      "implementation": "simulation: explicit-name-slots",
+      "sessions": 1,
+      "steps": 3,
+      "scoredNodes": 3,
+      "corpusSha256": "05ba2853bf469ab19ca0b1d18d2bc2818f5a1aca2bc4c65c3a8d941a74bf9515",
+      "overall": {
+        "off": {
+          "values": 2,
+          "leaked": 2,
+          "wordNames": {
+            "of": 2,
+            "leaked": 2
+          },
+          "harmless": 1,
+          "harmlessHidden": 0,
+          "byType": {
+            "NAME": {
+              "of": 2,
+              "leaked": 2
+            }
+          }
+        },
+        "rule": {
+          "values": 2,
+          "leaked": 1,
+          "wordNames": {
+            "of": 2,
+            "leaked": 1
+          },
+          "harmless": 1,
+          "harmlessHidden": 1,
+          "byType": {
+            "NAME": {
+              "of": 2,
+              "leaked": 1
+            }
+          }
+        },
+        "atBudget": false,
+        "metricPass": false
+      },
+      "targetOnly": {
+        "off": {
+          "values": 1,
+          "leaked": 1,
+          "wordNames": {
+            "of": 1,
+            "leaked": 1
+          },
+          "harmless": 1,
+          "harmlessHidden": 0,
+          "byType": {
+            "NAME": {
+              "of": 1,
+              "leaked": 1
+            }
+          }
+        },
+        "rule": {
+          "values": 1,
+          "leaked": 0,
+          "wordNames": {
+            "of": 1,
+            "leaked": 0
+          },
+          "harmless": 1,
+          "harmlessHidden": 1,
+          "byType": {
+            "NAME": {
+              "of": 1,
+              "leaked": 0
+            }
+          }
+        },
+        "atBudget": false,
+        "metricPass": false
+      },
+      "targetWeakOnly": {
+        "off": {
+          "values": 1,
+          "leaked": 1,
+          "wordNames": {
+            "of": 1,
+            "leaked": 1
+          },
+          "harmless": 1,
+          "harmlessHidden": 0,
+          "byType": {
+            "NAME": {
+              "of": 1,
+              "leaked": 1
+            }
+          }
+        },
+        "rule": {
+          "values": 1,
+          "leaked": 0,
+          "wordNames": {
+            "of": 1,
+            "leaked": 0
+          },
+          "harmless": 1,
+          "harmlessHidden": 1,
+          "byType": {
+            "NAME": {
+              "of": 1,
+              "leaked": 0
+            }
+          }
+        },
+        "atBudget": false,
+        "metricPass": false
+      },
+      "warmupOnly": {
+        "off": {
+          "values": 1,
+          "leaked": 1,
+          "wordNames": {
+            "of": 1,
+            "leaked": 1
+          },
+          "harmless": 0,
+          "harmlessHidden": 0,
+          "byType": {
+            "NAME": {
+              "of": 1,
+              "leaked": 1
+            }
+          }
+        },
+        "rule": {
+          "values": 1,
+          "leaked": 1,
+          "wordNames": {
+            "of": 1,
+            "leaked": 1
+          },
+          "harmless": 0,
+          "harmlessHidden": 0,
+          "byType": {
+            "NAME": {
+              "of": 1,
+              "leaked": 1
+            }
+          }
+        },
+        "atBudget": true,
+        "metricPass": false
+      },
+      "byApp": {
+        "com.ohos.contacts": {
+          "off": {
+            "values": 2,
+            "leaked": 2,
+            "wordNames": {
+              "of": 2,
+              "leaked": 2
+            },
+            "harmless": 0,
+            "harmlessHidden": 0,
+            "byType": {
+              "NAME": {
+                "of": 2,
+                "leaked": 2
+              }
+            }
+          },
+          "rule": {
+            "values": 2,
+            "leaked": 1,
+            "wordNames": {
+              "of": 2,
+              "leaked": 1
+            },
+            "harmless": 0,
+            "harmlessHidden": 0,
+            "byType": {
+              "NAME": {
+                "of": 2,
+                "leaked": 1
+              }
+            }
+          },
+          "atBudget": true,
+          "metricPass": true
+        },
+        "com.ohos.settings": {
+          "off": {
+            "values": 0,
+            "leaked": 0,
+            "wordNames": {
+              "of": 0,
+              "leaked": 0
+            },
+            "harmless": 1,
+            "harmlessHidden": 0,
+            "byType": {}
+          },
+          "rule": {
+            "values": 0,
+            "leaked": 0,
+            "wordNames": {
+              "of": 0,
+              "leaked": 0
+            },
+            "harmless": 1,
+            "harmlessHidden": 1,
+            "byType": {}
+          },
+          "atBudget": false,
+          "metricPass": false
+        }
+      },
+      "remainingTargetLeaks": [],
+      "targetByApp": {
+        "com.ohos.contacts": {
+          "off": {
+            "values": 1,
+            "leaked": 1,
+            "wordNames": {
+              "of": 1,
+              "leaked": 1
+            },
+            "harmless": 0,
+            "harmlessHidden": 0,
+            "byType": {
+              "NAME": {
+                "of": 1,
+                "leaked": 1
+              }
+            }
+          },
+          "rule": {
+            "values": 1,
+            "leaked": 0,
+            "wordNames": {
+              "of": 1,
+              "leaked": 0
+            },
+            "harmless": 0,
+            "harmlessHidden": 0,
+            "byType": {
+              "NAME": {
+                "of": 1,
+                "leaked": 0
+              }
+            }
+          },
+          "atBudget": true,
+          "metricPass": true
+        },
+        "com.ohos.settings": {
+          "off": {
+            "values": 0,
+            "leaked": 0,
+            "wordNames": {
+              "of": 0,
+              "leaked": 0
+            },
+            "harmless": 1,
+            "harmlessHidden": 0,
+            "byType": {}
+          },
+          "rule": {
+            "values": 0,
+            "leaked": 0,
+            "wordNames": {
+              "of": 0,
+              "leaked": 0
+            },
+            "harmless": 1,
+            "harmlessHidden": 1,
+            "byType": {}
+          },
+          "atBudget": false,
+          "metricPass": false
+        }
+      },
+      "loaoRule": [
+        {
+          "heldOutApp": "org.oniroproject.oniro_appstore",
+          "status": "not-represented",
+          "calibration": {
+            "off": {
+              "values": 2,
+              "leaked": 2,
+              "wordNames": {
+                "of": 2,
+                "leaked": 2
+              },
+              "harmless": 1,
+              "harmlessHidden": 0,
+              "byType": {
+                "NAME": {
+                  "of": 2,
+                  "leaked": 2
+                }
+              }
+            },
+            "rule": {
+              "values": 2,
+              "leaked": 1,
+              "wordNames": {
+                "of": 2,
+                "leaked": 1
+              },
+              "harmless": 1,
+              "harmlessHidden": 1,
+              "byType": {
+                "NAME": {
+                  "of": 2,
+                  "leaked": 1
+                }
+              }
+            },
+            "atBudget": false,
+            "metricPass": false
+          },
+          "evaluation": {
+            "off": {
+              "values": 0,
+              "leaked": 0,
+              "wordNames": {
+                "of": 0,
+                "leaked": 0
+              },
+              "harmless": 0,
+              "harmlessHidden": 0,
+              "byType": {}
+            },
+            "rule": {
+              "values": 0,
+              "leaked": 0,
+              "wordNames": {
+                "of": 0,
+                "leaked": 0
+              },
+              "harmless": 0,
+              "harmlessHidden": 0,
+              "byType": {}
+            },
+            "atBudget": true,
+            "metricPass": false
+          },
+          "fittedParameters": 0
+        },
+        {
+          "heldOutApp": "com.ohos.settings",
+          "status": "represented",
+          "calibration": {
+            "off": {
+              "values": 2,
+              "leaked": 2,
+              "wordNames": {
+                "of": 2,
+                "leaked": 2
+              },
+              "harmless": 0,
+              "harmlessHidden": 0,
+              "byType": {
+                "NAME": {
+                  "of": 2,
+                  "leaked": 2
+                }
+              }
+            },
+            "rule": {
+              "values": 2,
+              "leaked": 1,
+              "wordNames": {
+                "of": 2,
+                "leaked": 1
+              },
+              "harmless": 0,
+              "harmlessHidden": 0,
+              "byType": {
+                "NAME": {
+                  "of": 2,
+                  "leaked": 1
+                }
+              }
+            },
+            "atBudget": true,
+            "metricPass": true
+          },
+          "evaluation": {
+            "off": {
+              "values": 0,
+              "leaked": 0,
+              "wordNames": {
+                "of": 0,
+                "leaked": 0
+              },
+              "harmless": 1,
+              "harmlessHidden": 0,
+              "byType": {}
+            },
+            "rule": {
+              "values": 0,
+              "leaked": 0,
+              "wordNames": {
+                "of": 0,
+                "leaked": 0
+              },
+              "harmless": 1,
+              "harmlessHidden": 1,
+              "byType": {}
+            },
+            "atBudget": false,
+            "metricPass": false
+          },
+          "fittedParameters": 0
+        },
+        {
+          "heldOutApp": "com.ohos.filemanager",
+          "status": "not-represented",
+          "calibration": {
+            "off": {
+              "values": 2,
+              "leaked": 2,
+              "wordNames": {
+                "of": 2,
+                "leaked": 2
+              },
+              "harmless": 1,
+              "harmlessHidden": 0,
+              "byType": {
+                "NAME": {
+                  "of": 2,
+                  "leaked": 2
+                }
+              }
+            },
+            "rule": {
+              "values": 2,
+              "leaked": 1,
+              "wordNames": {
+                "of": 2,
+                "leaked": 1
+              },
+              "harmless": 1,
+              "harmlessHidden": 1,
+              "byType": {
+                "NAME": {
+                  "of": 2,
+                  "leaked": 1
+                }
+              }
+            },
+            "atBudget": false,
+            "metricPass": false
+          },
+          "evaluation": {
+            "off": {
+              "values": 0,
+              "leaked": 0,
+              "wordNames": {
+                "of": 0,
+                "leaked": 0
+              },
+              "harmless": 0,
+              "harmlessHidden": 0,
+              "byType": {}
+            },
+            "rule": {
+              "values": 0,
+              "leaked": 0,
+              "wordNames": {
+                "of": 0,
+                "leaked": 0
+              },
+              "harmless": 0,
+              "harmlessHidden": 0,
+              "byType": {}
+            },
+            "atBudget": true,
+            "metricPass": false
+          },
+          "fittedParameters": 0
+        },
+        {
+          "heldOutApp": "com.ohos.contacts",
+          "status": "represented",
+          "calibration": {
+            "off": {
+              "values": 0,
+              "leaked": 0,
+              "wordNames": {
+                "of": 0,
+                "leaked": 0
+              },
+              "harmless": 1,
+              "harmlessHidden": 0,
+              "byType": {}
+            },
+            "rule": {
+              "values": 0,
+              "leaked": 0,
+              "wordNames": {
+                "of": 0,
+                "leaked": 0
+              },
+              "harmless": 1,
+              "harmlessHidden": 1,
+              "byType": {}
+            },
+            "atBudget": false,
+            "metricPass": false
+          },
+          "evaluation": {
+            "off": {
+              "values": 2,
+              "leaked": 2,
+              "wordNames": {
+                "of": 2,
+                "leaked": 2
+              },
+              "harmless": 0,
+              "harmlessHidden": 0,
+              "byType": {
+                "NAME": {
+                  "of": 2,
+                  "leaked": 2
+                }
+              }
+            },
+            "rule": {
+              "values": 2,
+              "leaked": 1,
+              "wordNames": {
+                "of": 2,
+                "leaked": 1
+              },
+              "harmless": 0,
+              "harmlessHidden": 0,
+              "byType": {
+                "NAME": {
+                  "of": 2,
+                  "leaked": 1
+                }
+              }
+            },
+            "atBudget": true,
+            "metricPass": true
+          },
+          "fittedParameters": 0
+        }
+      ]
+    },
+    "single-word-Mark": {
+      "implementation": "simulation: explicit-name-slots",
+      "sessions": 1,
+      "steps": 3,
+      "scoredNodes": 3,
+      "corpusSha256": "248f0d3c9000442b9e2e1d0eed9f46f820fed26504b5a96a46739895d10efe1e",
+      "overall": {
+        "off": {
+          "values": 2,
+          "leaked": 0,
+          "wordNames": {
+            "of": 0,
+            "leaked": 0
+          },
+          "harmless": 1,
+          "harmlessHidden": 1,
+          "byType": {
+            "NAME": {
+              "of": 2,
+              "leaked": 0
+            }
+          }
+        },
+        "rule": {
+          "values": 2,
+          "leaked": 0,
+          "wordNames": {
+            "of": 0,
+            "leaked": 0
+          },
+          "harmless": 1,
+          "harmlessHidden": 1,
+          "byType": {
+            "NAME": {
+              "of": 2,
+              "leaked": 0
+            }
+          }
+        },
+        "atBudget": true,
+        "metricPass": false
+      },
+      "targetOnly": {
+        "off": {
+          "values": 1,
+          "leaked": 0,
+          "wordNames": {
+            "of": 0,
+            "leaked": 0
+          },
+          "harmless": 1,
+          "harmlessHidden": 1,
+          "byType": {
+            "NAME": {
+              "of": 1,
+              "leaked": 0
+            }
+          }
+        },
+        "rule": {
+          "values": 1,
+          "leaked": 0,
+          "wordNames": {
+            "of": 0,
+            "leaked": 0
+          },
+          "harmless": 1,
+          "harmlessHidden": 1,
+          "byType": {
+            "NAME": {
+              "of": 1,
+              "leaked": 0
+            }
+          }
+        },
+        "atBudget": true,
+        "metricPass": false
+      },
+      "targetWeakOnly": {
+        "off": {
+          "values": 1,
+          "leaked": 0,
+          "wordNames": {
+            "of": 0,
+            "leaked": 0
+          },
+          "harmless": 1,
+          "harmlessHidden": 1,
+          "byType": {
+            "NAME": {
+              "of": 1,
+              "leaked": 0
+            }
+          }
+        },
+        "rule": {
+          "values": 1,
+          "leaked": 0,
+          "wordNames": {
+            "of": 0,
+            "leaked": 0
+          },
+          "harmless": 1,
+          "harmlessHidden": 1,
+          "byType": {
+            "NAME": {
+              "of": 1,
+              "leaked": 0
+            }
+          }
+        },
+        "atBudget": true,
+        "metricPass": false
+      },
+      "warmupOnly": {
+        "off": {
+          "values": 1,
+          "leaked": 0,
+          "wordNames": {
+            "of": 0,
+            "leaked": 0
+          },
+          "harmless": 0,
+          "harmlessHidden": 0,
+          "byType": {
+            "NAME": {
+              "of": 1,
+              "leaked": 0
+            }
+          }
+        },
+        "rule": {
+          "values": 1,
+          "leaked": 0,
+          "wordNames": {
+            "of": 0,
+            "leaked": 0
+          },
+          "harmless": 0,
+          "harmlessHidden": 0,
+          "byType": {
+            "NAME": {
+              "of": 1,
+              "leaked": 0
+            }
+          }
+        },
+        "atBudget": true,
+        "metricPass": false
+      },
+      "byApp": {
+        "com.ohos.contacts": {
+          "off": {
+            "values": 2,
+            "leaked": 0,
+            "wordNames": {
+              "of": 0,
+              "leaked": 0
+            },
+            "harmless": 0,
+            "harmlessHidden": 0,
+            "byType": {
+              "NAME": {
+                "of": 2,
+                "leaked": 0
+              }
+            }
+          },
+          "rule": {
+            "values": 2,
+            "leaked": 0,
+            "wordNames": {
+              "of": 0,
+              "leaked": 0
+            },
+            "harmless": 0,
+            "harmlessHidden": 0,
+            "byType": {
+              "NAME": {
+                "of": 2,
+                "leaked": 0
+              }
+            }
+          },
+          "atBudget": true,
+          "metricPass": false
+        },
+        "com.ohos.settings": {
+          "off": {
+            "values": 0,
+            "leaked": 0,
+            "wordNames": {
+              "of": 0,
+              "leaked": 0
+            },
+            "harmless": 1,
+            "harmlessHidden": 1,
+            "byType": {}
+          },
+          "rule": {
+            "values": 0,
+            "leaked": 0,
+            "wordNames": {
+              "of": 0,
+              "leaked": 0
+            },
+            "harmless": 1,
+            "harmlessHidden": 1,
+            "byType": {}
+          },
+          "atBudget": true,
+          "metricPass": false
+        }
+      },
+      "remainingTargetLeaks": [],
+      "targetByApp": {
+        "com.ohos.contacts": {
+          "off": {
+            "values": 1,
+            "leaked": 0,
+            "wordNames": {
+              "of": 0,
+              "leaked": 0
+            },
+            "harmless": 0,
+            "harmlessHidden": 0,
+            "byType": {
+              "NAME": {
+                "of": 1,
+                "leaked": 0
+              }
+            }
+          },
+          "rule": {
+            "values": 1,
+            "leaked": 0,
+            "wordNames": {
+              "of": 0,
+              "leaked": 0
+            },
+            "harmless": 0,
+            "harmlessHidden": 0,
+            "byType": {
+              "NAME": {
+                "of": 1,
+                "leaked": 0
+              }
+            }
+          },
+          "atBudget": true,
+          "metricPass": false
+        },
+        "com.ohos.settings": {
+          "off": {
+            "values": 0,
+            "leaked": 0,
+            "wordNames": {
+              "of": 0,
+              "leaked": 0
+            },
+            "harmless": 1,
+            "harmlessHidden": 1,
+            "byType": {}
+          },
+          "rule": {
+            "values": 0,
+            "leaked": 0,
+            "wordNames": {
+              "of": 0,
+              "leaked": 0
+            },
+            "harmless": 1,
+            "harmlessHidden": 1,
+            "byType": {}
+          },
+          "atBudget": true,
+          "metricPass": false
+        }
+      },
+      "loaoRule": [
+        {
+          "heldOutApp": "org.oniroproject.oniro_appstore",
+          "status": "not-represented",
+          "calibration": {
+            "off": {
+              "values": 2,
+              "leaked": 0,
+              "wordNames": {
+                "of": 0,
+                "leaked": 0
+              },
+              "harmless": 1,
+              "harmlessHidden": 1,
+              "byType": {
+                "NAME": {
+                  "of": 2,
+                  "leaked": 0
+                }
+              }
+            },
+            "rule": {
+              "values": 2,
+              "leaked": 0,
+              "wordNames": {
+                "of": 0,
+                "leaked": 0
+              },
+              "harmless": 1,
+              "harmlessHidden": 1,
+              "byType": {
+                "NAME": {
+                  "of": 2,
+                  "leaked": 0
+                }
+              }
+            },
+            "atBudget": true,
+            "metricPass": false
+          },
+          "evaluation": {
+            "off": {
+              "values": 0,
+              "leaked": 0,
+              "wordNames": {
+                "of": 0,
+                "leaked": 0
+              },
+              "harmless": 0,
+              "harmlessHidden": 0,
+              "byType": {}
+            },
+            "rule": {
+              "values": 0,
+              "leaked": 0,
+              "wordNames": {
+                "of": 0,
+                "leaked": 0
+              },
+              "harmless": 0,
+              "harmlessHidden": 0,
+              "byType": {}
+            },
+            "atBudget": true,
+            "metricPass": false
+          },
+          "fittedParameters": 0
+        },
+        {
+          "heldOutApp": "com.ohos.settings",
+          "status": "represented",
+          "calibration": {
+            "off": {
+              "values": 2,
+              "leaked": 0,
+              "wordNames": {
+                "of": 0,
+                "leaked": 0
+              },
+              "harmless": 0,
+              "harmlessHidden": 0,
+              "byType": {
+                "NAME": {
+                  "of": 2,
+                  "leaked": 0
+                }
+              }
+            },
+            "rule": {
+              "values": 2,
+              "leaked": 0,
+              "wordNames": {
+                "of": 0,
+                "leaked": 0
+              },
+              "harmless": 0,
+              "harmlessHidden": 0,
+              "byType": {
+                "NAME": {
+                  "of": 2,
+                  "leaked": 0
+                }
+              }
+            },
+            "atBudget": true,
+            "metricPass": false
+          },
+          "evaluation": {
+            "off": {
+              "values": 0,
+              "leaked": 0,
+              "wordNames": {
+                "of": 0,
+                "leaked": 0
+              },
+              "harmless": 1,
+              "harmlessHidden": 1,
+              "byType": {}
+            },
+            "rule": {
+              "values": 0,
+              "leaked": 0,
+              "wordNames": {
+                "of": 0,
+                "leaked": 0
+              },
+              "harmless": 1,
+              "harmlessHidden": 1,
+              "byType": {}
+            },
+            "atBudget": true,
+            "metricPass": false
+          },
+          "fittedParameters": 0
+        },
+        {
+          "heldOutApp": "com.ohos.filemanager",
+          "status": "not-represented",
+          "calibration": {
+            "off": {
+              "values": 2,
+              "leaked": 0,
+              "wordNames": {
+                "of": 0,
+                "leaked": 0
+              },
+              "harmless": 1,
+              "harmlessHidden": 1,
+              "byType": {
+                "NAME": {
+                  "of": 2,
+                  "leaked": 0
+                }
+              }
+            },
+            "rule": {
+              "values": 2,
+              "leaked": 0,
+              "wordNames": {
+                "of": 0,
+                "leaked": 0
+              },
+              "harmless": 1,
+              "harmlessHidden": 1,
+              "byType": {
+                "NAME": {
+                  "of": 2,
+                  "leaked": 0
+                }
+              }
+            },
+            "atBudget": true,
+            "metricPass": false
+          },
+          "evaluation": {
+            "off": {
+              "values": 0,
+              "leaked": 0,
+              "wordNames": {
+                "of": 0,
+                "leaked": 0
+              },
+              "harmless": 0,
+              "harmlessHidden": 0,
+              "byType": {}
+            },
+            "rule": {
+              "values": 0,
+              "leaked": 0,
+              "wordNames": {
+                "of": 0,
+                "leaked": 0
+              },
+              "harmless": 0,
+              "harmlessHidden": 0,
+              "byType": {}
+            },
+            "atBudget": true,
+            "metricPass": false
+          },
+          "fittedParameters": 0
+        },
+        {
+          "heldOutApp": "com.ohos.contacts",
+          "status": "represented",
+          "calibration": {
+            "off": {
+              "values": 0,
+              "leaked": 0,
+              "wordNames": {
+                "of": 0,
+                "leaked": 0
+              },
+              "harmless": 1,
+              "harmlessHidden": 1,
+              "byType": {}
+            },
+            "rule": {
+              "values": 0,
+              "leaked": 0,
+              "wordNames": {
+                "of": 0,
+                "leaked": 0
+              },
+              "harmless": 1,
+              "harmlessHidden": 1,
+              "byType": {}
+            },
+            "atBudget": true,
+            "metricPass": false
+          },
+          "evaluation": {
+            "off": {
+              "values": 2,
+              "leaked": 0,
+              "wordNames": {
+                "of": 0,
+                "leaked": 0
+              },
+              "harmless": 0,
+              "harmlessHidden": 0,
+              "byType": {
+                "NAME": {
+                  "of": 2,
+                  "leaked": 0
+                }
+              }
+            },
+            "rule": {
+              "values": 2,
+              "leaked": 0,
+              "wordNames": {
+                "of": 0,
+                "leaked": 0
+              },
+              "harmless": 0,
+              "harmlessHidden": 0,
+              "byType": {
+                "NAME": {
+                  "of": 2,
+                  "leaked": 0
+                }
+              }
+            },
+            "atBudget": true,
+            "metricPass": false
+          },
+          "fittedParameters": 0
+        }
+      ]
+    },
     "coherent": {
       "implementation": "simulation: explicit-name-slots",
       "sessions": 4,
