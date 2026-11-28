@@ -50,7 +50,8 @@ Keep port 8110 free: the agent app expects the gateway there, and `demo.sh` exit
    `demo.sh` also sets the phone's time zone to the laptop's. The first time, it restarts an emulator it started itself
    (about 1 min more); a reused instance shows the new zone after its next restart. If the demo emulator has stray
    development apps (on a development instance, `com.example.hello` and `org.blindfold.uiscratch` showed up as icons
-   labelled "label"), remove them with `hdc uninstall <bundle>`.
+   labelled "label"; instance 1, `demo.sh`'s default, also had the old test apps `org.blindfold.probe.helper` and
+   `org.blindfold.probe.target`), remove them with `hdc uninstall <bundle>`.
 2. After the emulator boots, open Settings once to get its slow first start out of the way. Then force-stop it, or it
    may reopen on a subpage, and check that the theme is light.
 3. Check that the panel is empty and the agent app's header says "Cloud planner connected".
