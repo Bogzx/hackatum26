@@ -15,7 +15,8 @@
 #   --reset-fixtures  uninstall chat, bank and shop first, so the chat is back to its seeded messages
 #   --clean           uninstall all five first (needed when the installed HAPs were signed with other keys)
 #
-# Exit codes: 0 ready; 2 usage, missing tool or HAP; 3 device not reachable; 4 an install failed;
+# Exit codes: 0 ready; 2 usage, missing tool or HAP; 3 device not reachable (or its log level cannot be set);
+#             4 an install failed;
 #             5 the helper did not report the extension enabled; 6 the extension is enabled but not connected with
 #             its capabilities; 7 the screen stayed locked.
 set -euo pipefail
@@ -126,6 +127,11 @@ until [ "$(screen_locked)" = false ]; do
 done
 # After the unlock: unlocking drops an override set while the screen was locked.
 dev "power-shell timeout -o $SCREEN_ON_MS" >/dev/null
+
+# The helper's result line is an Info log. With the device's global log level raised it is dropped, and the wait
+# below times out although the helper turned the extension on (seen on an emulator, 2026-11-28). Info is the default.
+out=$(dev "hilog -b I")
+case "$out" in *successfully*) ;; *) echo "$out" >&2; die 3 "could not set the device's log level to Info" ;; esac
 
 log "starting the helper"
 dev "aa force-stop $HELPER_BUNDLE" >/dev/null
