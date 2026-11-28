@@ -35,7 +35,7 @@ export type RestoreResult = Restored | RestoreRefused;
 
 // Values that go into a first app only with the owner's yes: an injected message can lead the planner to any app
 // with a field labelled for them, so the first destination is the owner's to name.
-const OWNER_FIRST_APP: ValueType[] = ['IBAN', 'CARD'];
+const OWNER_FIRST_APP: ValueType[] = ['IBAN', 'CARD', 'DETAIL'];
 
 // Per value, the app it was first typed into without asking, or that the owner approved as its first app (its bound
 // destination), for one task.
@@ -148,13 +148,13 @@ interface Judged {
   reason: ApprovalReason; // why 'ask' asks
 }
 
-// The sink policy for one value in this field: its type against the field kind (an owner detail: its label against
-// the field's hint and label), but never without the owner for a value read from a password field, an IBAN read
+// The sink policy for one value in this field: its type against the field kind (an owner detail: the field kind and
+// its label against the field's hint and label), but never without the owner for a value read from a password field, an IBAN read
 // from a picture whose checksum fails (a likely misread: OCR confidence does not tell), in another app than its
-// bound one, or an IBAN or card number in its first app.
+// bound one, or an IBAN, card number or owner detail in its first app.
 function verdictFor(entry: VaultEntry, field: FieldKind, fieldTexts: string[], app: string,
   destinations: Destinations): Judged {
-  const verdict = entry.type === 'DETAIL' ? detailVerdict(entry.label, fieldTexts) : sinkVerdict(entry.type, field);
+  const verdict = entry.type === 'DETAIL' ? detailVerdict(entry.label, field, fieldTexts) : sinkVerdict(entry.type, field);
   if (verdict !== 'allow') {
     return judged(verdict, 'free_field');
   }

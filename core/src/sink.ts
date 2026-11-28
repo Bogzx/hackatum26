@@ -8,23 +8,26 @@ import { ValueType } from './rules/span';
 
 export type SinkVerdict = 'allow' | 'ask' | 'refuse';
 
-// An owner detail goes on its own only into a field whose hint or visible label holds the detail's label as whole
-// words, ignoring case, punctuation and spacing ("Document number" fits "Document number *"); any other field asks.
-export function detailVerdict(label: string, fieldTexts: string[]): SinkVerdict {
+// Words a form adds to a field's label that say nothing about what goes in it ("Document number (optional)").
+const LABEL_NOISE: string[] = ['optional', 'required'];
+
+// An owner detail goes on its own only into a field that takes text of its kind (never a search, message, password or
+// unknown field) and whose hint or visible label is the detail's label, ignoring case, punctuation, spacing and
+// LABEL_NOISE ("Document number" fits "Document number *", but "Number" does not fit "Phone number"); else it asks.
+export function detailVerdict(label: string, field: FieldKind, fieldTexts: string[]): SinkVerdict {
   const want = words(label);
-  if (want.length === 0) {
+  if (want.length === 0 || sinkVerdict('TEXT', field) === 'ask') {
     return 'ask';
   }
   for (const t of fieldTexts) {
-    const have = words(t);
-    for (let i = 0; i + want.length <= have.length; i++) {
-      let all = true;
-      for (let k = 0; k < want.length && all; k++) {
-        all = have[i + k] === want[k];
+    const have: string[] = [];
+    for (const w of words(t)) {
+      if (LABEL_NOISE.indexOf(w) < 0) {
+        have.push(w);
       }
-      if (all) {
-        return 'allow';
-      }
+    }
+    if (have.join(' ') === want.join(' ')) {
+      return 'allow';
     }
   }
   return 'ask';

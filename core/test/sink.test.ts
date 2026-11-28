@@ -251,17 +251,35 @@ describe('an injected message sends the agent to another app with a field labell
   });
 });
 
-describe("an owner detail goes on its own only into the field its label names", () => {
-  it('matches the label as whole words in the hint or label, ignoring case, punctuation and extra words', () => {
-    expect(detailVerdict('Document number', ['', 'Document number *'])).toBe('allow');
-    expect(detailVerdict('document  number', ['Your DOCUMENT-NUMBER', ''])).toBe('allow');
-    expect(detailVerdict('Date of birth', ['Date of birth (DD.MM.YYYY)', ''])).toBe('allow');
+describe('an owner detail goes on its own only into a field of its kind that its label names', () => {
+  it('fits a field whose label is the detail label, ignoring case, punctuation, "*", "(optional)" and "required"', () => {
+    expect(detailVerdict('Date of birth', 'date', ['', 'Date of birth *'])).toBe('allow');
+    expect(detailVerdict('family  name', 'name', ['FAMILY-NAME (optional)', ''])).toBe('allow');
+    expect(detailVerdict('Place of birth', 'address', ['Place of birth required', ''])).toBe('allow');
   });
 
-  it('asks for a field that names something else, only part of the label, or nothing', () => {
-    expect(detailVerdict('Document number', ['Phone number', ''])).toBe('ask');
-    expect(detailVerdict('Document number', ['Number', 'Document'])).toBe('ask');
-    expect(detailVerdict('Document number', ['', ''])).toBe('ask');
-    expect(detailVerdict('', ['Document number', ''])).toBe('ask');
+  it('asks for a field whose label only contains the detail label (labels read from a photo are short)', () => {
+    // A field kind that takes text, so only the label decides.
+    for (const [label, fieldText] of [
+      ['Number', 'Phone number'],
+      ['Number', 'Card number'],
+      ['ID', 'Apple ID'],
+      ['Code', 'Promo code'],
+      ['Name', 'Recipient name'],
+      ['Date', 'Date of birth'],
+      ['Reference', 'Search reference'],
+      ['Document number', 'Your document number'],
+    ]) {
+      expect([label, fieldText, detailVerdict(label, 'name', [fieldText, ''])]).toEqual([label, fieldText, 'ask']);
+    }
+    expect(detailVerdict('Document number', 'name', ['Number', 'Document'])).toBe('ask');
+    expect(detailVerdict('Document number', 'name', ['', ''])).toBe('ask');
+    expect(detailVerdict('', 'name', ['Document number', ''])).toBe('ask');
+  });
+
+  it('asks for a search, message, password or unknown field even when its label is the detail label', () => {
+    for (const field of ['search', 'message', 'password', 'unknown'] as const) {
+      expect([field, detailVerdict('Reference', field, ['Reference', 'Reference'])]).toEqual([field, 'ask']);
+    }
   });
 });
