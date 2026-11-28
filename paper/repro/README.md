@@ -8,9 +8,18 @@ nice -n 15 python3 paper/repro/check.py
 
 The default command checks figures first, then the Number / Value / Source rows
 in `paper/NUMBERS.md`, under one shared budget. Results are `OK`, `REGENERATED`,
-`DIFF`, `MISSING ROW` or `SKIP`, followed by one summary line. Exit status is 1
-for any `DIFF` or `MISSING ROW`, otherwise 0. Zero does not establish complete coverage:
-read the SKIP reasons. No matching rows gives `0 OK, 0 DIFF, 0 SKIP`.
+`DIFF`, `ERROR`, `MISSING ROW` or `SKIP`, followed by one summary line. Exit status is 1
+for any `DIFF`, `ERROR` or `MISSING ROW`, otherwise 0. Zero does not establish complete coverage:
+read the SKIP reasons. A `--only` filter that matches no rows gives
+`0 OK, 0 DIFF, 0 ERROR, 0 SKIP`.
+
+For ledger rows, `DIFF` means completed measurements disagree with the claim or
+recorded evidence. `ERROR` means the checker broke, such as a measurement command
+exiting nonzero or an unexpected `KeyError`; its detail gives the original
+exception type and message. `SKIP` means the check is unavailable here, such as
+missing inputs, an outside-checkout path, missing Node or an exhausted time budget.
+Failed shared checks retain their original status and reason for later rows.
+An unparseable `NUMBERS.md` is `ERROR` with exit 1; a missing ledger is `SKIP`.
 
 ```sh
 python3 paper/repro/check.py --only 'development set'
@@ -113,10 +122,14 @@ not scraped. Annotated numeric values should come from CSV cells so this audit
 can cover them.
 
 Each figure job has a 60-second cap within the shared 170-second budget.
-Timeouts kill only that job's process group and produce SKIP; the checker
-leaves the checkout and generated figure directory untouched. Ordinary syntax,
-execution, CSV-output and read-contract errors produce DIFF. Missing ledger
-values also cause a nonzero exit even if every computation reproduces.
+Timeouts kill only that job's process group and produce `SKIP`; the checker
+leaves the checkout and generated figure directory untouched. Figure jobs still
+report ordinary syntax, execution, CSV-output and read-contract errors as `DIFF`,
+not `ERROR`. Recognized missing dependencies, history or inputs, excluded sources
+and timeouts produce `SKIP`; a read-contract failure also withholds rendering as
+`SKIP` after reporting the contract `DIFF`. The figure summary counts `ERROR`
+when ledger-row errors are included in the combined run. Missing ledger values
+produce `MISSING ROW` and a nonzero exit even if every computation reproduces.
 
 ## What the checks establish
 

@@ -71,6 +71,76 @@ floor   -          5/76
                 ctx.once('slow', slow)
         self.assertEqual(len(attempts), 1)
 
+    def test_failed_snapshots_preserve_skip_or_error_without_poisoning_the_next_attempt(self):
+        repo = Path(__file__).resolve().parents[2]
+        # Actual code archive only; no frozen data, Node, npm or network involved.
+        archive = subprocess.check_output(['git', 'archive', 'c5c711a', 'core/src',
+                                           'core/package.json', 'eval/src/testset'], cwd=repo)
+        row = Row('Development-set floor before clock times were readable (c5c711a)',
+                  '4/76; 3/7; 63/571', 'historical realdev scorer', 'Development', '', 1)
+        for failure in ('outside dependency', 'missing package file'):
+            with self.subTest(failure=failure), tempfile.TemporaryDirectory(prefix='n4-checkout-') as temporary:
+                root = Path(temporary) / 'checkout'
+                for relative in ('eval/src', 'core/test/support', 'core/test/fixtures', 'paper/repro'):
+                    (root / relative).mkdir(parents=True)
+                if failure == 'outside dependency':
+                    outside = Path(temporary) / 'outside-modules'
+                    outside.mkdir()
+                    (root / 'eval/node_modules').symlink_to(outside, target_is_directory=True)
+                    (root / 'eval/package.json').write_text('{}')
+                ctx = Context(root)
+                ctx.node_ready = Mock()  # Dependency preflight is separate; exercise snapshot failure.
+                ctx.run = Mock(return_value=archive)
+                try:
+                    first, second = evaluate(row, ctx), evaluate(row, ctx)
+                    status = 'SKIP' if failure == 'outside dependency' else 'ERROR'
+                    self.assertEqual([first.status, second.status], [status, status])
+                    self.assertEqual(first.detail, second.detail)
+                    self.assertNotIn('FileExistsError', second.detail)
+                    with self.assertRaises(Exception) as retry:
+                        ctx.snapshot('c5c711a')
+                    self.assertEqual(str(retry.exception), first.detail)
+                    if failure == 'outside dependency':
+                        self.assertIn('eval/node_modules', first.detail)
+                        self.assertIn('outside', first.detail)
+                    else:
+                        self.assertIn('FileNotFoundError', first.detail)
+                        self.assertIn('eval/package.json', first.detail)
+                finally:
+                    ctx.close()
+
+    def test_node_preflight_rejects_external_dependencies_before_running_any_command(self):
+        with tempfile.TemporaryDirectory(prefix='n4-dependency-') as temporary:
+            root = Path(temporary) / 'checkout'
+            (root / 'eval').mkdir(parents=True)
+            outside = Path(temporary) / 'outside-modules'
+            outside.mkdir()
+            (root / 'eval/node_modules').symlink_to(outside, target_is_directory=True)
+            ctx = Context(root)
+            ctx.run = Mock(side_effect=AssertionError('must not run commands on an external dependency'))
+            with self.assertRaisesRegex(Skip, 'eval/node_modules.*outside'):
+                ctx.node_ready()
+
+    def test_checker_errors_are_neither_skips_nor_measured_differences(self):
+        row = Row('Label distance for the field kind', '120 px', 'core/src/fieldkind.ts', 'System', '', 1)
+        for error in (ValueError('constant not found'), OSError('cannot read input'), KeyError('column')):
+            with self.subTest(error=type(error).__name__):
+                ctx = Mock()
+                ctx.constant.side_effect = error
+                result = evaluate(row, ctx)
+                self.assertEqual(result.status, 'ERROR', result.detail)
+                self.assertEqual(result.detail, f'{type(error).__name__}: {error}')
+
+    def test_path_guard_still_rejects_frozen_inputs_and_aliases(self):
+        with tempfile.TemporaryDirectory(prefix='n4-frozen-') as temporary:
+            root = Path(temporary)
+            (root / 'eval/testset').mkdir(parents=True)
+            (root / 'alias').symlink_to(root / 'eval/testset', target_is_directory=True)
+            ctx = Context(root)
+            for relative in ('eval/testset/never-open-this', 'alias/never-open-this', 'eval/pairs/never-open-this'):
+                with self.subTest(path=relative), self.assertRaisesRegex(Skip, 'frozen set'):
+                    ctx.read(relative)
+
     def test_e8_replays_committed_replies_despite_the_section_gpu_provenance_and_detects_a_changed_claim(self):
         root = Path(__file__).resolve().parents[2]
         rows = parse_tables((root / 'paper/NUMBERS.md').read_text())
@@ -125,6 +195,62 @@ floor   -          5/76
         result = evaluate(row, ctx)
         self.assertEqual(result.status, 'DIFF', result.detail)
         self.assertIn('differs from committed tables.md', result.detail)
+        repeated = evaluate(row, ctx)
+        self.assertEqual(repeated.status, 'DIFF', repeated.detail)
+        self.assertEqual(repeated.detail, result.detail)
+
+    def test_cli_reports_an_unparseable_ledger_as_error_and_exits_nonzero(self):
+        with tempfile.TemporaryDirectory(prefix='n4-ledger-') as temporary:
+            root = Path(temporary)
+            (root / 'paper/repro').mkdir(parents=True)
+            shutil.copyfile(Path(__file__).with_name('check.py'), root / 'paper/repro/check.py')
+            (root / 'paper/NUMBERS.md').write_text('not a ledger table\n')
+            result = subprocess.run([sys.executable, str(root / 'paper/repro/check.py')],
+                                    text=True, capture_output=True, check=False)
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertIn('0 OK, 0 DIFF, 1 ERROR, 0 SKIP', result.stdout)
+            self.assertIn('ValueError', result.stdout)
+            (root / 'paper/NUMBERS.md').unlink()
+            missing = subprocess.run([sys.executable, str(root / 'paper/repro/check.py')],
+                                     text=True, capture_output=True, check=False)
+            self.assertEqual(missing.returncode, 0, missing.stderr)
+            self.assertIn('0 OK, 0 DIFF, 0 ERROR, 1 SKIP', missing.stdout)
+
+    def test_a_failed_measurement_command_is_cached_as_error_and_exits_nonzero_with_either_summary(self):
+        for figures in (False, True):
+            with self.subTest(figures=figures), tempfile.TemporaryDirectory(prefix='n4-command-') as temporary:
+                root = Path(temporary)
+                repro = root / 'paper/repro'
+                repro.mkdir(parents=True)
+                for name in ('check.py', 'check_figs.py'):
+                    shutil.copyfile(Path(__file__).with_name(name), repro / name)
+                (root / 'paper/NUMBERS.md').write_text('''## Measurements
+| Number | Value | Source |
+|---|---|---|
+| Test command | 1 | local CPU command |
+| Test command | 1 | local CPU command |
+''')
+                if figures:
+                    (root / 'paper/figs').mkdir()
+                # Real failing child command. A second execution would leave two markers.
+                script = '''import sys, check, check_figs
+check_figs.audit = lambda *args, **kwargs: [check_figs.Finding('reads', 'fixture', 'OK', 'fixture')]
+def failed_command(ctx, row):
+    return ctx.once('command', lambda: ctx.run([sys.executable, '-c',
+        "from pathlib import Path; p=Path('attempts'); p.write_text(p.read_text()+'x' if p.exists() else 'x'); raise SystemExit(7)"], ctx.root))
+check.CHECKS['Test command'] = failed_command
+raise SystemExit(check.main())
+'''
+                result = subprocess.run([sys.executable, '-c', script], cwd=repro,
+                                        text=True, capture_output=True, check=False)
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                errors = [line.split(': ', 1)[1] for line in result.stdout.splitlines() if line.startswith('ERROR L')]
+                self.assertEqual(len(errors), 2, result.stdout)
+                self.assertEqual(errors[0], errors[1])
+                self.assertTrue(errors[0].startswith('RuntimeError:'), errors[0])
+                self.assertIn('exit 7', errors[0])
+                self.assertIn('0 DIFF, 2 ERROR', result.stdout)
+                self.assertEqual((root / 'attempts').read_text(), 'x')
 
     def test_code_and_escaped_pipes_do_not_shift_the_source_cell(self):
         rows = parse_tables('''## Constants
@@ -180,7 +306,7 @@ All rows are **not from a clone**.
         self.assertEqual(result.status, 'DIFF')
         self.assertIn('120 px', result.detail)
         self.assertIn('121 px', result.detail)
-        self.assertEqual(summarize([result]), '0 OK, 1 DIFF, 0 SKIP')
+        self.assertEqual(summarize([result]), '0 OK, 1 DIFF, 0 ERROR, 0 SKIP')
 
     def test_truncated_tables_are_errors_instead_of_disappearing_from_the_audit(self):
         with self.assertRaisesRegex(ValueError, 'cells'):
@@ -213,11 +339,11 @@ All rows are **not from a clone**.
             command = [sys.executable, str(root / 'paper/repro/check.py')]
             failed = subprocess.run(command, text=True, capture_output=True, check=False)
             self.assertEqual(failed.returncode, 1)
-            self.assertIn('0 OK, 1 DIFF, 1 SKIP', failed.stdout)
+            self.assertIn('0 OK, 1 DIFF, 0 ERROR, 1 SKIP', failed.stdout)
             selected = subprocess.run(command + ['--only', 'FROZEN'], text=True, capture_output=True, check=False)
             self.assertEqual(selected.returncode, 0)
             self.assertNotIn('DIFF L', selected.stdout)
-            self.assertIn('0 OK, 0 DIFF, 1 SKIP', selected.stdout)
+            self.assertIn('0 OK, 0 DIFF, 0 ERROR, 1 SKIP', selected.stdout)
 
 
 if __name__ == '__main__':

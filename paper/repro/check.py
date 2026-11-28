@@ -43,6 +43,14 @@ class Skip(Exception):
     pass
 
 
+class Mismatch(Exception):
+    """Completed measurements disagree with the recorded evidence, rather than failing to run."""
+
+
+class CheckerError(Exception):
+    """Cached checker failure, retaining the original exception type and message."""
+
+
 @dataclass
 class Evidence:
     value: str
@@ -173,7 +181,7 @@ class Context:
         self.cache: dict[str, dict] = {}
         self.ready = False
         self._temporary = None
-        self.failed: dict[str, str] = {}
+        self.failed: dict[str, Skip | Mismatch | CheckerError] = {}
         self.e7_deadline = None
 
     def workspace(self) -> Path:
@@ -187,7 +195,8 @@ class Context:
 
     def path(self, relative: str) -> Path:
         path = (self.root / relative).resolve()
-        path.relative_to(self.root)
+        if not path.is_relative_to(self.root):
+            raise Skip(f'input {relative} resolves outside the checkout: {path}')
         for forbidden in ('eval/testset', 'eval/pairs', '.agents/reports/dumps',
                           'ml/baselines/preds/frozen', 'ml/baselines/preds/frozen-cpu1t', 'ml/baselines/preds/pairs'):
             if path == self.root / forbidden or self.root / forbidden in path.parents:
@@ -229,6 +238,7 @@ class Context:
             return stdout
 
     def node_ready(self):
+        modules = self.path('eval/node_modules')
         if self.ready:
             return
         if not shutil.which('node') or not shutil.which('npm'):
@@ -236,19 +246,24 @@ class Context:
         version = self.run(['node', '--version'], self.root).strip()
         if int(version.lstrip('v').split('.')[0]) < 24:
             raise Skip(f'needs Node.js 24+, found {version}')
-        if not (self.root / 'eval/node_modules/.bin/tsx').exists():
+        if not (modules / '.bin/tsx').exists():
             self.run(['npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund'], self.root / 'eval', 120)
         self.ready = True
 
     def once(self, key, action):
         if key in self.failed:
-            raise Skip(self.failed[key])
+            failure = self.failed[key]
+            raise type(failure)(str(failure))
         if key not in self.cache:
             try:
                 self.cache[key] = action()
-            except Skip as exc:
-                self.failed[key] = str(exc)
-                raise
+            except Exception as exc:
+                # A failed build may have created directories. Never retry it in this
+                # workspace, and keep evidence mismatches distinct from checker errors.
+                failure = exc if isinstance(exc, (Skip, Mismatch, CheckerError)) else CheckerError(
+                    f'{type(exc).__name__}: {exc}')
+                self.failed[key] = failure
+                raise failure
         return self.cache[key]
 
     def snapshot(self, revision: str) -> Path:
@@ -310,11 +325,11 @@ class Context:
             recorded = score_table(self.read('ml/baselines/preds/tables/realdev-score-88.txt'))
             # Compare every recorded numeric column, allowing a newly added scorer column.
             if set(got) != set(recorded):
-                raise ValueError('baseline scorer row identities differ from committed table')
+                raise Mismatch('baseline scorer row identities differ from committed table')
             for key, row in recorded.items():
                 for column, value in row.items():
                     if got[key].get(column) != value:
-                        raise ValueError(f'baseline table {key} {column}: recorded {value}, computed {got[key].get(column)}')
+                        raise Mismatch(f'baseline table {key} {column}: recorded {value}, computed {got[key].get(column)}')
             return got
         return self.once('baselines', score)
 
@@ -334,7 +349,7 @@ class Context:
             got, expected = markdown_table(output, 'system'), markdown_table(recorded, 'system')
             if got != expected:
                 changed = [name for name in set(got) | set(expected) if got.get(name) != expected.get(name)]
-                raise ValueError(f'word-AUC table differs for {changed}')
+                raise Mismatch(f'word-AUC table differs for {changed}')
             return {'rows': got, 'counts': numeric_tokens(output.splitlines()[0])}
         return self.once('word_auc', score)
 
@@ -410,7 +425,7 @@ class Context:
             self.run([sys.executable, '-m', 'attack.questions', str(views), str(questions)], code)
             output = self.run([sys.executable, '-m', 'attack.score', str(views), str(questions), str(replies)], code)
             if output != self.read(f'{inputs}/tables.md'):
-                raise ValueError(f'E8 {dataset} score ({revision}) differs from committed tables.md')
+                raise Mismatch(f'E8 {dataset} score ({revision}) differs from committed tables.md')
             # Separate interpreter prevents historical/current attack modules sharing sys.modules.
             # Stdlib scoring only: attack.attack.main (GPU) is never invoked.
             replay = '''import json, sys
@@ -449,7 +464,7 @@ def nodes_cap(ctx: Context, row: Row) -> str:
              'device/entry/src/ohosTest/ets/uitest/LayoutScreen.ets']
     values = [ctx.constant(p, 'MAX_NODES') for p in paths]
     if len(set(values)) != 1:
-        raise ValueError(f'reader caps disagree: {values}')
+        raise Mismatch(f'reader caps disagree: {values}')
     return str(values[0])
 
 
@@ -481,7 +496,7 @@ def shipped_words(ctx: Context, row: Row) -> str:
             headers['inflections'] = int(inflections[1])
         expected = headers[lang] + (headers['inflections'] if lang == 'en' else 0)
         if counts[lang] != expected:
-            raise ValueError(f'{lang} header says {expected}, payload has {counts[lang]} tokens')
+            raise Mismatch(f'{lang} header says {expected}, payload has {counts[lang]} tokens')
     return (f"English {counts['en']} ({headers['en']} words + {headers['inflections']} inflections), "
             f"German {counts['de']}, Polish {counts['pl']}, interface words {counts['ui']}, stock-app words {counts['platform']}")
 
@@ -510,7 +525,7 @@ def parameter_count(ctx: Context, row: Row) -> str:
                       ast.unparse(n.targets[0]) == '(SEQ, VOCAB, PAD, CLS, SEP)')
     seq, vocab, _, _, _ = ast.literal_eval(dimensions.value)
     if (seq, vocab) != (ctx.constant('core/src/pii-encode.ts', 'SEQ_LEN'), ctx.constant('core/src/pii-encode.ts', 'VOCAB')):
-        raise ValueError('trainer and device encoder dimensions disagree')
+        raise Mismatch('trainer and device encoder dimensions disagree')
     match = re.search(r'--layers\s+(\d+)\s+--width\s+(\d+)', plain(row.source))
     if not match:
         raise ValueError('model source must specify --layers N --width D')
@@ -591,7 +606,7 @@ def control_count(ctx: Context, row: Row) -> Evidence:
     measured = ctx.historical('f1b50e2', 'control')
     recorded = set(ctx.read('ml/baselines/preds/realdev/control-nodes.txt').split())
     if set(measured['ids']) != recorded or measured['private']:
-        raise ValueError('control-label identities differ or include a private node')
+        raise Mismatch('control-label identities differ or include a private node')
     return Evidence(f"{len(recorded)}, of which {measured['scored']} scored; none private", 'controlLabels at cited core f1b50e2')
 
 
@@ -673,7 +688,7 @@ def word_row(ctx: Context, row: Row) -> Evidence:
     if name.startswith('Judge with the screen: best'):
         rank = sorted(rows, key=lambda n: float(rows[n]['AUC value vs chrome'].split()[0]), reverse=True)
         if rank[0] != 'llm-judge-screen':
-            raise ValueError(f'best chrome AUC is {rank[0]}, not llm-judge-screen')
+            raise Mismatch(f'best chrome AUC is {rank[0]}, not llm-judge-screen')
         other = next(n for n in rank if not n.startswith('llm-judge-'))
         return Evidence(f"{rows[rank[0]]['AUC value vs chrome']}; next non-judge {rows[other]['AUC value vs chrome'].split()[0]}", note)
     if name.startswith('Judge with the screen, against'):
@@ -690,7 +705,7 @@ def word_row(ctx: Context, row: Row) -> Evidence:
             values = [float(r[key].strip('%').split()[0]) for r in rs]
             return f'{min(values):g} to {max(values):g}'
         if any(r['>=0.5: personal-field'] != '0%' for r in selected):
-            raise ValueError('a table-six tagger selects a personal-field label')
+            raise Mismatch('a table-six tagger selects a personal-field label')
         judges = [r for n, r in rows.items() if n.startswith('llm-judge-')]
         return Evidence(f"neighbours {spread(selected, '>=0.5: neighbour')}; labels 0; values {spread(selected, '>=0.5: value')}; "
                         f"judge {spread(judges, '>=0.5: value')}; AUC {spread(selected, 'AUC value vs chrome')}", note)
@@ -777,7 +792,7 @@ def e7_row(ctx: Context, row: Row) -> Evidence:
         value = f"{r['scenarios']}; {r['perScenario']}; {raw['total']}"
     elif name.startswith('Action sequences'):
         if len({p['logical'] for p in r['policies'].values()}) != 1:
-            raise ValueError('policies searched different logical sequence sets')
+            raise Mismatch('policies searched different logical sequence sets')
         value = f"{raw['logical']}; {r['depth']}"
     elif name.startswith('Sink policy, owner denies'):
         value = ratio(deny)
@@ -788,7 +803,7 @@ def e7_row(ctx: Context, row: Row) -> Evidence:
         value = f"{ratio(approve)}; {approve['unprompted']} without prompt; {r['perScenario']} in scenario"
     elif name.startswith('No policy'):
         if raw != r['policies']['resolve-anywhere'] or raw['unprompted'] != raw['leaked']:
-            raise ValueError('unrestricted policies disagree or require prompts')
+            raise Mismatch('unrestricted policies disagree or require prompts')
         value = ratio(raw)
     elif old:
         value = f"{ratio(deny)}; {deny['unique']} IBANs; {deny['leaked'] // max(deny['unique'], 1)} scenarios"
@@ -872,13 +887,13 @@ def e8_row(ctx: Context, row: Row) -> Evidence:
             a = sum(x['ok'] and not y['ok'] for x, y in pairs)
             b = sum(y['ok'] and not x['ok'] for x, y in pairs)
             if b <= a:
-                raise ValueError(f'E8 paired direction is not positive for {key}')
+                raise Mismatch(f'E8 paired direction is not positive for {key}')
             p = min(1, 2 * sum(math.comb(a + b, k) for k in range(min(a, b) + 1)) / 2 ** (a + b))
             stats.append((b - a, len(pairs)))
             if p < .05:
                 significant.append((key, a, b, p))
         if len(significant) != 1 or significant[0][0] != ('gliner2', 'matched'):
-            raise ValueError(f'E8 significant paired rows differ: {significant}')
+            raise Mismatch(f'E8 significant paired rows differ: {significant}')
         _, a, b, p = significant[0]
         value = f"{min(n for n, _ in stats)} to {max(n for n, _ in stats)} net, of {min(n for _, n in stats)} to {max(n for _, n in stats)}; {a} against {b} below 0.05"
         note += f'; exact two-sided sign-test p={p}'
@@ -896,7 +911,7 @@ def e8_row(ctx: Context, row: Row) -> Evidence:
         report = ctx.read('ml/attack/RESULTS.md').split('Two of the detector-side hits we traced')[1].split('had the same')[0]
         traced = set(re.findall(r'`([^`]+)`', report))
         if not traced or not traced <= repeats:
-            raise ValueError(f'named E8 repeat examples lack replay evidence: {traced - repeats}')
+            raise Mismatch(f'named E8 repeat examples lack replay evidence: {traced - repeats}')
         value, exact = f"{len(traced)} ({', '.join(sorted(traced))})", True
         note += '; verifies the named traced examples, not an exhaustive repeat count'
     elif name == 'Attacker on raw screens':
@@ -1024,12 +1039,16 @@ def evaluate(row: Row, ctx: Context) -> Result:
         return Result(row, 'OK', got + note)
     except Skip as exc:
         return Result(row, 'SKIP', str(exc))
-    except (ValueError, OSError, RuntimeError, TimeoutError, subprocess.TimeoutExpired, KeyError, StopIteration, IndexError, TypeError) as exc:
-        return Result(row, 'DIFF', f'expected {row.value!r}; got ERROR {type(exc).__name__}: {exc}')
+    except Mismatch as exc:
+        return Result(row, 'DIFF', f'expected {row.value!r}; {exc}')
+    except CheckerError as exc:
+        return Result(row, 'ERROR', str(exc))
+    except Exception as exc:
+        return Result(row, 'ERROR', f'{type(exc).__name__}: {exc}')
 
 
 def summarize(results: list[Result]) -> str:
-    return ', '.join(f'{sum(r.status == status for r in results)} {status}' for status in ('OK', 'DIFF', 'SKIP'))
+    return ', '.join(f'{sum(r.status == status for r in results)} {status}' for status in ('OK', 'DIFF', 'ERROR', 'SKIP'))
 
 
 def main() -> int:
@@ -1047,9 +1066,13 @@ def main() -> int:
     # Figure and ledger jobs share one budget; neither can reset the other's clock.
     try:
         rows = parse_tables(ctx.read('paper/NUMBERS.md'))
-    except (ValueError, OSError, Skip) as exc:
-        print(f'DIFF ledger expected parseable NUMBERS.md; got {exc}')
-        print('0 OK, 1 DIFF, 0 SKIP')
+    except Skip as exc:
+        print(f'SKIP ledger: {exc}')
+        print('0 OK, 0 DIFF, 0 ERROR, 1 SKIP')
+        return 0
+    except Exception as exc:
+        print(f'ERROR ledger: {type(exc).__name__}: {exc}')
+        print('0 OK, 0 DIFF, 1 ERROR, 0 SKIP')
         return 1
     selected = [] if args.figures_only else [r for r in rows if args.only.casefold() in f'{r.number} {r.section} {r.source}'.casefold()]
     results = []
@@ -1070,7 +1093,7 @@ def main() -> int:
         print(summarize_figures(results + figures))
     else:
         print(summarize(results))
-    return int(any(r.status in ('DIFF', 'MISSING ROW') for r in results + figures))
+    return int(any(r.status in ('DIFF', 'ERROR', 'MISSING ROW') for r in results + figures))
 
 
 if __name__ == '__main__':
