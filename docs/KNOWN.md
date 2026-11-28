@@ -86,8 +86,8 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
   a chat message nobody asked for; the message held no private value, so nothing stopped it.
 - On the payment tasks of the [live evaluation](../eval/RESULTS.md) (simulated phone), 14 of 15 runs succeeded with
   Blindfold on and 13 of 15 off.
-- The phone shows real values in the result card, in the notes on blocked or failed steps and in refusals. The step
-  titles still show placeholders, and the cloud only ever gets the placeholders.
+- The phone shows real values in the result card, the step log, the notes on blocked or failed steps and in refusals.
+  With Blindfold on, the cloud only gets the placeholders for the values the masker detected.
 - A name can be several placeholders, and the model sometimes types only the first. With prompt `plan-v4` and
   Blindfold on, the form held only the first name in 2 of 4 runs of the `rent` task. With `plan-v5`, 2 of 3 `rent`
   runs succeeded with the full name; the third never opened the bank ([results](../eval/RESULTS.md)).
