@@ -118,6 +118,13 @@ describe('scripted planner', () => {
     expect(await postIn(url, 'sess-1', 2)).toMatchObject({ action: { type: 'type', target: 3, text: '<IBAN_1>' } });
   });
 
+  it('types a handle the user gave in the task itself when no screen of the session shows it', async () => {
+    const url = await scripted([{ action: { type: 'type', target: { hint: 'IBAN' }, text: { capture: 'to (<IBAN_[0-9]+>)' } } }]);
+    const body = JSON.stringify(request({ step: 1, task: 'send <AMOUNT_1> to <IBAN_1>' }));
+    const response = (await (await fetch(`${url}/api/plan`, { method: 'POST', body })).json()) as PlanResponse;
+    expect(response).toMatchObject({ kind: 'action', action: { type: 'type', target: 3, text: '<IBAN_1>' } });
+  });
+
   it('gives invalid_plan when the capture matches no screen of this session, even if another session has it', async () => {
     const url = await scripted([
       { action: { type: 'back' } },
