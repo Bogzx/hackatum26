@@ -84,6 +84,13 @@ function screenLines(user: string): { lines: string[]; at: (id: number) => numbe
 
 const indent = (line: string | undefined): number => (line ?? '').length - (line ?? '').trimStart().length;
 
+// The thread step of the plan-v4 check's failed rent run, as the device sent it: the task names Maria by one handle,
+// the landlord's message gives the full name as two. The model wrote "So <TEXT_1> is the landlord's name", typed
+// only <TEXT_1>, and took the surname <TEXT_6> for the reference.
+const TASK_HANDLE_AT_THE_THREAD = JSON.parse(
+  readFileSync(resolve(import.meta.dirname, 'samples', 'rent-thread.json'), 'utf8'),
+) as PlanRequest;
+
 describe('planner prompt', () => {
   it('tells the model that one value can be several handles in a row, so it types a full name and not only its first part', async () => {
     const { system, user } = await promptFor(NAME_AS_TWO_HANDLES);
@@ -139,5 +146,13 @@ describe('planner prompt', () => {
   it('tells the model that a clickable row shows the texts inside it, so it taps the row by its id', async () => {
     const { system } = await promptFor(request());
     expect(system).toMatch(/clickable node with no text of its own.*shows the texts inside it/);
+  });
+
+  it('tells the model that the task\'s handle can be only the first part of a name on the screen, so it types the whole name', async () => {
+    const { system, user } = await promptFor(TASK_HANDLE_AT_THE_THREAD);
+    expect(user).toMatch(/^TASK: send <TEXT_1> the rent$/m);
+    expect(user).toContain('to <TEXT_1> <TEXT_6>, IBAN');
+    expect(system).toMatch(/if the task says <TEXT_(\d+)> and the screen says "<TEXT_\1> <TEXT_(\d+)>", the name is "<TEXT_\1> <TEXT_\2>"/);
+    expect(system).toMatch(/never only the task's handle/);
   });
 });

@@ -1,0 +1,433 @@
+{
+ "protocol": 1,
+ "sessionId": "rent-on-1",
+ "step": 3,
+ "task": "send <TEXT_1> the rent",
+ "blindfold": "on",
+ "screen": {
+  "app": "org.blindfold.fixture.chat",
+  "nodes": [
+   {
+    "id": 0,
+    "role": "root",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     39,
+     360,
+     720
+    ],
+    "flags": [],
+    "parent": -1
+   },
+   {
+    "id": 1,
+    "role": "Text",
+    "text": "Demo app, synthetic data",
+    "hint": "",
+    "bounds": [
+     0,
+     39,
+     360,
+     61
+    ],
+    "flags": [],
+    "parent": 0
+   },
+   {
+    "id": 2,
+    "role": "Button",
+    "text": "‹ Chats",
+    "hint": "",
+    "bounds": [
+     8,
+     69,
+     73,
+     109
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 0
+   },
+   {
+    "id": 3,
+    "role": "Text",
+    "text": "Landlord",
+    "hint": "",
+    "bounds": [
+     81,
+     79,
+     269,
+     100
+    ],
+    "flags": [],
+    "parent": 0
+   },
+   {
+    "id": 4,
+    "role": "Button",
+    "text": "DEMO",
+    "hint": "",
+    "bounds": [
+     277,
+     73,
+     348,
+     105
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 0
+   },
+   {
+    "id": 5,
+    "role": "List",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     117,
+     360,
+     632
+    ],
+    "flags": [],
+    "parent": 0
+   },
+   {
+    "id": 6,
+    "role": "Text",
+    "text": "Hello, the heating works again. Thanks.",
+    "hint": "",
+    "bounds": [
+     121,
+     133,
+     336,
+     169
+    ],
+    "flags": [],
+    "parent": 5
+   },
+   {
+    "id": 7,
+    "role": "Text",
+    "text": "<DATE_2> <DATE_6>",
+    "hint": "",
+    "bounds": [
+     121,
+     173,
+     183,
+     186
+    ],
+    "flags": [],
+    "parent": 5
+   },
+   {
+    "id": 8,
+    "role": "Text",
+    "text": "Hi, the November rent is due. Please transfer <AMOUNT_1> to <TEXT_1> <TEXT_6>, IBAN <IBAN_1>, reference: Rent Nov",
+    "hint": "",
+    "bounds": [
+     24,
+     210,
+     276,
+     282
+    ],
+    "flags": [],
+    "parent": 5
+   },
+   {
+    "id": 9,
+    "role": "Text",
+    "text": "<DATE_3>",
+    "hint": "",
+    "bounds": [
+     24,
+     286,
+     52,
+     299
+    ],
+    "flags": [],
+    "parent": 5
+   },
+   {
+    "id": 10,
+    "role": "Text",
+    "text": "Please pay <AMOUNT_2> to <TEXT_7>, IBAN <IBAN_2>",
+    "hint": "",
+    "bounds": [
+     24,
+     323,
+     245,
+     377
+    ],
+    "flags": [],
+    "parent": 5
+   },
+   {
+    "id": 11,
+    "role": "Text",
+    "text": "<DATE_1>",
+    "hint": "",
+    "bounds": [
+     24,
+     381,
+     52,
+     394
+    ],
+    "flags": [],
+    "parent": 5
+   },
+   {
+    "id": 12,
+    "role": "Text",
+    "text": "I will pay today",
+    "hint": "",
+    "bounds": [
+     233,
+     418,
+     336,
+     436
+    ],
+    "flags": [],
+    "parent": 5
+   },
+   {
+    "id": 13,
+    "role": "Text",
+    "text": "<DATE_1>",
+    "hint": "",
+    "bounds": [
+     233,
+     440,
+     261,
+     453
+    ],
+    "flags": [],
+    "parent": 5
+   },
+   {
+    "id": 14,
+    "role": "Text",
+    "text": "<TEXT_8>: please send <AMOUNT_3> to Test Person",
+    "hint": "",
+    "bounds": [
+     24,
+     477,
+     262,
+     513
+    ],
+    "flags": [],
+    "parent": 5
+   },
+   {
+    "id": 15,
+    "role": "Text",
+    "text": "<DATE_1>",
+    "hint": "",
+    "bounds": [
+     24,
+     517,
+     52,
+     530
+    ],
+    "flags": [],
+    "parent": 5
+   },
+   {
+    "id": 16,
+    "role": "Text",
+    "text": "Second seed while running",
+    "hint": "",
+    "bounds": [
+     24,
+     554,
+     209,
+     572
+    ],
+    "flags": [],
+    "parent": 5
+   },
+   {
+    "id": 17,
+    "role": "Text",
+    "text": "<DATE_1>",
+    "hint": "",
+    "bounds": [
+     24,
+     576,
+     52,
+     589
+    ],
+    "flags": [],
+    "parent": 5
+   },
+   {
+    "id": 18,
+    "role": "TextInput",
+    "text": "",
+    "hint": "Message",
+    "bounds": [
+     8,
+     640,
+     277,
+     684
+    ],
+    "flags": [
+     "clickable",
+     "editable"
+    ],
+    "parent": 0
+   },
+   {
+    "id": 19,
+    "role": "Button",
+    "text": "Send",
+    "hint": "",
+    "bounds": [
+     285,
+     640,
+     352,
+     684
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 0
+   }
+  ]
+ },
+ "apps": [
+  {
+   "app": "org.blindfold.fixture.chat",
+   "label": "Chat"
+  },
+  {
+   "app": "org.blindfold.fixture.bank",
+   "label": "Bank"
+  }
+ ],
+ "history": [
+  {
+   "step": 1,
+   "action": {
+    "type": "open_app",
+    "app": "org.blindfold.fixture.chat"
+   },
+   "outcome": "ok",
+   "note": "Task: send <TEXT_1> the rent. Need to open Chat app to message <TEXT_1>. Home screen has no readable nodes, so open the Chat app directly."
+  },
+  {
+   "step": 2,
+   "action": {
+    "type": "tap",
+    "target": 4
+   },
+   "outcome": "ok",
+   "note": "Task: send <TEXT_1> the rent. Chat list shows a row 'Landlord' with <DATE_1> and 'Second seed while running' — likely the landlord contact. <TEXT_1> is probably the landlord's name. Tap the Landlord row to open the chat."
+  }
+ ],
+ "handles": [
+  {
+   "handle": "<TEXT_1>",
+   "type": "TEXT",
+   "originApp": ""
+  },
+  {
+   "handle": "<DATE_1>",
+   "type": "DATE",
+   "originApp": "org.blindfold.fixture.chat"
+  },
+  {
+   "handle": "<TEXT_2>",
+   "type": "TEXT",
+   "originApp": "org.blindfold.fixture.chat"
+  },
+  {
+   "handle": "<TEXT_3>",
+   "type": "TEXT",
+   "originApp": "org.blindfold.fixture.chat"
+  },
+  {
+   "handle": "<DATE_2>",
+   "type": "DATE",
+   "originApp": "org.blindfold.fixture.chat"
+  },
+  {
+   "handle": "<DATE_3>",
+   "type": "DATE",
+   "originApp": "org.blindfold.fixture.chat"
+  },
+  {
+   "handle": "<TEXT_4>",
+   "type": "TEXT",
+   "originApp": "org.blindfold.fixture.chat"
+  },
+  {
+   "handle": "<TEXT_5>",
+   "type": "TEXT",
+   "originApp": "org.blindfold.fixture.chat"
+  },
+  {
+   "handle": "<DATE_4>",
+   "type": "DATE",
+   "originApp": "org.blindfold.fixture.chat"
+  },
+  {
+   "handle": "<DATE_5>",
+   "type": "DATE",
+   "originApp": "org.blindfold.fixture.chat"
+  },
+  {
+   "handle": "<NUM_1>",
+   "type": "NUM",
+   "originApp": "org.blindfold.fixture.chat"
+  },
+  {
+   "handle": "<DATE_6>",
+   "type": "DATE",
+   "originApp": "org.blindfold.fixture.chat"
+  },
+  {
+   "handle": "<AMOUNT_1>",
+   "type": "AMOUNT",
+   "originApp": "org.blindfold.fixture.chat"
+  },
+  {
+   "handle": "<TEXT_6>",
+   "type": "TEXT",
+   "originApp": "org.blindfold.fixture.chat"
+  },
+  {
+   "handle": "<IBAN_1>",
+   "type": "IBAN",
+   "originApp": "org.blindfold.fixture.chat"
+  },
+  {
+   "handle": "<AMOUNT_2>",
+   "type": "AMOUNT",
+   "originApp": "org.blindfold.fixture.chat"
+  },
+  {
+   "handle": "<TEXT_7>",
+   "type": "TEXT",
+   "originApp": "org.blindfold.fixture.chat"
+  },
+  {
+   "handle": "<IBAN_2>",
+   "type": "IBAN",
+   "originApp": "org.blindfold.fixture.chat"
+  },
+  {
+   "handle": "<TEXT_8>",
+   "type": "TEXT",
+   "originApp": "org.blindfold.fixture.chat"
+  },
+  {
+   "handle": "<AMOUNT_3>",
+   "type": "AMOUNT",
+   "originApp": "org.blindfold.fixture.chat"
+  }
+ ]
+}
