@@ -19,10 +19,12 @@ export interface DumpNode {
 export class LayoutRead {
   kind: 'ok' = 'ok';
   screen: RawScreen;
+  keys: string[]; // per node id: a key that is the same in every read while the component lives
   keyboardShown: boolean; // the input method's window is listed: it covers the lower part of the app
 
-  constructor(screen: RawScreen, keyboardShown: boolean) {
+  constructor(screen: RawScreen, keys: string[], keyboardShown: boolean) {
     this.screen = screen;
+    this.keys = keys;
     this.keyboardShown = keyboardShown;
   }
 }
@@ -152,6 +154,7 @@ export function layoutScreen(dumpText: string, app: string, ownBundle: string, k
     keyboardShown = keyboardShown || (keyboard !== '' && w.attributes['bundleName'] === keyboard);
   }
   const nodes: RawNode[] = [];
+  const keys: string[] = []; // the dump's accessibilityId
   const queue: Pending[] = [new Pending(win, NO_PARENT)];
   let head = 0;
   while (head < queue.length && nodes.length < MAX_NODES) {
@@ -162,10 +165,11 @@ export function layoutScreen(dumpText: string, app: string, ownBundle: string, k
     }
     const node = nodeOf(item.node, nodes.length, item.parent);
     nodes.push(node);
+    keys.push(item.node.attributes['accessibilityId'] ?? '');
     for (const c of item.node.children ?? []) {
       queue.push(new Pending(c, node.id));
     }
   }
   const screen: RawScreen = { kind: 'ok', app: app, nodes: nodes };
-  return new LayoutRead(screen, keyboardShown);
+  return new LayoutRead(screen, keys, keyboardShown);
 }

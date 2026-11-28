@@ -6,6 +6,7 @@ import { Want } from '@kit.AbilityKit';
 import { classifyField, ObserveError, RawNode, RawScreen } from 'blindfold_core';
 import { AGENT_BUNDLE } from '../../../main/ets/bus/Bus';
 import { LayoutRead, LayoutResult, layoutScreen, OWN_WINDOW } from '../uitest/LayoutScreen';
+import { DumpLayoutSource } from '../uitest/DumpLayoutSource';
 import { UiTestScreenReader } from '../uitest/UiTestScreenReader';
 
 // The UiTest screen reader: golden `uitest dumpLayout` files cut from the emulator (rawfile/uitest, synthetic demo
@@ -116,7 +117,7 @@ export default function uiTestScreenTest() {
       const w: Want = { bundleName: CHAT, abilityName: 'EntryAbility' };
       await abilityDelegatorRegistry.getAbilityDelegator().startAbility(w);
       await sleep(1500);
-      const reader = new UiTestScreenReader(Driver.create(), AGENT_BUNDLE);
+      const reader = new UiTestScreenReader(new DumpLayoutSource(Driver.create(), AGENT_BUNDLE));
       const t0 = Date.now();
       const r = await reader.observe();
       const ms = Date.now() - t0;
