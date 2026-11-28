@@ -413,7 +413,7 @@ class Grammar:
         if m == "time":
             return text(("DATE", g.time()))
         if m == "amount":
-            return text(("AMOUNT", r.choice(["", "-", "+"]) + g.amount()))
+            return text(r.choice(["", "-", "+"]), ("AMOUNT", g.amount()))
         if m == "message":
             return g.preview()
         if m == "prose":
@@ -496,6 +496,9 @@ class Grammar:
     def styled(self, t: Text, style: str) -> Text:
         """A section's title style (UPPER or Title Case), whatever the meaning; only where lengths keep."""
         if style == "upper":
+            # Keep a short given name (Jo) distinct from unlabelled avatar initials (JO).
+            if len(t.s) <= 2 and t.spans == [(0, len(t.s), "NAME")]:
+                return t
             s2 = t.s.upper()
         elif style == "title":
             s2 = " ".join(w[:1].upper() + w[1:] for w in t.s.split(" "))
