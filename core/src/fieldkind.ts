@@ -54,6 +54,9 @@ const KEYWORDS: KindWords[] = [
   },
 ];
 
+// The kinds that say exactly which value a field takes.
+const TYPED_KINDS: FieldKind[] = ['iban', 'name', 'amount', 'email', 'phone', 'date', 'address'];
+
 const INPUT_ROLES: string[] = ['textinput', 'textarea', 'search', 'textfield', 'edittext', 'richeditor'];
 
 // Max distance in pixels between a field and the label that names it.
@@ -67,12 +70,17 @@ export function classifyField(node: RawNode, screen: RawScreen): FieldKind {
   if (node.flags.indexOf('password') >= 0) {
     return 'password';
   }
-  // A search control or a message editor stays one whatever its placeholder or label says it holds.
+  // A search control or a message editor stays one whatever its placeholder or label says it holds, except a text
+  // area whose own placeholder names a typed kind (Calendar's one-line "Location" box: owner, 2026-11-28).
   const role = node.role.toLowerCase();
   if (role === 'search') {
     return 'search';
   }
-  if (role === 'textarea' || role === 'richeditor') {
+  if (role === 'textarea') {
+    const hinted = kindOf(node.hint);
+    return TYPED_KINDS.indexOf(hinted) >= 0 ? hinted : 'message';
+  }
+  if (role === 'richeditor') {
     return 'message';
   }
   const own = kindOf(node.hint);
