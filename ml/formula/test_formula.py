@@ -1,7 +1,9 @@
 """Tests of the House Rules rule's code: run with
 `uvx --from pytest==9.2.0 --with numpy==2.3.5 --with scipy==1.16.3 pytest -q ml/formula`."""
 
+import json
 import math
+import subprocess
 import sys
 from pathlib import Path
 
@@ -91,3 +93,70 @@ def test_kinds_of_masked_nodes_follow_extract_rule():
     nodes = {n["id"]: n for n in steps[0][0]}
     assert costs.kappa_of(nodes[6]) == "static"  # "Landlord"
     assert costs.kappa_of(nodes[13]) == "prose"  # a message preview of 4+ words
+
+
+def _packet_files(tmp_path, drop: int | None = None, extra: bool = False):
+    """extract.ts-shaped candidates and E6-shaped scores for the same candidates (one dropped, or one foreign added)."""
+    cands = tmp_path / "candidates.jsonl"
+    cands.write_text("".join(json.dumps({k: r[k] for k in ("id", "start", "end", "kappa")}) + "\n" for r in ROWS))
+    lines = []
+    for i, r in enumerate(ROWS):
+        if i == drop:
+            continue
+        logit, g = SCORES[(r["id"], r["start"], r["end"])]
+        lines.append({"id": r["id"], "start": r["start"], "end": r["end"], "logit": logit, "g": g})
+    if extra:
+        lines.append({"id": "settings~v01:99", "start": 0, "end": 4, "logit": 0.0, "g": 0.0})
+    scores = tmp_path / "scores.jsonl"
+    scores.write_text("".join(json.dumps(x) + "\n" for x in lines))
+    const = tmp_path / "constants.json"
+    const.write_text(json.dumps({"beta": {k: 2.0 for k in R}, "alpha": 0.9, "b": 1.0, "eta": 0.0, "r": R}))
+    return cands, scores, const
+
+
+def _run_apply(tmp_path, cands, scores, const):
+    args = [
+        sys.executable,
+        str(HERE / "apply.py"),
+        "--constants",
+        str(const),
+        "--scores",
+        str(scores),
+        "--candidates",
+        str(cands),
+        "--out",
+        str(tmp_path / "pred" / "formula.jsonl"),
+        "--control-out",
+        str(tmp_path / "pred" / "e6.jsonl"),
+        "--encoding-core",
+        "test",
+    ]
+    (tmp_path / "pred").mkdir(exist_ok=True)
+    return subprocess.run(args, capture_output=True, text=True)
+
+
+def test_a_truncated_scores_file_is_refused_and_writes_no_prediction(tmp_path):
+    """A frozen run on a scores file missing one candidate would score a different set: it must stop, not succeed."""
+    res = _run_apply(tmp_path, *_packet_files(tmp_path, drop=3))
+    assert res.returncode != 0
+    assert not (tmp_path / "pred" / "formula.jsonl").exists()
+
+
+def test_a_scores_file_with_a_foreign_candidate_is_refused(tmp_path):
+    res = _run_apply(tmp_path, *_packet_files(tmp_path, extra=True))
+    assert res.returncode != 0
+
+
+def test_the_control_is_e6_as_trained_from_the_same_input(tmp_path):
+    """floor + E6 and floor + the rule must be built from one verified file; the control is sigmoid(logit)."""
+    res = _run_apply(tmp_path, *_packet_files(tmp_path))
+    assert res.returncode == 0, res.stderr
+    control = {}
+    for line in (tmp_path / "pred" / "e6.jsonl").read_text().splitlines():
+        r = json.loads(line)
+        for s in r["spans"]:
+            control[(r["id"], s["start"], s["end"])] = s["score"]
+    for key, (logit, _) in SCORES.items():
+        assert math.isclose(control[key], 1 / (1 + math.exp(-logit)), rel_tol=1e-12)
+    meta = json.loads((tmp_path / "pred" / "formula.meta.json").read_text())
+    assert meta["encoding_core"] == "test" and meta["candidates"] == len(ROWS)
