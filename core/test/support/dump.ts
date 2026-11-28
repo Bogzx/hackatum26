@@ -1,0 +1,74 @@
+// Turns an `oniro-app dump layout` JSON (test/fixtures, cut from the fixture apps on the emulator) into the
+// RawScreen the device's ScreenReader produces: depth-first ids, pixel bounds, contract flags.
+import { RawNode, RawScreen } from '../../src/result';
+
+interface DumpNode {
+  b?: number[];
+  type?: string;
+  text?: string;
+  hint?: string;
+  id?: string;
+  bundle?: string;
+  click?: boolean;
+  longClick?: boolean;
+  scroll?: boolean;
+  children?: DumpNode[];
+}
+
+export interface Dump {
+  display: { width: number; height: number };
+  tree: DumpNode;
+}
+
+export interface LoadedScreen {
+  screen: RawScreen;
+  ids: Map<string, number>; // fixture element id -> node id
+}
+
+const INPUTS = ['TextInput', 'TextArea', 'Search'];
+
+export function loadDump(dump: Dump): LoadedScreen {
+  const nodes: RawNode[] = [];
+  const ids = new Map<string, number>();
+  const w = dump.display.width;
+  const h = dump.display.height;
+  const walk = (n: DumpNode, parent: number): void => {
+    const id = nodes.length;
+    const flags: string[] = [];
+    if (n.click) flags.push('clickable');
+    if (n.scroll && !INPUTS.includes(n.type ?? '')) flags.push('scrollable');
+    if (INPUTS.includes(n.type ?? '')) flags.push('editable');
+    const b = n.b ?? [0, 0, 0, 0];
+    nodes.push({
+      id,
+      role: n.type ?? '',
+      text: n.text ?? '',
+      hint: n.hint ?? '',
+      bounds: [Math.round(b[0] * w), Math.round(b[1] * h), Math.round(b[2] * w), Math.round(b[3] * h)],
+      flags,
+      parent,
+    });
+    if (n.id) ids.set(n.id, id);
+    for (const c of n.children ?? []) walk(c, id);
+  };
+  walk(dump.tree, -1);
+  return { screen: { kind: 'ok', app: dump.tree.bundle ?? '', nodes }, ids };
+}
+
+// A copy of a screen with one more text node appended under the root (e.g. a new chat message).
+export function withMessage(loaded: LoadedScreen, text: string, below: string): LoadedScreen {
+  const anchor = loaded.screen.nodes[loaded.ids.get(below) ?? 0];
+  const id = loaded.screen.nodes.length;
+  const node: RawNode = {
+    id,
+    role: 'Text',
+    text,
+    hint: '',
+    bounds: [anchor.bounds[0], anchor.bounds[3] + 4, anchor.bounds[2], anchor.bounds[3] + 40],
+    flags: [],
+    parent: anchor.parent,
+  };
+  const ids = new Map(loaded.ids);
+  ids.set('injected', id);
+  return { screen: { ...loaded.screen, nodes: [...loaded.screen.nodes, node] }, ids };
+}

@@ -1,0 +1,242 @@
+// The agent loop (use case runTask): observe -> mask -> plan -> validate -> resolve (sink policy) -> perform
+// -> record, until done/fail, the step limit, a cancel or a typed error. App-agnostic: it knows only the
+// accessibility tree and the action set.
+
+import { CommonWords, maskScreen, maskText, unmaskedScreen } from './masker';
+import { ActionPerformer, AppCatalog, Clock, DeviceAction, Planner, ProgressEvent, ProgressStage, ScreenReader, UserChannel } from './ports';
+import { restoreType } from './restore';
+import {
+  ActionOutcome,
+  ObserveResult,
+  RawScreen,
+  TaskCancelled,
+  TaskDone,
+  TaskFailCause,
+  TaskFailed,
+  TaskPlannerError,
+  TaskResult,
+  TaskStepLimit,
+} from './result';
+import { scopeOf, validateAction } from './validate';
+import { Origin, Vault } from './vault';
+import { Action, AppEntry, Blindfold, PlanRequest, PROTOCOL, Screen, StepOutcome, StepRecord } from './wire';
+
+export const MAX_STEPS: number = 30;
+export const MAX_INVALID_IN_A_ROW: number = 3;
+export const OBSERVE_RETRY_MS: number = 500;
+export const SETTLE_MS: number = 400;
+
+export interface AgentDeps {
+  screen: ScreenReader;
+  performer: ActionPerformer;
+  apps: AppCatalog;
+  planner: Planner;
+  user: UserChannel;
+  clock: Clock;
+  words: CommonWords;
+}
+
+export interface TaskOptions {
+  sessionId: string;
+  task: string;
+  blindfold: Blindfold;
+  maxSteps: number; // MAX_STEPS unless a test needs fewer
+}
+
+interface StepDone {
+  kind: 'continue';
+}
+
+type StepEnd = StepDone | TaskResult;
+
+export async function runTask(deps: AgentDeps, options: TaskOptions): Promise<TaskResult> {
+  const run = new TaskRun(deps, options);
+  return run.run();
+}
+
+class TaskRun {
+  private deps: AgentDeps;
+  private options: TaskOptions;
+  private vault: Vault = new Vault();
+  private history: StepRecord[] = [];
+  private invalidInARow: number = 0;
+  private apps: AppEntry[] = [];
+  private task: string = '';
+
+  constructor(deps: AgentDeps, options: TaskOptions) {
+    this.deps = deps;
+    this.options = options;
+  }
+
+  async run(): Promise<TaskResult> {
+    const listed = await this.deps.apps.list();
+    this.apps = listed.kind === 'ok' ? listed.apps : [];
+    this.task = this.mask(this.options.task, '', -1, 'task');
+    for (let step = 1; step <= this.options.maxSteps; step++) {
+      const end = await this.step(step);
+      if (end.kind !== 'continue') {
+        this.progress(step, 'finished', end.kind);
+        return end;
+      }
+    }
+    const limit: TaskStepLimit = { kind: 'step_limit', history: this.history };
+    this.progress(this.options.maxSteps, 'finished', limit.kind);
+    return limit;
+  }
+
+  private async step(step: number): Promise<StepEnd> {
+    if (this.deps.user.cancelRequested()) {
+      return this.cancelled();
+    }
+    this.progress(step, 'observe', '');
+    let observed: ObserveResult = await this.deps.screen.observe();
+    if (observed.kind === 'error') {
+      await this.deps.clock.sleep(OBSERVE_RETRY_MS);
+      observed = await this.deps.screen.observe();
+    }
+    if (observed.kind === 'error') {
+      return this.failed('observe_failed', 'could not read the screen: ' + observed.code);
+    }
+    const raw: RawScreen = observed;
+    const screen: Screen =
+      this.options.blindfold === 'on' ? maskScreen(raw, this.vault, this.deps.words) : unmaskedScreen(raw);
+    const request: PlanRequest = {
+      protocol: PROTOCOL,
+      sessionId: this.options.sessionId,
+      step: step,
+      task: this.task,
+      blindfold: this.options.blindfold,
+      screen: screen,
+      apps: this.apps,
+      history: this.history.slice(),
+      handles: this.options.blindfold === 'on' ? this.vault.handleInfos() : [],
+    };
+    this.progress(step, 'plan', '');
+    const planned = await this.deps.planner.plan(request);
+    if (planned.kind === 'unavailable') {
+      return this.plannerError('unavailable', planned.message);
+    }
+    if (planned.kind === 'error') {
+      return this.plannerError(planned.code, planned.message);
+    }
+    if (this.deps.user.cancelRequested()) {
+      return this.cancelled();
+    }
+    const checked = validateAction(planned.action, scopeOf(request));
+    if (checked.kind === 'invalid') {
+      this.record(step, planned.action, 'invalid', checked.code + ': ' + checked.message);
+      this.invalidInARow++;
+      if (this.invalidInARow >= MAX_INVALID_IN_A_ROW) {
+        return this.failed('invalid_actions', MAX_INVALID_IN_A_ROW + ' invalid actions in a row');
+      }
+      return continueLoop();
+    }
+    this.invalidInARow = 0;
+    return this.act(step, checked.action, raw);
+  }
+
+  private async act(step: number, action: Action, raw: RawScreen): Promise<StepEnd> {
+    this.progress(step, 'act', action.type);
+    switch (action.type) {
+      case 'done': {
+        this.record(step, action, 'ok', '');
+        const done: TaskDone = { kind: 'done', summary: action.summary, history: this.history };
+        return done;
+      }
+      case 'fail':
+        this.record(step, action, 'ok', '');
+        return this.failed('agent_gave_up', action.reason);
+      case 'ask_user': {
+        const answer = await this.deps.user.ask(action.question);
+        if (answer.kind === 'cancelled') {
+          this.record(step, action, 'failed', 'the user cancelled');
+          return this.cancelled();
+        }
+        this.record(step, action, 'ok', 'user answered: ' + this.mask(answer.text, raw.app, -1, 'answer'));
+        return continueLoop();
+      }
+      case 'wait':
+        await this.deps.clock.sleep(action.ms);
+        this.record(step, action, 'ok', '');
+        return continueLoop();
+      case 'open_app': {
+        const opened = await this.deps.apps.open(action.app);
+        await this.settle(opened);
+        this.record(step, action, outcomeOf(opened), '');
+        return continueLoop();
+      }
+      case 'type': {
+        const restored = await restoreType(action, raw, this.vault, this.deps.user);
+        if (restored.kind === 'refused') {
+          this.record(step, action, 'refused', restored.code + ': ' + restored.note);
+          return continueLoop();
+        }
+        const typed = await this.deps.performer.perform(restored.action);
+        await this.settle(typed);
+        this.record(step, action, outcomeOf(typed), '');
+        return continueLoop();
+      }
+      default: {
+        const performed = await this.deps.performer.perform(toDeviceAction(action));
+        await this.settle(performed);
+        this.record(step, action, outcomeOf(performed), '');
+        return continueLoop();
+      }
+    }
+  }
+
+  private async settle(outcome: ActionOutcome): Promise<void> {
+    if (outcome.kind === 'ok') {
+      await this.deps.clock.sleep(SETTLE_MS);
+    }
+  }
+
+  private mask(text: string, app: string, node: number, fieldKind: string): string {
+    if (this.options.blindfold === 'off') {
+      return text;
+    }
+    const origin: Origin = { app: app, node: node, fieldKind: fieldKind };
+    return maskText(text, this.vault, this.deps.words, origin);
+  }
+
+  private record(step: number, action: Action, outcome: StepOutcome, note: string): void {
+    const rec: StepRecord = { step: step, action: action, outcome: outcome, note: note };
+    this.history.push(rec);
+    const event: ProgressEvent = { step: step, stage: 'act', note: outcome, record: rec };
+    this.deps.user.progress(event);
+  }
+
+  private progress(step: number, stage: ProgressStage, note: string): void {
+    const event: ProgressEvent = { step: step, stage: stage, note: note };
+    this.deps.user.progress(event);
+  }
+
+  private failed(cause: TaskFailCause, reason: string): TaskFailed {
+    const r: TaskFailed = { kind: 'failed', cause: cause, reason: reason, history: this.history };
+    return r;
+  }
+
+  private cancelled(): TaskCancelled {
+    const r: TaskCancelled = { kind: 'cancelled', history: this.history };
+    return r;
+  }
+
+  private plannerError(code: string, message: string): TaskPlannerError {
+    const r: TaskPlannerError = { kind: 'planner_error', code: code, message: message, history: this.history };
+    return r;
+  }
+}
+
+function continueLoop(): StepDone {
+  const r: StepDone = { kind: 'continue' };
+  return r;
+}
+
+function outcomeOf(outcome: ActionOutcome): StepOutcome {
+  return outcome.kind;
+}
+
+// tap, long_press, scroll, back and home go to the device unchanged.
+function toDeviceAction(action: Action): DeviceAction {
+  return action as DeviceAction;
+}

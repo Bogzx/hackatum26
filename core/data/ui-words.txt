@@ -1,0 +1,29 @@
+# Generic UI, banking, messaging and settings words added to the allow-list (written for this repo, MIT).
+# wordfreq ranks many of these below its top 5000 ("recipient", "invoice", "iban"), but the planner needs them
+# to tell fields apart. No app names, no person names. One word per line, lowercase.
+# en
+iban bic swift sepa invoice invoices recipient recipients payee landlord tenant transfer transfers amount
+currency balance beneficiary sender reference payment payments pay paid unpaid due overdue rent deposit
+review confirm confirmation cancel submit send sent continue next back done edit delete remove save saved
+search settings setting preferences profile account accounts login logout password username email phone
+mobile contact contacts chat chats message messages inbox outbox conversation conversations reply forward
+attach attachment attachments photo photos gallery camera notification notifications toggle enabled disabled
+dark light mode theme display brightness wifi bluetooth network sound volume language battery storage
+privacy security permissions apps app home menu more options open close ok yes no allow deny approve refuse
+title description subject note notes details summary date time today yesterday tomorrow schedule
+optional required copy paste cut clear type enter input field fields select selected list tab tabs scroll
+# de
+überweisung überweisungen empfänger empfängerin absender betrag beträge verwendungszweck zahlung zahlungen
+rechnung rechnungen vermieter vermieterin miete kaution konto kontonummer kontostand bestätigen bestätigung
+abbrechen senden gesendet weiter zurück fertig bearbeiten löschen speichern suche suchen einstellungen profil
+anmelden abmelden passwort nachricht nachrichten antworten weiterleiten anhang foto fotos galerie kamera
+benachrichtigungen dunkel hell modus design anzeige helligkeit lautstärke sprache akku speicher datenschutz
+sicherheit berechtigungen öffnen schließen ja nein erlauben ablehnen genehmigen betreff notiz datum uhrzeit
+heute gestern morgen prüfen überprüfen
+# pl
+przelew przelewy odbiorca odbiorcy nadawca kwota kwoty tytuł tytułem płatność płatności płatne faktura faktury
+wynajmujący wynajmująca najemca czynsz kaucja konto rachunek rachunku saldo potwierdź potwierdzenie anuluj
+wyślij wysłano dalej wstecz gotowe edytuj usuń zapisz szukaj wyszukaj ustawienia profil zaloguj wyloguj
+hasło wiadomość wiadomości odpowiedz przekaż załącznik zdjęcie zdjęcia galeria aparat powiadomienia ciemny
+jasny tryb motyw wyświetlacz jasność głośność język bateria pamięć prywatność bezpieczeństwo uprawnienia
+otwórz zamknij tak nie zezwól odrzuć zatwierdź temat notatka data godzina dzisiaj wczoraj jutro sprawdź

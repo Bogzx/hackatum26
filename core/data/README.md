@@ -1,0 +1,23 @@
+# Masker word lists
+
+The masker keeps a word only if it is in the allow-list built from these sources. Everything else is masked.
+The lists ship as generated TypeScript modules in `core/src/data/` (ArkTS cannot easily import JSON from a
+HAR). Do not edit those files by hand; change the sources here and regenerate.
+
+| Output | Source | License |
+|---|---|---|
+| `src/data/words_en.ts`, `words_de.ts`, `words_pl.ts` | top 5000 words per language from [wordfreq](https://github.com/rspeer/wordfreq) 3.1.1 (`top_n_list`), alphabetic tokens only, lowercased | wordfreq data: CC BY-SA 4.0 (attribution: Robyn Speer, wordfreq; it includes data from Wikipedia, OpenSubtitles, Google Books, SUBTLEX and others listed in its README) |
+| removed from those lists: common given and family names | `name_counts.tsv`: for every candidate word, the largest number of Wikidata humans with that label as their given name (P735) or family name (P734). A word is removed when the count is at least 1000, except for the function words in `KEEP` in `generate.py` | Wikidata: CC0 1.0 |
+| removed from those lists: sensitive terms | `sensitive.txt` (health, sex life, religion, politics, migration, criminal records, money trouble) | written for this repo, MIT |
+| `src/data/words_ui.ts` | `ui-words.txt`: generic UI, banking, messaging and settings words that wordfreq ranks too low ("recipient", "invoice", "iban") | written for this repo, MIT |
+
+Regenerate (from the repo root; `fetch` needs network and takes about 10 minutes, Wikidata rate-limits):
+
+```
+uvx --from wordfreq==3.1.1 python core/data/generate.py fetch   # rewrites core/data/name_counts.tsv
+uvx --from wordfreq==3.1.1 python core/data/generate.py build   # rewrites core/src/data/words_*.ts
+```
+
+Known limits: names that are rare on Wikidata (or common words below the 1000 threshold, such as "Will" and
+"May", kept on purpose) pass as words; a surname that is also a common word passes when fewer than 1000 people
+on Wikidata carry it. Under default-deny every other name is masked.
