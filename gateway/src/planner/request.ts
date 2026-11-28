@@ -60,7 +60,8 @@ function node(value: unknown, path: string): WireNode {
     if (typeof n !== 'number' || !Number.isFinite(n)) throw new BadRequest(`${path}.bounds[${i}] must be a number`);
     return n;
   });
-  if (bounds.length !== 4) throw new BadRequest(`${path}.bounds must have 4 numbers`);
+  // [] is a node whose position the phone could not read; it is kept, with no position.
+  if (bounds.length !== 4 && bounds.length !== 0) throw new BadRequest(`${path}.bounds must have 4 numbers or none`);
   const flags = list(obj, 'flags', path).map((flag, i) => {
     if (typeof flag !== 'string' || !NODE_FLAGS.includes(flag)) {
       throw new BadRequest(`${path}.flags[${i}] must be one of ${NODE_FLAGS.join(', ')}`);

@@ -52,7 +52,7 @@ function nodeLine(node: WireNode, depth: number): string {
   if (node.text !== '') line += ` ${JSON.stringify(node.text)}`;
   if (node.hint !== '') line += ` hint=${JSON.stringify(node.hint)}`;
   if (node.flags.length > 0) line += ` [${node.flags.join(',')}]`;
-  return `${line} @${node.bounds.join(',')}`;
+  return node.bounds.length > 0 ? `${line} @${node.bounds.join(',')}` : line;
 }
 
 function visible(node: WireNode): boolean {

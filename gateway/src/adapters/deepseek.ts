@@ -25,8 +25,8 @@ export function costMicroUsd(usage: TokenUsage): number {
 
 interface CompletionBody {
   model?: unknown;
-  choices?: { message?: { content?: unknown }; finish_reason?: unknown }[];
-  usage?: { prompt_tokens?: unknown; completion_tokens?: unknown };
+  choices?: ({ message?: { content?: unknown } | null; finish_reason?: unknown } | null)[];
+  usage?: unknown;
 }
 
 export class DeepSeekClient implements LlmClient {
@@ -62,7 +62,6 @@ export class DeepSeekClient implements LlmClient {
   async complete(call: LlmCall): Promise<LlmResult> {
     const requestText = this.requestText(call);
     const exchanges: ProviderExchange[] = [];
-    const none: TokenUsage = { promptTokens: 0, completionTokens: 0 };
     for (let attempt = 0; ; attempt++) {
       let status: number;
       let responseText: string;
@@ -82,7 +81,7 @@ export class DeepSeekClient implements LlmClient {
           return { kind: 'timeout', message: `no reply within ${this.timeoutMs} ms`, exchanges };
         }
         const message = error instanceof Error ? error.message : String(error);
-        return this.failed(`provider unreachable: ${message}`, none, exchanges);
+        return this.failed(`provider unreachable: ${message}`, NO_TOKENS, 0, exchanges);
       }
       exchanges.push({ requestText, status, responseText });
 
@@ -92,42 +91,49 @@ export class DeepSeekClient implements LlmClient {
         continue;
       }
       if (status < 200 || status > 299) {
-        return this.failed(`provider returned HTTP ${status}`, none, exchanges);
+        return this.failed(`provider returned HTTP ${status}`, NO_TOKENS, 0, exchanges);
       }
-      return this.interpret(responseText, exchanges);
+      return this.interpret(responseText, this.worstCaseCostMicroUsd(call), exchanges);
     }
   }
 
-  private interpret(responseText: string, exchanges: ProviderExchange[]): LlmResult {
-    let body: CompletionBody;
+  /** A 2xx reply may have been billed, so one whose token counts can't be read is charged `worstCase`. */
+  private interpret(responseText: string, worstCase: number, exchanges: ProviderExchange[]): LlmResult {
+    let parsed: unknown;
     try {
-      body = JSON.parse(responseText) as CompletionBody;
+      parsed = JSON.parse(responseText);
     } catch {
-      return this.failed('provider reply is not JSON', { promptTokens: 0, completionTokens: 0 }, exchanges);
+      return this.failed('provider reply is not JSON', NO_TOKENS, worstCase, exchanges);
     }
-    const usage: TokenUsage = {
-      promptTokens: toCount(body.usage?.prompt_tokens),
-      completionTokens: toCount(body.usage?.completion_tokens),
-    };
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return this.failed('provider reply is not a JSON object', NO_TOKENS, worstCase, exchanges);
+    }
+    const body = parsed as CompletionBody;
+    const billed = readUsage(body.usage);
+    const usage = billed.kind === 'ok' ? billed.usage : NO_TOKENS;
+    const cost = billed.kind === 'ok' ? costMicroUsd(usage) : worstCase;
     if (body.model !== this.model) {
-      return this.failed(`model substituted: asked for ${this.model}, got ${String(body.model)}`, usage, exchanges);
+      return this.failed(`model substituted: asked for ${this.model}, got ${String(body.model)}`, usage, cost, exchanges);
     }
-    const choice = body.choices?.[0];
+    const choice = Array.isArray(body.choices) ? body.choices[0] : undefined;
     if (choice?.finish_reason === 'length') {
-      return this.failed('reply cut off at max_tokens (finish_reason=length)', usage, exchanges);
+      return this.failed('reply cut off at max_tokens (finish_reason=length)', usage, cost, exchanges);
     }
     if (choice?.finish_reason !== 'stop') {
-      return this.failed(`unexpected finish_reason ${String(choice?.finish_reason)}`, usage, exchanges);
+      return this.failed(`unexpected finish_reason ${String(choice?.finish_reason)}`, usage, cost, exchanges);
     }
     const content = choice.message?.content;
     if (typeof content !== 'string') {
-      return this.failed('reply has no text content', usage, exchanges);
+      return this.failed('reply has no text content', usage, cost, exchanges);
     }
-    return { kind: 'ok', content, model: this.model, usage, costMicroUsd: costMicroUsd(usage), exchanges };
+    if (billed.kind === 'unknown') {
+      return this.failed('reply has no valid token usage, so its cost is unknown', usage, cost, exchanges);
+    }
+    return { kind: 'ok', content, model: this.model, usage, costMicroUsd: cost, exchanges };
   }
 
-  private failed(message: string, usage: TokenUsage, exchanges: ProviderExchange[]): LlmResult {
-    return { kind: 'failed', message: this.redact(message), usage, costMicroUsd: costMicroUsd(usage), exchanges };
+  private failed(message: string, usage: TokenUsage, cost: number, exchanges: ProviderExchange[]): LlmResult {
+    return { kind: 'failed', message: this.redact(message), usage, costMicroUsd: cost, exchanges };
   }
 
   private requestText(call: LlmCall): string {
@@ -145,6 +151,17 @@ export class DeepSeekClient implements LlmClient {
   }
 }
 
-function toCount(value: unknown): number {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : 0;
+const NO_TOKENS: TokenUsage = { promptTokens: 0, completionTokens: 0 };
+
+function readUsage(value: unknown): { kind: 'ok'; usage: TokenUsage } | { kind: 'unknown' } {
+  if (value === null || typeof value !== 'object') return { kind: 'unknown' };
+  const usage = value as Record<string, unknown>;
+  const promptTokens = usage.prompt_tokens;
+  const completionTokens = usage.completion_tokens;
+  if (!isCount(promptTokens) || !isCount(completionTokens)) return { kind: 'unknown' };
+  return { kind: 'ok', usage: { promptTokens, completionTokens } };
+}
+
+function isCount(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0;
 }
