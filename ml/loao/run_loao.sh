@@ -4,6 +4,7 @@
 # structure dropout 0.5, segment dropout 0.3, 3 epochs). Every training holds a /workspace/gpuslot slot; at most
 # $LANES run at once from this script. Re-running skips runs that already have realdev-cands.json (and the training of
 # runs that have model.pt).
+# FOLDS="all no-oh_system" limits the folds (default: every fold in folds.json).
 # Usage: run_loao.sh <data dir from build.py> <runs dir> <pairs.jsonl> <seeds, e.g. "0 1 2">
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -26,6 +27,6 @@ one() {
 }
 export -f one
 export RUNS DATA PAIRS PY ARGS HERE
-folds=$($PY -c "import json,sys; print(' '.join(json.load(open(sys.argv[1]))))" "$DATA/folds.json")
+folds=${FOLDS:-$($PY -c "import json,sys; print(' '.join(json.load(open(sys.argv[1]))))" "$DATA/folds.json")}
 for seed in $SEEDS; do for f in $folds; do echo "$f $seed"; done; done | xargs -P "$LANES" -L 1 bash -c 'one $0 $1'
 echo "LOAO DONE"
