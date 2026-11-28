@@ -4,7 +4,7 @@
 
 import { CommonWords, maskScreen, maskTask, maskText, unmaskedScreen } from './masker';
 import { ActionPerformer, AppCatalog, Clock, DeviceAction, Planner, ProgressEvent, ProgressStage, ScreenReader, UserChannel } from './ports';
-import { restoreType } from './restore';
+import { Destinations, restoreType } from './restore';
 import {
   ActionOutcome,
   ObserveResult,
@@ -60,6 +60,7 @@ class TaskRun {
   private deps: AgentDeps;
   private options: TaskOptions;
   private vault: Vault = new Vault();
+  private destinations: Destinations = new Destinations();
   private history: StepRecord[] = [];
   private invalidInARow: number = 0;
   private apps: AppEntry[] = [];
@@ -168,7 +169,7 @@ class TaskRun {
         return continueLoop();
       }
       case 'type': {
-        const restored = await restoreType(action, raw, this.vault, this.deps.user);
+        const restored = await restoreType(action, raw, this.vault, this.deps.user, this.destinations);
         if (restored.kind === 'refused') {
           this.record(step, action, 'refused', restored.code + ': ' + restored.note);
           return continueLoop();

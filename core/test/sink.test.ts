@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { classifyField, nearestLabel } from '../src/fieldkind';
 import { FakeUserChannel } from '../src/fakes/others';
-import { defaultWords, maskText } from '../src/masker';
+import { defaultWords, maskScreen, maskText } from '../src/masker';
 import { RawScreen } from '../src/result';
-import { restoreType } from '../src/restore';
+import { Destinations, restoreType } from '../src/restore';
 import { Vault } from '../src/vault';
 import bankForm from './fixtures/bank-form.json';
 import bankHome from './fixtures/bank-home.json';
@@ -34,7 +34,13 @@ function id(s: LoadedScreen, name: string): number {
 }
 
 async function typeInto(s: LoadedScreen, field: string, text: string, user: FakeUserChannel, screen?: RawScreen) {
-  return restoreType({ type: 'type', target: id(s, field), text }, screen ?? s.screen, seeded(), user);
+  return restoreType({ type: 'type', target: id(s, field), text }, screen ?? s.screen, seeded(), user, new Destinations());
+}
+
+// A copy of a screen with one node changed (another app's build of the same control).
+function edited(s: LoadedScreen, element: string, change: { role?: string; hint?: string; text?: string; flags?: string[] }): RawScreen {
+  const target = id(s, element);
+  return { ...s.screen, nodes: s.screen.nodes.map((n) => (n.id === target ? { ...n, ...change } : n)) };
 }
 
 describe('field kinds on the real fixture trees', () => {
@@ -102,6 +108,75 @@ describe('sink policy: real values go only where that kind of value belongs', ()
     expect(r.kind).toBe('refused');
     expect(JSON.stringify(r)).not.toContain('3704');
     expect(JSON.stringify(user.refusals)).not.toContain('3704');
+  });
+});
+
+describe('a field is judged by what it is before what it says it holds', () => {
+  it('a Search box whose placeholder says IBAN is still a search box: an IBAN typed there needs the owner', async () => {
+    const user = new FakeUserChannel([], false, -1);
+    const screen = edited(home, 'home_search', { role: 'Search', hint: 'IBAN' });
+    expect(classifyField(screen.nodes[id(home, 'home_search')], screen)).toBe('search');
+    const r = await typeInto(home, 'home_search', 'find <IBAN_1>', user, screen);
+    expect(user.approvals.map((a) => a.fieldKind)).toEqual(['search']);
+    expect(r.kind === 'refused' && r.code).toBe('denied');
+  });
+});
+
+describe('a value read from a password field is never typed anywhere without the owner', () => {
+  it('a password masked as a TEXT handle and typed into "Recipient name" asks the owner first', async () => {
+    const vault = new Vault();
+    const login = edited(form, 'field_reference', { text: 'FrostLime!42', flags: ['clickable', 'editable', 'password'] });
+    const masked = maskScreen(login, vault, defaultWords());
+    const handle = masked.nodes[id(form, 'field_reference')].text;
+    expect(handle).toMatch(/^<TEXT_\d+>$/);
+    const user = new FakeUserChannel([], false, -1);
+    const action = { type: 'type' as const, target: id(form, 'field_name'), text: handle };
+    const r = await restoreType(action, form.screen, vault, user, new Destinations());
+    expect(user.approvals.map((a) => [a.handle, a.fieldKind])).toEqual([[handle, 'name']]);
+    expect(r.kind === 'refused' && r.code).toBe('denied');
+  });
+});
+
+describe('a value goes on its own only to the first app it was typed into', () => {
+  const other = { ...form.screen, app: 'org.example.unrelated' }; // another app with the same transfer form
+  const iban = { type: 'type' as const, target: id(form, 'field_iban'), text: '<IBAN_1>' };
+
+  it('once the IBAN went into the bank, typing it into another app asks the owner; the bank again does not', async () => {
+    const vault = seeded();
+    const destinations = new Destinations();
+    const user = new FakeUserChannel([], false, -1);
+    const first = await restoreType(iban, form.screen, vault, user, destinations);
+    expect(first.kind).toBe('ok');
+    expect(user.approvals).toEqual([]);
+    const elsewhere = await restoreType(iban, other, vault, user, destinations);
+    expect(elsewhere.kind === 'refused' && elsewhere.code).toBe('denied');
+    expect(user.approvals.map((a) => [a.handle, a.app])).toEqual([['<IBAN_1>', 'org.example.unrelated']]);
+    const again = await restoreType(iban, form.screen, vault, user, destinations);
+    expect(again.kind === 'ok' && again.action.value).toBe('DE89 3704 0044 0532 0130 00');
+    expect(user.approvals.length).toBe(1);
+  });
+
+  it('a value the owner approved for another app does not move its binding there', async () => {
+    const vault = seeded();
+    const destinations = new Destinations();
+    const yes = new FakeUserChannel([], true, -1);
+    await restoreType(iban, form.screen, vault, yes, destinations);
+    expect((await restoreType(iban, other, vault, yes, destinations)).kind).toBe('ok');
+    const no = new FakeUserChannel([], false, -1);
+    const back = await restoreType(iban, form.screen, vault, no, destinations);
+    expect(back.kind).toBe('ok');
+    expect(no.approvals).toEqual([]);
+    expect((await restoreType(iban, other, vault, no, destinations)).kind).toBe('refused');
+  });
+
+  it('a type that is refused binds nothing: the value is still free for the first app it really goes into', async () => {
+    const vault = seeded();
+    const destinations = new Destinations();
+    const user = new FakeUserChannel([], false, -1);
+    const action = { type: 'type' as const, target: id(form, 'field_iban'), text: '<IBAN_1> <AMOUNT_1>' };
+    expect((await restoreType(action, other, vault, user, destinations)).kind).toBe('refused');
+    expect((await restoreType(iban, form.screen, vault, user, destinations)).kind).toBe('ok');
+    expect(user.approvals).toEqual([]);
   });
 });
 

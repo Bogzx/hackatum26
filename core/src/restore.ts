@@ -4,7 +4,7 @@
 import { classifyField, FieldKind, nearestLabel } from './fieldkind';
 import { ApprovalRequest, RefusalNotice, SetTextAction, UserChannel } from './ports';
 import { RawNode, RawScreen } from './result';
-import { sinkVerdict } from './sink';
+import { sinkVerdict, SinkVerdict } from './sink';
 import { handleEndAt } from './validate';
 import { Vault, VaultEntry } from './vault';
 import { TypeAction } from './wire';
@@ -27,11 +27,28 @@ export interface RestoreRefused {
 
 export type RestoreResult = Restored | RestoreRefused;
 
+// Per value, the app it was first typed into without asking (its bound destination), for one task.
+export class Destinations {
+  private bound: Map<string, string> = new Map<string, string>();
+
+  appOf(handle: string): string | undefined {
+    return this.bound.get(handle);
+  }
+
+  // The first binding of a handle stays.
+  bind(handle: string, app: string): void {
+    if (!this.bound.has(handle)) {
+      this.bound.set(handle, app);
+    }
+  }
+}
+
 export async function restoreType(
   action: TypeAction,
   screen: RawScreen,
   vault: Vault,
   user: UserChannel,
+  destinations: Destinations,
 ): Promise<RestoreResult> {
   const node = findNode(screen, action.target);
   if (node === undefined) {
@@ -41,6 +58,7 @@ export async function restoreType(
   const text = action.text;
   let out = '';
   const restored: string[] = [];
+  const automatic: string[] = []; // handles typed without asking: bound to this app once the whole type is ok
   let i = 0;
   while (i < text.length) {
     const end = handleEndAt(text, i);
@@ -55,7 +73,10 @@ export async function restoreType(
       return refused('unknown_handle', handle, field, handle + ' is not in the vault');
     }
     const entry = hit.entry;
-    const verdict = sinkVerdict(entry.type, field);
+    const verdict = verdictFor(entry, field, screen.app, destinations);
+    if (verdict === 'allow') {
+      automatic.push(handle);
+    }
     if (verdict === 'refuse') {
       return refuseAndShow(user, entry, field, screen.app, 'wrong_field');
     }
@@ -77,9 +98,26 @@ export async function restoreType(
     restored.push(handle);
     i = end;
   }
+  for (const h of automatic) {
+    destinations.bind(h, screen.app);
+  }
   const set: SetTextAction = { type: 'set_text', target: action.target, value: out };
   const ok: Restored = { kind: 'ok', action: set, restoredHandles: restored };
   return ok;
+}
+
+// The sink policy for one value in this field: its type against the field kind, but never without the owner for a
+// value read from a password field, or in another app than the one it was first typed into without asking.
+function verdictFor(entry: VaultEntry, field: FieldKind, app: string, destinations: Destinations): SinkVerdict {
+  const verdict = sinkVerdict(entry.type, field);
+  if (verdict !== 'allow') {
+    return verdict;
+  }
+  if (entry.originFieldKind === 'password') {
+    return 'ask';
+  }
+  const bound = destinations.appOf(entry.handle);
+  return bound !== undefined && bound !== app ? 'ask' : 'allow';
 }
 
 function refuseAndShow(user: UserChannel, entry: VaultEntry, field: FieldKind, app: string, code: RefusalCode): RestoreRefused {
