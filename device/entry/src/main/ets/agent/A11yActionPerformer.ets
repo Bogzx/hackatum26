@@ -121,11 +121,14 @@ export class A11yActionPerformer implements ActionPerformer {
     if (!el || !node) {
       return notFound(`no node ${id} on the last screen`);
     }
-    if (node.flags.indexOf('clickable') >= 0 || !hasArea(node.bounds)) {
-      await el.performAction('click');
-    } else {
+    // A touch at the centre, like a person's tap: some components report clickable but ignore the accessibility
+    // click (launcher icons, the Dark/Light columns in Settings), and performAction still resolves. The
+    // accessibility click is only the fallback for a node without bounds.
+    if (hasArea(node.bounds)) {
       const c = centreOf(node.bounds);
       tapGesture(this.ctx, c[0], c[1], TAP_MS);
+    } else {
+      await el.performAction('click');
     }
     return ok();
   }
