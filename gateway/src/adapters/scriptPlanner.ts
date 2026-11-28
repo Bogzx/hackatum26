@@ -5,7 +5,10 @@
 // match by substring (an exact text match wins), `role` and `flag` must be equal. A tap or long press on a
 // node that is not clickable goes to its nearest clickable ancestor (a label inside a row). Script files live with
 // the tests that use them, never in product code. Every reply is labelled as scripted.
-import type { PlanRequest, WireNode } from '../../../core/src/wire';
+// A handle the device numbers at run time is not written literally: `"text": {"capture": "<regex>"}` types the
+// first capture group of the first match in a node's text on this session's screens, newest screen first:
+//   {"action": {"type": "type", "target": {"hint": "IBAN"}, "text": {"capture": "IBAN (<IBAN_[0-9]+>)"}}}
+import type { PlanRequest, Screen, WireNode } from '../../../core/src/wire';
 import type { PlanScript, ScriptReply } from '../ports';
 
 export const SCRIPTED = 'Scripted planner, no model';
@@ -38,6 +41,19 @@ function checkLine(value: unknown): string | ScriptLine {
   if (value.thought !== undefined && typeof value.thought !== 'string') return '"thought" must be a string';
   const action = value.action;
   if (!isObject(action) || typeof action.type !== 'string') return '"action" must be an object with a "type"';
+  const text = action.text;
+  if (isObject(text)) {
+    if (Object.keys(text).join() !== 'capture' || typeof text.capture !== 'string') {
+      return '"text" must be a string or {"capture": "<regex>"}';
+    }
+    let groups: number;
+    try {
+      groups = (new RegExp(`${text.capture}|`).exec('') ?? []).length - 1;
+    } catch {
+      return '"capture" is not a valid regular expression';
+    }
+    if (groups < 1) return '"capture" needs a group in parentheses: the part that is typed';
+  }
   const target = action.target;
   if (isObject(target)) {
     const keys = Object.keys(target);
@@ -100,10 +116,28 @@ function clickTarget(nodes: WireNode[], node: WireNode): WireNode {
   return node;
 }
 
+/** The first capture group of the first match in a node's text, newest screen first. */
+function capture(screens: Screen[], pattern: string): string | undefined {
+  const regex = new RegExp(pattern);
+  for (const screen of [...screens].reverse()) {
+    for (const node of screen.nodes) {
+      const match = regex.exec(node.text);
+      if (match?.[1] !== undefined) return match[1];
+    }
+  }
+  return undefined;
+}
+
 export class FileScript implements PlanScript {
+  /** The masked screens each session has sent, in order. */
+  private readonly screens = new Map<string, Screen[]>();
+
   constructor(readonly lines: ScriptLine[]) {}
 
   reply(request: PlanRequest): ScriptReply {
+    const seen = this.screens.get(request.sessionId) ?? [];
+    seen.push(request.screen);
+    this.screens.set(request.sessionId, seen);
     const line = this.lines[request.step - 1];
     if (line === undefined) {
       return this.content(`the script has no step ${request.step}`, {
@@ -111,8 +145,20 @@ export class FileScript implements PlanScript {
         reason: `script ended after ${this.lines.length} steps`,
       });
     }
-    const target = line.action.target;
-    if (!isObject(target)) return this.content(line.thought, line.action);
+    let action = line.action;
+    if (isObject(action.text)) {
+      const pattern = String(action.text.capture);
+      const text = capture(seen, pattern);
+      if (text === undefined) {
+        return {
+          kind: 'no_match',
+          message: `${SCRIPTED}: step ${request.step} capture ${JSON.stringify(pattern)} matches no text on this session's screens`,
+        };
+      }
+      action = { ...action, text };
+    }
+    const target = action.target;
+    if (!isObject(target)) return this.content(line.thought, action);
     const node = resolveSelector(request.screen.nodes, target as Selector);
     if (node === undefined) {
       return {
@@ -120,9 +166,9 @@ export class FileScript implements PlanScript {
         message: `${SCRIPTED}: step ${request.step} selector ${JSON.stringify(target)} matches no node on the screen`,
       };
     }
-    const press = line.action.type === 'tap' || line.action.type === 'long_press';
+    const press = action.type === 'tap' || action.type === 'long_press';
     const resolved = press ? clickTarget(request.screen.nodes, node) : node;
-    return this.content(line.thought, { ...line.action, target: resolved.id });
+    return this.content(line.thought, { ...action, target: resolved.id });
   }
 
   private content(thought: string, action: Record<string, unknown>): ScriptReply {
