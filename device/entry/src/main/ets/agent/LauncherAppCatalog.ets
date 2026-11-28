@@ -155,7 +155,9 @@ export class LauncherAppCatalog implements AppCatalog {
           tapGesture(this.ctx, c[0], c[1], TAP_MS);
           await sleep(OPEN_SETTLE_MS);
           const front = await readString((await activeRoot(this.ctx)).attributeValue('bundleName'));
-          if (front === app) {
+          // An app can open behind a dialog of another bundle (a permission prompt on its first start): it is open,
+          // and the next read of the screen shows the dialog.
+          if (front === app || (await this.hasWindow(app))) {
             const ok: OutcomeOk = { kind: 'ok' };
             return ok;
           }
@@ -172,6 +174,20 @@ export class LauncherAppCatalog implements AppCatalog {
       const f: OutcomeFailed = { kind: 'failed', message: errorText(e as Object) };
       return f;
     }
+  }
+
+  private async hasWindow(app: string): Promise<boolean> {
+    for (const w of await this.ctx.getWindows()) {
+      try {
+        const root: AccessibilityElement = await w.attributeValue('rootElement');
+        if ((await readString(root.attributeValue('bundleName'))) === app) {
+          return true;
+        }
+      } catch (e) {
+        // A window that refuses the connection (9300000) is skipped.
+      }
+    }
+    return false;
   }
 
   private async goHome(): Promise<void> {

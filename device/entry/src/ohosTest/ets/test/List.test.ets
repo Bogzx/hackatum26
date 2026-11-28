@@ -3,6 +3,7 @@ import busAgentControlTest from './BusAgentControl.test';
 import cropTest from './Crop.test';
 import emptyFieldTest from './EmptyField.test';
 import httpPlannerTest from './HttpPlanner.test';
+import launchDialogTest from './LaunchDialog.test';
 import launcherTapTest from './LauncherTap.test';
 import ownerSecretsTest from './OwnerSecrets.test';
 import piiDetectorTest from './PiiDetector.test';
@@ -16,6 +17,7 @@ export default function testsuite() {
   agentTest();
   httpPlannerTest();
   busAgentControlTest();
+  launchDialogTest();
   screenGenerationTest();
   emptyFieldTest();
   settledReadTest();
