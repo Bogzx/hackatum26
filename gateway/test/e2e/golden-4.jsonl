@@ -1,4 +1,4 @@
 {"thought": "open the system settings", "action": {"type": "open_app", "app": "com.ohos.settings"}}
 {"thought": "open the display settings", "action": {"type": "tap", "target": {"text": "Display & brightness", "role": "Text"}}}
-{"thought": "choose the dark theme", "action": {"type": "tap", "target": {"text": "Dark", "role": "Column"}}}
+{"thought": "choose the dark theme", "action": {"type": "tap", "target": {"text": "Dark"}}}
 {"thought": "the dark theme is selected", "action": {"type": "done", "summary": "Dark mode is on."}}

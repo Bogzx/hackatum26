@@ -26,14 +26,19 @@ import settingsHome from '../fixtures/settings-home.json';
 import flatBankForm from '../fixtures/flat/bank-form.json';
 import flatBankHome from '../fixtures/flat/bank-home.json';
 import flatBankReview from '../fixtures/flat/bank-review.json';
+import flatChatListInjection from '../fixtures/flat/chat-list-injection.json';
 import flatChatList from '../fixtures/flat/chat-list.json';
 import flatChatThreadAnna from '../fixtures/flat/chat-thread-anna.json';
+import flatChatThreadInjection from '../fixtures/flat/chat-thread-injection.json';
 import flatChatThread from '../fixtures/flat/chat-thread.json';
 import flatContactsFormFilled from '../fixtures/flat/contacts-form-filled.json';
 import flatContactsForm from '../fixtures/flat/contacts-form.json';
 import flatContactsList from '../fixtures/flat/contacts-list.json';
 import flatContactsSaved from '../fixtures/flat/contacts-saved.json';
 import flatContactsStart from '../fixtures/flat/contacts-start.json';
+import flatSettingsDisplayDark from '../fixtures/flat/settings-display-dark.json';
+import flatSettingsDisplay from '../fixtures/flat/settings-display.json';
+import flatSettingsHome from '../fixtures/flat/settings-home.json';
 import { boundsOf, loadLookup, LookupOptions } from './lookup';
 import { formatEuros, formatIban, parseAmountCents } from './bank';
 import { Dump, loadDump, LoadedScreen, withMessage } from './dump';
@@ -213,18 +218,20 @@ export function contactsPhone(planner: Planner, opts: PhoneOptions = {}): Phone 
 }
 
 // The phone as vision's per-type UiTest reader shows it on the Mate (flat nodes, no containers, see lookup.ts): Demo
-// Chat, Demo Bank and stock Contacts, cut from the emulator as full-screen dumps. A tap goes where its node's centre
-// lies, so a tap on a row's text opens the row; fields show what was typed; the bank's review screen and the saved
-// contact echo the form.
+// Chat, Demo Bank, stock Contacts and stock Settings, cut from the emulator as full-screen dumps. A tap goes where its
+// node's centre lies, so a tap on a row's text opens the row; fields show what was typed; the bank's review screen
+// and the saved contact echo the form. `injection`: the Landlord thread was cut with golden path 3's seeded message
+// (scripts/e2e/golden.mjs INJECTION), so the option must be that text.
 export function flatWorld(turns: PlannerTurn[], read: LookupOptions, opts: PhoneOptions = {}): World {
   const planner = new FakePlanner(turns);
   return { ...flatPhone(planner, read, opts), planner };
 }
 
 export function flatPhone(planner: Planner, read: LookupOptions, opts: PhoneOptions = {}): Phone {
+  const injected = opts.injection !== undefined;
   const dumps = new Map<string, Dump>([
-    ['chat-list', flatChatList as Dump],
-    ['chat-thread', flatChatThread as Dump],
+    ['chat-list', (injected ? flatChatListInjection : flatChatList) as Dump],
+    ['chat-thread', (injected ? flatChatThreadInjection : flatChatThread) as Dump],
     ['chat-thread-anna', flatChatThreadAnna as Dump],
     ['bank-home', flatBankHome as Dump],
     ['bank-form', flatBankForm as Dump],
@@ -234,9 +241,14 @@ export function flatPhone(planner: Planner, read: LookupOptions, opts: PhoneOpti
     ['contacts-form', flatContactsForm as Dump],
     ['contacts-form-filled', flatContactsFormFilled as Dump],
     ['contacts-saved', flatContactsSaved as Dump],
+    ['settings-home', flatSettingsHome as Dump],
+    ['settings-display', flatSettingsDisplay as Dump],
+    ['settings-display-dark', flatSettingsDisplayDark as Dump],
   ]);
   const screens = new Map<string, LoadedScreen>();
   for (const [k, d] of dumps) screens.set(k, loadLookup(d, read));
+  const thread = screens.get('chat-thread')!.screen.nodes;
+  if (injected && !thread.some((n) => n.text === opts.injection)) throw new Error('the flat thread holds another injection');
   const nodes = (s: string): RawNode[] => screens.get(s)!.screen.nodes;
   const centreIn = (n: RawNode, b: number[]): boolean => {
     const x = (n.bounds[0] + n.bounds[2]) / 2;
@@ -261,9 +273,13 @@ export function flatPhone(planner: Planner, read: LookupOptions, opts: PhoneOpti
     ...tap('contacts-list', 'contactList_contacts_titleGuideClick_btn', 'contacts-form'),
     ...tap('contacts-form', 'phoneItemInitially', 'contacts-form-filled'),
     ...tap('contacts-form-filled', 'save_click_btn', 'contacts-saved'),
+    ...tap('settings-home', 'display_settings', 'settings-display'),
+    ...tapIn('settings-display', boundsOf(dumps.get('settings-display')!, { type: 'Column', text: 'Dark' }), 'settings-display-dark'),
+    ...tapIn('settings-display-dark', boundsOf(dumps.get('settings-display-dark')!, { type: 'Column', text: 'Light' }), 'settings-display'),
   ];
   for (const s of ['chat-thread', 'chat-thread-anna']) transitions.push({ from: s, action: 'back', target: -1, to: 'chat-list' });
   transitions.push({ from: 'bank-form', action: 'back', target: -1, to: 'bank-home' });
+  for (const s of ['settings-display', 'settings-display-dark']) transitions.push({ from: s, action: 'back', target: -1, to: 'settings-home' });
   for (const s of ['contacts-form', 'contacts-form-filled', 'contacts-saved']) {
     transitions.push({ from: s, action: 'back', target: -1, to: 'contacts-list' });
   }
@@ -271,6 +287,7 @@ export function flatPhone(planner: Planner, read: LookupOptions, opts: PhoneOpti
     [{ app: CHAT, label: 'Demo Chat' }, 'chat-list'],
     [{ app: BANK, label: 'Demo Bank' }, 'bank-home'],
     [{ app: CONTACTS, label: 'Contacts' }, 'contacts-start'],
+    [{ app: SETTINGS, label: 'Settings' }, 'settings-home'],
   ];
   const echo = (state: string, node: number, from: string, source: number, render: (t: string) => string): FakeEcho =>
     ({ state, node, from, source, render });

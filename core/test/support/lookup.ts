@@ -87,12 +87,15 @@ export function loadLookup(dump: Dump, options: LookupOptions): LookupScreen {
   return { screen: { kind: 'ok', app, nodes: withKeyHints(nodes, keys, defaultWords()) }, ids };
 }
 
-// An element's pixel bounds in a full dump, by its id ([] when there is none): where a tap lands on it.
-export function boundsOf(dump: Dump, id: string): number[] {
+// An element's pixel bounds in a full dump, by its id or, for an element without one, its type and text ([] when
+// there is none): where a tap lands on it.
+export function boundsOf(dump: Dump, element: string | { type: string; text: string }): number[] {
   const w = dump.display.width;
   const h = dump.display.height;
+  const is = (n: FullNode): boolean =>
+    typeof element === 'string' ? n.id === element : n.type === element.type && n.text === element.text;
   const find = (n: FullNode): number[] => {
-    if (n.id === id && n.b !== undefined) {
+    if (is(n) && n.b !== undefined) {
       return [Math.round(n.b[0] * w), Math.round(n.b[1] * h), Math.round(n.b[2] * w), Math.round(n.b[3] * h)];
     }
     for (const c of n.children ?? []) {
