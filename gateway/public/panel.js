@@ -1,7 +1,7 @@
 // "What the cloud saw": a live view of every request the gateway recorded. Each step's screen is drawn as a
 // wireframe from the node bounds the phone sent; the exact bytes stay one click away as the evidence.
 // Recorded text comes from app screens and is untrusted, so it is only ever inserted as text nodes, never as HTML.
-import { alignSteps, appName, comparePair, handleTypes, hasFlag, outcomeNote, refusedSteps, layoutScreen, matchedIn, nodeLabel, screenBounds, sessionName, sessionStart, splitNotes } from './steps.js';
+import { alignSteps, appName, approvedOnPhone, approvedSteps, comparePair, handleTypes, hasFlag, outcomeNote, refusedSteps, layoutScreen, matchedIn, nodeLabel, screenBounds, sessionName, sessionStart, splitNotes } from './steps.js';
 
 const POLL_MS = 1000;
 const SCRIPTED = 'Scripted planner, no model';
@@ -367,6 +367,10 @@ function thoughtBlock(thought) {
 }
 
 function outcomeLine(outcome, thought) {
+  if (approvedOnPhone(outcome)) {
+    const note = outcomeNote(str(outcome.note), thought).replace(/^approved: the user approved /, '');
+    return el('p', { class: 'outcome approved' }, el('strong', {}, 'Approved on the phone'), ' · ', rich(note));
+  }
   if (!outcome || outcome.outcome === 'ok') return null;
   const refused = outcome.outcome === 'refused';
   const note = outcomeNote(str(outcome.note), thought);
@@ -501,6 +505,10 @@ function refusedTag(n) {
   return n > 0 ? el('span', { class: 'tag refused' }, `${n} refused on the phone`) : null;
 }
 
+function approvedTag(n) {
+  return n > 0 ? el('span', { class: 'tag approved' }, `${n} approved on the phone`) : null;
+}
+
 function tags(session) {
   const hits = state.search?.sessions.find((h) => h.id === session.id)?.hits ?? 0;
   const rejected = session.id === REJECTED;
@@ -510,6 +518,7 @@ function tags(session) {
     { class: 'session-tags' },
     rejected ? null : el('span', { class: `tag ${session.blindfoldOff ? 'off' : 'on'}` }, `Blindfold ${session.blindfoldOff ? 'off' : 'on'}`),
     refusedTag(state.refused.get(session.id)?.count ?? 0),
+    approvedTag(state.refused.get(session.id)?.approved ?? 0),
     hits > 0 ? el('span', { class: 'tag hit' }, plural(hits, 'match', 'es')) : null,
   );
 }
@@ -546,7 +555,7 @@ async function readStarts(sessions) {
       const records = (await getJson(`/api/sessions/${encodeURIComponent(s.id)}`)).records;
       const start = sessionStart(records);
       if (start.kind === 'ok') state.starts.set(s.id, start);
-      state.refused.set(s.id, { records: s.records, count: refusedSteps(records) });
+      state.refused.set(s.id, { records: s.records, count: refusedSteps(records), approved: approvedSteps(records).length });
     }),
   );
 }
@@ -609,6 +618,7 @@ function renderSteps() {
         state.selected === REJECTED ? 'Rejected requests' : first?.task ? rich(str(first.task)) : 'Task not received',
       ),
       refusedTag(refusedSteps(state.records)),
+      approvedTag(approvedSteps(state.records).length),
       scripted ? el('span', { class: 'tag scripted' }, SCRIPTED) : null,
     ),
     [...steps].reverse().map((step) => stepCard(step, frame)),
