@@ -2259,3 +2259,7 @@ bake-off scores are on rented machines and are not committed, so none of those r
 clone. The devhard set of @tab-devhard is not
 on main yet, so its committed score tables can be read and not re-scored. `paper/NUMBERS.md` marks each such
 number.
+
+*How the work was produced.* The sets and their labels, the rules, the code and runs of the experiments and
+most of this text were produced by AI coding agents under the team's direction; `AI_WORKFLOW.md` in the
+repository describes the tools and how the work was organised.
