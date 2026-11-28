@@ -605,8 +605,13 @@ mark {
   color: var(--text);
 }
 
-.wf-text.spill {
-  overflow: visible;
+/* Too long even at the smallest font: the lines that fit, then an ellipsis (fitText sets --lines). */
+.wf-text.clamp .wf-line {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--lines);
+  line-clamp: var(--lines);
+  overflow: hidden;
 }
 
 .press > .wf-text {

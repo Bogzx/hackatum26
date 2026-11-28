@@ -15,6 +15,32 @@ function node(nodes: Array<Record<string, unknown>>, id: number): Record<string,
   return found;
 }
 
+describe('nodeLabel with masked text', () => {
+  // Golden path 5's chat list as the cloud got it: Jonas's row holds his masked initials, his masked name, a date
+  // and the message preview, which keeps its ordinary words.
+  const chats = (JSON.parse(
+    readFileSync(resolve(import.meta.dirname, 'samples', 'shop-order-on.jsonl'), 'utf8')
+      .trim().split('\n').map((line) => JSON.parse(line))
+      .find((r) => r.kind === 'request' && r.step === 2).received,
+  ).screen.nodes) as Array<Record<string, unknown>>;
+
+  it('names a row whose first texts are only placeholders by the first text a judge can read, cut short', () => {
+    const label = nodeLabel(chats, node(chats, 9));
+    expect(label.startsWith('Hi! Could you order the party food')).toBe(true);
+    expect(label.endsWith('…')).toBe(true);
+    expect([...label].length).toBeLessThanOrEqual(61);
+  });
+
+  it('describes a tapped placeholder by the readable text next to it instead of the placeholder alone', () => {
+    const label = nodeLabel(chats, node(chats, 10));
+    expect(label.startsWith('<TEXT_4> next to “Hi! Could you order')).toBe(true);
+  });
+
+  it('keeps a placeholder inside readable words as the label', () => {
+    expect(nodeLabel(chats, node(chats, 18))).toBe('Yes, see you at the <TEXT_10> at <NUM_3>.');
+  });
+});
+
 describe('nodeLabel', () => {
   it('names a tapped home-screen icon by the app label beside it, not "Image"', () => {
     const launcher = sample('launcher-screen.json');
