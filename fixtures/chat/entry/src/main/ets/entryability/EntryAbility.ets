@@ -26,11 +26,16 @@ export default class EntryAbility extends UIAbility {
     });
   }
 
-  // `aa start ... --ps seed "<text>"` adds an incoming Landlord message (used by the e2e script).
+  // `aa start ... --ps seed "<text>"` adds an incoming Landlord message, `--ps photo invoice` the Landlord's
+  // invoice photo (used by the e2e script).
   private receiveSeed(want: Want): void {
     const seed = want.parameters?.['seed'];
     if (typeof seed === 'string') {
       ChatStore.add('landlord', true, seed);
+    }
+    const photo = want.parameters?.['photo'];
+    if (typeof photo === 'string') {
+      ChatStore.addPhoto('landlord', photo);
     }
   }
 }
