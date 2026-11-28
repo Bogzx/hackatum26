@@ -7,6 +7,7 @@ import { Origin, Vault } from '../src/vault';
 import calculatorDump from './fixtures/calculator-expression.json';
 import annaThread from './fixtures/chat-thread-anna.json';
 import filesDialogDump from './fixtures/files-notification-dialog.json';
+import newNoteDump from './fixtures/notes-new-note.json';
 import connectivityDump from './fixtures/settings-connectivity.json';
 import { Dump, loadDump } from './support/dump';
 
@@ -284,6 +285,21 @@ describe('stock app chrome', () => {
   it('a stock permission dialog stays readable, so the planner knows what it is allowing', () => {
     expect(texts(filesDialogDump)).toContain('These may include lock screen notifications, banners, badges, sounds, ' +
       'and vibrations. You can change this in Settings.');
+  });
+
+  it('the Chinese labels a stock app shows untranslated stay readable, so a new note can be told from the others', () => {
+    const out = texts(newNoteDump);
+    expect(out).toContain('标题');
+    expect(out.some((t) => /^今天 <DATE_\d+>$/.test(t))).toBe(true);
+    for (const label of ['样式', '相册', '未分类']) {
+      expect(maskText(label, new Vault(), words, origin)).toBe(label);
+    }
+  });
+
+  it('Chinese names, places and note text stay masked like any other private words', () => {
+    for (const t of ['张伟', '北京', '柏林', '数学公式', '好好学习，天天向上']) {
+      expect(maskText(t, new Vault(), words, origin)).not.toContain(t.slice(0, 2));
+    }
   });
 
   it('surnames the stock apps also use as words stay masked in a message', () => {
