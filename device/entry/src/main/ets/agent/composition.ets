@@ -20,7 +20,7 @@ export function compose(ctx: AccessibilityExtensionContext, gateway: string, use
   words: CommonWords): AgentDeps {
   const cache = new ScreenCache();
   const deps: AgentDeps = {
-    screen: new A11yScreenReader(ctx, cache),
+    screen: new A11yScreenReader(ctx, cache, AGENT_BUNDLE),
     performer: new A11yActionPerformer(ctx, cache),
     apps: new LauncherAppCatalog(ctx, AGENT_BUNDLE),
     planner: new HttpPlanner(gatewayUrl(gateway)),
