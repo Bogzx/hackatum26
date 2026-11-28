@@ -199,7 +199,7 @@ export function maskScreen(raw: RawScreen, vault: Vault, words: CommonWords): Sc
   return screen;
 }
 
-// Blindfold off: the raw screen as is (demo step 5 only), except that password fields stay empty.
+// Blindfold off (the comparison run): the raw screen as is, except that password fields stay empty.
 export function unmaskedScreen(raw: RawScreen): Screen {
   const nodes: WireNode[] = [];
   for (const n of raw.nodes) {

@@ -9,7 +9,7 @@ export interface RawNode {
   role: string;
   text: string;
   hint: string;
-  bounds: number[]; // x1, y1, x2, y2
+  bounds: number[]; // x1, y1, x2, y2, or [] when the position could not be read
   flags: string[];
   parent: number; // -1 for a root
 }
