@@ -83,7 +83,7 @@ it works on any app's accessibility tree and nothing may branch on a demo app's 
 
 ## Results and lessons from the build
 
-- By 07:02 EET on 2026-11-28 the orchestrator had merged 61 pull requests, after CI. Each worker worked in its own git
+- By 07:01 EET on 2026-11-28 the orchestrator had merged 61 pull requests, after CI. Each worker worked in its own git
   worktree.
 - A cross-model review (Codex) of the code that Claude workers had written found 13 issues. Pull requests #53, #54, #56
   and #57 fixed seven of them and narrowed an eighth. The ones still open are listed in
