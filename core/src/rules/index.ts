@@ -2,6 +2,7 @@
 // then the longer span, with two exceptions so nothing private falls through to the word filter: a URL takes
 // the place of the spans it contains (an email in its query), and a digit run keeps the part no span covers.
 
+import { findAddresses } from './address';
 import { findCards } from './card';
 import { findIbans } from './iban';
 import { findAmounts, findCodes, findDates, findDigitRuns, findEmails, findPhones, findUrls } from './patterns';
@@ -19,6 +20,7 @@ export function findSpans(text: string): Span[] {
     findAmounts(text),
     findDates(text),
     findPhones(text),
+    findAddresses(text),
     findCodes(text),
     findDigitRuns(text),
   ];
