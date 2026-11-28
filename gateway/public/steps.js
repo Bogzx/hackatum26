@@ -81,6 +81,150 @@ export function shownText(node) {
   return { kind: 'none' };
 }
 
+/** @param {WireNode} node @returns {number[] | undefined} */
+function boxOf(node) {
+  const b = node.bounds;
+  return Array.isArray(b) && b.length === 4 && b.every(Number.isFinite) && b[2] > b[0] && b[3] > b[1] ? b : undefined;
+}
+
+/**
+ * The phone's screen in device units: the box around the root nodes, so a page that is sliding in or a list that
+ * runs past the edge doesn't stretch it. Falls back to every node when no root sent bounds.
+ * @param {WireNode[][]} screens one node list per step
+ * @returns {{ x1: number, y1: number, x2: number, y2: number } | undefined}
+ */
+export function screenBounds(screens) {
+  const all = screens.flat().filter((n) => boxOf(n));
+  const roots = all.filter((n) => n.parent === -1);
+  const boxes = (roots.length > 0 ? roots : all).map((n) => /** @type {number[]} */ (n.bounds));
+  if (boxes.length === 0) return undefined;
+  const at = (/** @type {number} */ i) => boxes.map((b) => /** @type {number} */ (b[i]));
+  return { x1: Math.min(...at(0)), y1: Math.min(...at(1)), x2: Math.max(...at(2)), y2: Math.max(...at(3)) };
+}
+
+/**
+ * On or off for a switch, checkbox or radio button; undefined for anything else. The phone reports `checked`
+ * only while it is on.
+ * @param {WireNode} node
+ * @returns {'on' | 'off' | undefined}
+ */
+export function switchState(node) {
+  if (hasFlag(node, 'checked')) return 'on';
+  return node.role === 'Toggle' || hasFlag(node, 'checkable') ? 'off' : undefined;
+}
+
+// Roles that paint an opaque surface over whatever came before them: a pushed page and a popup menu.
+const COVERS = new Set(['NavDestination', 'Menu']);
+// An image narrower than this has no room for its description.
+const ICON_WIDTH = 40;
+const ICON_LABEL = 4;
+
+/**
+ * The nodes in paint order (a parent before its children, siblings as sent), each with its ancestors' ids.
+ * @param {WireNode[]} nodes
+ */
+function paintOrder(nodes) {
+  const ids = new Set(nodes.map((n) => n.id));
+  const children = new Map();
+  for (const node of nodes) {
+    const parent = node.parent !== node.id && ids.has(node.parent) ? node.parent : undefined;
+    children.set(parent, [...(children.get(parent) ?? []), node]);
+  }
+  /** @type {Array<{ node: WireNode, above: Set<unknown> }>} */
+  const order = [];
+  const seen = new Set();
+  const walk = (/** @type {unknown} */ parent, /** @type {Set<unknown>} */ above) => {
+    for (const node of children.get(parent) ?? []) {
+      if (seen.has(node)) continue;
+      seen.add(node);
+      order.push({ node, above });
+      if (node.id !== undefined) walk(node.id, new Set([...above, node.id]));
+    }
+  };
+  walk(undefined, new Set());
+  for (const node of nodes) if (!seen.has(node)) order.push({ node, above: new Set() });
+  return order;
+}
+
+/** @param {number[]} a @param {number[]} b */
+function overlaps(a, b) {
+  const [ax1 = 0, ay1 = 0, ax2 = 0, ay2 = 0] = a;
+  const [bx1 = 0, by1 = 0, bx2 = 0, by2 = 0] = b;
+  return ax1 < bx2 && bx1 < ax2 && ay1 < by2 && by1 < ay2;
+}
+
+/** @param {number[]} a @param {number[]} b */
+function intersect(a, b) {
+  const [ax1 = 0, ay1 = 0, ax2 = 0, ay2 = 0] = a;
+  const [bx1 = 0, by1 = 0, bx2 = 0, by2 = 0] = b;
+  return [Math.max(ax1, bx1), Math.max(ay1, by1), Math.min(ax2, bx2), Math.min(ay2, by2)];
+}
+
+/**
+ * Splits a recorded screen into what the wireframe draws and the words it lists beside it, so that every word the
+ * cloud received stays on the page without two texts on one spot:
+ * - a node under a later page or menu, or centred off the screen or outside the list that scrolls it, is
+ *   listed, not drawn, and a box that runs past that list is cut at its edge;
+ * - an icon's description that can't fit the icon is listed;
+ * - a container whose text only repeats what its children show (a title bar, a menu item) draws no text.
+ * The action's target is always outlined, without its words if it is one of those.
+ * @param {WireNode[]} nodes
+ * @param {{ x1: number, y1: number, x2: number, y2: number }} screen
+ * @param {number | undefined} target
+ */
+export function layoutScreen(nodes, screen, target) {
+  const order = paintOrder(nodes);
+  const covers = order.map((o, at) => ({ at, id: o.node.id, above: o.above, box: boxOf(o.node), role: str(o.node.role) }))
+    .filter((c) => c.box && COVERS.has(c.role));
+  const byId = new Map(order.map((o) => [o.node.id, o.node]));
+  /** @type {Array<{ node: WireNode, box: number[], above: Set<unknown>, words: ReturnType<typeof shownText> }>} */
+  const placed = [];
+  /** @type {string[]} */
+  const listed = [];
+  order.forEach(({ node, above }, at) => {
+    const box = boxOf(node);
+    const words = shownText(node);
+    const list = () => {
+      if (words.kind !== 'none') listed.push(words.value);
+    };
+    if (!box) return list();
+    const [x1 = 0, y1 = 0, x2 = 0, y2 = 0] = box;
+    let clip = [screen.x1, screen.y1, screen.x2, screen.y2];
+    for (const id of above) {
+      const list = byId.get(id);
+      const edge = list && hasFlag(list, 'scrollable') ? boxOf(list) : undefined;
+      if (edge) clip = intersect(clip, edge);
+    }
+    const [left = 0, top = 0, right = 0, bottom = 0] = clip;
+    const cx = (x1 + x2) / 2;
+    const cy = (y1 + y2) / 2;
+    const outside = cx < left || cx > right || cy < top || cy > bottom;
+    const covered = covers.some((c) => c.at > at && !c.above.has(node.id) && overlaps(box, /** @type {number[]} */ (c.box)));
+    const hidden = outside || covered;
+    if (hidden) list();
+    if (hidden && node.id !== target) return;
+    const icon = !hidden && node.role === 'Image' && x2 - x1 < ICON_WIDTH && words.kind !== 'none' && words.value.length > ICON_LABEL;
+    if (icon) list();
+    placed.push({ node, box: hidden ? box : intersect(box, clip), above, words: hidden || icon ? { kind: 'none' } : words });
+  });
+  const drawn = [];
+  for (const { node, box, words } of placed) {
+    let shown = words;
+    if (words.kind === 'text') {
+      const inside = new Set(
+        placed.filter((p) => p.above.has(node.id) && p.words.kind !== 'none').map((p) => (p.words.kind === 'none' ? '' : p.words.value)),
+      );
+      if (inside.has(words.value) || words.value.split(/\s*,\s*/).every((part) => inside.has(part))) shown = { kind: 'none' };
+    }
+    const state = switchState(node);
+    const selected = hasFlag(node, 'selected');
+    const control = hasFlag(node, 'editable') || hasFlag(node, 'clickable');
+    if (shown.kind === 'none' && !control && !state && !selected && node.id !== target) continue;
+    drawn.push({ node, box, words: shown, state, selected });
+  }
+  return { drawn, listed: [...new Set(listed)] };
+}
+
 const NOTES_START = /^\s*notes\s*:\s*/i;
 const LABEL = /^([A-Za-z][\w '-]{0,39}?)\s*=\s*/;
 const NEXT_PAIR = /^\s*[,;]\s*(?=[A-Za-z][\w '-]{0,39}?\s*=)/;

@@ -483,6 +483,7 @@ mark {
 .phone {
   margin: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   justify-items: center;
 }
@@ -620,10 +621,100 @@ mark {
 
 .unplaced {
   width: 100%;
-  max-width: 360px;
+  max-width: 372px;
   display: grid;
-  gap: 2px;
+  gap: 4px;
   overflow-wrap: anywhere;
+}
+
+.unplaced ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 120px;
+  overflow: auto;
+}
+
+.unplaced li {
+  min-width: 0;
+  padding: 0 6px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.phone.off .unplaced li {
+  color: var(--danger);
+}
+
+/* A switch, checkbox or radio button: the state is written in it, so it doesn't rest on colour. */
+.wf-switch {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  width: min(100%, calc(36 * 100cqw / var(--W)));
+  height: min(100%, calc(20 * 100cqw / var(--W)));
+  padding: 0 calc(4 * 100cqw / var(--W));
+  border-radius: 999px;
+  font-size: calc(10 * 100cqw / var(--W));
+  font-weight: 700;
+  line-height: 1;
+}
+
+.wf-switch::after {
+  content: "";
+  position: absolute;
+  top: 12%;
+  height: 76%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+
+.switch.on > .wf-switch {
+  justify-content: flex-start;
+  background: var(--accent);
+  color: #fff;
+}
+
+.switch.on > .wf-switch::after {
+  right: 6%;
+  background: #fff;
+}
+
+.switch.off > .wf-switch {
+  justify-content: flex-end;
+  background: var(--surface);
+  border: 1.5px solid var(--muted);
+  color: var(--muted);
+}
+
+.switch.off > .wf-switch::after {
+  left: 6%;
+  background: var(--muted);
+}
+
+.wf-node.selected {
+  border: 2px solid var(--text);
+  border-radius: 4px;
+}
+
+.wf-selected {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 0 calc(3 * 100cqw / var(--W));
+  border-radius: 0 0 0 4px;
+  background: var(--text);
+  color: var(--surface);
+  font-size: calc(10 * 100cqw / var(--W));
+  line-height: 1.4;
 }
 
 /* The exact bytes: one button per text, one open at a time. */
@@ -730,6 +821,15 @@ pre {
 
   .step {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .phone {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Never wider than the card; 12px is the bezel's margin on both sides. */
+  .screen {
+    max-width: calc(100% - 12px);
   }
 
   .caption {
