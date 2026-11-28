@@ -6,7 +6,7 @@ import { Device, ScreenAccess } from '../../../main/ets/agent/composition';
 import { DriverLookupSource } from '../uitest/DriverLookupSource';
 import { DumpLayoutSource } from '../uitest/DumpLayoutSource';
 import { UiTestActionPerformer } from '../uitest/UiTestActionPerformer';
-import { ScreenSource, UiTestScreenReader } from '../uitest/UiTestScreenReader';
+import { UiTestScreenReader } from '../uitest/UiTestScreenReader';
 import { FrontApp, Launchable, Shell, UiTestAppCatalog, Wait } from './UiTestAppCatalog';
 import { UiTestForeground } from './UiTestForeground';
 
@@ -56,10 +56,13 @@ export class UiTestDevice implements Device {
   }
 
   screenAccess(): ScreenAccess {
-    const source: ScreenSource = this.source === 'lookup'
-      ? new DriverLookupSource(this.driver, this.ownBundle, this.commonWords())
-      : new DumpLayoutSource(this.driver, this.ownBundle);
-    const reader = new UiTestScreenReader(source);
+    let reader: UiTestScreenReader;
+    if (this.source === 'lookup') {
+      const lookup = new DriverLookupSource(this.driver, this.ownBundle, this.commonWords());
+      reader = new UiTestScreenReader(lookup, lookup);
+    } else {
+      reader = new UiTestScreenReader(new DumpLayoutSource(this.driver, this.ownBundle));
+    }
     const access: ScreenAccess = {
       screen: reader,
       performer: new UiTestActionPerformer(this.driver, reader),
