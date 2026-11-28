@@ -22,7 +22,7 @@ NOTES = {
     's100pc': ('trees s100pc 99.9 KB', {'ho_auc': ((1.6e5, 0.984), 'left'), 'rd_leaked': ((1.9e5, -0.62), 'left')}),
     's32-nokd.q4': ('E9 s32-nokd.q4 92,632 B', {'ho_auc': ((3.8e4, 0.905), 'left'), 'rd_leaked': ((3.8e4, -0.62), 'left')}),
     'D1 reference': ('D1 7.46 MB', {'ho_auc': ((3.5e6, 0.905), 'center'), 'rd_leaked': ((7e6, 2.75), 'center')}),
-    'newmean nano': ('newmean nano 2.6 MB', {'ho_auc': ((1.1e6, 0.83), 'right'), 'rd_leaked': ((1.0e6, 2.8), 'right')}),
+    'newmean nano': ('newmean nano 2.6 MB', {'ho_auc': ((1.9e6, 0.865), 'right'), 'rd_leaked': ((1.0e6, 2.8), 'right')}),
 }
 for ax, key, ylabel, ylim in ((axes[0], 'ho_auc', 'Held-out-family AUC (pooled)', (0.79, 0.99)),
                               (axes[1], 'rd_leaked', 'Realdev values leaked, of 63', (-0.9, 3.4))):
@@ -48,6 +48,8 @@ for ax, key, ylabel, ylim in ((axes[0], 'ho_auc', 'Held-out-family AUC (pooled)'
     ax.set_ylabel(ylabel)
     if key == 'rd_leaked':
         ax.set_yticks([0, 1, 2, 3])
+axes[0].text(0.03, 0.03, 'E9 points: own held-out runs (data-v11r).\nOthers: bake-off leaderboard. Same five\nheld-out families, different training data.',
+             transform=axes[0].transAxes, ha='left', va='bottom', fontsize=6.3, color='#444444')
 axes[0].set_title('Held-out families', fontsize=9)
 axes[1].set_title('Realdev, floor + 17 budget', fontsize=9)
 handles, labels = axes[0].get_legend_handles_labels()
