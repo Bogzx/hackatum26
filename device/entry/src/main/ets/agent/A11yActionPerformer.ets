@@ -336,33 +336,43 @@ export class A11yActionPerformer implements ActionPerformer {
     if (moved !== undefined) {
       return moved;
     }
+    const before = await this.shownText(id);
     const args = new SetTextArgs();
     args.setText = value;
     await t.el.performAction('setText', args);
-    if (await this.shows(id, value)) {
+    await sleep(READ_BACK_MS);
+    const after = await this.shownText(id);
+    if (comparable(after) === comparable(value)) {
       return ok();
     }
-    // An ArkUI SearchField takes a text only with the input focus, which the click action gives (and the soft
-    // keyboard with it, closed again once the text is in).
+    // A field that took the text may show it its own way (dots for a password, a currency added to an amount).
+    // A field's setText can insert at the cursor, so a field that changed is never typed into a second time.
+    if (t.node.flags.indexOf('password') >= 0) {
+      return after !== before ? ok() : failed(`not_taken: node ${id} still shows what it showed before`);
+    }
+    if (after !== before) {
+      return failed(`not_taken: node ${id} shows other text than the typed text`);
+    }
+    // An unchanged field: an ArkUI SearchField takes a text only with the input focus, which the click action
+    // gives (and the soft keyboard with it, closed again once the text is in).
     await t.el.performAction('click');
     await sleep(CLICK_FOCUS_MS);
     const clicked = await findLive(await activeRoot(this.ctx), this.cache.componentId(id), FIND_LIMIT);
     if (clicked !== undefined) {
       await clicked.performAction('setText', args);
     }
-    const taken = await this.shows(id, value);
+    await sleep(READ_BACK_MS);
+    const taken = comparable(await this.shownText(id)) === comparable(value);
     await hideKeyboard(this.ctx, this.cache.app);
     // A field that shows the app's own state (a dialer's number, a calculator's expression) ignores the text.
     return taken ? ok() : failed(`not_taken: node ${id} does not show the typed text; use the app's own keys`);
   }
 
-  // Whether the field `id` shows `value`. An element keeps the attributes it was read with, so the field is found
-  // again to read what it shows now.
-  private async shows(id: number, value: string): Promise<boolean> {
-    await sleep(READ_BACK_MS);
+  // The text the field `id` shows now. An element keeps the attributes it was read with, so the field is found
+  // again.
+  private async shownText(id: number): Promise<string> {
     const now = await findLive(await activeRoot(this.ctx), this.cache.componentId(id), FIND_LIMIT);
-    const shown = now !== undefined ? await readString(now.attributeValue('text')) : '';
-    return comparable(shown) === comparable(value);
+    return now !== undefined ? await readString(now.attributeValue('text')) : '';
   }
 
   // The screen target scrolls the largest scrollable, non-editable node (the main content), or the whole window
