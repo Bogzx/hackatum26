@@ -1,0 +1,206 @@
+[
+    {
+        "bundleName": "com.example.kikakeyboard",
+        "label": "kikaInput"
+    },
+    {
+        "bundleName": "com.hmos.mediacontroller",
+        "label": "MediaControl"
+    },
+    {
+        "bundleName": "com.huawei.ohos.superbrightflashlight",
+        "label": "Flashlight"
+    },
+    {
+        "bundleName": "com.ohos.UserFile.ExternalFileManager",
+        "label": "label"
+    },
+    {
+        "bundleName": "com.ohos.amsdialog",
+        "label": "AmsSystemDialog"
+    },
+    {
+        "bundleName": "com.ohos.arkwebcore",
+        "label": "ArkWeb"
+    },
+    {
+        "bundleName": "com.ohos.backgroundtaskmgr.resources",
+        "label": "EnableAuthDialog"
+    },
+    {
+        "bundleName": "com.ohos.calculator",
+        "label": "Calculator"
+    },
+    {
+        "bundleName": "com.ohos.callsetting",
+        "label": "Call settings"
+    },
+    {
+        "bundleName": "com.ohos.callui",
+        "label": "Phone"
+    },
+    {
+        "bundleName": "com.ohos.camera",
+        "label": "Camera"
+    },
+    {
+        "bundleName": "com.ohos.certmanager",
+        "label": "Certificate Manager"
+    },
+    {
+        "bundleName": "com.ohos.contacts",
+        "label": "Contacts"
+    },
+    {
+        "bundleName": "com.ohos.contactsdataability",
+        "label": "Contacts Storage"
+    },
+    {
+        "bundleName": "com.ohos.devicemanagerui",
+        "label": "devicemanagerui"
+    },
+    {
+        "bundleName": "com.ohos.dlpmanager",
+        "label": "DLPManager"
+    },
+    {
+        "bundleName": "com.ohos.filemanager",
+        "label": "Files Service"
+    },
+    {
+        "bundleName": "com.ohos.filepicker",
+        "label": "FilePicker"
+    },
+    {
+        "bundleName": "com.ohos.formrenderservice",
+        "label": "FormRenderService"
+    },
+    {
+        "bundleName": "com.ohos.inputmethodchoosedialog",
+        "label": "inputmethodchoosedialog"
+    },
+    {
+        "bundleName": "com.ohos.launcher",
+        "label": "Launcher"
+    },
+    {
+        "bundleName": "com.ohos.medialibrary.medialibrarydata",
+        "label": "MeidaLibraryExt"
+    },
+    {
+        "bundleName": "com.ohos.mms",
+        "label": "Messaging"
+    },
+    {
+        "bundleName": "com.ohos.note",
+        "label": "Notepad"
+    },
+    {
+        "bundleName": "com.ohos.notificationdialog",
+        "label": "EnableNotificationDialog"
+    },
+    {
+        "bundleName": "com.ohos.pasteboarddialog",
+        "label": "PasteboardDialog"
+    },
+    {
+        "bundleName": "com.ohos.permissionmanager",
+        "label": "PermissionManager"
+    },
+    {
+        "bundleName": "com.ohos.photos",
+        "label": "Gallery"
+    },
+    {
+        "bundleName": "com.ohos.powerdialog",
+        "label": "power_dialog"
+    },
+    {
+        "bundleName": "com.ohos.ringtonelibrary.ringtonelibrarydata",
+        "label": "RingtoneLibraryExt"
+    },
+    {
+        "bundleName": "com.ohos.sceneboard",
+        "label": "Home screen & faces"
+    },
+    {
+        "bundleName": "com.ohos.screenshot",
+        "label": "ScreenShot"
+    },
+    {
+        "bundleName": "com.ohos.security.privacycenter",
+        "label": "Privacy & security"
+    },
+    {
+        "bundleName": "com.ohos.settings",
+        "label": "Settings"
+    },
+    {
+        "bundleName": "com.ohos.settings.faceauth",
+        "label": "Settings_FaceAuth"
+    },
+    {
+        "bundleName": "com.ohos.settingsdata",
+        "label": "settingdata"
+    },
+    {
+        "bundleName": "com.ohos.systemui",
+        "label": "SystemUI"
+    },
+    {
+        "bundleName": "com.ohos.telephonydataability",
+        "label": "TelephonyData"
+    },
+    {
+        "bundleName": "com.ohos.useriam.authwidget",
+        "label": "AuthWidget"
+    },
+    {
+        "bundleName": "com.usb.right",
+        "label": "UsbAuthorizationDialog"
+    },
+    {
+        "bundleName": "com.wifiservice.portallogin",
+        "label": "PortalLogin"
+    },
+    {
+        "bundleName": "dev.patrickgold.florisboard",
+        "label": "FlorisBoard"
+    },
+    {
+        "bundleName": "ohos.global.systemres",
+        "label": "System"
+    },
+    {
+        "bundleName": "ohos.samples.distributedmusicplayer",
+        "label": "music"
+    },
+    {
+        "bundleName": "ohos.telephony.resources",
+        "label": "ohos.telephony.resources"
+    },
+    {
+        "bundleName": "org.blindfold.agent",
+        "label": "House Rules"
+    },
+    {
+        "bundleName": "org.blindfold.fixture.bank",
+        "label": "Demo Bank"
+    },
+    {
+        "bundleName": "org.blindfold.fixture.chat",
+        "label": "Demo Chat"
+    },
+    {
+        "bundleName": "org.blindfold.fixture.shop",
+        "label": "Demo Shop"
+    },
+    {
+        "bundleName": "org.blindfold.helper",
+        "label": "House Rules setup"
+    },
+    {
+        "bundleName": "org.oniroproject.oniro_appstore",
+        "label": "Oniro App Store"
+    }
+]

@@ -12,8 +12,8 @@
 # deploy: builds agent, its test HAP (the runner), chat, bank and shop here (one heavy build), stages them in
 #   dist/phone-demo/ with a manifest (git commit, bundle, versionCode, sha256). For a phone the staged copies say
 #   compileSdkType HarmonyOS, which `oniro-app sign --harmonyos` requires; the HAP is otherwise unchanged. With
-#   --host, copies the staged HAPs, this script, phone-runner.sh, gateway/ and core/src to H:~/blindfold-phone-demo
-#   and runs the rest there over ssh (no build on H). There: signs each HAP with `oniro-app sign --harmonyos` (needs
+#   --host, copies the staged HAPs, this script, phone-runner.sh, runner-apps.mjs, gateway/ and core/src to
+#   H:~/blindfold-phone-demo and runs the rest there over ssh (no build on H). There: signs each HAP with `oniro-app sign --harmonyos` (needs
 #   that machine's `oniro-app auth` session; --emulator: the HAPs keep their emulator signature), installs them,
 #   records each install time, starts a gateway on 127.0.0.1:P (P default 8115), starts the runner (phone-runner.sh
 #   --source lookup --gateway-port P), then runs check. The gateway's planner is DeepSeek, so a judge's own task works:
@@ -142,7 +142,7 @@ PY
 push() {
   local list
   list=$(mktemp)
-  { echo scripts/phone-demo.sh; echo scripts/phone-runner.sh
+  { echo scripts/phone-demo.sh; echo scripts/phone-runner.sh; echo scripts/runner-apps.mjs
     git -C "$ROOT" ls-files gateway core/src
     (cd "$ROOT" && ls dist/phone-demo/*); } >"$list"
   rsync -a --files-from="$list" "$ROOT/" "$HOST:$REMOTE_DIR/" || { rm -f "$list"; die 2 "copying to $HOST failed"; }
