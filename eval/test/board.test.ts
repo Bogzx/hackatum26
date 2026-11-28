@@ -2,9 +2,9 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { boardMarkdown, leaderboard, loadEntries } from '../src/testset/board';
+import { boardMarkdown, boardThresholds, leaderboard, loadEntries } from '../src/testset/board';
 import { loadTestSet, runFloor } from '../src/testset/load';
-import { scoreNodes } from '../src/testset/score';
+import { parseSubset, scoreNodes, subsetTally, systemHidden } from '../src/testset/score';
 
 const set = loadTestSet();
 const floorRun = runFloor(set);
@@ -13,13 +13,13 @@ const floor = floorRun.hidden;
 const floorScore = scoreNodes(set.nodes, floor);
 
 // A prediction file as a Python baseline writes it: every gold name at 0.9, every other word at 0.2.
-function namesFile(): string {
+function namesFile(nameScore = 0.9, otherScore = 0.2): string {
   return set.nodes
     .map((n) => {
       const spans = [...n.text.matchAll(/[\p{L}\p{N}]+/gu)].map((m) => {
         const named = n.spans.some((g) => g.type === 'NAME' && m.index >= g.start && m.index < g.end);
         const start = [...n.text.slice(0, m.index)].length;
-        return { start, end: start + [...m[0]].length, score: named ? 0.9 : 0.2 };
+        return { start, end: start + [...m[0]].length, score: named ? nameScore : otherScore };
       });
       return JSON.stringify({ id: n.id, spans });
     })
@@ -60,6 +60,45 @@ describe('leaderboard', () => {
     const floorLine = md.find((l) => l.startsWith('| floor (today) |')) ?? '';
     expect(floorLine).toContain(`| ${floorScore.leaked}/${floorScore.values} (`);
     expect(md.filter((l) => l.startsWith('| names |'))).toHaveLength(4);
+  });
+});
+
+describe('chosen thresholds (--thresholds-json)', () => {
+  it('gives the exact matched threshold, so another set can be scored at the same operating point', () => {
+    const files = { 'names.jsonl': namesFile(0.987654321, 0.2), 'all.jsonl': namesFile(0.7, 0.7) };
+    const loaded = loadEntries(dirWith(files), set.nodes);
+    if (loaded.kind !== 'ok') throw new Error(loaded.reason);
+    const rows = leaderboard(set.nodes, floor, loaded.entries, 0.5, floorScore.harmlessHidden);
+    const file = boardThresholds(rows, floorScore.harmlessHidden);
+    const names = file.rows.find((r) => r.system === 'names' && r.mode === 'alone' && r.point === 'matched');
+    expect(names?.threshold).toBe(0.987654321);
+    expect(rows.find((r) => r.system === 'names' && r.point.startsWith('matched'))?.point).toBe('matched, t = 0.988');
+    const reused = scoreNodes(set.nodes, systemHidden({ name: 'names', withFloor: false, predictions: loaded.entries.find((e) => e.name === 'names')?.predictions ?? new Map() }, floor, names?.threshold ?? NaN));
+    expect(reused).toEqual(rows.find((r) => r.system === 'names' && r.mode === 'alone' && r.point.startsWith('matched'))?.score);
+    const all = file.rows.find((r) => r.system === 'all' && r.mode === 'alone' && r.point === 'matched');
+    expect(all?.threshold).toBeNull();
+    expect(file.rows.filter((r) => r.point === 'fixed').every((r) => r.threshold === 0.5)).toBe(true);
+    expect(file.rows).toHaveLength(8);
+  });
+});
+
+describe('type subset (--types)', () => {
+  it('reports the free-text values (79 of 179) leaked next to all values, so a free-text detector gets a fair row', () => {
+    const r = parseSubset('free-text');
+    if (r.kind !== 'ok') throw new Error(r.reason);
+    const sub = subsetTally(floorScore, r.subset);
+    expect(sub.of).toBe(79);
+    const md = boardMarkdown([{ system: 'floor (today)', size: 'rules', mode: 'rules only', point: '-', threshold: NaN, score: floorScore }], 0.5, 0, r.subset).split('\n');
+    expect(md.find((l) => l.startsWith('| System |'))).toContain('| Values leaked | Values leaked (free-text) |');
+    const cells = (md.find((l) => l.startsWith('| floor (today) |')) ?? '').split(' | ');
+    expect(cells[4]).toBe(`${floorScore.leaked}/${floorScore.values} (${((100 * floorScore.leaked) / floorScore.values).toFixed(1)}%)`);
+    expect(cells[5]).toBe(`${sub.leaked}/79 (${((100 * sub.leaked) / 79).toFixed(1)}%)`);
+  });
+
+  it('takes a list of gold types and refuses one it does not know', () => {
+    const r = parseSubset('NAME,ORG');
+    expect(r.kind === 'ok' && subsetTally(floorScore, r.subset).of).toBe(floorScore.byType.NAME.of + floorScore.byType.ORG.of);
+    expect(parseSubset('NAME,PERSON').kind).toBe('invalid');
   });
 });
 

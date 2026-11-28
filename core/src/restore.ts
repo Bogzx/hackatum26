@@ -4,6 +4,7 @@
 import { classifyField, FieldKind, fieldLabel } from './fieldkind';
 import { ApprovalRequest, RefusalNotice, SetTextAction, UserChannel } from './ports';
 import { RawNode, RawScreen } from './result';
+import { isValidIban } from './rules';
 import { sinkVerdict, SinkVerdict } from './sink';
 import { handleEndAt } from './validate';
 import { Vault, VaultEntry } from './vault';
@@ -14,6 +15,9 @@ export interface Restored {
   action: SetTextAction;
   restoredHandles: string[];
 }
+
+// The origin kind of a value read from a picture on the screen (on-device OCR, possibly misread).
+export const IMAGE_ORIGIN: string = 'image';
 
 export type RefusalCode = 'unknown_handle' | 'wrong_field' | 'denied' | 'unknown_target';
 
@@ -56,9 +60,12 @@ export async function restoreType(
   }
   const field: FieldKind = classifyField(node, screen);
   const text = action.text;
+  // Every value is checked before anything is asked, so a refused value is refused without a question, and the
+  // values the field needs the owner for are asked about in one dialog.
   let out = '';
   const restored: string[] = [];
   const automatic: string[] = []; // handles typed without asking: bound to this app once the whole type is ok
+  const asked: VaultEntry[] = [];
   let i = 0;
   while (i < text.length) {
     const end = handleEndAt(text, i);
@@ -74,29 +81,31 @@ export async function restoreType(
     }
     const entry = hit.entry;
     const verdict = verdictFor(entry, field, screen.app, destinations);
-    if (verdict === 'allow') {
-      automatic.push(handle);
-    }
     if (verdict === 'refuse') {
       return refuseAndShow(user, vault, entry, field, screen.app, 'wrong_field');
     }
-    if (verdict === 'ask') {
-      const request: ApprovalRequest = {
-        handle: handle,
-        valueType: entry.type,
-        value: entry.value,
-        fieldKind: field,
-        app: screen.app,
-        fieldLabel: fieldLabel(node, screen),
-      };
-      const approval = await user.approve(request);
-      if (approval.kind === 'denied') {
-        return refuseAndShow(user, vault, entry, field, screen.app, 'denied');
-      }
+    if (verdict === 'allow') {
+      automatic.push(handle);
+    } else if (asked.indexOf(entry) < 0) {
+      asked.push(entry);
     }
     out += entry.value;
     restored.push(handle);
     i = end;
+  }
+  if (asked.length > 0) {
+    const request: ApprovalRequest = {
+      handle: asked.map((e: VaultEntry) => e.handle).join(' '),
+      valueType: sharedType(asked),
+      value: out,
+      fieldKind: field,
+      app: screen.app,
+      fieldLabel: fieldLabel(node, screen),
+    };
+    const approval = await user.approve(request);
+    if (approval.kind === 'denied') {
+      return refuseAndShow(user, vault, asked[0], field, screen.app, 'denied');
+    }
   }
   for (const h of automatic) {
     destinations.bind(h, screen.app);
@@ -106,14 +115,28 @@ export async function restoreType(
   return ok;
 }
 
+// The type the approval names: the values' own when they share one, else private text.
+function sharedType(entries: VaultEntry[]): string {
+  for (const e of entries) {
+    if (e.type !== entries[0].type) {
+      return 'TEXT';
+    }
+  }
+  return entries[0].type;
+}
+
 // The sink policy for one value in this field: its type against the field kind, but never without the owner for a
-// value read from a password field, or in another app than the one it was first typed into without asking.
+// value read from a password field, an IBAN read from a picture whose checksum fails (a likely misread: OCR
+// confidence does not tell), or in another app than the one it was first typed into without asking.
 function verdictFor(entry: VaultEntry, field: FieldKind, app: string, destinations: Destinations): SinkVerdict {
   const verdict = sinkVerdict(entry.type, field);
   if (verdict !== 'allow') {
     return verdict;
   }
   if (entry.originFieldKind === 'password') {
+    return 'ask';
+  }
+  if (entry.originFieldKind === IMAGE_ORIGIN && entry.type === 'IBAN' && !isValidIban(entry.value)) {
     return 'ask';
   }
   const bound = destinations.appOf(entry.handle);

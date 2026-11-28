@@ -7,7 +7,8 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
   amountValue, bankFields, bankScreenOf, canaryForms, confirmTaps, darkModeOf, deliveryCanaryForms, frontNodes,
-  leakCounts, lockStateOf, parseLayout, placeOrderTaps, requestsOf, shopOrder, shopScreenOf, taskEndOf,
+  leakCounts, lockStateOf, parseLayout, placeOrderTaps, requestsOf, screenOffOverrideOf, shopOrder, shopScreenOf,
+  taskEndOf,
 } from './golden.mjs';
 
 const data = (name) => readFileSync(new URL(`./testdata/${name}`, import.meta.url), 'utf8');
@@ -159,4 +160,10 @@ test('a masked shop run leaks no delivery detail, and the raw name or phone in i
   assert.equal(total(leakCounts(text, deliveryCanaryForms(ORDER))), 0);
   const leaked = leakCounts(`${text} Jonas 0151 2345 6789 München`, deliveryCanaryForms(ORDER));
   assert.ok(leaked.name_tokens > 0 && leaked.phone > 0 && leaked.city > 0, JSON.stringify(leaked));
+});
+
+test('a dropped screen-off override is noticed, so the driver sets it again before the task instead of the screen locking mid-run', () => {
+  assert.equal(screenOffOverrideOf(data('power-no-override.txt')), 0);
+  assert.equal(screenOffOverrideOf(data('power-override.txt')), 86_400_000);
+  assert.equal(screenOffOverrideOf('[Fail][E001005] Device not found or connected'), 0);
 });

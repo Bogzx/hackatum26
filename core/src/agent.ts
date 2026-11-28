@@ -10,6 +10,7 @@ import {
   AppCatalog,
   Clock,
   DeviceAction,
+  ImageNode,
   ImageText,
   OwnerSecrets,
   PiiDetector,
@@ -19,7 +20,7 @@ import {
   ScreenReader,
   UserChannel,
 } from './ports';
-import { Destinations, displayText, restoreType } from './restore';
+import { Destinations, displayText, IMAGE_ORIGIN, restoreType } from './restore';
 import {
   ActionOutcome,
   ObserveResult,
@@ -47,6 +48,9 @@ export const SETTLE_MS: number = 400;
 // The planner's thought is kept as the step's note: its only memory of what it read on earlier screens.
 export const MAX_THOUGHT_NOTE: number = 500;
 const THOUGHT_SEPARATOR: string = ' | ';
+// Images whose sides are both at least this share of the screen's width are read for text (photos, not icons).
+export const MIN_IMAGE_SHARE: number = 0.2;
+export const MAX_IMAGES_READ: number = 2;
 
 export interface AgentDeps {
   screen: ScreenReader;
@@ -56,8 +60,9 @@ export interface AgentDeps {
   user: UserChannel;
   clock: Clock;
   words: CommonWords;
-  // detector runs before each masked screen (stricter only). imageText and secrets are not called yet; the
-  // runtimes wire NoPiiDetector, NoImageText and NoOwnerSecrets (defaults.ts) until real ones.
+  // detector runs before each masked screen (stricter only); imageText reads the large images of each screen;
+  // secrets are loaded at the start of a masked task. NoPiiDetector, NoImageText and NoOwnerSecrets (defaults.ts)
+  // stand in where a runtime has no real one.
   detector: PiiDetector;
   imageText: ImageText;
   secrets: OwnerSecrets;
@@ -104,6 +109,9 @@ class TaskRun {
       return unlisted;
     }
     this.apps = listed.apps;
+    if (this.options.blindfold === 'on') {
+      await this.loadOwnerSecrets();
+    }
     this.task = this.options.blindfold === 'on' ? maskTask(this.options.task, this.vault, this.deps.words) : this.options.task;
     for (let step = 1; step <= this.options.maxSteps; step++) {
       const end = await this.step(step);
@@ -130,9 +138,11 @@ class TaskRun {
     if (observed.kind === 'error') {
       return this.failed('observe_failed', 'could not read the screen: ' + observed.code);
     }
-    const raw: RawScreen = observed;
+    const seen: RawScreen = observed;
+    const lines = await this.imageLines(seen);
+    const raw: RawScreen = { kind: 'ok', app: seen.app, nodes: seen.nodes.concat(lines) };
     const screen: Screen = this.options.blindfold === 'on'
-      ? maskScreenWith(raw, this.vault, this.deps.words, await this.personalWords(raw))
+      ? await this.maskedScreen(seen, lines)
       : unmaskedScreen(raw);
     const request: PlanRequest = {
       protocol: PROTOCOL,
@@ -231,6 +241,71 @@ class TaskRun {
     }
   }
 
+  // The masked screen: the observed nodes, then each line read from an image, masked with the image origin
+  // (restore.ts asks the owner before typing a misread-looking IBAN from a picture).
+  private async maskedScreen(seen: RawScreen, lines: RawNode[]): Promise<Screen> {
+    const screen = maskScreenWith(seen, this.vault, this.deps.words, await this.personalWords(seen));
+    for (const l of lines) {
+      const origin: Origin = { app: seen.app, node: l.id, fieldKind: IMAGE_ORIGIN };
+      screen.nodes.push({
+        id: l.id,
+        role: l.role,
+        text: maskText(l.text, this.vault, this.deps.words, origin),
+        hint: '',
+        bounds: l.bounds.slice(),
+        flags: [],
+        parent: l.parent,
+      });
+    }
+    return screen;
+  }
+
+  // Text in the screen's large images (photos), as Text nodes under each image, one per line read, numbered after
+  // the observed nodes. A line located but not read, and an image the reader cannot read (no model, capture
+  // denied, an error), add nothing: the image stays as the tree shows it. Read with Blindfold off too, so the
+  // comparison run is the same agent without the masking.
+  private async imageLines(seen: RawScreen): Promise<RawNode[]> {
+    const lines: RawNode[] = [];
+    const root = seen.nodes.length > 0 ? seen.nodes[0].bounds : [];
+    if (root.length !== 4) {
+      return lines;
+    }
+    const minSide = (root[2] - root[0]) * MIN_IMAGE_SHARE;
+    let nextId = 0;
+    for (const n of seen.nodes) {
+      nextId = Math.max(nextId, n.id + 1);
+    }
+    let read = 0;
+    for (const n of seen.nodes) {
+      const b = n.bounds;
+      if (read >= MAX_IMAGES_READ || n.role !== 'Image' || b.length !== 4 || b[2] - b[0] < minSide ||
+        b[3] - b[1] < minSide) {
+        continue;
+      }
+      read++;
+      const image: ImageNode = { id: n.id, bounds: b.slice() };
+      const got = await this.deps.imageText.read(image);
+      if (got.kind !== 'ok') {
+        continue;
+      }
+      for (const l of got.lines) {
+        if (l.text.trim() === '') {
+          continue;
+        }
+        lines.push({
+          id: nextId + lines.length,
+          role: 'Text',
+          text: l.text.trim(),
+          hint: '',
+          bounds: l.bounds.slice(),
+          flags: [],
+          parent: n.id,
+        });
+      }
+    }
+    return lines;
+  }
+
   // Asks the detector about the words the rules would let through; node id -> [start, end) pairs of the words it
   // judged personal. A detector that fails or finds nothing gives none, so the rules' masking stands as it is.
   private async personalWords(raw: RawScreen): Promise<Map<number, number[]>> {
@@ -299,6 +374,18 @@ class TaskRun {
       if (label.length > 0) {
         event.targetLabel = label;
       }
+    }
+  }
+
+  // The owner's saved values are masked on every screen and in the task. If they cannot be loaded the task runs on
+  // the rules alone and the phone gets the reason (owner_secrets_unavailable | owner_secrets_failed), so it never
+  // looks as if nothing was saved.
+  private async loadOwnerSecrets(): Promise<void> {
+    const loaded = await this.deps.secrets.load();
+    if (loaded.kind === 'ok') {
+      this.vault.setOwnerSecrets(loaded.secrets);
+    } else {
+      this.progress(0, 'observe', 'owner_secrets_' + loaded.kind);
     }
   }
 

@@ -31,3 +31,4 @@ fixtures/**/.cache/
 
 # PII model files: fetched before a build by scripts/fetch-model.sh, never committed (can be > 5 MB)
 device/entry/src/main/resources/rawfile/ml/
+device/entry/src/ohosTest/resources/rawfile/golden/

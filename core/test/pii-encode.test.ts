@@ -1,26 +1,27 @@
-// pii-encode-v2 (ml/model/ENCODING.md): the phone's encoder and candidate extraction must give the ids the
+// pii-encode-v3 (ml/model/ENCODING.md): the phone's encoder and candidate extraction must give the ids the
 // trainer used, so they are checked against the golden file the reference encoder wrote.
 import { describe, expect, it } from 'vitest';
-import golden from '../../ml/model/golden/pii-encode-v2.json';
-import { goldenScreens } from '../../ml/model/js/src/golden';
+import golden from '../../ml/model/golden/pii-encode-v3.json';
+import { goldenScreensV3 } from '../../ml/model/js/src/golden';
 import { defaultWords } from '../src/masker';
-import { encodeCandidate, fnv1a32, MAX_CANDIDATES, screenCandidates, SEQ_LEN, VOCAB } from '../src/pii-encode';
+import { ENCODER_NAME, encodeCandidate, fnv1a32, MAX_CANDIDATES, screenCandidates, SEQ_LEN, VOCAB } from '../src/pii-encode';
 import { PiiCandidate } from '../src/ports';
 import { RawScreen } from '../src/result';
 
 const words = defaultWords();
 
 function allCandidates(): PiiCandidate[] {
-  return goldenScreens().flatMap((s) => screenCandidates(s, words));
+  return goldenScreensV3().flatMap((s) => screenCandidates(s, words));
 }
 
-describe('pii-encode-v2 on the phone', () => {
+describe('pii-encode-v3 on the phone', () => {
   it('builds the same candidates as the reference, so the detector is asked about exactly the words the floor lets through', () => {
     expect(allCandidates()).toEqual(golden.cases.map((c) => c.candidate));
   });
 
   it('encodes every golden candidate to the golden ids, so the model on the phone reads what it was trained on', () => {
-    expect(golden.encoder).toBe('pii-encode-v2');
+    expect(golden.encoder).toBe(ENCODER_NAME);
+    expect(ENCODER_NAME).toBe('pii-encode-v3');
     expect(golden.vocab).toBe(VOCAB);
     for (const c of golden.cases) {
       const e = encodeCandidate(c.candidate, words, VOCAB);

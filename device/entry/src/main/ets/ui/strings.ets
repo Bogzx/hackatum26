@@ -31,4 +31,24 @@ export class Strings {
   static readonly shownOnPhone: string = 'Shown only on this phone';
   static readonly allowOnce: string = 'Allow once';
   static readonly block: string = 'Block';
+  static readonly myDetails: string = 'My details';
+  static readonly detailsHint: string = 'Hidden from the cloud. Typed only where it fits, or after you approve.';
+  static readonly back: string = '‹ Back';
+  static readonly save: string = 'Save';
+  static readonly saving: string = 'Saving';
+  static readonly saved: string = 'Saved';
+  static readonly notSaved: string = 'Not saved.';
+  static readonly notRemoved: string = 'Not removed.';
+  static readonly show: string = 'Show';
+  static readonly hide: string = 'Hide';
+  static readonly remove: string = 'Remove';
+  static readonly confirmRemove: string = 'Remove?';
+  static readonly nothingSaved: string = 'Nothing saved yet';
+  static readonly detailsUnreadable: string = 'Could not read your details.';
+  static readonly pictures: string = 'Read text in pictures';
+  static readonly picturesOff: string = 'Needs screen capture permission';
+  static readonly picturesAsking: string = 'Waiting for your answer';
+  static readonly picturesOn: string = 'Screen capture allowed. Turn off in Settings.';
+  static readonly picturesDenied: string = 'Not allowed. Change this in Settings.';
+  static readonly picturesFailed: string = 'Could not ask for the permission.';
 }

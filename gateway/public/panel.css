@@ -84,11 +84,24 @@ h1 {
 .key {
   margin: 0;
   font-size: 13px;
-  white-space: nowrap;
 }
 
 .key .handle {
   font-size: 13px;
+}
+
+/* The kinds of placeholder the selected session used: wraps on narrow screens, unlike the key above it. */
+.types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.types .handle {
+  font-size: 12px;
 }
 
 .status {
@@ -592,8 +605,13 @@ mark {
   color: var(--text);
 }
 
-.wf-text.spill {
-  overflow: visible;
+/* Too long even at the smallest font: the lines that fit, then an ellipsis (fitText sets --lines). */
+.wf-text.clamp .wf-line {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--lines);
+  line-clamp: var(--lines);
+  overflow: hidden;
 }
 
 .press > .wf-text {

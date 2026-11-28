@@ -10,7 +10,7 @@ out="${2:-/workspace/ml-base/preds}"
 py="${PY:-/root/ml-base/venv/bin/python}"
 export HF_HOME="${HF_HOME:-/workspace/ml-base/hf}"
 systems="${SYSTEMS:-distilbert-ner gliner-edge gliner-large gliner2 newmean-nano newmean-large presidio spacy-trf privacyguard}"
-cpu_systems="${CPU_SYSTEMS:-$systems}"
+cpu_systems="${CPU_SYSTEMS-$systems}"  # CPU_SYSTEMS= (empty) skips the CPU timing runs
 for sys in $systems; do
   for ctx in screen span; do
     flock /workspace/gpu.lock "$py" -m baselines.run --system "$sys" --context "$ctx" --device cuda \

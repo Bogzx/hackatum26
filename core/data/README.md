@@ -10,6 +10,7 @@ HAR). Do not edit those files by hand; change the sources here and regenerate.
 | removed from those lists: common given and family names | `name_counts.tsv`: for every candidate word, the largest number of Wikidata humans with that label as their given name (P735) or family name (P734). A word is removed when the count is at least 1000, except for the function words in `KEEP` in `generate.py` | Wikidata: CC0 1.0 |
 | removed from those lists: place names | `place_pops.tsv`: for every candidate word, the largest population (P1082) of a human settlement (P31/P279* Q486972) on Wikidata with that word as its en, de or pl label (stored from 10,000). A word is removed when the population is at least 50,000 (`PLACE_MIN`), except for the everyday words in `KEEP_PLACES` in `generate.py` ("mobile", "date", "sale", de "essen", pl "most") | Wikidata: CC0 1.0 |
 | removed from those lists: sensitive terms | `sensitive.txt` (health, sex life, religion, politics, migration, criminal records, money trouble) | written for this repo, MIT |
+| added to `words_en.ts`: inflections | English words in wordfreq's top 30,000 that regularly inflect an allowed word (-s, -es, -ed, -ing, -er, -est, -ly: "brighter", "albums", "searches"), through the same place and sensitive filters and a stricter name filter (removed when 100 or more Wikidata humans carry the word as a name, `INFLECT_NAME_MIN`). Their names and places come from `fetch-extra`, merged into the two tables | wordfreq: CC BY-SA 4.0; Wikidata: CC0 1.0 |
 | `src/data/words_ui.ts` | `ui-words.txt`: generic UI, banking, messaging and settings words that wordfreq ranks too low ("recipient", "invoice", "iban") | written for this repo, MIT |
 
 Regenerate (from the repo root; `fetch` needs network and takes about 10 minutes, Wikidata rate-limits):
@@ -17,6 +18,7 @@ Regenerate (from the repo root; `fetch` needs network and takes about 10 minutes
 ```
 uvx --from wordfreq==3.1.1 python core/data/generate.py fetch   # rewrites core/data/name_counts.tsv
 uvx --from wordfreq==3.1.1 python core/data/generate.py fetch-places   # rewrites core/data/place_pops.tsv (~5 min)
+uvx --from wordfreq==3.1.1 python core/data/generate.py fetch-extra   # names and places of the inflections only
 uvx --from wordfreq==3.1.1 python core/data/generate.py build   # rewrites core/src/data/words_*.ts
 ```
 

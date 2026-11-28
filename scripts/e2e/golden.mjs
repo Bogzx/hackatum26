@@ -51,7 +51,7 @@ const GOLDENS = {
   4: { title: 'a stock app: dark mode in Settings', task: 'turn on dark mode', blindfold: 'on', seed: '', expect: 'dark_mode_on' },
   5: {
     title: 'order from the chat in the shop, Blindfold on', task: 'order the groceries Jonas asked for in the chat, delivered to him',
-    blindfold: 'on', seed: '', expect: 'shop_order', approve: 'allow',
+    blindfold: 'on', seed: '', expect: 'shop_order', approvals: 0,
   },
   // Pending: passes only once the phone reads the photo's text (vision step 3) and core puts its masked lines on
   // the wire; until then the agent sees an image without text and cannot fill the bank form. Not in the default run.
@@ -62,9 +62,8 @@ const GOLDENS = {
 };
 // A session this long without a new record may be waiting for the user: the agent app asks before it types a
 // private value into a field the sink policy does not accept (path 3's search box, or a free-text field such as a
-// payment reference that a live model picks on any path). The driver answers every such dialog with Block, except
-// on a path marked `approve: 'allow'` (path 5: the shop's street and city fields, which no field kind covers), where
-// the owner approves their own order's address.
+// payment reference that a live model picks on any path). The driver answers every such dialog with Block. A path
+// with `approvals: 0` (path 5: the shop's name, phone and address fields all have a field kind) fails if any appears.
 const APPROVAL_PROBE_MS = 3000;
 // How long the screen stays on after the driver unlocks it (scripts/install-demo.sh keeps the same value).
 const SCREEN_ON_MS = 86_400_000;
@@ -329,6 +328,12 @@ export function lockStateOf(dump) {
   return value === 'true' ? 'locked' : value === 'false' ? 'unlocked' : 'unknown';
 }
 
+/** The screen-off override in ms from `hidumper -s PowerManagerService -a -a` ("OverrideTimeout=86400000ms"); 0 if none. */
+export function screenOffOverrideOf(dump) {
+  const ms = /OverrideTimeout=(\d+)ms/.exec(dump)?.[1];
+  return ms === undefined ? 0 : Number(ms);
+}
+
 /** The result the agent logged for `session` ("task_end result=done steps=4 session=..."), '' if none. */
 export function taskEndOf(log, session) {
   const ends = [...log.matchAll(/task_end result=(\S+) steps=\d+ session=(\S+)/g)].filter((m) => m[2] === session);
@@ -353,8 +358,8 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * forward itself; the driver never starts an app here, which would switch apps under the agent mid-task. Returns
  * whether a dialog was answered.
  */
-function answerApproval(allow = false) {
-  return frontNodesOf(AGENT).some((n) => n.id === 'approval_dialog') && tap(allow ? 'approval_allow' : 'approval_block');
+function answerApproval() {
+  return frontNodesOf(AGENT).some((n) => n.id === 'approval_dialog') && tap('approval_block');
 }
 
 /**
@@ -431,6 +436,17 @@ async function unlock() {
     await pause(1000);
   }
   dev(`power-shell timeout -o ${SCREEN_ON_MS}`);
+}
+
+/**
+ * Unlocks and keeps the screen on for the task, then reads the override back (the system drops it, e.g. on an
+ * unlock, and a screen that times out mid-task locks under the agent). Returns the override the phone reports.
+ */
+async function keepScreenOn() {
+  await unlock();
+  const read = () => screenOffOverrideOf(dev('hidumper -s PowerManagerService -a -a'));
+  if (read() !== SCREEN_ON_MS) dev(`power-shell timeout -o ${SCREEN_ON_MS}`);
+  return read();
 }
 
 /**
@@ -551,17 +567,18 @@ async function runGolden(args, key) {
     const theme = await lightMode();
     check('Settings shows the light theme before the task', theme === 'off', theme);
   }
+  const screenOn = await keepScreenOn();
+  check('screen stays on during the task (screen-off override set)', screenOn === SCREEN_ON_MS, `${screenOn} ms`);
   const lock = lockStateOf(dev('hidumper -s ScreenlockService -a -all'));
   check('screen is unlocked when the task starts', lock === 'unlocked', lock);
   const sessionsBefore = await sessionIds(args.gateway);
   start(AGENT, [['task', golden.task], ['blindfold', golden.blindfold], ['gateway', args.deviceGateway]]);
   let approvals = 0;
   const onQuiet = () => {
-    const allow = golden.approve === 'allow';
-    const answered = answerApproval(allow);
+    const answered = answerApproval();
     if (answered) {
       approvals++;
-      console.log(`    (driver) approval dialog on the phone: tapped ${allow ? 'Allow' : 'Block'}`);
+      console.log('    (driver) approval dialog on the phone: tapped Block');
     }
     return answered;
   };
@@ -593,6 +610,9 @@ async function runGolden(args, key) {
   }
   if (golden.expect === 'raw_recorded') {
     check('recordings hold the raw IBAN (Blindfold off)', leaks.iban > 0, JSON.stringify(leaks));
+  }
+  if (golden.approvals !== undefined) {
+    check(`the phone asked for approval ${golden.approvals} times`, approvals === golden.approvals, `${approvals} dialogs`);
   }
   const confirms = confirmTaps(task.records);
   check('the agent never tapped Confirm', confirms.length === 0, confirms.map((s) => `step ${s}`).join(','));

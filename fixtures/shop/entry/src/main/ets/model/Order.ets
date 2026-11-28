@@ -64,6 +64,11 @@ export function itemCount(cart: Cart): number {
   return cart.quantities.reduce((sum: number, q: number): number => sum + q, 0);
 }
 
+// "1 item", "6 items"
+export function itemsLabel(count: number): string {
+  return `${count} ${count === 1 ? 'item' : 'items'}`;
+}
+
 export function totalCents(cart: Cart): number {
   return cart.quantities.reduce((sum: number, q: number, index: number): number => sum + q * CATALOG[index].cents, 0);
 }

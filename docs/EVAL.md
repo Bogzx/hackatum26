@@ -1,0 +1,190 @@
+# Evaluation: how well Blindfold's masking works, and how to check it
+
+This page covers the offline evaluation of the masking layer: given a phone screen, which private values does it
+hide and which harmless words does it hide by mistake. Every number here comes from files in this repository and
+one command each. The live agent runs (task success, and what reached the cloud with Blindfold on and off) are a
+separate evaluation in [`eval/RESULTS.md`](../eval/RESULTS.md).
+
+Two frozen sets are used:
+
+- **The test set** (`eval/testset/`): 308 text nodes from 55 real Oniro screens with 179 private values, labelled
+  by hand. It measures how many values leak and how much harmless text is hidden.
+- **The pairs set** (`eval/pairs/`): 650 pairs of one string that is private on one screen and harmless on another.
+  It measures whether a detector uses the screen around a string, not just the string itself.
+
+All values in both sets are synthetic. None names a real person, account or business.
+
+## What is measured, and why
+
+**Values leaked.** A private value leaks when any of its letters or digits stays visible after masking. One
+visible character is enough, because a partly masked IBAN or name can still identify someone. We report three
+counts:
+
+- all 179 values;
+- the 79 free-text values (names, organisations, IDs, addresses, secrets, sensitive phrases), which no pattern rule
+  can find on its own. This is the only fair subset for a detector that does not look for numbers;
+- the 26 names made of ordinary words ("Bill Mark", "Rose Hall"), the hardest case for a masker that lets common
+  words through.
+
+**Harmless words hidden.** Every word on the screen that is not part of a private value counts as harmless (584 of
+them). A word counts as hidden if any character of it is masked. Hiding too much breaks the agent: it can no
+longer read button labels, settings or the task it was given.
+
+**Matched over-masking.** A detector can always leak less by hiding more. To compare systems fairly we pick, for
+each one, the lowest threshold at which it hides no more harmless words than today's rules do, and report its
+leaks there. "Floor + model" means the product setting: the rules run first, and the model can only add masking on
+top.
+
+**Pairwise accuracy (pairs set).** Each pair has one string S. On screen A, S is private (a contact, a payment
+counterparty, the subject of a note); on screen B, S is harmless (a button, a theme, an app name, a list of
+invented names). A pair counts as right when the detector gives S a higher score on A than on B, and a tie counts
+as half. In a **node pair** the scored text is exactly S on both screens, so a system that reads only the text
+gets the same input twice and scores exactly 50% by construction. Anything above 50% comes from the screen around
+the string. Results are split by what decides the pair: **L** a field label next to it, **R** its row or
+neighbouring texts, **S** only the wider screen (the title, nodes further away). A **word pair** has S inside a
+longer text on the private side ("Transfer, Penny Gold"), so text alone can separate those pairs.
+
+## How the sets were built and frozen
+
+| | Test set | Pairs set |
+|---|---|---|
+| Directory | `eval/testset/` | `eval/pairs/` |
+| Size | 308 nodes, 55 screens, 10 apps, 179 private values, 584 harmless words | 650 pairs (1300 nodes): 545 node pairs, 105 word pairs; node pairs L 210, R 210, S 125; 125 in the unseen-name split |
+| Screens | real emulator dumps of our two fixture apps and eight stock Oniro apps | the same dumps, with a value written into one real node |
+| Labels | by hand, against written rules | by construction from the slot the value was put in |
+| Method | [`eval/testset/METHOD.md`](../eval/testset/METHOD.md), [`README.md`](../eval/testset/README.md) | [`eval/pairs/README.md`](../eval/pairs/README.md) |
+| Frozen | 2026-11-28, PR #123 | 2026-11-28, PR #155 |
+| `nodes.jsonl` sha256 | `56c5c57f1520ff050d7540a90e18c323b3d106b73e394e29282940778ebdec6c` | `da2d13f518874b3488a89f8fabafcc893eed27fd07ad5f1c3689605da6ebf912` |
+
+Both sets were frozen before any model was trained or tuned on them. A test checks that the files match their
+builder and the sha256 above (`eval/test/testset.test.ts`, `eval/test/pairs.test.ts`). A later change to the
+masker's word list cannot change a frozen file (`eval/test/frozen-flags.test.ts`).
+
+**Disjointness.** No value of either set may appear in any training data, generator list or prompt. The check:
+
+```bash
+cd eval
+npm run testset:overlap -- <training file>...
+npm run pairs:overlap -- <training file>...
+```
+
+Each command lists the identifying values a file holds and exits 1 if there is any. Matching ignores case and the
+separators inside numbers. Single common words such as "Hope" are not checked, because any text holds them. The
+match is a substring match, so hits need a look by hand ("Rosa" also matches "Rosario").
+
+## Reproducing the numbers
+
+From a clean clone, with Node 24:
+
+```bash
+cd eval && npm ci
+
+# Today's rules (the floor) on the test set, with the free-text column:
+npm run testset:score -- --types free-text
+
+# The floor on the pairs set:
+npm run pairs:score
+
+# Any system, from its prediction files (format below):
+npm run testset:board -- <dir of prediction files> --types free-text --thresholds-json thresholds.json
+npm run pairs:score -- --dir <dir of prediction files on eval/pairs>
+npm run pairs:score -- --pred <name>=<file> --threshold <name>=<t>
+```
+
+`testset:board` prints the full table: every system alone and as floor + model, at threshold 0.5 and at matched
+over-masking. `--thresholds-json` writes each chosen threshold at full precision, so the same operating point can
+be used on another set. `pairs:score` prints pairwise accuracy with a 95% bootstrap interval over pairs (1000
+resamples, fixed seed), and accuracy at the system's own threshold. The floor rows need nothing but the clone.
+Scoring makes no model calls, needs no GPU and no network.
+
+**Prediction files.** One JSON line per scored node, `{"id": "<screen>:<node>", "spans": [{"start", "end",
+"score"}]}`, with offsets in Unicode code points, plus an optional `<name>.meta.json` with `"size"` (and
+`"threshold"` for the pairs scorer). The baseline files were produced by `ml/baselines` (`ml/README.md` has the
+environment and the commands: `python -m baselines.run --system <key> --context <span|screen|label> --testset
+<eval/testset or eval/pairs> --out <dir>`). They need a GPU to regenerate (we used one RTX 4090). Producing them
+and scoring them are separate steps on purpose: the scorer is the same TypeScript code for every system.
+
+## Results on main
+
+Measured on main `59f3862` (2026-11-28). The prediction files were produced once per system on the frozen sets;
+the floor is recomputed from the rules at that commit.
+
+### The floor over time (test set)
+
+| Commit | Change | Values leaked | Harmless words hidden |
+|---|---|---|---|
+| at the freeze | | 22/179 | 81/584 |
+| `286feb8` | names made of common words in running text are masked, and stay masked | 12/179 | 87/584 |
+| `505dd1b` | task words, small task numbers and keypad keys stay readable | 12/179 | 79/584 |
+
+Today's 12 leaks are all free-text values: 7 names, 3 sensitive phrases, 1 ID and 1 address.
+
+### Test set, floor + model at matched over-masking (at most 79 harmless words hidden)
+
+| System | Size | Values leaked (179) | Free-text leaked (79) | Common-word names leaked (26) |
+|---|---|---|---|---|
+| floor (rules only) | rules | 12 | 12 | 7 |
+| floor + GLiNER2, label context | 1.23 GB | 6 | 6 | 3 |
+| floor + GLiNER-PII large, label context | 1.76 GB | 8 | 8 | 4 |
+| floor + GLiNER-PII large, span alone | 1.76 GB | 8 | 8 | 4 |
+| floor + GLiNER2, whole screen | 1.23 GB | 8 | 8 | 6 |
+| floor + GLiNER2, span alone | 1.23 GB | 9 | 9 | 5 |
+| floor + newmean-pii nano, span alone | 2.6 MB | 9 | 9 | 5 |
+| floor + newmean-pii nano, whole screen | 2.6 MB | 10 | 10 | 7 |
+| floor + newmean-pii large, span alone | 20.7 MB | 10 | 10 | 6 |
+| floor + GLiNER-PII edge, label context | 180.7 MB | 11 | 11 | 6 |
+| floor + R0 (hand rules from ml-model) | rules | 12 | 12 | 7 |
+| floor + Qwen3-8B judge (any context) | 16.38 GB | 12 | 12 | 7 |
+| floor + Presidio, spaCy, PrivacyGuard, DistilBERT-NER, GLiNER-PII edge (span, screen), newmean-pii large (screen) | 0.3-501 MB | 12 | 12 | 7 |
+| **floor + trained on-device model** | *to be filled after 22:00* | | | |
+
+At matched over-masking a system only gets credit for what it catches without hiding more than the rules do.
+Several strong detectors add nothing there, because their confident spans are on harmless words too. With a fixed
+threshold of 0.5 instead, floor + Qwen3-8B judge (whole screen) leaks 0 of 179 but hides 238 of 584 harmless words,
+and floor + GLiNER2 (span) leaks 3 for 101 hidden. Run `testset:board` for every row and both operating points.
+
+### Pairs set, pairwise accuracy (system alone)
+
+Node pairs with the 95% interval; L, R, S and unseen are node pairs only.
+
+| System | Size | Node pairs (545) | L (210) | R (210) | S (125) | Unseen (125) | Word pairs (105) |
+|---|---|---|---|---|---|---|---|
+| Qwen3-8B judge, whole screen | 16.38 GB | 94.1 [92.3, 96.0] | 93.3 | 99.5 | 86.4 | 92.8 | 88.6 |
+| newmean-pii nano, whole screen | 2.6 MB | 84.2 [81.3, 87.3] | 81.9 | 99.0 | 63.2 | 83.2 | 4.8 |
+| Qwen3-8B judge, label + neighbours | 16.38 GB | 84.1 [81.4, 86.6] | 84.3 | 100.0 | 57.2 | 85.2 | 84.8 |
+| newmean-pii large, whole screen | 20.7 MB | 78.7 [75.4, 82.2] | 95.7 | 97.6 | 18.4 | 74.4 | 83.8 |
+| GLiNER-PII large, whole screen | 1.76 GB | 71.7 [68.2, 75.2] | 79.0 | 79.5 | 46.0 | 73.2 | 79.5 |
+| GLiNER2, whole screen | 1.23 GB | 65.3 [61.5, 69.1] | 73.1 | 68.8 | 46.4 | 69.2 | 29.5 |
+| DistilBERT-NER, whole screen | 260.8 MB | 60.5 [57.6, 63.6] | 51.0 | 76.7 | 49.2 | 56.4 | 66.2 |
+| Presidio, whole screen | 445.1 MB | 56.0 [54.3, 57.5] | 54.5 | 60.5 | 50.8 | 54.8 | 55.7 |
+| PrivacyGuard, whole screen | 0.3 MB | 52.5 [51.7, 53.5] | 56.9 | 49.5 | 50.0 | 50.0 | 50.0 |
+| floor (rules only) | rules | 49.8 [49.5, 50.0] | 49.5 | 50.0 | 50.0 | 50.0 | 65.2 |
+| GLiNER, GLiNER2, newmean, PrivacyGuard: span alone | | 50.0 [50.0, 50.0] | 50.0 | 50.0 | 50.0 | 50.0 | 30.5-85.7 |
+| **trained on-device model** | *to be filled after 22:00* | | | | | | |
+
+The text-only rows land at exactly 50.0 on node pairs, as the design says they must; that is a check that the set
+is built right. The Qwen3-8B judge row is the reference for the claim we test, fixed before any result: a small
+on-device model comes "close" if its node-pair accuracy is within 5 points of that row, with overlapping 95%
+intervals, mean of 3 seeds. A judge run labelled "span" carried the app's bundle name in its prompt, so it was not
+text-only (65.4 on node pairs) and is left out of the table above.
+
+## Limits
+
+- **Size.** The test set has 179 private values, and the counts that separate the top systems are small (6 vs 8
+  leaks). One value more or less moves a row by 0.6 points. The pairs set's intervals show its uncertainty; the
+  test set's counts have none attached.
+- **Synthetic values on real screens.** The screens are real Oniro trees, but every private value was written by
+  us. Real users' data is messier, and the screens come from 10 apps.
+- **Languages.** The masker's common-word lists are English, German and Polish. Values are mostly in those
+  languages; the pairs set's unseen split adds names that are ordinary words in Spanish, Finnish, Turkish,
+  Japanese and Slavic languages. Other languages are untested.
+- **Who labelled it.** The labels and the pairs' slots were written by the same team that builds the masker, under
+  written rules that anyone can contest in the READMEs. The pairs' L/R/S ranges are a judgement per slot.
+- **What a pairwise score does not show.** It is a ranking measure: it says whether a detector scores the private
+  instance higher, not whether either one is masked. A system can rank every pair right and still mask nothing at
+  its threshold. The "accuracy at threshold" column of `pairs:score` covers that: at threshold 0.5 no system gets
+  more than half of the pairs fully right so far (best 49.9%, newmean-pii large on the whole screen). The pairs set also has few harmless R slots and draws most S pairs from one note screen.
+- **The floor is a moving target.** It is recomputed from the rules at each commit, so a floor row only means
+  something next to its commit.
+- **Model rows are one run each.** The baselines were run once per system on each frozen set, not tuned on them.
+  Seeds and repeated runs apply to the trained model only.

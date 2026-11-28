@@ -124,3 +124,83 @@ def test_a_span_outside_the_text_is_refused_instead_of_sent_to_the_scorer(tmp_pa
 def test_a_score_outside_0_1_is_refused(tmp_path, bad):
     with pytest.raises(ValueError, match="score must be"):
         write_run(tmp_path, "sys", ["a:1"], {"a:1": 3}, {"a:1": [Entity(0, 3, bad, "")]}, _meta())
+
+
+def test_near_certain_scores_stay_distinct_so_the_threshold_sweep_can_separate_them(tmp_path):
+    preds = {"a:1": [Entity(0, 1, 0.9999999, ""), Entity(2, 3, 1.0, "")]}
+    path = write_run(tmp_path, "sys", ["a:1"], {"a:1": 3}, preds, _meta())
+    scores = [s["score"] for s in json.loads(path.read_text())["spans"]]
+    assert scores == [0.9999999, 1.0]
+
+
+def test_label_mode_prepends_the_field_label_and_counts_only_entities_on_the_value(testset):
+    from common.textmap import clip, label_input
+
+    screen = screen_of(testset, "bank-form-a")
+    value = next(s for s in screen.spans if s.span_id == "bank-form-a:6")
+    text, off = label_input(value)
+    assert text.split("\n")[0] == "Recipient name"
+    assert text[off:] == "Zsófia Nagy"
+    label_hit = Entity(0, len("Recipient name"), 0.9, "x")
+    value_hit = Entity(off, off + 6, 0.8, "person")
+    assert clip([label_hit, value_hit], off, off + len(value.text)) == [Entity(0, 6, 0.8, "person")]
+
+
+def test_judge_restricted_to_scored_nodes_gives_them_the_same_scores_with_fewer_prompts(testset):
+    import zlib
+
+    from baselines.systems import LlmJudge
+
+    _, scored = testset
+    screen = screen_of(testset, "bank-form-a")
+
+    class FakeJudge(LlmJudge):
+        def __init__(self):
+            super().__init__()
+            self.prompts = []
+
+        def prompt(self, line, start, end, bundle, context):
+            return f"{context}|{line}|{start}|{end}"
+
+        def yes_prob(self, prompts):
+            self.prompts.extend(prompts)
+            return [zlib.crc32(p.encode()) / 2**32 for p in prompts]
+
+    for context in ("span", "screen", "label"):
+        full, part = FakeJudge(), FakeJudge()
+        part.only = set(scored)
+        a, b = full.score_screen(screen, context), part.score_screen(screen, context)
+        ids = [i for i in scored if i in a]
+        assert ids and all(a[i] == b[i] for i in ids)
+        assert len(part.prompts) < len(full.prompts)
+
+
+PAIRS = Path(__file__).resolve().parents[2] / "eval" / "pairs"
+
+
+def test_text_only_mode_ties_on_identical_node_texts_even_when_batches_differ():
+    from baselines.systems import EntitySystem
+
+    rows = [json.loads(line) for line in (PAIRS / "nodes.jsonl").read_text().splitlines()[1:]]
+    pair = next(r["pair"] for r in rows if r["pairType"] == "node")
+    members = {r["member"]: r for r in rows if r["pair"] == pair}
+    priv, harm = members["private"], members["harmless"]
+    assert priv["text"] == harm["text"]
+    screens, _ = load_test_screens(PAIRS)
+    by_id = {s.screen_id: s for s in screens}
+    two = [by_id[priv["screen"]], by_id[harm["screen"]]]
+    assert len(two[0].spans) != len(two[1].spans) or [s.text for s in two[0].spans] != [
+        s.text for s in two[1].spans
+    ]
+
+    class BatchNoise(EntitySystem):
+        """Scores drift with batch composition, as padded GPU inference does in the last digits."""
+
+        def entities(self, texts):
+            noise = (sum(map(len, texts)) % 97) * 1e-7
+            return [[Entity(0, len(t), 0.5 + noise, "x")] for t in texts]
+
+    sys_ = BatchNoise()
+    a = sys_.score_screen(two[0], "span")[priv["id"]]
+    b = sys_.score_screen(two[1], "span")[harm["id"]]
+    assert a == b

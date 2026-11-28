@@ -25,6 +25,10 @@ const ICON_VIEW_PREFIX = 'AppIconCommonView_';
 const NAME_PREFIX = 'AppName_text_';
 // The system launcher. Only its window is read as the home screen: any app can name its views like icon cells.
 const LAUNCHER_BUNDLE = 'com.ohos.sceneboard';
+// The launcher's recent tasks view keys each task's title row `RecentTitleView_Row_<bundle>`.
+const RECENT_ROW_PREFIX = 'RecentTitleView_Row_';
+const RECENTS_SETTLE_MS = 900;
+const RECENTS_FIND_LIMIT = 200;
 const HOME_SETTLE_MS = 900;
 const PAGE_SETTLE_MS = 700;
 const OPEN_SETTLE_MS = 1200;
@@ -119,6 +123,22 @@ async function firstImage(el: AccessibilityElement): Promise<AccessibilityElemen
   return undefined;
 }
 
+async function findByKey(root: AccessibilityElement, key: string): Promise<AccessibilityElement | undefined> {
+  const stack: AccessibilityElement[] = [root];
+  let seen = 0;
+  while (stack.length > 0 && seen < RECENTS_FIND_LIMIT) {
+    const el = stack.pop() as AccessibilityElement;
+    seen++;
+    if ((await readString(el.attributeValue('inspectorKey'))) === key) {
+      return el;
+    }
+    for (const c of await readChildren(el)) {
+      stack.push(c);
+    }
+  }
+  return undefined;
+}
+
 export class LauncherAppCatalog implements AppCatalog {
   private ctx: AccessibilityExtensionContext;
   private ownBundle: string;
@@ -184,7 +204,9 @@ export class LauncherAppCatalog implements AppCatalog {
           tapGesture(this.ctx, c[0], c[1], TAP_MS);
           await sleep(OPEN_SETTLE_MS);
           const front = await readString((await activeRoot(this.ctx)).attributeValue('bundleName'));
-          if (front === app) {
+          // An app can open behind a dialog of another bundle (a permission prompt on its first start): it is open,
+          // and the next read of the screen shows the dialog.
+          if (front === app || (await this.hasWindow(app))) {
             const ok: OutcomeOk = { kind: 'ok' };
             return ok;
           }
@@ -201,6 +223,60 @@ export class LauncherAppCatalog implements AppCatalog {
       const f: OutcomeFailed = { kind: 'failed', message: errorText(e as Object) };
       return f;
     }
+  }
+
+  // Brings a running app back as it was, from the recent tasks view. Its launcher icon can open another screen
+  // instead: an icon can be a shortcut into one page of the app (Contacts' icon opens its Contacts tab, while the
+  // same app was on its Phone tab). not_found when the app is not among the recent tasks.
+  async resume(app: string): Promise<ActionOutcome> {
+    try {
+      await globalAction(this.ctx, 'recentTask');
+      await sleep(RECENTS_SETTLE_MS);
+      const root = await activeRoot(this.ctx);
+      if ((await readString(root.attributeValue('bundleName'))) !== LAUNCHER_BUNDLE) {
+        const f: OutcomeFailed = { kind: 'failed', message: 'the recent tasks view did not open' };
+        return f;
+      }
+      const row = await findByKey(root, RECENT_ROW_PREFIX + app);
+      const b = row !== undefined ? await readBounds(row) : [];
+      if (!hasArea(b)) {
+        await this.goHome();
+        const nf: OutcomeNotFound = { kind: 'not_found', message: `${app} is not among the recent tasks` };
+        return nf;
+      }
+      const front = await readString((await activeRoot(this.ctx)).attributeValue('bundleName'));
+      if (front !== LAUNCHER_BUNDLE) {
+        const moved: OutcomeFailed = { kind: 'failed', message: 'another window came to the front first' };
+        return moved;
+      }
+      const c = centreOf(b);
+      tapGesture(this.ctx, c[0], c[1], TAP_MS);
+      await sleep(OPEN_SETTLE_MS);
+      const now = await readString((await activeRoot(this.ctx)).attributeValue('bundleName'));
+      if (now === app) {
+        const ok: OutcomeOk = { kind: 'ok' };
+        return ok;
+      }
+      const f: OutcomeFailed = { kind: 'failed', message: `tapped the ${app} task but ${now} is in front` };
+      return f;
+    } catch (e) {
+      const f: OutcomeFailed = { kind: 'failed', message: errorText(e as Object) };
+      return f;
+    }
+  }
+
+  private async hasWindow(app: string): Promise<boolean> {
+    for (const w of await this.ctx.getWindows()) {
+      try {
+        const root: AccessibilityElement = await w.attributeValue('rootElement');
+        if ((await readString(root.attributeValue('bundleName'))) === app) {
+          return true;
+        }
+      } catch (e) {
+        // A window that refuses the connection (9300000) is skipped.
+      }
+    }
+    return false;
   }
 
   private async goHome(): Promise<void> {

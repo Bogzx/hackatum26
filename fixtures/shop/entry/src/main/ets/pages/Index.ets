@@ -1,6 +1,6 @@
 import {
-  CATALOG, Cart, DeliveryCheck, Item, OrderLine, checkDelivery, emptyCart, formatEuros, itemCount, orderLines,
-  quantityOf, setQuantity, totalCents
+  CATALOG, Cart, DeliveryCheck, Item, OrderLine, checkDelivery, emptyCart, formatEuros, itemCount, itemsLabel,
+  orderLines, quantityOf, setQuantity, totalCents
 } from '../model/Order';
 import { Theme } from '../model/Theme';
 
@@ -176,7 +176,7 @@ struct Index {
 
     Column({ space: 8 }) {
       Text(itemCount(this.cart) === 0 ? 'Nothing chosen yet' :
-        `${itemCount(this.cart)} items · ${formatEuros(totalCents(this.cart))}`)
+        `${itemsLabel(itemCount(this.cart))} · ${formatEuros(totalCents(this.cart))}`)
         .id('cart_summary')
         .fontSize(14)
         .fontColor(Theme.muted)
@@ -372,7 +372,7 @@ struct Index {
         .fontSize(24)
         .fontWeight(FontWeight.Bold)
         .fontColor(Theme.text)
-      Text(`${itemCount(this.cart)} items for ${this.name.trim()}`)
+      Text(`${itemsLabel(itemCount(this.cart))} for ${this.name.trim()}`)
         .id('done_summary')
         .fontSize(16)
         .fontColor(Theme.text)

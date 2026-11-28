@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Coverage suite driver for scripts/coverage-emulator.sh: runs everyday tasks on stock Oniro apps through the real
 // agent on an emulator, each with a gateway on the scripted planner (one plan per task in scripts/coverage/plans,
-// test data like gateway/test/e2e/golden-*.jsonl; no model, no cost). Per task it resets the stage (unlocked,
+// test data like gateway/test/e2e/golden-*.jsonl; no model, no cost). First it starts every app of the suite once
+// and answers its first-start dialogs with Allow. Per task it resets the stage (unlocked,
 // every app of the suite stopped, the launcher in front), starts the task with `aa start ... --ps task`, waits for the
 // phone's task_end, answers the agent's approval dialog with Allow (the user typed these values into the task
 // themselves) and records:
@@ -156,6 +157,41 @@ export function stepsOf(records, end) {
   return { steps, failure };
 }
 
+/**
+ * The ability of a `bm dump -n <bundle>` that has the home-screen entry (entity.system.home), the one the launcher
+ * starts. bm's own mainAbility field can name an ability aa does not know (Calculator, Gallery).
+ */
+export function homeAbility(text) {
+  let info;
+  try {
+    info = JSON.parse(text.slice(text.indexOf('{')));
+  } catch {
+    return { kind: 'not_found' };
+  }
+  const abilities = (info.hapModuleInfos ?? []).flatMap((m) => m.abilityInfos ?? []);
+  const home = abilities.find((a) => (a.skills ?? []).some((s) => (s.entities ?? []).includes('entity.system.home')));
+  return home === undefined ? { kind: 'not_found' } : { kind: 'ok', ability: home.name };
+}
+
+/**
+ * Whether the window in front of an `oniro-app dump layout` is a first-start dialog with an Allow button: the
+ * permission manager's own window ("Allow Contacts to access your contacts?") or an app's notification dialog.
+ */
+export function firstStartDialog(text) {
+  let tree;
+  try {
+    tree = JSON.parse(text.slice(text.indexOf('{'))).tree;
+  } catch {
+    return { kind: 'none' };
+  }
+  const windows = tree?.bundle !== undefined ? [tree] : (tree?.children ?? []);
+  const front = windows.find((w) => w.focus === true);
+  if (front === undefined) return { kind: 'none' };
+  const nodes = parseLayout(JSON.stringify({ tree: front }));
+  const dialog = nodes.some((n) => n.type === 'Dialog') && nodes.some((n) => n.type === 'Button' && n.text === 'Allow');
+  return dialog ? { kind: 'dialog', window: front.windowId } : { kind: 'none' };
+}
+
 /** Which expected texts are missing from the app's nodes (substring, ignoring case and spaces). */
 export function missingTexts(nodes, texts) {
   const shown = nodes.map((n) => norm(`${n.text} ${n.hint}`));
@@ -180,6 +216,30 @@ async function resetStage(apps) {
   for (const app of apps) dev(`aa force-stop ${app}`);
   dev('uitest uiInput keyEvent Home');
   await pause(1000);
+}
+
+/**
+ * Starts every app of the suite once and answers its first-start dialogs (permissions, notifications) with Allow, so
+ * every emulator starts the tasks from the same state: a fresh instance asks "Allow Messaging to send you
+ * notifications?" on Messaging's first start, which a scripted plan does not expect.
+ */
+async function answerFirstStarts(apps) {
+  await unlock();
+  for (const app of apps) {
+    const home = homeAbility(dev(`bm dump -n ${app}`));
+    if (home.kind !== 'ok') throw new Error(`${app} is not installed or has no home-screen ability`);
+    const started = dev(`aa start -b ${app} -a ${home.ability}`);
+    if (!started.includes('start ability successfully')) throw new Error(`aa start ${app} failed: ${started.trim()}`);
+    await pause(3000);
+    for (let i = 0; i < 3; i++) {
+      const run = oniro(['dump', 'layout']);
+      const found = firstStartDialog(run.ok ? run.out : '');
+      if (found.kind === 'none') break;
+      oniro(['input', '--type', 'click', '--window', String(found.window), '--selector', 'type=Button,text=Allow']);
+      await pause(1500);
+    }
+    dev(`aa force-stop ${app}`);
+  }
 }
 
 /**
@@ -357,6 +417,7 @@ async function main() {
     usage(String(error?.message ?? error));
   }
   mkdirSync(args.out, { recursive: true });
+  await answerFirstStarts(apps);
   const results = [];
   for (const task of tasks) {
     let result;

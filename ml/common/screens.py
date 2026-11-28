@@ -12,6 +12,7 @@ is its label and should precede its value in screen context.
 
 from __future__ import annotations
 
+import dataclasses
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -31,6 +32,10 @@ class Span:
     hint: str  # the node's hint (a field label for inputs), "" if none
     prev_text: str  # previous span's text in the same window, "" at the start
     next_text: str  # next span's text in the same window, "" at the end
+    # The test set's own context for a scored node (nodes.jsonl "context"); empty for other spans.
+    field_label: str = ""
+    before: tuple[str, ...] = ()
+    after: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -95,16 +100,32 @@ def load_test_screens(testset_dir: Path) -> tuple[list[Screen], list[str]]:
         if line.strip()
     ]
     scored: list[str] = []
+    contexts: dict[str, dict] = {}
     for line in (testset_dir / "nodes.jsonl").read_text(encoding="utf-8").splitlines():
         if line.strip():
             rec = json.loads(line)
             if rec.get("kind") == "node":
                 scored.append(rec["id"])
+                contexts[rec["id"]] = rec.get("context", {})
     known = {s.span_id for sc in screens for s in sc.spans}
     missing = [i for i in scored if i not in known]
     if missing:
         raise ValueError(f"scored nodes not on any screen: {missing[:5]}")
+    screens = [
+        Screen(sc.screen_id, [_with_context(s, contexts.get(s.span_id)) for s in sc.spans]) for sc in screens
+    ]
     return screens, scored
+
+
+def _with_context(span: Span, ctx: dict | None) -> Span:
+    if not ctx:
+        return span
+    return dataclasses.replace(
+        span,
+        field_label=ctx.get("label", "") or "",
+        before=tuple(ctx.get("before", [])),
+        after=tuple(ctx.get("after", [])),
+    )
 
 
 # --- raw emulator dumps ----------------------------------------------------------------------------

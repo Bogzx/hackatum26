@@ -1,8 +1,8 @@
 import { describe, it, expect } from '@ohos/hypium';
 import { abilityDelegatorRegistry } from '@kit.TestKit';
-import { DetectorUnavailable, PiiCandidate, PiiDetected, PiiResult } from 'blindfold_core';
+import { DetectorUnavailable, EncodeResult, PiiCandidate, PiiDetected, PiiResult } from 'blindfold_core';
 import { MsLitePiiDetector } from '../../../main/ets/ml/MsLitePiiDetector';
-import { CandidateEncoder, CandidateIds, parsePiiManifest } from '../../../main/ets/ml/PiiModel';
+import { CandidateEncoder, parsePiiManifest } from '../../../main/ets/ml/PiiModel';
 import { RawFileModelFiles } from '../../../main/ets/ml/RawFileModelFiles';
 
 // Test models in ohosTest/resources/rawfile/mltest, made by the repo's ML scripts (see the device-a11y report):
@@ -17,7 +17,7 @@ class TestEncoder implements CandidateEncoder {
   readonly name: string = 'test-v1';
   readonly seqLen: number = 64;
 
-  encode(c: PiiCandidate, vocab: number): CandidateIds {
+  encode(c: PiiCandidate, vocab: number): EncodeResult {
     if (c.start > c.nodeText.length) {
       return { kind: 'no_word', message: 'start is not a word' };
     }
@@ -34,7 +34,7 @@ class TestEncoder implements CandidateEncoder {
 function candidate(id: number, text: string): PiiCandidate {
   return {
     id: id, text: text, nodeText: text, start: 0, role: 'Text', label: '', neighbours: [], flags: [], parentRole: '',
-    parentFlags: [], fieldKind: '',
+    parentFlags: [], fieldKind: '', gist: { title: '', types: [] },
   };
 }
 
@@ -85,7 +85,7 @@ export default function piiDetectorTest() {
     it('a_candidate_the_encoder_cannot_place_keeps_the_rules_decision_and_the_rest_are_scored', 0, async () => {
       const broken: PiiCandidate = {
         id: 3, text: 'secret', nodeText: 'secret', start: 99, role: 'Text', label: '', neighbours: [], flags: [],
-        parentRole: '', parentFlags: [], fieldKind: '',
+        parentRole: '', parentFlags: [], fieldKind: '', gist: { title: '', types: [] },
       };
       const r = verdicts(await detector('mltest/probe').detect([broken, candidate(4, 'secret')]));
       expect(r.verdicts[0].id).assertEqual(3);
@@ -116,7 +116,7 @@ export default function piiDetectorTest() {
       for (const text of bad) {
         expect(parsePiiManifest(text).kind).assertEqual('invalid');
       }
-      const ok = parsePiiManifest('{"encoder":"pii-encode-v2","seqLen":64,"vocab":8192,"threshold":0.5,"version":"p1"}');
+      const ok = parsePiiManifest('{"encoder":"pii-encode-v3","seqLen":64,"vocab":8192,"threshold":0.5,"version":"p1"}');
       expect(ok.kind).assertEqual('ok');
     })
   })

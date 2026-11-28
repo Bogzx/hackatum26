@@ -1,7 +1,7 @@
 // "What the cloud saw": a live view of every request the gateway recorded. Each step's screen is drawn as a
 // wireframe from the node bounds the phone sent; the exact bytes stay one click away as the evidence.
 // Recorded text comes from app screens and is untrusted, so it is only ever inserted as text nodes, never as HTML.
-import { alignSteps, comparePair, hasFlag, outcomeNote, refusedSteps, layoutScreen, matchedIn, nodeLabel, screenBounds, sessionName, sessionStart, splitNotes } from './steps.js';
+import { alignSteps, appName, comparePair, handleTypes, hasFlag, outcomeNote, refusedSteps, layoutScreen, matchedIn, nodeLabel, screenBounds, sessionName, sessionStart, splitNotes } from './steps.js';
 
 const POLL_MS = 1000;
 const SCRIPTED = 'Scripted planner, no model';
@@ -263,11 +263,16 @@ function wireframe(step, frame, off) {
   );
 }
 
-/** Shrinks each wireframe label until it fits its box, all boxes at once per round. */
+/**
+ * Shrinks each wireframe label until it fits its box, all boxes at once per round. A label that does not fit even
+ * at MIN_FONT keeps the lines its box holds and ends in an ellipsis, as the app itself cuts a long preview; spilling
+ * it would draw it over its neighbours. The full text stays in the request and in the label's title.
+ */
 function fitText(root) {
   let pending = [...root.querySelectorAll('.wf-text')];
   for (const t of pending) {
-    t.classList.remove('spill');
+    t.classList.remove('clamp');
+    t.removeAttribute('title');
     t.style.setProperty('--fs', t.dataset.fs);
   }
   for (let round = 0; round < 16 && pending.length > 0; round++) {
@@ -276,18 +281,17 @@ function fitText(root) {
     for (const t of over) {
       const fs = Number(t.style.getPropertyValue('--fs')) * 0.88;
       if (fs < MIN_FONT) {
-        t.classList.add('spill');
+        t.style.setProperty('--fs', MIN_FONT.toFixed(2));
+        const line = parseFloat(getComputedStyle(t).lineHeight) || 1;
+        t.style.setProperty('--lines', String(Math.max(1, Math.floor((t.clientHeight + 1) / line))));
+        t.classList.add('clamp');
+        t.title = t.textContent ?? '';
         continue;
       }
       t.style.setProperty('--fs', fs.toFixed(2));
       pending.push(t);
     }
   }
-}
-
-function appLabel(body, app) {
-  const entry = Array.isArray(body?.apps) ? body.apps.find((a) => a && a.app === app) : undefined;
-  return str(entry?.label) || str(app);
 }
 
 function targetRef(nodes, id) {
@@ -315,7 +319,7 @@ function actionLine(action, body) {
     case 'home':
       return ['Home'];
     case 'open_app':
-      return ['Open ', el('span', { class: 'ref-label' }, appLabel(body, action.app))];
+      return ['Open ', el('span', { class: 'ref-label' }, appName(body, action.app))];
     case 'wait':
       return [`Wait ${Number(action.ms) || 0} ms`];
     case 'ask_user':
@@ -471,7 +475,7 @@ function stepCard(step, frame) {
         'div',
         { class: 'step-head' },
         el('span', { class: 'step-no' }, `Step ${request.step}`),
-        el('span', { class: 'step-app' }, appLabel(step.body, step.body?.screen?.app)),
+        el('span', { class: 'step-app' }, appName(step.body, step.body?.screen?.app)),
         off ? el('span', { class: 'tag off' }, 'Raw text sent') : null,
         hits > 0 ? el('span', { class: 'tag hit' }, plural(hits, 'match', 'es')) : null,
         cached ? el('span', { class: 'tag quiet' }, 'cached') : null,
@@ -553,9 +557,28 @@ function renderSessions() {
   list.replaceChildren(...state.sessions.map((s) => el('li', {}, sessionButton(s))));
 }
 
+// What each kind of placeholder stands for, in the key under the header.
+const TYPE_NAMES = {
+  NAME: 'name', ADDRESS: 'address', TEXT: 'other text', IBAN: 'IBAN', CARD: 'card', EMAIL: 'email', PHONE: 'phone',
+  URL: 'link', DATE: 'date or time', AMOUNT: 'amount', NUM: 'number',
+};
+
+/** The selected session's kinds of placeholder, e.g. "<NAME_n> name ×1", or nothing while comparing or empty. */
+function renderTypes() {
+  const line = document.getElementById('handle-types');
+  const types = state.compare || state.selected === REJECTED ? [] : handleTypes(state.records);
+  line.hidden = types.length === 0;
+  line.replaceChildren(
+    ...types.map(({ type, count }) =>
+      el('span', {}, el('span', { class: 'handle' }, `<${type}_n>`), ` ${TYPE_NAMES[type] ?? type.toLowerCase()} ×${count}`),
+    ),
+  );
+}
+
 function renderSteps() {
   const container = document.getElementById('steps');
   document.body.classList.toggle('comparing', state.compare !== null);
+  renderTypes();
   if (state.compare) {
     renderCompare(container);
     return;
@@ -621,7 +644,7 @@ function compareSide(run, number, off, frame) {
       { class: 'side-head' },
       el('span', { class: `tag big ${off ? 'off' : 'on'}` }, off ? 'Blindfold off' : 'Blindfold on'),
       el('span', { class: 'side-what' }, off ? 'the cloud got the real text' : 'the cloud got placeholders'),
-      el('span', { class: 'side-step' }, `Step ${number} · ${appLabel(step.body, step.body?.screen?.app)}`),
+      el('span', { class: 'side-step' }, `Step ${number} · ${appName(step.body, step.body?.screen?.app)}`),
     ),
     el('p', { class: 'caption', title: action ? describeAction(action) : undefined }, action ? actionLine(action, step.body) : 'No action'),
     wireframe(step, frame, off),

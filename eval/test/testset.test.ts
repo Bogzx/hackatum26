@@ -10,6 +10,7 @@ import { parseMarkup } from '../src/testset/markup';
 import { identifying, overlapping } from '../src/testset/overlap';
 import { atBudget, type Hidden, scoreNodes, type System, systemHidden } from '../src/testset/score';
 import type { TestNode } from '../src/testset/types';
+import { frozenWordList } from '../src/testset/wordlist';
 
 // The sha256 of nodes.jsonl at the freeze (README.md). A change to the test set after the freeze must be a
 // deliberate, documented one: it changes this line.
@@ -54,7 +55,7 @@ const hiding =
 
 describe('the frozen test set', () => {
   it('is exactly what the spec builds, so nobody edits the labels by hand in the JSONL', () => {
-    const result = build();
+    const result = build(frozenWordList(readFileSync(join(TESTSET_DIR, 'nodes.jsonl'), 'utf8')));
     if (result.kind !== 'ok') throw new Error(result.errors.join('\n'));
     const files = serialize(result.built);
     expect(files.nodes).toBe(readFileSync(join(TESTSET_DIR, 'nodes.jsonl'), 'utf8'));
