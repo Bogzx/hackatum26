@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { RawScreen } from '../../../core/src/result';
 import { type Dump, loadDump } from '../../../core/test/support/dump';
-import { context, type DumpNode, preorder, TESTSET_DIR } from '../testset/build';
+import { context, type DumpNode, FROZEN_LOAD, preorder, TESTSET_DIR } from '../testset/build';
 import type { GoldSpan, TestNode, TestScreen } from '../testset/types';
 import type { OnWordList } from '../testset/wordlist';
 import { NOTE, type Range, RANGES, SLOTS, type Slot, TRANSACTION } from './slots';
@@ -68,7 +68,7 @@ const closer = (a: Range, b: Range): Range => RANGES[Math.min(RANGES.indexOf(a),
 function baseScreen(from: string): RawScreen {
   const dump = JSON.parse(readFileSync(join(TESTSET_DIR, 'dumps', from), 'utf8')) as Dump;
   const flat = preorder(dump.tree as DumpNode);
-  return { ...loadDump(dump).screen, app: flat.find((d) => (d.bundle ?? '') !== '')?.bundle ?? '' };
+  return { ...loadDump(dump, FROZEN_LOAD).screen, app: flat.find((d) => (d.bundle ?? '') !== '')?.bundle ?? '' };
 }
 
 function apply(base: RawScreen, subs: [string, string][]): RawScreen {
