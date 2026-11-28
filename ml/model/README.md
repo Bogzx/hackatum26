@@ -18,6 +18,16 @@ has a single operating point. Result on the frozen set, 2026-11-28 14:10 EET (ME
 **5 of 179** values (0 of 26 common-word names) and hides **109 of 584** harmless words (floor: 22 and 81). At the
 floor's budget (zero extra harmless words) it has no operating point, so it equals the floor there.
 
+## Template registry (for template authors)
+
+Templates live in `py/templates/<family>.py`, one file per family (the family is the file stem), each a function
+`(g: Gen) -> Screen` decorated with `@template("<unique name>")`; the rules for writing one are in
+`py/templates/__init__.py`. v1 families: apps, bank, chat, contacts, notes, orders, settings. New families take new
+file stems (e.g. shop, travel, health, social, forms, sysui, grammar) and never edit another family's file.
+`gen.py --only/--exclude` take family or template names (`--exclude notes` = leave the notes family out).
+Check a family: `cd ml/model && py/.venv/bin/python -m pytest -q py/test_templates.py` (50 screens per template,
+labels on word boundaries, well-formed RawScreens, and both overlap gates on the output; needs `cd eval && npm ci`).
+
 ## Training data (generator v1)
 
 ```
