@@ -107,3 +107,52 @@ describe('masker: default-deny, so private values never reach the cloud', () => 
     expect(raw).not.toContain('0532');
   });
 });
+
+describe('masker: every number and every URL is covered, whatever the detectors overlap', () => {
+  it('an amount with more decimals than a price leaves no digit in clear', () => {
+    const out = mask('€12.3456');
+    expect(out).toMatch(/^<AMOUNT_1>/);
+    expect(out.replace(/<[A-Z]+_[0-9]+>/g, '')).toBe('');
+  });
+
+  it('a reset link with an email in its query is one URL handle, so its token never reaches the cloud', () => {
+    const vault = new Vault();
+    const link = 'https://example.com/reset?email=alice@example.com&token=correct';
+    expect(mask('Open ' + link + ' now', vault)).toBe('Open <URL_1> now');
+    expect(vault.values()).toEqual([link]);
+  });
+
+  it('an email on its own is still an EMAIL handle', () => {
+    expect(mask('write to alice@example.com')).toBe('write to <EMAIL_1>');
+  });
+
+  it('a PIN written in circled, superscript or other non-ASCII digits is masked', () => {
+    for (const pin of ['①②③④', '¹²³⁴', '₁₂₃₄', '❶❷❸❹', '١٢٣٤', '１２３４', 'Ⅻ', '½', '〇']) {
+      const out = mask('PIN ' + pin);
+      expect(out).not.toContain(pin);
+      expect(out).toMatch(/^PIN <(NUM|TEXT)_1>$/);
+    }
+  });
+
+  it('a name written in circled letters is masked', () => {
+    expect(mask('Ⓐⓝⓝⓐ')).toBe('<TEXT_1>');
+  });
+});
+
+describe('vault: a URL handle restores the exact URL it was issued for', () => {
+  it('two links that differ only in path case get different handles', () => {
+    const vault = new Vault();
+    expect(mask('https://example.com/Invoice/A', vault)).toBe('<URL_1>');
+    expect(mask('https://example.com/invoice/a', vault)).toBe('<URL_2>');
+    const hit = vault.lookup('<URL_2>');
+    expect(hit.kind === 'ok' && hit.entry.value).toBe('https://example.com/invoice/a');
+  });
+
+  it('the same link with a different case in scheme or host shares one handle', () => {
+    const vault = new Vault();
+    expect(mask('https://example.com/Invoice/A?id=Xy', vault)).toBe('<URL_1>');
+    expect(mask('HTTPS://Example.COM/Invoice/A?id=Xy', vault)).toBe('<URL_1>');
+    expect(mask('www.Example.com/Invoice', vault)).toBe('<URL_2>');
+    expect(mask('www.example.com/Invoice', vault)).toBe('<URL_2>');
+  });
+});

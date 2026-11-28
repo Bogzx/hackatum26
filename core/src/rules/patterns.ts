@@ -30,7 +30,6 @@ const NUMBER = '[0-9]{1,3}(?:[ .,\u00a0\']?[0-9]{3})*(?:[.,][0-9]{1,2})?';
 const MONEY_PREFIX = CURRENCY + ' ?' + '-?' + NUMBER;
 const MONEY_SUFFIX = '-?\\b' + NUMBER + ' ?' + CURRENCY + '(?![A-Za-z])';
 
-const DIGITS = '[0-9]+';
 
 function collect(source: string, flags: string, text: string, type: ValueType, out: Span[]): void {
   const m = matchAll(source, flags, text);
@@ -92,8 +91,38 @@ export function findAmounts(text: string): Span[] {
   return out;
 }
 
+// Runs of digits, ASCII or not ("①②③④", "¹²", "½", "Ⅻ"), so no numeric character is copied as punctuation.
 export function findDigitRuns(text: string): Span[] {
   const out: Span[] = [];
-  collect(DIGITS, 'g', text, 'NUM', out);
+  let i = 0;
+  while (i < text.length) {
+    if (!isNumeric(text.charCodeAt(i))) {
+      i++;
+      continue;
+    }
+    let j = i + 1;
+    while (j < text.length && isNumeric(text.charCodeAt(j))) {
+      j++;
+    }
+    out.push(span(i, j, 'NUM', text));
+    i = j;
+  }
   return out;
+}
+
+// Numeric characters by code-point range: ASCII digits, then the ones the masker would otherwise copy as
+// punctuation (Latin-1 superscripts and fractions, super- and subscripts, number forms, enclosed and dingbat
+// numbers, CJK numerals). Other scripts' digits are word characters for the masker and get masked as words.
+const NUMERIC_RANGES: number[] = [
+  0x30, 0x39, 0xb2, 0xb3, 0xb9, 0xb9, 0xbc, 0xbe, 0x2070, 0x2070, 0x2074, 0x2079, 0x2080, 0x2089, 0x2150, 0x2189,
+  0x2460, 0x249b, 0x24ea, 0x24ff, 0x2776, 0x2793, 0x3007, 0x3007, 0x3021, 0x3029, 0x3038, 0x303a,
+];
+
+function isNumeric(c: number): boolean {
+  for (let k = 0; k < NUMERIC_RANGES.length; k += 2) {
+    if (c >= NUMERIC_RANGES[k] && c <= NUMERIC_RANGES[k + 1]) {
+      return true;
+    }
+  }
+  return false;
 }
