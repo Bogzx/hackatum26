@@ -75,7 +75,7 @@ No held-out number of their own; the held-out column is the same recipe and seed
 All three `xxs` full seeds: 1 of 63, 0 of 7. All three `xs` full seeds: 1 (0), 2 (1), 1 (1).
 ms/screen is `time_onnx.py` on dev1 (a desktop in use), median over 314 held-out screens, model only.
 
-## Pre-registered candidate (frozen 2026-11-28 23:50 EET, before any test-set score)
+## Pre-registered candidate (frozen 2026-11-28 23:47 EET, before any test-set score)
 - Run `all-full-base-xs-s0` (the judge is **not** in it). Rule: the size with the higher held-out AUC without the
   five (`xs`), then the full-data seed with the fewest realdev leaks, then word-names.
 - Threshold (realdev, floor + 17 at core `f1b50e2`): `0.010647888295352459`.
