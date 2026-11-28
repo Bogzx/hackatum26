@@ -177,6 +177,15 @@ test('the photo the gallery task puts on the phone is removed by the exact media
   assert.deepEqual(mediaUri('send file failed\n'), { kind: 'not_found' });
 });
 
+// Coverage pass 4: the model opened Storage, scrolled the app list to be sure of the top entry and answered right,
+// but the list's header (App data, Sort by) had scrolled away. Pass 3 ended on the list's top.
+test('the storage task passes on the app storage list wherever it is scrolled, and not on the Settings list', () => {
+  const texts = TASKS.find((t) => t.id === 'settings-storage').expect.texts;
+  assert.deepEqual(missingTexts(JSON.parse(data('./testdata/storage-list-top-nodes.json')), texts), []);
+  assert.deepEqual(missingTexts(JSON.parse(data('./testdata/storage-list-scrolled-nodes.json')), texts), []);
+  assert.notDeepEqual(missingTexts(parseLayout(data('./testdata/short-settings-storage-row.json')), texts), []);
+});
+
 test('every task has a plan file and an app screen to check afterwards', () => {
   for (const task of TASKS) {
     assert.ok(existsSync(new URL(`./plans/${task.plan}`, import.meta.url)), `${task.id}: no plan ${task.plan}`);
