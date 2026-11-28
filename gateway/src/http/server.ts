@@ -4,17 +4,11 @@ import { createServer as createHttpServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import type { PlanOutcome, RawBody } from '../planner/plan';
 import type { Clock, CostLedger, Recorder } from '../ports';
 import { searchRecords } from '../search';
 
 export const MAX_BODY_BYTES = 256 * 1024;
-
-export type RawBody = { kind: 'ok'; bytes: Buffer } | { kind: 'too_large'; prefix: Buffer };
-
-export interface PlanOutcome {
-  status: number;
-  body: unknown;
-}
 
 export interface GatewayApp {
   plan: (body: RawBody) => Promise<PlanOutcome>;
