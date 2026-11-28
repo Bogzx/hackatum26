@@ -24,7 +24,7 @@ const handleOf = (req: PlanRequest, label: string): string =>
   req.handles.find((h) => h.type === 'DETAIL' && h.label === label)!.handle;
 
 describe('details from a second kind of document', () => {
-  it("fill the check-in's date of birth from an insurance card, and ask before a detail goes under another label", async () => {
+  it("fill the check-in's date of birth from an insurance card, and refuse a detail under another label without asking", async () => {
     const w = checkinWorld(
       [
         () => act({ type: 'open_app', app: CHECKIN }),
@@ -43,11 +43,7 @@ describe('details from a second kind of document', () => {
     const form = w.screens.get('checkin-form')!.ids;
     const typed = (field: string) => w.reader.typedValue('checkin-form', form.get(field)!);
     expect(['field_birth', 'field_first', 'field_document'].map(typed)).toEqual(['12.03.1994', '', '']);
-    expect(w.user.approvals.map((a) => [a.reason, a.fieldKind])).toEqual([
-      ['first_app', 'date'],
-      ['free_field', 'name'],
-      ['free_field', 'unknown'],
-    ]);
+    expect(w.user.approvals.map((a) => [a.reason, a.fieldKind])).toEqual([['first_app', 'date']]);
     expect(r.history.filter((h) => h.outcome === 'refused').map((h) => h.step)).toEqual([4, 5]);
 
     const sent = w.planner.sent.join('\n');

@@ -168,7 +168,7 @@ describe('runTask stops for the right reason', () => {
     const last = next!.history[next!.history.length - 1];
     expect(last.outcome).toBe('refused');
     expect(last.note).toMatch(/invoice: <AMOUNT_\d+> to <TEXT_\d+>, IBAN <IBAN_\d+>/);
-    expect(last.note).toContain('denied: ');
+    expect(last.note).toContain('wrong_field: ');
     expect(last.note.length).toBeLessThanOrEqual(MAX_THOUGHT_NOTE);
   });
 
@@ -182,11 +182,11 @@ describe('runTask stops for the right reason', () => {
           iban = invoiceHandles(req).iban;
           return act({ type: 'open_app', app: BANK });
         },
-        (req) => ({
-          ...act({ type: 'type', target: byHint(req, 'Search transactions').id, text: iban }),
-          thought: 'search first',
-        }),
         (req) => act({ type: 'tap', target: byText(req, 'New transfer').id }),
+        (req) => ({
+          ...act({ type: 'type', target: byHint(req, 'IBAN').id, text: iban }),
+          thought: 'the IBAN first',
+        }),
         (req) => act({ type: 'type', target: byHint(req, 'Amount (EUR)').id, text: '850' }),
         done,
       ],
@@ -195,7 +195,7 @@ describe('runTask stops for the right reason', () => {
     const r = await w.run('find the payment');
     const types = r.history.filter((h) => h.action.type === 'type');
     expect(types.map((h) => h.outcome)).toEqual(['ok', 'ok']);
-    expect(types[0].note).toMatch(/^approved: .*<IBAN_\d+>.* \| search first$/);
+    expect(types[0].note).toMatch(/^approved: .*<IBAN_\d+>.* \| the IBAN first$/);
     expect(types[1].note).not.toContain('approved');
   });
 
