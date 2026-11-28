@@ -8,9 +8,9 @@ candidate named beforehand). Every row comes from `ml/bakeoff/score.sh`.
 | system | size | ms/screen, 1 CPU thread | devpairs-v2 node % [95% CI] | realdev leaked | word-names | harmless | threshold | held-out AUC pooled | mean of 5 |
 |---|---|---|---|---|---|---|---|---|---|
 | floor (today, core f1b50e2) | rules | - | - | 4/76 | 3/7 | 88/571 | - | - | - |
-| D1 R1c (v9) | 7.44 MB .ms | 82 (pod) | 97.7 [97.0, 98.3] | 2/76 | 2/7 | 105/571 | 0.731 | 0.8694 † | 0.8779 † |
-| A1 (v7, structure off) | 7.44 MB .ms | 82 (pod, D1's shape) | 50.0 [50.0, 50.0] | 4/76 | 3/7 | 105/571 | 1.000 | 0.8543 † | 0.8759 † |
-| D1 held-out reference (data-v13 without the five) | 7.44 MB .ms | 82 (pod, D1's shape) | 97.1 [96.2, 98.0] | 2/76 | 1/7 | 105/571 | 0.014 | **0.9571** | **0.9594** |
+| D1 R1c (v9) | 7.44 MB .ms | 38 (pod, D1's shape) | 97.7 [97.0, 98.3] | 2/76 | 2/7 | 105/571 | 0.731 | 0.8694 † | 0.8779 † |
+| A1 (v7, structure off) | 7.44 MB .ms | 38 (pod, D1's shape) | 50.0 [50.0, 50.0] | 4/76 | 3/7 | 105/571 | 1.000 | 0.8543 † | 0.8759 † |
+| D1 held-out reference (data-v13 without the five) | 7.44 MB .ms | 38 (pod, D1's shape) | 97.1 [96.2, 98.0] | 2/76 | 1/7 | 105/571 | 0.014 | **0.9571** | **0.9594** |
 | newmean-pii nano (screen) | 2.6 MB q4 onnx | 22 (pod) | 48.6 [45.4, 51.8] | 2/76 | 1/7 | 105/571 | 0.306 | 0.8064 | 0.8260 |
 | Qwen3-8B judge (screen) | 16.38 GB bf16 | 708 on the 4090, not CPU | 88.3 [86.2, 90.3] | 1/76 | 0/7 | 105/571 | 1.000 | not run | not run |
 
@@ -61,4 +61,5 @@ ml/bakeoff/score.sh --name <system> --devpairs dp.jsonl --realdev rd.jsonl --hel
 Run it on dev1 (git + node; first run unpacks core and eval at `f1b50e2` into `ml/bakeoff/out/`). It prints eval's
 realdev table, the per-family AUCs and the row to paste above. ms per screen: one CPU thread, candidates one at a
 time, median over held-out screens; for D1-shaped ONNX, `time_onnx.py --onnx pii.onnx --bundle <bundle>` on the pod
-(shared and loaded, so treat differences under 2x as noise).
+(shared and loaded: the same D1 file gave 82 ms at load 75 and 38 ms later, so time the
+systems you compare back to back).
