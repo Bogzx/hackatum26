@@ -1,0 +1,25 @@
+{
+  "name": "blindfold-eval",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Live eval: does masking cost the agent task success? Core's simulated phone, the real gateway, a real model.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "live": "tsx src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "ci": "npm run typecheck && npm run test"
+  },
+  "dependencies": {
+    "tsx": "4.23.15"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}
