@@ -104,7 +104,21 @@ const DIALER_KEYPAD_ONLY = JSON.parse(
   readFileSync(resolve(import.meta.dirname, 'samples', 'dialer-keypad-only.json'), 'utf8'),
 ) as PlanRequest;
 
+// Live coverage pass 4, step 7 of "write a note: meet ... bring small apples": the note was typed and saved, the
+// model reopened a note to check it, and its type into the editor came back not_found. It then sent the same text
+// into the same editor 8 more times, all not_found (29 steps).
+const NOTEPAD_RETYPE = JSON.parse(
+  readFileSync(resolve(import.meta.dirname, 'samples', 'notepad-retype-not-found.json'), 'utf8'),
+) as PlanRequest;
+
 describe('planner prompt', () => {
+  it('tells the model a step that came back not_found did not happen and is not sent again, so it does not loop', async () => {
+    const { system, user } = await promptFor(NOTEPAD_RETYPE);
+    expect(user).toMatch(/^6\. \{"type":"type","target":18,.*\} -> not_found/m);
+    expect(system).toMatch(/outcome other than ok \(refused, not_found, invalid, failed\) did not happen/);
+    expect(system).toMatch(/never send the same action again/);
+  });
+
   it('tells the model a handle cannot be entered key by key, so on a keypad-only screen it replies fail instead of looping', async () => {
     const { system, user } = await promptFor(DIALER_KEYPAD_ONLY);
     expect(user).toMatch(/^TASK: dial <PHONE_1>/m);
