@@ -5,7 +5,7 @@ by 01:15, and not changed after. Selection uses dev sets only (devpairs-v2, real
 eval/devhard); I never read the frozen set or eval/pairs. Masker runs the step that touches them.
 
 ## Which model
-1. **Config:** by `SELECTION.md` (3-seed mean of the held-out mean-of-5 AUC, packed file at most 200 KB), from the
+1. **Config:** 1024 buckets x dim 32 (picked 23:53, see the end of `SELECTION.md`), by `SELECTION.md` (3-seed mean of the held-out mean-of-5 AUC, packed file at most 200 KB), from the
    `ho5-*` rows in `RESULTS.md`.
 2. **Weights:** that config trained on **all** data-v13 train rows (all 26 families, real negatives x30), seed 0,
    3 epochs, batch 8192, lr 4e-3, structure dropout 0.5, segment dropout 0.3 (`bx.py train` defaults otherwise).
