@@ -49,6 +49,12 @@ test('the saved contact page shows the expected texts and a wrong name is report
   assert.deepEqual(missingTexts(nodes, ['Maria Nowak']), ['Maria Nowak']);
 });
 
+test('the settings search task passes only on a real search result, not on the typed query or an empty result', () => {
+  const texts = TASKS.find((t) => t.id === 'settings-search').expect.texts;
+  assert.deepEqual(missingTexts(JSON.parse(data('./testdata/settings-search-wallpaper-nodes.json')), texts), []);
+  assert.deepEqual(missingTexts(JSON.parse(data('./testdata/settings-search-no-results-nodes.json')), texts), texts);
+});
+
 test('an unknown task id is refused instead of running nothing', () => {
   assert.throws(() => selectTasks(TASKS, ['contacts-add', 'no-such-task']), /no-such-task/);
   assert.equal(selectTasks(TASKS, []).length, TASKS.length);

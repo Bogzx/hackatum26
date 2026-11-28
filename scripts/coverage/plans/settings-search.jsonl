@@ -1,0 +1,4 @@
+{"thought": "open Settings", "action": {"type": "open_app", "app": "com.ohos.settings"}}
+{"thought": "open the settings search", "action": {"type": "tap", "target": {"hint": "Search"}}}
+{"thought": "type the search; results appear while typing", "action": {"type": "type", "target": {"hint": "Search", "flag": "editable"}, "text": "wallpaper"}}
+{"thought": "the results list the wallpaper settings", "action": {"type": "done", "summary": "The search lists the wallpaper settings."}}

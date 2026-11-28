@@ -1,0 +1,107 @@
+[
+ {
+  "id": "",
+  "type": "root",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Navigation",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "NavBar",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "NavBarContent",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "SearchSettingsComponent",
+  "type": "Column",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "NavDestination",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "NavDestinationContent",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "searchBackButton",
+  "type": "Button",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "searchComponent",
+  "type": "Search",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "__SearchField__searchComponent",
+  "type": "SearchField",
+  "text": "qwxz",
+  "hint": "Search",
+  "selected": false
+ },
+ {
+  "id": "__SearchField__Image__searchComponent",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "__SearchField__CancelImage__searchComponent",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "__SearchField__CancelButton__searchComponent",
+  "type": "Button",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Image",
+  "text": "",
+  "hint": "",
+  "selected": false
+ }
+]
