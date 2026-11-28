@@ -56,6 +56,16 @@ pick_hap() {
   ' "$1"
 }
 
+# Prints the compiler errors of a failed `oniro-app build --json` (fails if there is nothing to print).
+build_errors() {
+  node -e '
+    let r; try { r = JSON.parse(require("fs").readFileSync(0, "utf8")); } catch { process.exit(1); }
+    const errors = (r.diagnostics ?? []).filter((d) => d.severity === "error");
+    for (const d of errors) console.log([d.file && `${d.file}:${d.line}:${d.column}`, d.code, d.message].filter(Boolean).join(" "));
+    if (errors.length === 0) { if (!r.error) process.exit(1); console.log(r.error); }
+  '
+}
+
 # Runs a command quietly; prints its output only when it fails.
 quiet() {
   local out
@@ -71,7 +81,8 @@ for name in "${WANT[@]}"; do
   echo "build-haps: building $name ($dir)"
   log=$(mktemp)
   if ! (cd "$dir" && oniro-app build --json >"$log" 2>"$log.err"); then
-    tail -20 "$log.err" >&2; cat "$log" >&2; rm -f "$log" "$log.err"
+    build_errors <"$log" >&2 || tail -20 "$log.err" >&2
+    rm -f "$log" "$log.err"
     echo "build-haps: $name: build failed" >&2; exit 3
   fi
   mode=normal; [ "$name" = helper ] && mode=force-unsigned
