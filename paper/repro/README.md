@@ -202,27 +202,28 @@ predictions, code snapshots and generated measurements are removed at exit.
 
 ## Verified snapshot
 
-Checked at base `4c1793b` on 2026-11-28, after the ledger changes of this
-branch (11 other runs in table 5, the R1b gate record, E7 at `d67c242`).
+Checked at main `5375896` on 2026-11-29, after the ledger was re-pinned at
+the floor freeze `5fd5a84`.
 
 ```text
-60 OK, 4 DIFF, 65 SKIP
+124 OK, 1 REGENERATED, 0 DIFF, 0 MISSING ROW, 288 SKIP
 ```
 
-The four DIFFs are current-masker drift against named historical rows:
-shipped UI words (435 -> 444), realdev floor (22/76 -> 21/76 leaked;
-3/7 -> 2/7 word names; 63/571 -> 51/571 hidden), exempt-keyed (57/76 ->
-56/76 leaked; 51/571 -> 43/571 hidden), and add-unkeyed (341/571 -> 337/571
-hidden, still 7/76 leaked). The ledger re-pins them at the freeze commit.
+An earlier check at `4c1793b` (60 OK, 4 DIFF, 65 SKIP) showed four DIFFs.
+They were masker drift against rows that named older commits: shipped UI
+words (435 -> 444), realdev floor (22/76 -> 21/76 leaked; 3/7 -> 2/7 word
+names; 63/571 -> 51/571 hidden), exempt-keyed (57/76 -> 56/76 leaked;
+51/571 -> 43/571 hidden), and add-unkeyed (341/571 -> 337/571 hidden, still
+7/76 leaked). Those four rows now name the freeze commit and carry its
+values, and the earlier values are in their source cells.
 
 The R1b gate rows are `SKIP not from a clone`: the model file is private, and
 the checker does not compare them with `eval/gates/r1b.md`.
 
-There are no remaining `SKIP no check yet` rows in this ledger snapshot.
+Of the 288 SKIPs, 115 are `SKIP no check yet`: rows added to the ledger
+after the checker was written, which it reads but does not re-measure.
 Frozen/pairs, unavailable measurements, targets and qualitative statements
-account for the remaining SKIPs. The complete run took 75.6 seconds on dev1,
-including four E7 runs; no timeout fallback was needed. Rerun the command to
-audit a newer ledger.
+account for the rest. Rerun the command to audit a newer ledger.
 
 ## Tests
 

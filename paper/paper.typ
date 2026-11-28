@@ -180,8 +180,9 @@ Our contributions:
   (@model). Scored once on the frozen sets, it missed the target fixed before training on both counts. On top
   of the floor it leaks 6 of 160 values where the floor leaks 11, with 17 more harmless words hidden (@e6).
   Two small reviewers that still see the word stand next to it: 100 KB of boosted trees and a 93 KB
-  transformer. On development data the trees leak no more than the 7.4 MB model they would replace; the leaks
-  of both over three seeds are #tbd[leaks of 63 by seed]. Neither is scored on the frozen sets yet (@small).
+  transformer. On development data the trees leak none of 63 values in each of three seeds, where a 7.4 MB
+  transformer trained on the same rows leaks 1. The small transformer leaks between 0 and 3 over three seeds
+  of two recipes, where its 7.4 MB teacher leaks 1. Neither is scored on the frozen sets yet (@small).
 + *The layer it runs in.* An on-device layer that any agent has to go through: the default-deny floor, a
   composition in which the model can only add masking, a policy for typing values back, and the cost of
   running a detector on the phone (@setting, @phone).
@@ -1101,10 +1102,11 @@ hide the same 4 of 33 harmless words in the first fold and none of 3 in the seco
 
 = Small reviewers <small>
 
-#claim[On development data, 100 KB of boosted trees leak no more than the 7.4 MB model they would replace. A
-  93 KB transformer run as plain code keeps most of that model's AUC on unseen templates, and its leaks over
-  three seeds are #tbd[its leaks of 63 by seed]. Neither has been scored on the frozen sets or run on a
-  phone.]
+#claim[On development data, 100 KB of boosted trees leak no more than the 7.4 MB model they would replace, in
+  each of three seeds. A
+  93 KB transformer run as plain code keeps most of that model's AUC on unseen templates and leaks between 0
+  and 3 of 63 values depending on the seed, where that model leaks 1. Neither has been scored on the frozen
+  sets or run on a phone.]
 
 The model on top of the floor reviews the floor's candidates, and we call it the reviewer. The unfactorized
 reviewer of @unfact has 1.85 million parameters in a 7.4 MB file and runs through an inference runtime. This
@@ -1130,13 +1132,19 @@ more than quantising does. At about the same size, 955,712 against 965,820 bytes
 held-out AUC of 0.931 where 4-bit weights keep 0.955.
 
 A smaller shape saves more than precision does. A student with 2 layers, width 32 and 4,096 ids has 158,594
-parameters, and at 4 bits its file is 92,632 bytes, 80 times smaller than the 32-bit original. The sweep
-trained one seed of it in each of two ways. Trained on the labels alone, with no teacher, that seed has a
-held-out AUC of 0.945 against the large model's 0.955, and on top of the floor it leaks none of the 63 values
-where the large model leaks one. Its distilled twin has 0.947 and leaks one (@fig-sizefront). One seed does
-not separate the two students, and it does not show how far the leaks move from seed to seed:
-#tbd[leaks of 63 and held-out AUC over three seeds of each student, and the student picked for the frozen
-sets by the rule written down before those seeds finished]. #tbd[the pruned and the quantisation-aware points; the same sweep for the factorized model]
+parameters, and at 4 bits its file is 92,632 bytes, 80 times smaller than the 32-bit original. We trained it
+in two ways, three seeds each. Trained on the labels alone, with no teacher, it has held-out AUCs of 0.9449,
+0.9434 and 0.9363 against the large model's 0.9552, and on top of the floor it leaks 0, 2 and 3 of the 63
+values, where the large model leaks one. Distilled from the large model it has 0.9471, 0.9410 and 0.9455 and
+leaks 1, 2 and 2 (@fig-sizefront). The zero belongs to one seed: the other five runs leak between 1
+and 3.
+
+The candidate for the frozen sets was picked by a rule written down before the second and third seeds had
+finished: the recipe with the higher mean held-out AUC, and within it the seed with the median AUC. The
+development set's leaks take no part in it. The means are 0.9445 with the teacher and 0.9415 without, so the
+candidate is the distilled student's third seed, which leaks 2 of the 63. With the rules at the freeze commit
+(`5fd5a84`) and the threshold set on the development set, it leaves the floor's 3 leaks of 63 as they are at
+the floor's own over-masking, and leaks 2 when allowed 17 more harmless words. #tbd[the pruned and the quantisation-aware points; the same sweep for the factorized model]
 
 #slot("sizefront", [A reviewer of 92,632 bytes keeps most of the 7.4 MB model's transfer. Each panel is drawn over the bytes of the weight file, on a logarithmic axis: AUC on
   five held-out template families, accuracy on the generated development pairs with 95% bootstrap intervals,
@@ -1206,13 +1214,18 @@ for or against the factorization of @factor.
     [nothing (the floor alone)], [rules], [4], [4], [3], [n/a], [72.4], [n/a],
     [transformer 4×128#super[a]], [7.46 MB], [2], [2], [1], [0.9571], [73.0], [8.3],
     [boosted trees], [99.9 KB], [0], [0], [0], [0.9685], [87.2], [11.0],
+    [transformer 4×128, the trees' rows#super[e]], [TBD], [1], [TBD], [TBD], [0.9604], [72.5], [5.3],
     [transformer 2×48, labels only#super[c]], [712.6 KB], [1], [1], [0], [0.9497], [76.0], [TBD],
     [byte-level model], [TBD], [TBD], [TBD], [TBD], [TBD], [TBD], [TBD],
     table.hline(stroke: 0.4pt),
     table.cell(colspan: 8)[_scored in the compression sweep_],
     [transformer 4×128, 32-bit#super[b]], [7.41 MB], [1], [1], [1], [0.9552], [TBD], [TBD],
-    [transformer 2×32, 4-bit, no teacher], [92.6 KB], [0], [0], [0], [0.9449], [TBD], [TBD],
-    [transformer 2×32, 4-bit, distilled], [92.6 KB], [1], [1], [0], [0.9471], [TBD], [TBD],
+    [transformer 2×32, 4-bit, no teacher, seed 0], [92.6 KB], [0], [0], [0], [0.9449], [TBD], [TBD],
+    [#h(1em) seed 1], [], [2], [2], [1], [0.9434], [], [],
+    [#h(1em) seed 2], [], [3], [3], [2], [0.9363], [], [],
+    [transformer 2×32, 4-bit, distilled, seed 0], [92.6 KB], [1], [1], [0], [0.9471], [TBD], [TBD],
+    [#h(1em) seed 1], [], [2], [2], [2], [0.9410], [], [],
+    [#h(1em) seed 2#super[d]], [], [2], [2], [1], [0.9455], [], [],
     table.hline(stroke: 0.7pt),
   ),
   caption: [Small reviewers on development data, with the rules at `f1b50e2`. Leaks are floor plus model on
@@ -1222,14 +1235,16 @@ for or against the factorization of @factor.
     families the scored model never trained on. Devhard is the share of its 1,260 values caught, in percent, when the model may hide 11
     harmless words more than the floor. The last column is recall in percent on those families at a
     false-positive rate of 0.1%, with the threshold set on their own harmless words. The two blocks use different held-out rows and different training data, so
-    each small model is compared with the transformer of its own block. Every row is one seed of its model, the trees' their
-    seed 0; the other seeds are #tbd[leaks over three seeds of the trees and of the two small transformers].
+    each small model is compared with the transformer of its own block. Every row is one seed of its model.
+    The two small transformers have three seeds each, one row per seed. The trees' row is their seed 0, and their seeds 1 and 2 also leak 0 of 63 and 0 of 76.
     Every TBD cell is unmeasured.
     #super[a] The bake-off's reference, trained without the five held-out families.
     #super[b] The sweep's teacher.
     #super[c] A student of 172,978 parameters from an experiment that added the judge's preferences between
     pairs to the loss. They did not help, and this row is trained on labels alone. Its AUC is from the same
-    recipe and seed trained without the five families.],
+    recipe and seed trained without the five families.
+    #super[d] The candidate for the frozen sets.
+    #super[e] The reference's recipe trained once on exactly the rows the trees see.],
 ) <tab-small>
 
 #slot("smallrev", [At about 100 KB, boosted trees leak no more values on the development set than a 7.46 MB
@@ -1246,11 +1261,10 @@ for or against the factorization of @factor.
 @tab-small puts the two small reviewers next to the transformer each was measured against, and
 @fig-smallrev draws them. The trees' row is their seed 0, the candidate named for the frozen sets. It leaks
 none of the 63 values where the reference transformer leaks 2, and none of the 7 common-word names where it
-leaks one (#tbd[the trees' other two seeds on the 63]). Their AUC on the held-out families is 0.9685 against 0.9571, and between 0.965 and 0.969 over three
+leaks one. Seeds 1 and 2 also leak none of the 63. Their AUC on the held-out families is 0.9685 against 0.9571, and between 0.965 and 0.969 over three
 seeds. On devhard they catch 87.2% of the values against 73.0%, where the floor alone catches 72.4%. The
-4-bit transformer of 92.6 KB gives up 0.010 of held-out AUC against its teacher in the sweep's one seed. That
-seed leaks none of the 63 and its distilled twin one, where the teacher leaks one; the other seeds are
-#tbd[their leaks of 63].
+4-bit transformers of 92.6 KB give up between 0.008 and 0.019 of held-out AUC against their teacher, and over
+their seeds they leak between 0 and 3 of the 63 values where the teacher leaks one.
 A third small model is a transformer of 172,978 parameters in a 712.6 KB file, trained on labels alone. It
 leaks 1, 2 and 1 of the 63 values over three seeds and catches 76.0% of devhard in the seed of the table. It
 comes from an experiment that added the judge's preferences between pairs to the loss, which did not help.
@@ -1272,8 +1286,9 @@ each system's threshold is chosen on that same set. Zero against two is two valu
 each app is chosen on the other apps only, the trees still leak none of the 63, the reference transformer
 still leaks 2, and the trees hide 126 harmless words to the transformer's 112.
 
-*Seeds.* Every point of the compression sweep is one seed, and the trees' row on the real screens is their
-seed 0. #tbd[leaks of 63 over three seeds, for the trees and for the small transformer] The trees' devhard
+*Seeds.* The trees leak none of the 63 values in each of three seeds. The small transformers move: 0, 2 and
+3 without the teacher and 1, 2 and 2 with it, so one seed's count on this set says little. Every other point
+of the compression sweep is one seed. The trees' devhard
 recall moves between 87.2 and
 92.1 over three seeds of one recipe, because devhard repeats each layout 20 times and one word of chrome can
 set the threshold. The gap to the transformer's 73.0 is larger than that on every seed.
@@ -1281,7 +1296,10 @@ set the threshold. The gap to the transformer's 73.0 is larger than that on ever
 *Model or data.* The reference transformer was trained on an older state of the generator than the trees,
 which also had corrected labels and newer templates, and it is one model trained without the five held-out
 families, where the trees' other columns come from a model trained on all of them. The gap between the two
-mixes model and data. #tbd[the transformer trained on exactly the trees' rows] The compression sweep used a
+therefore mixed model and data, so we trained the transformer once on exactly the rows the trees see. It moves
+little: 0.9604 on the held-out families against 0.9571, 72.5% of devhard against 73.0%, and 1 of 63 leaked
+against 2. On the same rows the trees stay ahead, with 0.9685, 87.2% and none leaked, so the gap is the model
+and not the data. That control is one seed. The compression sweep used a
 third state of the data, which is why its rows are compared only with its own teacher.
 
 *At a strict false-positive rate nothing is good.* On unseen families, at 0.1% false positives, the reference
@@ -1324,9 +1342,12 @@ screen). Neither small reviewer has an ArkTS port.
 
 @tab-small-frozen is the plan for the test. Each small reviewer gets what the unfactorized model got
 (@app-r1b): one candidate written down before it is scored, and one scoring on the test set and the pairs set
-by the owner of those sets. For the trees the candidate is named, with the hash of its file; its features,
-the model and the threshold have to be rebuilt on the rules as they stand when the floor is frozen.
-#tbd[the transformer's candidate and the rule that picks it among its seeds] Until that table is filled, this
+by the owner of those sets. For the trees the candidate is named, with the hash of its file, and was rebuilt
+on the rules of the freeze commit (`5fd5a84`) with its threshold set on the development set. There, at the
+floor's own over-masking, floor plus trees leaks 2 of the 63 values where the floor leaks 3, and allowed 17
+more harmless words it leaks none.
+For the transformer the candidate is the distilled student's third seed, also named with the hash of its
+file, with its two thresholds set on the development set at the freeze commit. Until that table is filled, this
 section claims only what its first line says, on development data, about files 75 to 80 times smaller than the
 model they would replace.
 
@@ -1406,7 +1427,7 @@ the test set, the unfactorized one, missed its bar: at the floor's budget it add
 
 *The small reviewers are development results.* The 93 KB transformer and the 100 KB trees of @small were chosen
 and scored on development data, on a real-screen set of 63 values whose thresholds were set on that same set,
-and the numbers shown for that set are one seed of each model. They have not been scored on the frozen
+on which the small transformer's leaks move between 0 and 3 from seed to seed. They have not been scored on the frozen
 sets, and they have not run on a phone.
 
 *One assumption carries the formula.* The sum of a word term and a context term is exact only if word and
@@ -1470,8 +1491,8 @@ frozen ones.
 
 The identity and the benchmark stand without that model: every string-only detector we ran met the 50%
 exactly. The other result is on development data. There, 100 KB of boosted trees leak no more values than the
-7.4 MB model they would replace, and a 93 KB transformer that runs as plain code leaks
-#tbd[its leaks of 63 over three seeds] (@small).
+7.4 MB model they would replace, in each of three seeds, and a 93 KB transformer that runs as plain code leaks between 0 and 3 of 63
+over three seeds of two recipes, where its 7.4 MB teacher leaks 1 (@small).
 #if small-outcome == "holds" [
   Scored once on the frozen sets, they held: #tbd[their leaks and node-pair accuracy].
 ] else if small-outcome == "fails" [
