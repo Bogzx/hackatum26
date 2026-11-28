@@ -1,6 +1,7 @@
+import { OwnerSecretsResult } from 'blindfold_core';
 import {
-  checkSecretValue, OwnerSecret, OwnerSecretStore, SecretFailed, SecretKind, SecretList, SecretListResult,
-  SecretNotFound, SecretRemoved, SecretRemoveResult, SecretSaved, SecretSaveResult, sortSecrets
+  checkSecretValue, loadResultOf, OwnerSecret, OwnerSecretStore, SecretFailed, SecretKind, SecretList,
+  SecretListResult, SecretNotFound, SecretRemoved, SecretRemoveResult, SecretSaved, SecretSaveResult, sortSecrets
 } from './OwnerSecrets';
 
 // In memory, for tests and screens that run without the secure store. Same validation as the real store.
@@ -18,6 +19,10 @@ export class FakeOwnerSecrets implements OwnerSecretStore {
     }
     const r: SecretSaved = { kind: 'ok' };
     return r;
+  }
+
+  async load(): Promise<OwnerSecretsResult> {
+    return loadResultOf(await this.list());
   }
 
   async list(): Promise<SecretListResult> {
