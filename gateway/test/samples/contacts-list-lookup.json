@@ -1,0 +1,11 @@
+[
+  {"id": 0, "role": "root", "text": "", "hint": "", "bounds": [0, 0, 360, 720], "flags": [], "parent": -1},
+  {"id": 1, "role": "Button", "text": "", "hint": "contact list contacts title guide", "bounds": [256, 47, 296, 87], "flags": ["clickable"], "parent": 0},
+  {"id": 2, "role": "Button", "text": "", "hint": "contact list contacts more", "bounds": [304, 47, 344, 87], "flags": ["clickable"], "parent": 0},
+  {"id": 3, "role": "Text", "text": "Contacts", "hint": "", "bounds": [16, 106, 145, 141], "flags": [], "parent": 0},
+  {"id": 4, "role": "SearchField", "text": "", "hint": "Search 0 contacts", "bounds": [52, 159, 312, 199], "flags": ["editable"], "parent": 0},
+  {"id": 5, "role": "Text", "text": "No contacts", "hint": "", "bounds": [120, 535, 240, 551], "flags": [], "parent": 0},
+  {"id": 6, "role": "Text", "text": "Phone", "hint": "", "bounds": [45, 675, 75, 687], "flags": [], "parent": 0},
+  {"id": 7, "role": "Text", "text": "Contacts", "hint": "", "bounds": [159, 675, 201, 687], "flags": [], "parent": 0},
+  {"id": 8, "role": "Text", "text": "Favorites", "hint": "", "bounds": [279, 675, 322, 687], "flags": [], "parent": 0}
+]

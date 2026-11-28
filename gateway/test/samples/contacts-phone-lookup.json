@@ -1,0 +1,17 @@
+[
+  {"id": 0, "role": "root", "text": "", "hint": "", "bounds": [0, 0, 360, 720], "flags": [], "parent": -1},
+  {"id": 1, "role": "Button", "text": "", "hint": "dialer contacts title guide", "bounds": [304, 47, 344, 87], "flags": ["clickable"], "parent": 0},
+  {"id": 2, "role": "Text", "text": "Phone", "hint": "", "bounds": [16, 106, 107, 141], "flags": [], "parent": 0},
+  {"id": 3, "role": "Button", "text": "", "hint": "", "bounds": [18, 161, 180, 197], "flags": ["clickable"], "parent": 0},
+  {"id": 4, "role": "Button", "text": "", "hint": "", "bounds": [181, 161, 343, 197], "flags": ["clickable"], "parent": 0},
+  {"id": 5, "role": "Text", "text": "All", "hint": "", "bounds": [82, 165, 115, 193], "flags": [], "parent": 0},
+  {"id": 6, "role": "Text", "text": "Missed", "hint": "", "bounds": [231, 165, 292, 193], "flags": [], "parent": 0},
+  {"id": 7, "role": "Text", "text": "Call log is empty", "hint": "", "bounds": [127, 343, 233, 359], "flags": [], "parent": 0},
+  {"id": 8, "role": "Button", "text": "", "hint": "dialer contacts single", "bounds": [43, 564, 99, 620], "flags": ["clickable"], "parent": 0},
+  {"id": 9, "role": "Button", "text": "", "hint": "dialer view contacts call", "bounds": [152, 564, 208, 620], "flags": ["clickable"], "parent": 0},
+  {"id": 10, "role": "Button", "text": "", "hint": "dialer contacts delete", "bounds": [262, 564, 318, 620], "flags": ["clickable"], "parent": 0},
+  {"id": 11, "role": "Text", "text": "Phone", "hint": "", "bounds": [45, 675, 75, 687], "flags": [], "parent": 0},
+  {"id": 12, "role": "Text", "text": "Contacts", "hint": "", "bounds": [159, 675, 201, 687], "flags": [], "parent": 0},
+  {"id": 13, "role": "Text", "text": "Favorites", "hint": "", "bounds": [279, 675, 322, 687], "flags": [], "parent": 0},
+  {"id": 14, "role": "Button", "text": "", "hint": "dialer contacts dial", "bounds": [152, 676, 208, 692], "flags": ["clickable"], "parent": 0}
+]
