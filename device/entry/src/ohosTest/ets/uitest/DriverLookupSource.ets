@@ -2,7 +2,7 @@ import { Component, Driver, MatchPattern, On, ON, UiWindow } from '@kit.TestKit'
 import { inputMethod } from '@kit.IMEKit';
 import { CommonWords, NO_PARENT, ObserveError, RawNode, RawScreen, withKeyHints } from 'blindfold_core';
 import { isHidden, LayoutRead, LayoutResult, OWN_WINDOW } from './LayoutScreen';
-import { ScreenSource } from './UiTestScreenReader';
+import { ScreenProbe, ScreenSource } from './UiTestScreenReader';
 
 // A ScreenSource for the Mate, where the test app cannot read a layout dump by any route. One Driver lookup per
 // component type, then only the properties the planner needs: text and bounds for every node, hint and focus for
@@ -90,6 +90,12 @@ export function withWrapperKeys(found: Found[], wrappers: Wrapper[]): Found[] {
   });
 }
 
+// The probe's fingerprint: the front app and its window, the keyboard, how many components each lookup finds, and
+// the text of every field in the window (a typed text changes no count).
+function fingerprintOf(app: string, window: number[], keyboard: boolean, counts: number[], fields: string[]): string {
+  return [app, window.join(','), keyboard ? 'kb' : '', counts.join(','), fields.join('\u0000')].join('|');
+}
+
 function inside(b: number[], w: number[]): boolean {
   return b.length === 4 && w.length === 4 && b[2] > b[0] && b[3] > b[1] && b[0] >= w[0] && b[1] >= w[1] &&
     b[2] <= w[2] && b[3] <= w[3];
@@ -174,7 +180,7 @@ export function lookupScreen(app: string, window: number[], found: Found[], keyb
   return new LayoutRead(screen, keys, keyboardShown);
 }
 
-export class DriverLookupSource implements ScreenSource {
+export class DriverLookupSource implements ScreenSource, ScreenProbe {
   private driver: Driver;
   private ownBundle: string;
   private words: CommonWords;
@@ -211,10 +217,13 @@ export class DriverLookupSource implements ScreenSource {
         }
       }
       const pickers = found.slice();
+      const counts: number[] = [];
+      const fields: string[] = [];
       for (const t of TEXT_TYPES.concat(INPUT_TYPES)) {
         const editable = INPUT_TYPES.indexOf(t) >= 0;
         const on = scoped ? ON.type(t).inWindow(app) : ON.type(t);
         const comps: Component[] | null = await this.driver.findComponents(on);
+        counts.push((comps ?? []).length);
         for (const c of comps ?? []) {
           const b = await c.getBounds();
           const bounds = [b.left, b.top, b.right, b.bottom];
@@ -227,12 +236,18 @@ export class DriverLookupSource implements ScreenSource {
           const framed = pickerOf(new Found(t, text, '', bounds, false, ''), pickers) !== undefined;
           const key = t === 'Button' && text === '' && !framed ? await c.getId() : '';
           found.push(new Found(t, text, hint, bounds, focused, key));
+          if (editable) {
+            fields.push(text);
+          }
         }
       }
       await this.markPickerItems(scoped, app, pickers, found);
-      await this.readControls(scoped, app, window, found);
+      await this.readControls(scoped, app, window, found, counts);
       const wrappers = await this.readWrappers(scoped, app, found);
-      return lookupScreen(app, window, withWrapperKeys(found, wrappers), await this.keyboardShown(), this.words);
+      const keyboard = await this.keyboardShown();
+      const read = lookupScreen(app, window, withWrapperKeys(found, wrappers), keyboard, this.words);
+      read.fingerprint = fingerprintOf(app, window, keyboard, counts, fields);
+      return read;
     } catch (e) {
       return failure('failed', errorText(e as Object));
     }
@@ -256,22 +271,67 @@ export class DriverLookupSource implements ScreenSource {
     }
   }
 
+  // The same lookups as read(), without the per-component properties except the fields' bounds and text: about a
+  // third of a read on the Mate. '' when it cannot tell (no window, our own window, a failed lookup).
+  async fingerprint(): Promise<string> {
+    try {
+      const w: UiWindow = await this.driver.findWindow({ active: true });
+      if (w === null || w === undefined) {
+        return '';
+      }
+      const app = await w.getBundleName();
+      if (app === this.ownBundle) {
+        return '';
+      }
+      const r = await w.getBounds();
+      const window = [r.left, r.top, r.right, r.bottom];
+      const scoped = (await this.driver.findComponent(ON.inWindow(app))) !== null;
+      const within = (on: On): On => scoped ? on.inWindow(app) : on;
+      const counts: number[] = [];
+      const fields: string[] = [];
+      for (const t of TEXT_TYPES.concat(INPUT_TYPES)) {
+        const comps: Component[] = (await this.driver.findComponents(within(ON.type(t)))) ?? [];
+        counts.push(comps.length);
+        if (INPUT_TYPES.indexOf(t) >= 0) {
+          for (const c of comps) {
+            if ((await this.boundsIn(c, window)).length === 4) {
+              fields.push(await c.getText());
+            }
+          }
+        }
+      }
+      counts.push(((await this.driver.findComponents(within(ON.checkable(true)))) ?? []).length);
+      counts.push(((await this.driver.findComponents(within(ON.type('Slider')))) ?? []).length);
+      counts.push(((await this.driver.findComponents(within(ON.type('Image').clickable(true)))) ?? []).length);
+      return fingerprintOf(app, window, await this.keyboardShown(), counts, fields);
+    } catch (e) {
+      return '';
+    }
+  }
+
   // Switches, check boxes and radios (any checkable type), sliders, and clickable images that have a developer key.
-  private async readControls(scoped: boolean, app: string, window: number[], found: Found[]): Promise<void> {
+  private async readControls(scoped: boolean, app: string, window: number[], found: Found[], counts: number[]):
+    Promise<void> {
     const within = (on: On): On => scoped ? on.inWindow(app) : on;
-    for (const c of (await this.driver.findComponents(within(ON.checkable(true)))) ?? []) {
+    const checkables: Component[] = (await this.driver.findComponents(within(ON.checkable(true)))) ?? [];
+    counts.push(checkables.length);
+    for (const c of checkables) {
       const bounds = await this.boundsIn(c, window);
       if (bounds.length === 4) {
         found.push(new Found(await c.getType(), '', '', bounds, false, await c.getId(), true, await c.isChecked()));
       }
     }
-    for (const c of (await this.driver.findComponents(within(ON.type('Slider')))) ?? []) {
+    const sliders: Component[] = (await this.driver.findComponents(within(ON.type('Slider')))) ?? [];
+    counts.push(sliders.length);
+    for (const c of sliders) {
       const bounds = await this.boundsIn(c, window);
       if (bounds.length === 4) {
         found.push(new Found('Slider', await c.getText(), '', bounds, false, await c.getId()));
       }
     }
-    for (const c of (await this.driver.findComponents(within(ON.type('Image').clickable(true)))) ?? []) {
+    const images: Component[] = (await this.driver.findComponents(within(ON.type('Image').clickable(true)))) ?? [];
+    counts.push(images.length);
+    for (const c of images) {
       const bounds = await this.boundsIn(c, window);
       const key = bounds.length === 4 ? await c.getId() : '';
       if (key !== '') {

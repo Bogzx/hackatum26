@@ -133,6 +133,25 @@ export default function uiTestLookupTest() {
       expect(JSON.stringify(viaLookup)).assertEqual(JSON.stringify(labelled(await observe(dump))));
     });
 
+    // The probe that spares the Mate a second full read per step: it matches a read of a screen at rest, and a
+    // text typed into the field (no count changes) makes it differ.
+    it('the_probe_matches_a_screen_at_rest_and_notices_a_typed_text', 0, async () => {
+      const driver = Driver.create();
+      const lookup = new DriverLookupSource(driver, AGENT_BUNDLE, defaultWords());
+      const reader = new UiTestScreenReader(lookup, lookup);
+      const performer = new UiTestActionPerformer(driver, reader);
+      const s = await openLandlord(reader, performer);
+      const read = await lookup.read() as LayoutRead;
+      const t0 = Date.now();
+      const probe = await lookup.fingerprint();
+      console.info(`BFUIT probe ${Date.now() - t0} ms`);
+      expect(read.fingerprint !== '').assertTrue();
+      expect(probe).assertEqual(read.fingerprint);
+      const composer = idOf(s, (n: RawNode) => n.role === 'TextInput');
+      expect((await performer.perform({ type: 'set_text', target: composer, value: 'x' })).kind).assertEqual('ok');
+      expect(await lookup.fingerprint() === read.fingerprint).assertFalse();
+    });
+
     // The performer works on lookup reads too: a value typed into the field and read back, a second one
     // replacing it.
     it('typing_works_through_a_lookup_read', 0, async () => {
