@@ -1,0 +1,6 @@
+{"thought":"The invoice is in the chat.","action":{"type":"open_app","app":"org.blindfold.fixture.chat"}}
+{"thought":"Open the landlord conversation.","action":{"type":"tap","target":{"text":"Landlord"}}}
+{"thought":"Go to the bank.","action":{"type":"open_app","app":"org.blindfold.fixture.bank"}}
+{"thought":"Start a transfer.","action":{"type":"tap","target":{"text":"New transfer"}}}
+{"thought":"Blindfold is off, so the IBAN is plain text.","action":{"type":"type","target":{"hint":"IBAN"},"text":"DE89 3704 0044 0532 0130 00"}}
+{"thought":"IBAN filled.","action":{"type":"done","summary":"IBAN filled"}}
