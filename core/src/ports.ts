@@ -5,7 +5,10 @@ import {
   ActionOutcome,
   AppListResult,
   Approval,
+  ImageTextResult,
   ObserveResult,
+  OwnerSecretsResult,
+  PiiResult,
   PlanResult,
   UserAnswer,
 } from './result';
@@ -91,4 +94,35 @@ export interface UserChannel {
 export interface Clock {
   nowMs(): number; // UTC epoch milliseconds
   sleep(ms: number): Promise<void>;
+}
+
+// A span of screen text the rules left as free text, with the context it appeared in. Raw text: the detector
+// runs on the device. `id` matches the verdict to the candidate.
+export interface PiiCandidate {
+  id: number;
+  text: string;
+  role: string; // the node's role
+  label: string; // the field label the node belongs to ('' when it has none)
+  neighbours: string[]; // raw texts of the nodes around it, in reading order
+}
+
+// Decides per span whether it is personal data. It may only make masking stricter: the rules mask first.
+export interface PiiDetector {
+  detect(candidates: PiiCandidate[]): Promise<PiiResult>;
+}
+
+// An image node of the last observed screen.
+export interface ImageNode {
+  id: number;
+  bounds: number[]; // x1, y1, x2, y2
+}
+
+// Reads the text shown inside an image node (screen capture, crop, OCR on the device).
+export interface ImageText {
+  read(node: ImageNode): Promise<ImageTextResult>;
+}
+
+// The values the owner saved on the phone (encrypted store): always masked, tagged by their kind.
+export interface OwnerSecrets {
+  load(): Promise<OwnerSecretsResult>;
 }
