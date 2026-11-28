@@ -1,9 +1,10 @@
 import { asset } from '@kit.AssetStoreKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { util } from '@kit.ArkTS';
+import { OwnerSecretsResult } from 'blindfold_core';
 import {
-  checkSecretValue, OwnerSecret, OwnerSecretStore, SECRET_KINDS, SecretFailed, secretFailed, SecretFailure,
-  SecretKind, SecretList, SecretListResult, SecretNotFound, SecretRemoved, SecretRemoveResult, SecretSaved,
+  checkSecretValue, loadResultOf, OwnerSecret, OwnerSecretStore, SECRET_KINDS, SecretFailed, secretFailed,
+  SecretFailure, SecretKind, SecretList, SecretListResult, SecretNotFound, SecretRemoved, SecretRemoveResult, SecretSaved,
   SecretSaveResult, sortSecrets
 } from './OwnerSecrets';
 
@@ -58,6 +59,10 @@ export class AssetOwnerSecrets implements OwnerSecretStore {
     } catch (e) {
       return failure(e);
     }
+  }
+
+  async load(): Promise<OwnerSecretsResult> {
+    return loadResultOf(await this.list());
   }
 
   async list(): Promise<SecretListResult> {

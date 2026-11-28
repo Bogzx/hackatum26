@@ -1,0 +1,126 @@
+"""Reader, span-mapping and prediction-format tests on real inputs: the frozen test set's files (read
+only, for their format; nothing here trains) and dumps cut from dev1 (synthetic personal data)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from common.predictions import RunMeta, read_predictions, write_run
+from common.screens import load_dump, load_dumps, load_test_screens
+from common.textmap import Entity, chunk_lines, screen_chunks, spans_from_chunks, spans_from_texts
+
+DATA = Path(__file__).parent / "data"
+TESTSET = Path(__file__).resolve().parents[2] / "eval" / "testset"
+
+
+@pytest.fixture(scope="module")
+def testset():
+    return load_test_screens(TESTSET)
+
+
+def screen_of(testset, screen_id):
+    return next(s for s in testset[0] if s.screen_id == screen_id)
+
+
+def test_every_scored_node_is_a_span_so_no_test_node_goes_unpredicted(testset):
+    screens, scored = testset
+    assert len(scored) == 308
+    spans = {s.span_id: s for sc in screens for s in sc.spans}
+    assert all(spans[i].field == "text" for i in scored)
+
+
+def test_a_form_value_follows_its_hint_so_context_models_see_the_field_label(testset):
+    screen = screen_of(testset, "bank-form-a")
+    lines = screen_chunks(screen, 10_000)[0].text.split("\n")
+    assert lines.index("Zsófia Nagy") == lines.index("Recipient name") + 1
+    value = next(s for s in screen.spans if s.text == "Zsófia Nagy")
+    assert value.span_id == "bank-form-a:6" and value.hint == "Recipient name"
+
+
+def test_entity_offsets_land_on_the_value_in_the_nodes_own_text(testset):
+    screen = screen_of(testset, "bank-form-a")
+    chunks = screen_chunks(screen, 10_000)
+    line_start = next(a for a, _, t in chunks[0].lines if t == "Zsófia Nagy")
+    out = spans_from_chunks(screen, chunks, [[Entity(line_start, line_start + 11, 0.9, "person")]])
+    value = next(s for s in screen.spans if s.span_id == "bank-form-a:6")
+    (e,) = out["bank-form-a:6"]
+    assert value.text[e.start : e.end] == "Zsófia Nagy"
+    assert out["bank-form-a:6:hint"] == []
+
+
+def test_a_multiline_node_keeps_its_offsets_in_screen_mode(testset):
+    screen = screen_of(testset, "note-recipe")
+    node = next(s for s in screen.spans if s.span_id == "note-recipe:18")
+    chunks = screen_chunks(screen, 10_000)
+    chunk, (a, _b, _) = next(
+        (c, ln) for c in chunks for ln in c.lines if ln[2] == node.text.replace("\n", " ")
+    )
+    target = node.text.index("玉米油")
+    out = spans_from_chunks(
+        screen, chunks, [[Entity(a + target, a + target + 3, 0.5, "x")] if c is chunk else [] for c in chunks]
+    )
+    (e,) = out["note-recipe:18"]
+    assert node.text[e.start : e.end] == "玉米油"
+
+
+def test_entities_past_a_nodes_end_are_clipped_to_it():
+    from common.screens import Span
+
+    s = Span("a:1", "a", "Ana", "text", "Text", "app", (), "", "", "")
+    assert spans_from_texts([s], [[Entity(1, 9, 0.7, "p")]]) == {"a:1": [Entity(1, 3, 0.7, "p")]}
+
+
+def test_chunks_never_exceed_the_limit_unless_one_line_is_longer():
+    chunks = chunk_lines("b", ["aaaa", "bb", "cccccccccc", "d"], max_chars=7)
+    assert [c.text for c in chunks] == ["aaaa\nbb", "cccccccccc", "d"]
+    for c in chunks:
+        for start, end, line in c.lines:
+            assert c.text[start:end] == line
+
+
+def test_dump_input_reads_hints_before_values_and_refuses_raw_dumps():
+    screen = load_dump(DATA / "contacts-3.json")
+    lines = screen_chunks(screen, 10_000)[0].text.split("\n")
+    assert lines.index("Ana Kovač") == lines.index("Name") + 1
+    with pytest.raises(ValueError, match="raw uitest dump"):
+        load_dump(DATA / "dialer-1-cut.raw.json")
+    assert [s.screen_id for s in load_dumps([DATA])] == ["chat-thread", "contacts-3"]
+
+
+def _meta():
+    return RunMeta("s", "v", "m", "mit", "1 MB", 0, "cuda", "screen", 1, 1, 1.0, 1.0, "cmd")
+
+
+def test_written_file_is_one_line_per_scored_node_in_the_scorers_shape(tmp_path, testset):
+    screens, scored = testset
+    text_len = {s.span_id: len(s.text) for sc in screens for s in sc.spans}
+    preds = {i: [] for i in scored}
+    preds["bank-form-a:6"] = [Entity(0, 11, 0.93, "person")]
+    path = write_run(tmp_path, "sys", scored, text_len, preds, _meta())
+    rows = [json.loads(line) for line in path.read_text().splitlines()]
+    assert [r["id"] for r in rows] == scored
+    assert next(r for r in rows if r["id"] == "bank-form-a:6")["spans"] == [
+        {"start": 0, "end": 11, "score": 0.93, "label": "person"}
+    ]
+    assert json.loads((tmp_path / "sys.meta.json").read_text())["size"] == "1 MB"
+    assert read_predictions(path)["bank-form-a:6"] == [Entity(0, 11, 0.93, "person")]
+
+
+def test_a_run_missing_a_scored_node_is_refused(tmp_path, testset):
+    _, scored = testset
+    with pytest.raises(ValueError, match="no prediction for 1"):
+        write_run(tmp_path, "sys", scored, {}, {i: [] for i in scored[1:]}, _meta())
+
+
+def test_a_span_outside_the_text_is_refused_instead_of_sent_to_the_scorer(tmp_path):
+    with pytest.raises(ValueError, match="bad span"):
+        write_run(tmp_path, "sys", ["a:1"], {"a:1": 3}, {"a:1": [Entity(2, 5, 0.5, "")]}, _meta())
+
+
+@pytest.mark.parametrize("bad", [1.2, -0.1, float("nan"), True])
+def test_a_score_outside_0_1_is_refused(tmp_path, bad):
+    with pytest.raises(ValueError, match="score must be"):
+        write_run(tmp_path, "sys", ["a:1"], {"a:1": 3}, {"a:1": [Entity(0, 3, bad, "")]}, _meta())

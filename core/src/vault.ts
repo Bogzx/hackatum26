@@ -3,7 +3,7 @@
 // has its own handle, and keeps it on every screen, so "Maria" in the task and "Maria Nowak" in a chat share one.
 
 import { compactIban } from './rules/iban';
-import { digitsOf, ValueType } from './rules/span';
+import { digitsOf, isFreeText, ValueType } from './rules/span';
 import { HandleInfo } from './wire';
 
 export interface VaultEntry {
@@ -42,6 +42,8 @@ export class Vault {
 
   // The handle for a value, issuing a new one the first time the value is seen. A value seen in a password field
   // keeps that origin whenever it was first seen elsewhere, so the password restriction is never lost.
+  // Free text is keyed on the value alone: plain TEXT seen again with a tag (NAME, ADDRESS) takes the tag, and a
+  // tag once given is never replaced, so a later screen can narrow where the value goes but never widen it.
   handleFor(type: ValueType, value: string, origin: Origin): string {
     const key = keyOf(type, value);
     const known = this.byKey.get(key);
@@ -50,11 +52,15 @@ export class Vault {
       if (entry !== undefined && origin.fieldKind === 'password') {
         entry.originFieldKind = 'password';
       }
+      if (entry !== undefined && entry.type === 'TEXT' && type !== 'TEXT') {
+        entry.type = type;
+      }
       return known;
     }
-    const n = (this.counters.get(type) ?? 0) + 1;
-    this.counters.set(type, n);
-    const handle = '<' + type + '_' + n + '>';
+    const prefix: ValueType = isFreeText(type) ? 'TEXT' : type;
+    const n = (this.counters.get(prefix) ?? 0) + 1;
+    this.counters.set(prefix, n);
+    const handle = '<' + prefix + '_' + n + '>';
     const entry: VaultEntry = {
       handle: handle,
       type: type,
@@ -139,7 +145,8 @@ export class Vault {
 }
 
 function keyOf(type: ValueType, value: string): string {
-  return type + '\u0000' + normalize(type, value);
+  const family: ValueType = isFreeText(type) ? 'TEXT' : type;
+  return family + '\u0000' + normalize(family, value);
 }
 
 // Spellings of one value that should share a handle.

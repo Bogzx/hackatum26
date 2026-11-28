@@ -1,10 +1,17 @@
-# Blindfold
+# House Rules
 
-Blindfold is an on-device layer for Oniro (OpenHarmony) that is the only part of a phone agent with access to the
-screen. The agent is meant to work in any app, while the phone replaces the private text it detects with placeholders
-such as `<IBAN_1>` before anything goes to the cloud model that plans its steps. Detection has gaps, measured under
-[Results](#results). When the model answers "type `<IBAN_1>` into this field", code on the phone types
-the real value, and only into a field where that kind of value belongs.
+People are starting to let AI agents run parts of their lives, and a phone agent has to see the screen to do it. House
+Rules lets a cloud model plan the agent's steps without sending it the private text the phone detects.
+
+It is an on-device layer for Oniro (OpenHarmony) that is the only part of a phone agent with access to the screen. The
+agent is meant to work in any app, while the phone replaces the private text it detects with placeholders such as
+`<IBAN_1>` before anything goes to the model. Detection has gaps, measured under [Results](#results). When the model
+answers "type `<IBAN_1>` into this field", code on the phone types the real value. A field where that kind of value
+belongs gets it directly; for any other, the phone refuses or asks you first.
+
+The masking has a switch, **Blindfold on/off**; off exists to compare what the cloud receives. The project was first
+called Blindfold, and the code, the bundle names, the app's labels, the panel title and the screenshots still use
+that name.
 
 We built it for the Huawei challenge at hackaTUM 2026. It leads with the Intelligence area: a general agent that
 acts across apps, with the privacy boundary on the device. The accessibility extension that reads and operates other

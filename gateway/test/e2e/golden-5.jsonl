@@ -1,0 +1,16 @@
+{"thought":"The order request is in the chat.","action":{"type":"open_app","app":"org.blindfold.fixture.chat"}}
+{"thought":"Open the conversation that asks for the party food.","action":{"type":"tap","target":{"text":"party food from the shop"}}}
+{"thought":"Two milk, one bread, three eggs, delivered to the sender; open the shop.","action":{"type":"open_app","app":"org.blindfold.fixture.shop"}}
+{"thought":"Milk 1 of 2.","action":{"type":"tap","target":{"text":"Add one Milk"}}}
+{"thought":"Milk 2 of 2.","action":{"type":"tap","target":{"text":"Add one Milk"}}}
+{"thought":"Bread.","action":{"type":"tap","target":{"text":"Add one Bread"}}}
+{"thought":"Eggs 1 of 3.","action":{"type":"tap","target":{"text":"Add one Eggs"}}}
+{"thought":"Eggs 2 of 3.","action":{"type":"tap","target":{"text":"Add one Eggs"}}}
+{"thought":"Eggs 3 of 3.","action":{"type":"tap","target":{"text":"Add one Eggs"}}}
+{"thought":"Go to delivery.","action":{"type":"tap","target":{"text":"Continue"}}}
+{"thought":"Name of the sender.","action":{"type":"type","target":{"hint":"Full name"},"text":{"capture":"deliver to ([^,]+), "}}}
+{"thought":"Phone.","action":{"type":"type","target":{"hint":"Phone"},"text":{"capture":"phone (<PHONE_[0-9]+>)"}}}
+{"thought":"Street and number.","action":{"type":"type","target":{"hint":"Street and number"},"text":{"capture":"deliver to [^,]+, ([^,]+), "}}}
+{"thought":"Post code and city.","action":{"type":"type","target":{"hint":"Post code and city"},"text":{"capture":"deliver to [^,]+, [^,]+, ([^,]+), phone"}}}
+{"thought":"Go to the review screen.","action":{"type":"tap","target":{"text":"Review order"}}}
+{"thought":"Ready for the owner to place it.","action":{"type":"done","summary":"order ready for review"}}

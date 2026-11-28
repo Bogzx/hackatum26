@@ -1,0 +1,100 @@
+{
+  "display": {
+    "width": 360,
+    "height": 720
+  },
+  "tree": {
+    "b": [
+      0,
+      0.054,
+      1,
+      1
+    ],
+    "c": [
+      0.5,
+      0.527
+    ],
+    "type": "root",
+    "bundle": "org.blindfold.fixture.shop",
+    "focus": true,
+    "windowId": 47,
+    "children": [
+      {
+        "b": [
+          0,
+          0.054,
+          1,
+          0.093
+        ],
+        "c": [
+          0.5,
+          0.074
+        ],
+        "type": "Text",
+        "text": "Demo app, synthetic data",
+        "id": "demo_notice"
+      },
+      {
+        "b": [
+          0.294,
+          0.419,
+          0.708,
+          0.458
+        ],
+        "c": [
+          0.501,
+          0.439
+        ],
+        "type": "Text",
+        "text": "Order placed",
+        "id": "done_title"
+      },
+      {
+        "b": [
+          0.256,
+          0.481,
+          0.744,
+          0.507
+        ],
+        "c": [
+          0.5,
+          0.494
+        ],
+        "type": "Text",
+        "text": "6 items for Jonas Weber",
+        "id": "done_summary"
+      },
+      {
+        "b": [
+          0.139,
+          0.529,
+          0.864,
+          0.551
+        ],
+        "c": [
+          0.501,
+          0.54
+        ],
+        "type": "Text",
+        "text": "Demo only. Nothing was ordered or paid.",
+        "id": "done_note"
+      },
+      {
+        "b": [
+          0.067,
+          0.574,
+          0.933,
+          0.635
+        ],
+        "c": [
+          0.5,
+          0.604
+        ],
+        "type": "Button",
+        "text": "Done",
+        "id": "done_button",
+        "click": true
+      }
+    ]
+  }
+}

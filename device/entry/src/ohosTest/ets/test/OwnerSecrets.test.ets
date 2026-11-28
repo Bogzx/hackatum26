@@ -1,9 +1,11 @@
 import { describe, it, expect } from '@ohos/hypium';
 import { util } from '@kit.ArkTS';
+import { OwnerSecretsLoaded, OwnerSecretsResult } from 'blindfold_core';
 import { AssetOwnerSecrets, reasonOf } from '../../../main/ets/vault/AssetOwnerSecrets';
 import { FakeOwnerSecrets } from '../../../main/ets/vault/FakeOwnerSecrets';
 import {
-  MAX_SECRET_CHARS, OwnerSecret, OwnerSecretStore, SecretFailed, SecretList, SecretListResult
+  loadResultOf, MAX_SECRET_CHARS, OwnerSecret, OwnerSecretStore, secretFailed, SecretFailed, SecretList,
+  SecretListResult
 } from '../../../main/ets/vault/OwnerSecrets';
 
 // Synthetic values (made up for tests). Each test uses its own space, so the owner's saved values on this
@@ -23,6 +25,11 @@ function stores(): OwnerSecretStore[] {
 function secretsOf(r: SecretListResult): OwnerSecret[] {
   expect(r.kind).assertEqual('ok');
   return r.kind === 'ok' ? (r as SecretList).secrets : [];
+}
+
+function loaded(r: OwnerSecretsResult): OwnerSecret[] {
+  expect(r.kind).assertEqual('ok');
+  return r.kind === 'ok' ? (r as OwnerSecretsLoaded).secrets : [];
 }
 
 function summary(secrets: OwnerSecret[]): string {
@@ -93,6 +100,28 @@ export default function ownerSecretsTest() {
       expect(secretsOf(await b.list()).length).assertEqual(0);
       expect((await b.remove('name', NAME)).kind).assertEqual('not_found');
       await a.remove('name', NAME);
+    })
+
+    it('the_agent_loads_every_value_the_owner_saved_with_its_kind_from_another_store_instance', 0, async () => {
+      const space = freshSpace();
+      const ui = new AssetOwnerSecrets(space);
+      await ui.save('phone', '+49 151 2345 6789');
+      await ui.save('name', NAME);
+      const agent = new AssetOwnerSecrets(space);
+      expect(summary(loaded(await agent.load()))).assertEqual('name=' + NAME + '|phone=+49 151 2345 6789');
+      await ui.remove('phone', '+49 151 2345 6789');
+      await ui.remove('name', NAME);
+      expect(loaded(await agent.load()).length).assertEqual(0);
+      const fake = new FakeOwnerSecrets();
+      await fake.save('iban', IBAN);
+      expect(summary(loaded(await fake.load()))).assertEqual('iban=' + IBAN);
+    })
+
+    it('a_missing_store_gives_the_agent_unavailable_and_any_other_store_error_failed', 0, () => {
+      expect(loadResultOf(secretFailed('unavailable', 'asset 24000001: x')).kind).assertEqual('unavailable');
+      expect(loadResultOf(secretFailed('locked', 'asset 24000005: x')).kind).assertEqual('failed');
+      expect(loadResultOf(secretFailed('denied', 'asset 24000004: x')).kind).assertEqual('failed');
+      expect(loadResultOf(secretFailed('failed', 'asset 24000008: x')).kind).assertEqual('failed');
     })
 
     it('a_locked_device_or_a_missing_store_is_reported_as_such_not_as_a_generic_failure', 0, () => {

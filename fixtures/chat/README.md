@@ -1,7 +1,8 @@
 # Demo Chat (fixture app, synthetic data)
 
 Bundle `org.blindfold.fixture.chat`. Three made-up contacts (Landlord, Jonas Weber, Priya Nair). The seeded
-Landlord thread asks for a rent transfer to a made-up recipient and an example IBAN. Messages are kept across
+Landlord thread asks for a rent transfer to a made-up recipient and an example IBAN; the seeded Jonas Weber thread
+asks for groceries from Demo Shop delivered to his made-up address and phone number. Messages are kept across
 restarts in the app's preferences; uninstalling the app restores the seed.
 
 ```bash

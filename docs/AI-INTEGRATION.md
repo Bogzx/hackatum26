@@ -1,6 +1,6 @@
 # AI integration
 
-The AI feature in Blindfold is a phone agent whose planner is a cloud language model. This document covers the
+The AI feature in House Rules is a phone agent whose planner is a cloud language model. This document covers the
 model, how one step runs, what leaves the phone, how data is handled, the limits and the validation. How we used AI
 tools to build the project is in [AI_WORKFLOW.md](../AI_WORKFLOW.md).
 

@@ -12,7 +12,7 @@ export function sinkVerdict(type: ValueType, field: FieldKind): SinkVerdict {
     case 'iban':
       return type === 'IBAN' ? 'allow' : 'refuse';
     case 'name':
-      return type === 'TEXT' ? 'allow' : 'refuse';
+      return type === 'TEXT' || type === 'NAME' ? 'allow' : 'refuse';
     case 'amount':
       return type === 'AMOUNT' || type === 'NUM' ? 'allow' : 'refuse';
     case 'email':

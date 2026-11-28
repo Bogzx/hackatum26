@@ -1,6 +1,12 @@
 // A typed span found in a text by a rule. `start`/`end` are string indices, end exclusive.
 
-export type ValueType = 'IBAN' | 'CARD' | 'EMAIL' | 'PHONE' | 'URL' | 'DATE' | 'AMOUNT' | 'NUM' | 'TEXT';
+// NAME and ADDRESS are free text (TEXT) with a tag from the field or label it was seen in; they only narrow where
+// the value may be typed. Free text keeps one handle (<TEXT_n>) whatever tag it gets.
+export type ValueType = 'IBAN' | 'CARD' | 'EMAIL' | 'PHONE' | 'URL' | 'DATE' | 'AMOUNT' | 'NUM' | 'TEXT' | 'NAME' | 'ADDRESS';
+
+export function isFreeText(type: ValueType): boolean {
+  return type === 'TEXT' || type === 'NAME' || type === 'ADDRESS';
+}
 
 export interface Span {
   start: number;

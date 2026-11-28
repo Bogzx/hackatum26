@@ -216,3 +216,55 @@ function startsWord(text: string, word: string): boolean {
 function isWordChar(c: number): boolean {
   return (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c >= 0xc0;
 }
+
+// The tag free text gets from the field or label it sits in: NAME in a name field or under a name label, ADDRESS
+// in or under an address one, else TEXT. A tag only narrows where the value may be typed (sink.ts), so a wrong
+// guess can refuse a value but never send one somewhere new. A label of another node counts only when it is short,
+// as a label is: a chat message above a value names nothing.
+export type FreeTextTag = 'TEXT' | 'NAME' | 'ADDRESS';
+
+const ADDRESS_WORDS: string[] = ['address', 'adresse', 'adres', 'anschrift', 'street', 'straße', 'strasse', 'ulica',
+  'city', 'stadt', 'miasto', 'miejscowość'];
+
+const MAX_LABEL_CHARS = 32;
+const MAX_LABEL_WORDS = 4;
+
+export function freeTextTag(node: RawNode, screen: RawScreen): FreeTextTag {
+  if (node.flags.indexOf('password') >= 0) {
+    return 'TEXT';
+  }
+  let label = '';
+  if (isInputNode(node)) {
+    const kind = classifyField(node, screen);
+    if (kind === 'name') {
+      return 'NAME';
+    }
+    if (kind !== 'unknown') {
+      return 'TEXT';
+    }
+    label = node.hint + ' ' + nearestLabel(node, screen);
+  } else {
+    label = nearestLabel(node, screen);
+    if (!isShortLabel(label)) {
+      return 'TEXT';
+    }
+    if (kindOf(label) === 'name') {
+      return 'NAME';
+    }
+  }
+  const text = ' ' + label.toLowerCase() + ' ';
+  for (const w of ADDRESS_WORDS) {
+    if (startsWord(text, w)) {
+      return 'ADDRESS';
+    }
+  }
+  return 'TEXT';
+}
+
+function isShortLabel(label: string): boolean {
+  const t = label.trim();
+  if (t.length === 0 || t.length > MAX_LABEL_CHARS || '.?!'.indexOf(t.charAt(t.length - 1)) >= 0) {
+    return false;
+  }
+  return t.split(' ').filter((w: string) => w.length > 0).length <= MAX_LABEL_WORDS;
+}
