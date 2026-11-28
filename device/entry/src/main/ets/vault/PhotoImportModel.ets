@@ -1,5 +1,6 @@
-import { ImageTextRead, PhotoField, photoFields, PhotoFieldsRead } from 'blindfold_core';
+import { ImageTextLine, ImageTextRead, PhotoField, photoFields, PhotoFieldsRead } from 'blindfold_core';
 import { PhotoPick, PhotoSource } from './PhotoSource';
+import { fadesBack, labelBoxOf, PhotoProgress, ScanBox, scanBoxOf, valueBoxOf } from './ScanBoxes';
 import { MAX_LABEL_CHARS, MAX_SECRET_CHARS, OwnerSecretStore, SecretFailed, SecretFailure, SecretSaveResult } from './OwnerSecrets';
 
 // closed: not shown. picking: the system picker is open. reading: OCR runs. review: the owner checks the fields.
@@ -21,17 +22,40 @@ export class PhotoDraft {
   readonly value: string;
   readonly keep: boolean;
   readonly checked: boolean;
+  readonly box: ScanBox | undefined; // where the value is on the photo, when a line of the photo matched
+  readonly labelBox: ScanBox | undefined; // where its label is printed, when a line of the photo matched
 
-  constructor(key: string, label: string, value: string, keep: boolean, checked: boolean) {
+  constructor(key: string, label: string, value: string, keep: boolean, checked: boolean,
+    box: ScanBox | undefined = undefined, labelBox: ScanBox | undefined = undefined) {
     this.key = key;
     this.label = label;
     this.value = value;
     this.keep = keep;
     this.checked = checked;
+    this.box = box;
+    this.labelBox = labelBox;
   }
 
   saveable(): boolean {
     return this.keep && this.label.trim().length > 0 && this.value.trim().length > 0;
+  }
+}
+
+class ScanProgress implements PhotoProgress {
+  private onSize: (w: number, h: number) => void;
+  private onLine: (l: ImageTextLine) => void;
+
+  constructor(onSize: (w: number, h: number) => void, onLine: (l: ImageTextLine) => void) {
+    this.onSize = onSize;
+    this.onLine = onLine;
+  }
+
+  size(width: number, height: number): void {
+    this.onSize(width, height);
+  }
+
+  line(line: ImageTextLine): void {
+    this.onLine(line);
   }
 }
 
@@ -45,6 +69,10 @@ export class PhotoImportModel {
   @Trace failure: ImportFailure = 'unreadable';
   @Trace storeReason: SecretFailure = 'failed';
   @Trace saved: number = 0;
+  @Trace photoUri: string = ''; // the picked photo, shown above the fields while this screen is open
+  @Trace seen: ScanBox[] = []; // the lines read so far, as boxes on the photo
+  @Trace photoRatio: number = 0; // width / height of the photo as read; 0 until the read has started
+  @Trace readMs: number = 0;
   private source: PhotoSource | undefined = undefined;
   private saver: PhotoDetailSaver | undefined = undefined;
   private visit: number = 0; // answers that arrive after the screen was closed are dropped
@@ -68,6 +96,10 @@ export class PhotoImportModel {
     this.visit += 1;
     const visit = this.visit;
     this.drafts = [];
+    this.seen = [];
+    this.photoUri = '';
+    this.photoRatio = 0;
+    this.readMs = 0;
     this.saved = 0;
     this.failure = 'unreadable';
     this.phase = 'picking';
@@ -83,16 +115,34 @@ export class PhotoImportModel {
       this.fail('unreadable');
       return;
     }
+    this.photoUri = picked.uri;
     this.phase = 'reading';
-    const read = await source.read(picked.uri);
+    let width = 0;
+    let height = 0;
+    const progress = new ScanProgress((w: number, h: number): void => {
+      if (visit === this.visit && w > 0 && h > 0) {
+        width = w;
+        height = h;
+        this.photoRatio = w / h;
+      }
+    }, (l: ImageTextLine): void => {
+      const box = scanBoxOf(l.bounds, width, height, fadesBack(l.text));
+      if (visit === this.visit && box !== undefined) {
+        this.seen = this.seen.concat([box]);
+      }
+    });
+    const began = Date.now();
+    const read = await source.read(picked.uri, progress);
     if (visit !== this.visit) {
       return;
     }
+    this.readMs = Date.now() - began;
     if (read.kind !== 'ok') {
       this.fail('unreadable');
       return;
     }
-    const fields = photoFields((read as ImageTextRead).lines);
+    const lines = (read as ImageTextRead).lines;
+    const fields = photoFields(lines);
     this.unused = fields.leftover.length;
     if (fields.kind !== 'ok') {
       this.phase = 'nothing';
@@ -100,25 +150,27 @@ export class PhotoImportModel {
     }
     this.drafts = (fields as PhotoFieldsRead).fields.map((f: PhotoField) => {
       this.made += 1;
-      return new PhotoDraft(`photo${this.made}`, f.label, f.value, true, f.checked);
+      const value = valueBoxOf(f, lines, width, height);
+      return new PhotoDraft(`photo${this.made}`, f.label, f.value, true, f.checked, value,
+        labelBoxOf(f, lines, width, height, value));
     });
     this.phase = 'review';
   }
 
   setLabel(key: string, label: string): void {
     this.drafts = this.drafts.map((d: PhotoDraft) => d.key === key ?
-      new PhotoDraft(d.key, label.slice(0, MAX_LABEL_CHARS), d.value, d.keep, d.checked) : d);
+      new PhotoDraft(d.key, label.slice(0, MAX_LABEL_CHARS), d.value, d.keep, d.checked, d.box, d.labelBox) : d);
   }
 
   // An edited value is no longer what the zone confirmed.
   setValue(key: string, value: string): void {
     this.drafts = this.drafts.map((d: PhotoDraft) => d.key === key && d.value !== value ?
-      new PhotoDraft(d.key, d.label, value.slice(0, MAX_SECRET_CHARS), d.keep, false) : d);
+      new PhotoDraft(d.key, d.label, value.slice(0, MAX_SECRET_CHARS), d.keep, false, d.box, d.labelBox) : d);
   }
 
   toggle(key: string): void {
     this.drafts = this.drafts.map((d: PhotoDraft) => d.key === key ?
-      new PhotoDraft(d.key, d.label, d.value, !d.keep, d.checked) : d);
+      new PhotoDraft(d.key, d.label, d.value, !d.keep, d.checked, d.box, d.labelBox) : d);
   }
 
   keptCount(): number {
@@ -162,6 +214,8 @@ export class PhotoImportModel {
     this.visit += 1;
     this.phase = 'closed';
     this.drafts = [];
+    this.seen = [];
+    this.photoUri = '';
     this.unused = 0;
   }
 

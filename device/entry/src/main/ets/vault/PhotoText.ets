@@ -3,6 +3,7 @@ import { image } from '@kit.ImageKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { DetectorFailed, DetectorUnavailable, ImageTextLine, ImageTextRead, ImageTextResult } from 'blindfold_core';
 import { TextBox } from '../vision/DbBoxes';
+import { PhotoProgress } from './ScanBoxes';
 import { readRgba, Rgba } from '../vision/Rgba';
 import { Detected, DetectFailure, TextDetector } from '../vision/TextDetector';
 import { Recognized, TextRecognizer } from '../vision/TextRecognizer';
@@ -17,6 +18,7 @@ const OVERLAP = 0.2; // of a tile's width
 // A camera photo is scaled down to this longest side before reading (memory: 4 bytes per pixel).
 const MAX_SIDE = 1600;
 const MAX_LINES = 48;
+const FRAME_MS = 40;
 
 // The text lines of a photo file the owner picked, with boxes in the photo's pixels, read on the phone with the
 // same detector and recognizer as pictures on the screen. The pixels and the text never leave this class's caller.
@@ -29,13 +31,17 @@ export class PhotoText {
     this.recognizer = new TextRecognizer(ctx);
   }
 
-  async read(source: image.ImageSource): Promise<ImageTextResult> {
+  async read(source: image.ImageSource, progress?: PhotoProgress): Promise<ImageTextResult> {
     let img: Rgba;
     try {
       img = await decode(source);
     } catch (e) {
       const r: DetectorFailed = { kind: 'failed', message: 'decode: ' + JSON.stringify(e) };
       return r;
+    }
+    if (progress !== undefined) {
+      progress.size(img.width, img.height);
+      await frame();
     }
     const t0 = Date.now();
     const boxes: TextBox[] = [];
@@ -60,6 +66,10 @@ export class PhotoText {
       if (rec.kind === 'ok') {
         const line: ImageTextLine = { text: (rec as Recognized).line.text.trim(), bounds: [b.x1, b.y1, b.x2, b.y2] };
         lines.push(line);
+        if (progress !== undefined) {
+          progress.line(line);
+          await frame();
+        }
       }
     }
     // Counts and timings only: never text or pixels.
@@ -69,6 +79,13 @@ export class PhotoText {
     const r: ImageTextRead = { kind: 'ok', lines: lines };
     return r;
   }
+}
+
+// Lets the screen draw what was just reported (a box fades in over 0.2 s) before the next line is read.
+function frame(): Promise<void> {
+  return new Promise<void>((resolve: () => void) => {
+    setTimeout(resolve, FRAME_MS);
+  });
 }
 
 async function decode(source: image.ImageSource): Promise<Rgba> {

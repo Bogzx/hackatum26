@@ -3,6 +3,7 @@ import { DetectorFailed, ImageTextLine, ImageTextRead, ImageTextResult, OwnerSec
 import { FakeOwnerSecrets } from '../../../main/ets/vault/FakeOwnerSecrets';
 import { PhotoDraft, PhotoImportModel, StoreDetailSaver } from '../../../main/ets/vault/PhotoImportModel';
 import { PhotoPick, PhotoPickCancelled, PhotoPicked, PhotoSource } from '../../../main/ets/vault/PhotoSource';
+import { chipSpot, fadedBoxes, fadesBack, PhotoProgress, ScanBox } from '../../../main/ets/vault/ScanBoxes';
 import { SecretList } from '../../../main/ets/vault/OwnerSecrets';
 
 // Lines of the synthetic specimen ID card as the phone's OCR read them (PhotoText on the emulator).
@@ -34,7 +35,13 @@ class ScriptedSource implements PhotoSource {
     return this.picked;
   }
 
-  async read(uri: string): Promise<ImageTextResult> {
+  async read(uri: string, progress?: PhotoProgress): Promise<ImageTextResult> {
+    if (progress !== undefined) {
+      progress.size(1050, 660);
+      for (const l of (this.result as ImageTextRead).lines ?? []) {
+        progress.line(l);
+      }
+    }
     return this.result;
   }
 }
@@ -124,6 +131,85 @@ export default function photoImportTest() {
       const plain = await model(new ScriptedSource(picked(), lines([line('Happy birthday!', [0, 0, 200, 30])])),
         new FakeOwnerSecrets());
       expect(plain.phase).assertEqual('nothing');
+    })
+
+    // The scan screen draws a box per line while reading and a labelled box over each kept field's value.
+    it('every_line_read_becomes_a_box_on_the_photo_and_each_field_knows_where_its_value_is', 0, async () => {
+      const m = await model(new ScriptedSource(picked(), lines(SPECIMEN)), new FakeOwnerSecrets());
+      expect(m.seen.length).assertEqual(SPECIMEN.length);
+      expect(m.photoRatio).assertEqual(1050 / 660);
+      const surname = m.drafts.find((x: PhotoDraft) => x.label === 'Surname');
+      const box = (surname as PhotoDraft).box as ScanBox;
+      expect(Math.round(box.x * 1050)).assertEqual(268);
+      expect(Math.round(box.y * 660)).assertEqual(121);
+      expect(Math.round((box.x + box.w) * 1050)).assertEqual(414);
+      expect(Math.round((box.y + box.h) * 660)).assertEqual(150);
+    })
+
+    it('a_two_line_value_gets_one_box_around_both_lines_and_an_edit_keeps_it', 0, async () => {
+      const addr = [
+        line('Address', [268, 360, 360, 384]),
+        line('Hauptstrasse 12a', [268, 388, 440, 414]),
+        line('80331 Muenchen', [268, 416, 430, 442]),
+      ];
+      const m = await model(new ScriptedSource(picked(), lines(addr)), new FakeOwnerSecrets());
+      const d = m.drafts[0];
+      expect(d.value).assertEqual('Hauptstrasse 12a, 80331 Muenchen');
+      const box = d.box as ScanBox;
+      expect(Math.round(box.y * 660)).assertEqual(388);
+      expect(Math.round((box.y + box.h) * 660)).assertEqual(442);
+      m.setValue(d.key, 'Elsewhere 1');
+      m.setLabel(d.key, 'Home');
+      expect((m.drafts[0].box as ScanBox).h).assertEqual(box.h);
+    })
+
+    // A chip sits on the printed label it replaces, never on another value; lines no field uses fade back.
+    it('each_field_knows_its_printed_label_and_only_the_unused_lines_fade_back', 0, async () => {
+      const m = await model(new ScriptedSource(picked(), lines(SPECIMEN)), new FakeOwnerSecrets());
+      const surname = m.drafts.find((x: PhotoDraft) => x.label === 'Surname') as PhotoDraft;
+      const label = surname.labelBox as ScanBox;
+      expect(Math.round(label.y * 660)).assertEqual(95);
+      expect(Math.round(label.x * 1050)).assertEqual(268);
+      const birth = m.drafts.find((x: PhotoDraft) => x.label === 'Date of birth') as PhotoDraft;
+      expect(Math.round((birth.labelBox as ScanBox).y * 660)).assertEqual(231);
+      const kept: ScanBox[] = [];
+      for (const d of m.drafts) {
+        kept.push(d.box as ScanBox);
+        kept.push(d.labelBox as ScanBox);
+      }
+      const faded = fadedBoxes(m.seen, kept);
+      expect(faded.length).assertEqual(1); // SPECIMEN, the title
+      expect(Math.round(faded[0].x * 1050)).assertEqual(697);
+    })
+
+    it('a_notice_on_the_card_stays_readable_while_title_and_machine_lines_fade', 0, async () => {
+      expect(fadesBack('Synthetic specimen for a software demo. Not a real document.')).assertFalse();
+      expect(fadesBack('UTOPIA IDENTITY CARD')).assertFalse(); // three words: kept
+      expect(fadesBack('SPECIMEN')).assertTrue();
+      expect(fadesBack('I<UTOL7X4K2P9R0<<<<<<<<<<<<<<<')).assertTrue();
+      expect(fadesBack('NO PHOTO')).assertTrue();
+    })
+
+    it('a_label_chip_goes_beside_its_value_and_never_over_another_line', 0, async () => {
+      const value = new ScanBox(0.25, 0.30, 0.15, 0.05);
+      const label = new ScanBox(0.25, 0.25, 0.10, 0.04);
+      const free = chipSpot(value, label, [value, label], 0.2, 0.07);
+      expect(free.x > value.x + value.w).assertTrue();
+      // Another line right of the value: the chip goes left of it, or over the label when that does not fit.
+      const blocker = new ScanBox(0.45, 0.30, 0.2, 0.05);
+      const next = chipSpot(value, label, [value, label, blocker], 0.2, 0.07);
+      expect(next.x + next.w <= 0.45 || next.x < value.x).assertTrue();
+      const edge = new ScanBox(0.05, 0.30, 0.15, 0.05);
+      const over = chipSpot(edge, label, [edge, label, new ScanBox(0.21, 0.30, 0.3, 0.05)], 0.2, 0.07);
+      expect(over.x).assertEqual(label.x);
+    })
+
+    it('closing_drops_the_photo_and_its_boxes', 0, async () => {
+      const m = await model(new ScriptedSource(picked(), lines(SPECIMEN)), new FakeOwnerSecrets());
+      expect(m.photoUri.length > 0).assertTrue();
+      m.close();
+      expect(m.photoUri).assertEqual('');
+      expect(m.seen.length).assertEqual(0);
     })
 
     it('closing_drops_the_read_values', 0, async () => {

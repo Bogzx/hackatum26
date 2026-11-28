@@ -1,15 +1,20 @@
 import { Theme } from '../ui/view/Theme';
 import { MAX_LABEL_CHARS, MAX_SECRET_CHARS, SecretFailure } from './OwnerSecrets';
 import { photoImport, PhotoDraft, PhotoImportModel } from './PhotoImportModel';
+import { chipSpot, fadedBoxes, ScanBox } from './ScanBoxes';
+
+// A label chip's height in vp: 14 is the most that leaves the value under a chip that sits over a crowded row readable.
+const CHIP_H: number = 14;
 
 class Copy {
   static readonly title: string = 'Add from photo';
   static readonly back: string = '‹ Back';
   static readonly picking: string = 'Choose a photo of a card or a document.';
   static readonly reading: string = 'Reading the photo on this phone';
-  static readonly readingHint: string = 'The photo and its text stay on the phone.';
+  static readonly readingLines: string = 'lines read';
+  static readonly neverSent: string = 'The photo is never sent.';
   static readonly reviewHint: string =
-    'Read on this phone. Fix or rename each field; only the ones you keep are saved, encrypted.';
+    'Fix or rename each field; only the ones you keep are saved, encrypted.';
   static readonly keep: string = 'Keep';
   static readonly label: string = 'Label';
   static readonly value: string = 'Value';
@@ -22,6 +27,14 @@ class Copy {
   static readonly done: string = 'Done';
   static readonly savedHint: string = 'The agent sees only a placeholder for each, and the phone types it only into ' +
     'a field with the same label; anywhere else it asks you first.';
+}
+
+function pct(fraction: number): string {
+  return `${(fraction * 100).toFixed(2)}%`;
+}
+
+function secondsText(ms: number): string {
+  return `${(ms / 1000).toFixed(1)} s`;
 }
 
 function unusedText(n: number): string {
@@ -47,6 +60,31 @@ function storeText(reason: SecretFailure): string {
 @ComponentV2
 export struct PhotoImportScreen {
   @Local model: PhotoImportModel = photoImport;
+  @Local sweep: number = 0;
+  @Local photoW: number = 336; // the photo's width on screen in vp, to size chips as fractions of it
+
+  private ratio(): number {
+    return this.model.photoRatio > 0 ? this.model.photoRatio : 1.6;
+  }
+
+  private spot(d: PhotoDraft): ScanBox {
+    const chipW = ((d.label.length > 0 ? d.label.length : 5) * 6.8 + 10) / this.photoW;
+    const chipH = CHIP_H / (this.photoW / this.ratio());
+    return chipSpot(d.box as ScanBox, d.labelBox, this.model.seen, chipW, chipH);
+  }
+
+  private faded(): ScanBox[] {
+    const kept: ScanBox[] = [];
+    for (const d of this.model.drafts) {
+      if (d.keep && d.box !== undefined) {
+        kept.push(d.box);
+        if (d.labelBox !== undefined) {
+          kept.push(d.labelBox);
+        }
+      }
+    }
+    return fadedBoxes(this.model.seen, kept);
+  }
 
   @Builder
   Top() {
@@ -64,6 +102,128 @@ export struct PhotoImportScreen {
     .width('100%')
     .padding({ left: 16, right: 16, top: 10, bottom: 4 })
     .backgroundColor(Theme.surface)
+  }
+
+  // A box on the photo: a 2 px accent outline with a light tint, brighter while its line is the one being read.
+  @Builder
+  Box(b: ScanBox, tint: number, fadeMs: number) {
+    Stack() {
+      if (tint > 0) {
+        Row().width('100%').height('100%').backgroundColor(Theme.accent).opacity(tint)
+      }
+    }
+    .position({ x: pct(b.x), y: pct(b.y) })
+    .width(pct(b.w))
+    .height(pct(b.h))
+    .border({ width: tint > 0 ? 2 : 1.5, color: Theme.accent, radius: 2 })
+    .transition(TransitionEffect.OPACITY.animation({ duration: fadeMs }))
+  }
+
+  // The picked photo. While reading: a box over every line read so far (the newest brighter) and a sweep line. When
+  // done: the lines no kept field uses fade back, each kept value has its tinted box, and its label sits as a chip
+  // beside its value. What moves: boxes and chips fade in (0.2 s), and while reading a 3 px line sweeps from the
+  // top of the photo to the bottom every 1.6 s. Both stop when the read is done; every box is on screen without the
+  // motion. The SDK has no call for the system's reduce-motion setting, so nothing here turns off with it.
+  @Builder
+  Photo(done: boolean) {
+    Column() {
+      Stack({ alignContent: Alignment.TopStart }) {
+        Image(this.model.photoUri)
+          .id('photo_image')
+          .width('100%')
+          .height('100%')
+          .objectFit(ImageFit.Contain)
+          .accessibilityText('The photo you picked')
+        if (!done) {
+          ForEach(this.model.seen.slice(0, -1), (b: ScanBox, i: number) => {
+            this.Box(b, 0.2, 220)
+          }, (_b: ScanBox, i: number) => `seen${i}`)
+          if (this.model.seen.length > 0) {
+            this.Box(this.model.seen[this.model.seen.length - 1], 0.5, 120)
+          }
+          Row()
+            .width('100%')
+            .height(3)
+            .backgroundColor(Theme.accent)
+            .opacity(0.8)
+            .position({ x: 0, y: pct(this.sweep) })
+        } else {
+          ForEach(this.faded(), (b: ScanBox, i: number) => {
+            Row()
+              .position({ x: pct(b.x), y: pct(b.y) })
+              .width(pct(b.w))
+              .height(pct(b.h))
+              .backgroundColor(Color.White)
+              .opacity(0.75)
+              .transition(TransitionEffect.OPACITY.animation({ duration: 400 }))
+          }, (_b: ScanBox, i: number) => `faded${i}`)
+          ForEach(this.model.drafts, (d: PhotoDraft) => {
+            if (d.box !== undefined && d.keep) {
+              this.Box(d.box, 0, 260)
+              this.Chip(d)
+            }
+          }, (d: PhotoDraft) => `${d.key}:${d.keep}:${d.label}`)
+        }
+      }
+      .width(done ? `${Math.min(100, this.ratio() * 68)}%` : `${Math.min(100, this.ratio() * 125)}%`)
+      .aspectRatio(this.ratio())
+      .onAreaChange((_old: Area, area: Area) => {
+        this.photoW = Number(area.width);
+      })
+      .onAppear(() => {
+        if (!done) {
+          this.sweep = 0;
+          animateTo({ duration: 1600, curve: Curve.Linear, iterations: -1 }, () => {
+            this.sweep = 1;
+          });
+        }
+      })
+      .onDisAppear(() => {
+        // The repeating animation ends with the reading Stack: a zero-length one resets the line.
+        animateTo({ duration: 0 }, () => {
+          this.sweep = 0;
+        });
+      })
+    }
+    .width('100%')
+    .flexShrink(0)
+    .alignItems(HorizontalAlign.Center)
+    .padding(done ? { left: 4, right: 4, top: 8, bottom: 4 } : { left: 0, right: 0, top: 4, bottom: 4 })
+  }
+
+  // The field's label as a chip CHIP_H vp tall: beside its value where nothing else is printed, else over its printed label.
+  @Builder
+  Chip(d: PhotoDraft) {
+    Text(d.label.length > 0 ? d.label : Copy.label)
+      .fontSize(11)
+      .fontWeight(FontWeight.Medium)
+      .fontColor(Theme.onAccent)
+      .backgroundColor(Theme.accent)
+      .borderRadius(4)
+      .padding({ left: 4, right: 4 })
+      .height(CHIP_H)
+      .maxLines(1)
+      .textAlign(TextAlign.Center)
+      .position({ x: pct(this.spot(d).x), y: pct(this.spot(d).y) })
+      .transition(TransitionEffect.OPACITY.animation({ duration: 260, delay: 120 }))
+  }
+
+  @Builder
+  Reading() {
+    Column({ space: 8 }) {
+      this.Photo(false)
+      Row({ space: 8 }) {
+        LoadingProgress().id('photo_loading').width(20).height(20).color(Theme.accent)
+        Text(`${Copy.reading} · ${this.model.seen.length} ${Copy.readingLines}`)
+          .id('photo_status')
+          .fontSize(14)
+          .fontColor(Theme.text)
+      }
+      Text(Copy.neverSent).id('photo_never_sent').fontSize(13).fontColor(Theme.muted)
+    }
+    .width('100%')
+    .layoutWeight(1)
+    .padding({ top: 4 })
   }
 
   @Builder
@@ -158,6 +318,13 @@ export struct PhotoImportScreen {
 
   @Builder
   Review() {
+    this.Photo(true)
+    Text(`Read on this phone in ${secondsText(this.model.readMs)}. ${Copy.neverSent}`)
+      .id('photo_privacy')
+      .fontSize(13)
+      .fontColor(Theme.text)
+      .width('100%')
+      .padding({ left: 16, right: 16, top: 2, bottom: 2 })
     Text(Copy.reviewHint)
       .id('photo_hint')
       .fontSize(13)
@@ -229,7 +396,7 @@ export struct PhotoImportScreen {
       if (this.model.phase === 'picking') {
         this.Waiting(Copy.picking, '')
       } else if (this.model.phase === 'reading') {
-        this.Waiting(Copy.reading, Copy.readingHint)
+        this.Reading()
       } else if (this.model.phase === 'review' || this.model.phase === 'saving') {
         this.Review()
       } else if (this.model.phase === 'nothing') {
