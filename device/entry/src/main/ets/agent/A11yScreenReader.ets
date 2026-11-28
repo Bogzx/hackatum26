@@ -1,11 +1,12 @@
 import { AccessibilityElement, AccessibilityExtensionContext } from '@kit.AccessibilityKit';
 import { NO_PARENT, ObserveError, ObserveErrorCode, ObserveResult, RawNode, RawScreen, ScreenReader } from 'blindfold_core';
-import { activeRoot, errorText, readBool, readBounds, readChildren, readString } from './A11yRead';
+import { activeRoot, errorText, readBool, readBounds, readChildren, readNumber, readString } from './A11yRead';
 import { ScreenCache } from './ScreenCache';
 
 // Upper bound on nodes per screen: keeps a PlanRequest well under the gateway's 256 KB limit.
 const MAX_NODES = 400;
 const OBSERVE_TIMEOUT_MS = 4000;
+export const OWN_WINDOW = "the agent's own window is in front";
 
 class Pending {
   el: AccessibilityElement;
@@ -27,10 +28,12 @@ function observeError(code: ObserveErrorCode, message: string): ObserveError {
 export class A11yScreenReader implements ScreenReader {
   private ctx: AccessibilityExtensionContext;
   private cache: ScreenCache;
+  private ownBundle: string;
 
-  constructor(ctx: AccessibilityExtensionContext, cache: ScreenCache) {
+  constructor(ctx: AccessibilityExtensionContext, cache: ScreenCache, ownBundle: string) {
     this.ctx = ctx;
     this.cache = cache;
+    this.ownBundle = ownBundle;
   }
 
   async observe(): Promise<ObserveResult> {
@@ -53,8 +56,13 @@ export class A11yScreenReader implements ScreenReader {
     }
     try {
       const app = await readString(root.attributeValue('bundleName'));
+      if (app === this.ownBundle) {
+        // The agent never reads or acts on its own window: it holds the Blindfold switch and the step log.
+        return observeError('no_window', OWN_WINDOW);
+      }
       const nodes: RawNode[] = [];
       const elements = new Map<number, AccessibilityElement>();
+      const componentIds = new Map<number, number>();
       const queue: Pending[] = [new Pending(root, NO_PARENT)];
       let head = 0;
       while (head < queue.length && nodes.length < MAX_NODES) {
@@ -66,12 +74,13 @@ export class A11yScreenReader implements ScreenReader {
         }
         nodes.push(node);
         elements.set(node.id, item.el);
+        componentIds.set(node.id, await readNumber(item.el.attributeValue('componentId')));
         for (const c of await readChildren(item.el)) {
           queue.push(new Pending(c, node.id));
         }
       }
       const screenBounds = nodes.length > 0 ? nodes[0].bounds : [];
-      this.cache.replace(app, nodes, elements, screenBounds);
+      this.cache.replace(app, nodes, elements, componentIds, screenBounds);
       const screen: RawScreen = { kind: 'ok', app: app, nodes: nodes };
       return screen;
     } catch (e) {

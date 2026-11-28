@@ -115,6 +115,10 @@ export class LauncherAppCatalog implements AppCatalog {
   }
 
   async open(app: string): Promise<ActionOutcome> {
+    if (app === this.ownBundle) {
+      const own: OutcomeNotFound = { kind: 'not_found', message: 'the agent does not open itself' };
+      return own;
+    }
     try {
       await this.goHome();
       for (let page = 0; page < MAX_PAGES; page++) {

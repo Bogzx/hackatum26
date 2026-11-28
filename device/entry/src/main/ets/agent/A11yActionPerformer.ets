@@ -14,7 +14,9 @@ import {
   SetTextAction,
   TapAction,
 } from 'blindfold_core';
-import { centreOf, errorText, globalAction, hasArea, sleep, swipeGesture, tapGesture } from './A11yRead';
+import {
+  activeRoot, centreOf, errorText, findLive, globalAction, hasArea, readBounds, readString, sleep, swipeGesture, tapGesture
+} from './A11yRead';
 import { ScreenCache } from './ScreenCache';
 
 const TAP_MS = 80;
@@ -65,7 +67,28 @@ export function swipeFor(b: number[], direction: Direction): number[][] {
   }
 }
 
+// A node of the last observed screen, found again in the live tree just before acting.
+class LiveTarget {
+  el: AccessibilityElement;
+  node: RawNode;
+  bounds: number[];
+
+  constructor(el: AccessibilityElement, node: RawNode, bounds: number[]) {
+    this.el = el;
+    this.node = node;
+    this.bounds = bounds;
+  }
+}
+
+type Resolution = LiveTarget | OutcomeNotFound;
+
+// The tree walk that re-finds a target stops after this many elements (the reader keeps at most 400).
+const FIND_LIMIT = 800;
+
 // ActionPerformer over the accessibility API. Targets are node ids of the last observed screen (ScreenCache).
+// Before acting on one, the node is found again in the live tree: if the app in front changed or the node is
+// gone, the outcome is not_found and nothing is touched (a gesture at stale coordinates would hit whatever is
+// there now, possibly the agent's own Blindfold switch).
 export class A11yActionPerformer implements ActionPerformer {
   private ctx: AccessibilityExtensionContext;
   private cache: ScreenCache;
@@ -111,74 +134,98 @@ export class A11yActionPerformer implements ActionPerformer {
     }
   }
 
-  private target(id: number): AccessibilityElement | undefined {
-    return this.cache.element(id);
+  // not_found unless the same app is still in front.
+  private async sameApp(): Promise<OutcomeNotFound | undefined> {
+    const root = await activeRoot(this.ctx);
+    const front = await readString(root.attributeValue('bundleName'));
+    if (front !== this.cache.app) {
+      return notFound(`the screen changed: ${front} is in front, not ${this.cache.app}`);
+    }
+    return undefined;
+  }
+
+  private async resolve(id: number): Promise<Resolution> {
+    const node = this.cache.node(id);
+    const componentId = this.cache.componentId(id);
+    if (!node || componentId < 0) {
+      return notFound(`no node ${id} on the last screen`);
+    }
+    const root = await activeRoot(this.ctx);
+    const front = await readString(root.attributeValue('bundleName'));
+    if (front !== this.cache.app) {
+      return notFound(`the screen changed: ${front} is in front, not ${this.cache.app}`);
+    }
+    const el = await findLive(root, componentId, FIND_LIMIT);
+    if (!el) {
+      return notFound(`node ${id} is no longer on the screen`);
+    }
+    return new LiveTarget(el, node, await readBounds(el));
   }
 
   private async tap(id: number): Promise<ActionOutcome> {
-    const el = this.target(id);
-    const node = this.cache.node(id);
-    if (!el || !node) {
-      return notFound(`no node ${id} on the last screen`);
+    const r = await this.resolve(id);
+    if (!(r instanceof LiveTarget)) {
+      return r as OutcomeNotFound;
     }
+    const t = r as LiveTarget;
     // A touch at the centre, like a person's tap: some components report clickable but ignore the accessibility
     // click (launcher icons, the Dark/Light columns in Settings), and performAction still resolves. The
     // accessibility click is only the fallback for a node without bounds.
-    if (hasArea(node.bounds)) {
-      const c = centreOf(node.bounds);
+    if (hasArea(t.bounds)) {
+      const c = centreOf(t.bounds);
       tapGesture(this.ctx, c[0], c[1], TAP_MS);
     } else {
-      await el.performAction('click');
+      await t.el.performAction('click');
     }
     return ok();
   }
 
   private async longPress(id: number): Promise<ActionOutcome> {
-    const el = this.target(id);
-    const node = this.cache.node(id);
-    if (!el || !node) {
-      return notFound(`no node ${id} on the last screen`);
+    const r = await this.resolve(id);
+    if (!(r instanceof LiveTarget)) {
+      return r as OutcomeNotFound;
     }
-    if (hasArea(node.bounds)) {
-      const c = centreOf(node.bounds);
+    const t = r as LiveTarget;
+    if (hasArea(t.bounds)) {
+      const c = centreOf(t.bounds);
       tapGesture(this.ctx, c[0], c[1], LONG_PRESS_MS);
       await sleep(LONG_PRESS_MS);
     } else {
-      await el.performAction('longClick');
+      await t.el.performAction('longClick');
     }
     return ok();
   }
 
   private async setText(id: number, value: string): Promise<ActionOutcome> {
-    const el = this.target(id);
-    const node = this.cache.node(id);
-    if (!el || !node) {
-      return notFound(`no node ${id} on the last screen`);
+    const r = await this.resolve(id);
+    if (!(r instanceof LiveTarget)) {
+      return r as OutcomeNotFound;
     }
-    if (node.flags.indexOf('editable') < 0) {
+    const t = r as LiveTarget;
+    if (t.node.flags.indexOf('editable') < 0) {
       return failed(`node ${id} is not editable`);
     }
-    if (node.flags.indexOf('focused') < 0) {
-      await el.performAction('click');
+    if (t.node.flags.indexOf('focused') < 0) {
+      await t.el.performAction('click');
       await sleep(FOCUS_MS);
     }
     const args = new SetTextArgs();
     args.setText = value;
-    await el.performAction('setText', args);
+    await t.el.performAction('setText', args);
     return ok();
   }
 
   // The screen target scrolls the largest scrollable, non-editable node (the main content), or the whole window
   // when nothing reports scrollable.
-  private mainScrollBounds(): number[] {
-    let best: number[] = this.cache.screenBounds;
+  private mainScrollNode(): number {
+    let best = SCREEN_TARGET;
     let bestArea = 0;
     for (const n of this.cache.nodes) {
       if (n.flags.indexOf('scrollable') >= 0 && n.flags.indexOf('editable') < 0 && hasArea(n.bounds)) {
         const area = (n.bounds[2] - n.bounds[0]) * (n.bounds[3] - n.bounds[1]);
         if (area > bestArea) {
           bestArea = area;
-          best = n.bounds;
+          best = n.id;
         }
       }
     }
@@ -186,13 +233,19 @@ export class A11yActionPerformer implements ActionPerformer {
   }
 
   private async scroll(id: number, direction: Direction): Promise<ActionOutcome> {
-    let bounds: number[] = this.mainScrollBounds();
-    if (id !== SCREEN_TARGET) {
-      const node: RawNode | undefined = this.cache.node(id);
-      if (!node) {
-        return notFound(`no node ${id} on the last screen`);
+    const targetId = id === SCREEN_TARGET ? this.mainScrollNode() : id;
+    let bounds: number[] = this.cache.screenBounds;
+    if (targetId === SCREEN_TARGET) {
+      const changed = await this.sameApp();
+      if (changed !== undefined) {
+        return changed;
       }
-      bounds = node.bounds;
+    } else {
+      const r = await this.resolve(targetId);
+      if (!(r instanceof LiveTarget)) {
+        return r as OutcomeNotFound;
+      }
+      bounds = (r as LiveTarget).bounds;
     }
     if (!hasArea(bounds)) {
       return failed('nothing to scroll: no bounds');

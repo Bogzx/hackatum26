@@ -7,13 +7,21 @@ export class ScreenCache {
   app: string = '';
   nodes: RawNode[] = [];
   private elements: Map<number, AccessibilityElement> = new Map<number, AccessibilityElement>();
+  private componentIds: Map<number, number> = new Map<number, number>();
   screenBounds: number[] = [];
 
-  replace(app: string, nodes: RawNode[], elements: Map<number, AccessibilityElement>, screenBounds: number[]): void {
+  replace(app: string, nodes: RawNode[], elements: Map<number, AccessibilityElement>,
+    componentIds: Map<number, number>, screenBounds: number[]): void {
     this.app = app;
     this.nodes = nodes;
     this.elements = elements;
+    this.componentIds = componentIds;
     this.screenBounds = screenBounds;
+  }
+
+  // The accessibility id of a node, -1 when unknown.
+  componentId(id: number): number {
+    return this.componentIds.get(id) ?? -1;
   }
 
   element(id: number): AccessibilityElement | undefined {

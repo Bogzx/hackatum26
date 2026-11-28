@@ -20,6 +20,15 @@ export async function readBool(p: Promise<boolean>): Promise<boolean> {
   }
 }
 
+export async function readNumber(p: Promise<number>): Promise<number> {
+  try {
+    const v = await p;
+    return typeof v === 'number' ? v : -1;
+  } catch (e) {
+    return -1;
+  }
+}
+
 export async function readChildren(el: AccessibilityElement): Promise<AccessibilityElement[]> {
   try {
     const cs = await el.attributeValue('children');
@@ -81,6 +90,29 @@ export async function globalAction(ctx: AccessibilityExtensionContext, action: s
     }
   }
   throw last;
+}
+
+// The visible element with this accessibility id in the live tree under `root`, or undefined. Element attributes
+// are snapshots taken when the element was read, so a stale element cannot be detected by re-reading it: the
+// tree has to be walked again.
+export async function findLive(root: AccessibilityElement, componentId: number,
+  limit: number): Promise<AccessibilityElement | undefined> {
+  const queue: AccessibilityElement[] = [root];
+  let head = 0;
+  while (head < queue.length && head < limit) {
+    const el = queue[head];
+    head++;
+    if (head > 1 && !(await readBool(el.attributeValue('isVisible')))) {
+      continue;
+    }
+    if ((await readNumber(el.attributeValue('componentId'))) === componentId) {
+      return el;
+    }
+    for (const c of await readChildren(el)) {
+      queue.push(c);
+    }
+  }
+  return undefined;
 }
 
 export function centreOf(bounds: number[]): number[] {
