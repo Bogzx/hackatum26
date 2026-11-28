@@ -187,7 +187,8 @@ export default function uiTestPerformTest() {
       await rig.observe();
       await rig.perform({ type: 'scroll', target: SCREEN_TARGET, direction: 'up' });
       await rig.observe();
-      expect((await rig.perform({ type: 'scroll', target: SCREEN_TARGET, direction: 'up' })).kind).assertEqual('failed');
+      const atTop = await rig.perform({ type: 'scroll', target: SCREEN_TARGET, direction: 'up' });
+      expect(atTop.kind).assertEqual('failed');
       await rig.observe();
       expect((await rig.perform({ type: 'scroll', target: SCREEN_TARGET, direction: 'down' })).kind).assertEqual('ok');
     });
