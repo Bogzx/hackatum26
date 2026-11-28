@@ -1,9 +1,10 @@
 import { describe, it, expect } from '@ohos/hypium';
 import { abilityDelegatorRegistry, Driver } from '@kit.TestKit';
 import { Want } from '@kit.AbilityKit';
+import { util } from '@kit.ArkTS';
 import { defaultWords, ObserveResult, RawNode, RawScreen, SCREEN_TARGET } from 'blindfold_core';
 import { AGENT_BUNDLE } from '../../../main/ets/bus/Bus';
-import { DriverLookupSource } from '../uitest/DriverLookupSource';
+import { DriverLookupSource, Found, lookupScreen, withWrapperKeys, Wrapper } from '../uitest/DriverLookupSource';
 import { DumpLayoutSource } from '../uitest/DumpLayoutSource';
 import { LayoutRead } from '../uitest/LayoutScreen';
 import { UiTestActionPerformer } from '../uitest/UiTestActionPerformer';
@@ -80,6 +81,27 @@ function controls(s: RawScreen): string[] {
 
 function withHint(s: RawScreen, role: string, hint: string): RawNode[] {
   return s.nodes.filter((n: RawNode) => n.role === role && n.hint === hint);
+}
+
+// Cut from device-b's dump of the Mate's stock Calendar new-event form: the text-less Buttons and the keyed
+// __Common__ components, with what the source reads of them (type, text, bounds, key).
+class MateComponent {
+  type: string = '';
+  text: string = '';
+  key: string = '';
+  bounds: number[] = [];
+}
+
+class MateCut {
+  screen: number[] = [];
+  buttons: MateComponent[] = [];
+  wrappers: MateComponent[] = [];
+}
+
+async function mateCut(name: string): Promise<MateCut> {
+  const ctx = abilityDelegatorRegistry.getAbilityDelegator().getAppContext().createModuleContext('entry_test');
+  const u8 = await ctx.resourceManager.getRawFileContent('uitest/' + name);
+  return JSON.parse(new util.TextDecoder('utf-8').decodeToString(u8)) as MateCut;
 }
 
 export default function uiTestLookupTest() {
@@ -199,6 +221,20 @@ export default function uiTestLookupTest() {
       const shift = top(before)[0] - (top(after).length > 0 ? top(after)[0] : -10000);
       console.info(`BFSCROLL page moved ${shift} px, slider ${sliderBounds[3] - sliderBounds[1]} px tall`);
       expect(shift > sliderBounds[3] - sliderBounds[1]).assertTrue();
+    });
+
+    // On the Mate, Calendar's cancel and save are icon buttons without a key; the key sits on the custom
+    // component wrapped around each (same bounds). They take it, so the planner can tell cancel from save (golden 8).
+    it('icon_buttons_take_the_key_of_the_component_wrapped_around_them', 0, async () => {
+      const cut = await mateCut('mate-calendar-icon-buttons.json');
+      const found = cut.buttons.map((c: MateComponent) => new Found(c.type, c.text, '', c.bounds, false, c.key));
+      const wrappers = cut.wrappers.map((c: MateComponent) => new Wrapper(c.key, c.bounds));
+      const s = lookupScreen('com.huawei.hmos.calendar', cut.screen, withWrapperKeys(found, wrappers), false,
+        defaultWords()).screen as RawScreen;
+      const hints = s.nodes.filter((n: RawNode) => n.role === 'Button').map((n: RawNode) => n.hint);
+      expect(hints.length).assertEqual(2);
+      expect(hints[0]).assertEqual('add agenda cancel');
+      expect(hints[1] !== '' && hints[1] !== hints[0]).assertTrue();
     });
   });
 }

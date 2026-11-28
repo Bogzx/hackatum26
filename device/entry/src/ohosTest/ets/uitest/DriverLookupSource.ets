@@ -1,4 +1,4 @@
-import { Component, Driver, On, ON, UiWindow } from '@kit.TestKit';
+import { Component, Driver, MatchPattern, On, ON, UiWindow } from '@kit.TestKit';
 import { inputMethod } from '@kit.IMEKit';
 import { CommonWords, NO_PARENT, ObserveError, RawNode, RawScreen, withKeyHints } from 'blindfold_core';
 import { isHidden, LayoutRead, LayoutResult, OWN_WINDOW } from './LayoutScreen';
@@ -52,6 +52,34 @@ export class Found {
     this.checkable = checkable;
     this.checked = checked;
   }
+}
+
+// A keyed component the source read to name icon buttons: its developer key and bounds.
+export class Wrapper {
+  key: string;
+  bounds: number[];
+
+  constructor(key: string, bounds: number[]) {
+    this.key = key;
+    this.bounds = bounds;
+  }
+}
+
+function sameBounds(a: number[], b: number[]): boolean {
+  return a.length === 4 && b.length === 4 && a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[3] === b[3];
+}
+
+// An icon button without a key of its own (no text, no key) takes the key of the component wrapped exactly around
+// it: Calendar's cancel and save on the Mate carry their keys on a custom component (__Common__) with the button's
+// bounds. A larger keyed component (a sidebar holding both) names neither.
+export function withWrapperKeys(found: Found[], wrappers: Wrapper[]): Found[] {
+  return found.map((f: Found) => {
+    if (f.role !== 'Button' || f.text !== '' || f.key !== '') {
+      return f;
+    }
+    const w = wrappers.find((x: Wrapper) => sameBounds(x.bounds, f.bounds));
+    return w === undefined ? f : new Found(f.role, f.text, f.hint, f.bounds, f.focused, w.key, f.checkable, f.checked);
+  });
 }
 
 function inside(b: number[], w: number[]): boolean {
@@ -158,7 +186,8 @@ export class DriverLookupSource implements ScreenSource {
         }
       }
       await this.readControls(scoped, app, window, found);
-      return lookupScreen(app, window, found, await this.keyboardShown(), this.words);
+      const wrappers = await this.readWrappers(scoped, app, found);
+      return lookupScreen(app, window, withWrapperKeys(found, wrappers), await this.keyboardShown(), this.words);
     } catch (e) {
       return failure('failed', errorText(e as Object));
     }
@@ -186,6 +215,25 @@ export class DriverLookupSource implements ScreenSource {
         found.push(new Found('Image', '', '', bounds, false, key));
       }
     }
+  }
+
+  // Only when an icon button without a key is on screen: the keyed custom components (__Common__), bounds first and
+  // the key only for one with an icon button's exact bounds (Calendar's form has 6 keyed, 2 of them wrappers).
+  private async readWrappers(scoped: boolean, app: string, found: Found[]): Promise<Wrapper[]> {
+    const bare = found.filter((f: Found) => f.role === 'Button' && f.text === '' && f.key === '');
+    const out: Wrapper[] = [];
+    if (bare.length === 0) {
+      return out;
+    }
+    const on = ON.type('__Common__').id('.+', MatchPattern.REG_EXP);
+    for (const c of (await this.driver.findComponents(scoped ? on.inWindow(app) : on)) ?? []) {
+      const b = await c.getBounds();
+      const bounds = [b.left, b.top, b.right, b.bottom];
+      if (bare.some((f: Found) => sameBounds(f.bounds, bounds))) {
+        out.push(new Wrapper(await c.getId(), bounds));
+      }
+    }
+    return out;
   }
 
   // The component's bounds when it is inside the window, else [].
