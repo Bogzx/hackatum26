@@ -135,7 +135,7 @@ function maskSpans(text: string, vault: Vault, words: CommonWords, origin: Origi
     kept.filter((k: Span) => s.start < k.end && k.start < s.end).length === 0);
   const owned: Span[] = ownerSpans(text, vault.ownerSecrets());
   const rules: Span[] = withSpans(withSpans(owned, ruled), recalled);
-  const known: Span[] = isTask ? rules : withSpans(rules, stickySpans(text, vault, words, tag));
+  const known: Span[] = isTask ? rules : withSpans(rules, stickySpans(text, rules, vault, words, tag));
   const runs: Span[] = prose ? nameRuns(text, words, tag) : [];
   const named: Span[] = withSpans(known, runs);
   const judged: Span[] = personalRuns(text, personal, tag);
@@ -234,8 +234,10 @@ function onlyJoiners(text: string, from: number, to: number): boolean {
 
 // Sticky masking: a free-text value the session already masked is masked again wherever it shows up as whole
 // words, in any letter case, so a decision made on one screen (a name in a sentence) holds on the next (the same
-// name on a button). Only values with a common word need it; the word filter masks the others anyway.
-function stickySpans(text: string, vault: Vault, words: CommonWords, tag: FreeTextTag): Span[] {
+// name on a button). Only values with a common word need it; the word filter masks the others anyway. A value
+// that overlaps a rule span is passed over, so a shorter one still masks the words outside it ("Trattoria Sole"
+// in "Trattoria Sole, Landsberger Str. 12" when the address is the rules').
+function stickySpans(text: string, found: Span[], vault: Vault, words: CommonWords, tag: FreeTextTag): Span[] {
   const out: Span[] = [];
   const lower = text.toLowerCase();
   const values = vault.freeTextValues().filter((v: string) => hasCommonWord(v, words))
@@ -247,7 +249,7 @@ function stickySpans(text: string, vault: Vault, words: CommonWords, tag: FreeTe
       const end = from + needle.length;
       const whole = (from === 0 || !isLetter(text.charCodeAt(from - 1))) &&
         (end >= text.length || !isLetter(text.charCodeAt(end)));
-      if (whole && out.filter((s: Span) => from < s.end && s.start < end).length === 0) {
+      if (whole && out.concat(found).filter((s: Span) => from < s.end && s.start < end).length === 0) {
         out.push(span(from, end, tag, text));
       }
       from = lower.indexOf(needle, from + 1);

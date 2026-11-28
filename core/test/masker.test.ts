@@ -8,6 +8,7 @@ import bankReview from './fixtures/bank-review.json';
 import chatThread from './fixtures/chat-thread.json';
 import contactsFormFilled from './fixtures/contacts-form-filled.json';
 import { Dump, loadDump } from './support/dump';
+import { calendarWorld } from './support/world';
 import { FIXTURE_SCREENS } from './support/screens';
 
 const origin: Origin = { app: 'org.example.chat', node: 3, fieldKind: 'unknown' };
@@ -222,5 +223,21 @@ describe('masker: a value typed into a name, phone, address, email or IBAN field
     const shown = maskScreen({ ...raw, nodes }, vault, defaultWords()).nodes[phone].text;
     expect(shown).toMatch(/^<TEXT_\d+>$/);
     expect(maskScreen(raw, vault, defaultWords()).nodes[phone].text).toBe('<PHONE_1>');
+  });
+
+  it('a place from a chat stays masked on the Mate\'s location page, where its row shows the typed place and address', () => {
+    // Golden 8's screens: Demo Chat's birthday thread, then the Mate Calendar's location search page with the place
+    // typed into its search box and shown again as the row below it, as the phone does.
+    const place = 'Trattoria Sole, Landsberger Str. 12';
+    const w = calendarWorld([]);
+    const vault = new Vault();
+    const chat = maskScreen(w.screens.get('chat-thread-dinner')!.screen, vault, defaultWords());
+    expect(chat.nodes.map((n) => n.text)).toContain("Dinner for <TEXT_1>'s birthday, tomorrow 19:30 at <TEXT_2>, <TEXT_3>");
+    const raw = w.screens.get('cal-location')!.screen;
+    const box = raw.nodes.find((n) => n.hint === 'Enter location')!.id;
+    const row = raw.nodes.find((n) => n.role === 'Text' && n.bounds.join() === '141,467,479,533')!.id;
+    const typed = { ...raw, nodes: raw.nodes.map((n) => (n.id === box || n.id === row ? { ...n, text: place } : n)) };
+    const shown = maskScreen(typed, vault, defaultWords()).nodes;
+    expect(shown[row].text).toBe('<TEXT_2>, <TEXT_3>');
   });
 });
