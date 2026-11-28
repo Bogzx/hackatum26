@@ -89,6 +89,8 @@ export function valueName(type: string): string {
       return 'number';
     case 'URL':
       return 'link';
+    case 'DETAIL':
+      return 'saved detail';
     default:
       return 'private text';
   }

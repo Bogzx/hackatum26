@@ -231,6 +231,7 @@ export class AgentSession {
     }
     this.question = undefined;
     this.activity = Strings.planning;
+    this.watcher();
     const command: AnswerCommand = { kind: 'answer', text: text.trim() };
     this.deliver(command);
   }
@@ -247,6 +248,7 @@ export class AgentSession {
       this.ownBlocks.push(blockKey(pending.request.handle, pending.request.app, pending.request.fieldKind));
     }
     this.activity = Strings.acting;
+    this.watcher();
     const command: ApproveCommand = { kind: 'approve', requestId: pending.requestId, approved: approved };
     this.deliver(command);
   }
@@ -292,9 +294,11 @@ export class AgentSession {
     } else if (event.kind === 'ask' && this.phase === 'running') {
       this.question = event as AskMessage;
       this.activity = Strings.waitingForYou;
+      this.watcher();
     } else if (event.kind === 'approval' && this.phase === 'running') {
       this.approval = event as ApprovalMessage;
       this.activity = Strings.waitingForYou;
+      this.watcher();
     }
   }
 
