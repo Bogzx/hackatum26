@@ -14,6 +14,7 @@ from __future__ import annotations
 import lexicon as L
 from gen import Gen, Screen, Text, text
 from templates import chrome, template
+from templates.german import possessive
 
 CLICK = ["clickable"]
 FIELD = ["clickable", "editable"]
@@ -247,10 +248,11 @@ def files_browse(g: Gen) -> Screen:
     file_row(g, s, lst, text(w(g, "Internal storage|My phone|This device", "Interner Speicher|Mein Telefon",
                                "Pamięć wewnętrzna|Mój telefon")), text(used))
     if g.r.random() < 0.55:
-        owner = ("NAME", g.given())
-        label = {"en": (owner, g.r.choice(["'s USB drive", "'s Phone", "'s tablet"])),
-                 "de": (owner, g.r.choice(["s USB-Stick", "s Handy", "s Tablet"])),
-                 "pl": (g.r.choice(["Pendrive – ", "Telefon – ", "Tablet – "]), owner)}[g.lang]
+        owner = g.given()
+        en = g.r.choice(["'s USB drive", "'s Phone", "'s tablet"])
+        de, de_rest = possessive(g, owner, g.r.choice(["s USB-Stick", "s Handy", "s Tablet"]))
+        label = {"en": (("NAME", owner), en), "de": (("NAME", de), de_rest),
+                 "pl": (g.r.choice(["Pendrive – ", "Telefon – ", "Tablet – "]), ("NAME", owner))}[g.lang]
         file_row(g, s, lst, text(*label), text(w(g, "Connected|Available", "Verbunden|Verfügbar",
                                                  "Połączono|Dostępne")))
     elif g.r.random() < 0.5:
@@ -470,9 +472,10 @@ def gallery_photo_info(g: Gen) -> Screen:
     s.add("Text", w(g, "Location|Place taken", "Ort|Aufnahmeort", "Miejsce|Lokalizacja"), c, h=32)
     k = g.r.random()
     if k < 0.55:
-        place = text(("ADDRESS", g.address()))
+        street = g.address()
         if g.r.random() < 0.5:
-            place.add(", ").add(g.r.choice(L.CITIES))
+            street += f", {g.r.choice(L.CITIES)}"
+        place = text(("ADDRESS", street))
     elif k < 0.75:
         place = text(g.r.choice(L.CITIES))
     else:
@@ -488,8 +491,9 @@ def gallery_photo_info(g: Gen) -> Screen:
                    else text(("NAME", g.given())))
             s.add("Button", lab, row, flags=CLICK, x=32 + i * 220, w=208, h=56, advance=i == n - 1)
     if g.r.random() < 0.3:
-        device = {"en": "'s phone", "de": "s Handy", "pl": " – telefon"}[g.lang]
-        s.add("Text", text(w(g, "Shot on ", "Aufgenommen mit ", "Zrobione na "), ("NAME", g.given()), device), c, h=32)
+        lead = w(g, "Shot on ", "Aufgenommen mit ", "Zrobione na ")
+        owner, device = possessive(g, g.given(), {"en": "'s phone", "de": "s Handy", "pl": " – telefon"}[g.lang])
+        s.add("Text", text(lead, ("NAME", owner), device), c, h=32)
     toolbar(g, s, words(g, "Share|Favorites|Edit|Delete|More", "Teilen|Favoriten|Bearbeiten|Löschen|Mehr",
                         "Udostępnij|Ulubione|Edytuj|Usuń|Więcej"))
     return s
@@ -584,9 +588,12 @@ def share_sheet(g: Gen) -> Screen:
                         "Urządzenia w pobliżu|Wyślij na urządzenie"), panel, h=32)
         for _ in range(g.r.randint(1, 3)):
             if g.r.random() < 0.65:
-                owner = ("NAME", g.given())
-                dev = {"en": text(owner, g.r.choice(["'s Phone", "'s tablet", "'s laptop"])),
-                       "de": text(owner, g.r.choice(["s Handy", "s Tablet", "s Laptop"])),
+                given = g.given()
+                owner = ("NAME", given)
+                en = g.r.choice(["'s Phone", "'s tablet", "'s laptop"])
+                de, de_rest = possessive(g, given, g.r.choice(["s Handy", "s Tablet", "s Laptop"]))
+                dev = {"en": text(owner, en),
+                       "de": text(("NAME", de), de_rest),
                        "pl": text(g.r.choice(["Telefon – ", "Tablet – ", "Laptop – "]), owner)}[g.lang]
             else:
                 dev = text(g.r.choice(["MatePad Pro", "Living Room TV", "OpenHarmony 3.2", "DAYU200", "MateBook 14",

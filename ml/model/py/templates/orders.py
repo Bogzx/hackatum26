@@ -12,7 +12,7 @@ def order(g: Gen) -> Screen:
     for _ in range(g.r.randint(1, 3)):
         s.add("Text", g.decoy() if g.r.random() < 0.5 else g.pick(["Coffee beans", "Phone case",
               "Running shoes", "Desk lamp", "Notebook", "Tea set", "Headphones"]), h=32, w=440, advance=False)
-        s.add("Text", text(("AMOUNT", g.amount())), x=500, w=180, h=32)
+        s.add("Text", g.amount(), x=500, w=180, h=32)  # a line total: the shop's price list
     s.add("Text", "Delivery address", h=32)
     s.add("Text", text(("NAME", g.name())), h=32)
     s.add("Text", text(("ADDRESS", g.address())), h=32)

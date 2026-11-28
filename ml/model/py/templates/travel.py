@@ -10,8 +10,9 @@ Synthetic data only.
 from __future__ import annotations
 
 import lexicon as L
-from gen import Gen, Screen, text
+from gen import Gen, Screen, Text, text
 from templates import template
+from templates.german import possessive
 
 CLICK = ["clickable"]
 FIELD = ["clickable", "editable"]
@@ -82,6 +83,12 @@ def tabs(s: Screen, labels: list[str], h: int = 56) -> None:
         s.add("Button", lab, bar, flags=CLICK, x=32 + i * w, w=w - 8, h=h, advance=(i == len(labels) - 1))
 
 
+def owned(g: Gen, who: str, rest: str) -> Text:
+    """A labelled name and what follows it."""
+    who, rest = possessive(g, who, rest)
+    return text(("NAME", who), rest)
+
+
 @template("flight_search")
 def flight_search(g: Gen) -> Screen:
     s = Screen("train.travel")
@@ -112,7 +119,7 @@ def flight_search(g: Gen) -> Screen:
         row = s.row(0, h=96)
         s.add("Text", f"{city(g)} – {city(g)}", row, h=36, advance=False)
         s.y += 40
-        s.add("Text", text(pick(g, ["from "], ["ab "], ["od "]), ("AMOUNT", g.amount())), row, h=28, advance=False)
+        s.add("Text", text(pick(g, ["from "], ["ab "], ["od "]), g.amount()), row, h=28, advance=False)
         s.y -= 40
         s.end_row(96)
     return s
@@ -128,7 +135,7 @@ def connections(g: Gen) -> Screen:
     for _ in range(g.r.randint(3, 6)):
         row = s.row(lst, h=150)
         s.add("Text", text(when(g), " – ", when(g)), row, h=36, w=420, advance=False)
-        s.add("Text", text(("AMOUNT", g.amount())), row, x=500, w=180, h=36, advance=False)
+        s.add("Text", g.amount(), row, x=500, w=180, h=36, advance=False)  # a public fare
         s.y += 40
         operator = venue(g) if g.r.random() < 0.5 else g.r.choice(
             ["InterCity", "Regional Express", "Night Jet", "Sky Express", "Euro Lines", "Flex Air"])
@@ -203,8 +210,8 @@ def my_trips(g: Gen) -> Screen:
         row = s.row(lst, h=170)
         k = g.r.random()
         title = (text(city(g)) if k < 0.4 else text(pick(g, ["Trip to "], ["Reise nach "], ["Podróż: "]), city(g))
-                 if k < 0.7 else text(("NAME", g.given()), pick(g, ["'s wedding", " visit"], [" besuchen", "s Hochzeit"],
-                                                               [" – wesele", " – wizyta"])))
+                 if k < 0.7 else owned(g, g.given(), pick(g, ["'s wedding", " visit"], [" besuchen", "s Hochzeit"],
+                                                          [" – wesele", " – wizyta"])))
         s.add("Text", title, row, h=40, w=440, advance=False)
         s.add("Text", pick(g, ["Confirmed", "Pending", "Checked in", "Refunded", "Paid"],
                            ["Bestätigt", "Ausstehend", "Eingecheckt", "Erstattet", "Bezahlt"],
@@ -281,7 +288,7 @@ def hotel_results(g: Gen) -> Screen:
         row = s.row(lst, h=170)
         s.add("Image", "", row, w=128, h=128, advance=False)
         s.add("Text", venue(g), row, x=176, w=340, h=36, advance=False)
-        s.add("Text", text(("AMOUNT", g.amount())), row, x=540, w=140, h=36, advance=False)
+        s.add("Text", g.amount(), row, x=540, w=140, h=36, advance=False)  # a public room rate
         s.y += 40
         s.add("Text", pick(g, ["Excellent", "Superb", "Very good", "Pleasant", "New"],
                            ["Hervorragend", "Fabelhaft", "Sehr gut", "Angenehm", "Neu"],
@@ -374,7 +381,7 @@ def map_search(g: Gen) -> Screen:
             who = g.given()
             label = g.r.choice([
                 text(pick(g, ["Home", "Work", "Gym"], ["Zuhause", "Arbeit", "Fitnessstudio"], ["Dom", "Praca", "Siłownia"])),
-                text(("NAME", who), pick(g, ["'s place", "’s flat"], [" Wohnung", "s WG"], [" – mieszkanie", " – dom"])),
+                owned(g, who, pick(g, ["'s place", "’s flat"], [" Wohnung", "s WG"], [" – mieszkanie", " – dom"])),
                 text(("NAME", g.name())),
             ])
             s.add("Text", label, row, h=36, advance=False)
@@ -471,7 +478,7 @@ def ticket_shop(g: Gen) -> Screen:
                           "Linia lotniskowa", "Weekendowy", "Senior", "Dziecko"], 2, 4):
             row = s.row(0, h=96)
             s.add("Text", name, row, h=36, w=440, advance=False)
-            s.add("Text", text(("AMOUNT", g.amount())), row, x=500, w=180, h=36, advance=False)
+            s.add("Text", g.amount(), row, x=500, w=180, h=36, advance=False)  # a public fare
             s.y += 40
             s.add("Text", pick(g, ["Zone A+B", "Adult", "Valid 24 hours", "Reduced"],
                                ["Zone A+B", "Erwachsene", "24 Stunden gültig", "Ermäßigt"],

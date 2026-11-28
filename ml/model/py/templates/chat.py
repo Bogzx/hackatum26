@@ -51,7 +51,7 @@ def chat_thread(g: Gen) -> Screen:
 @template("notifications")
 def notifications(g: Gen) -> Screen:
     s = Screen("train.systemui")
-    s.add("Text", text(("DATE", g.time())), h=40)
+    s.add("Text", g.time(), h=40)  # the phone's clock
     for _ in range(g.r.randint(2, 5)):
         row = s.row(0, h=130)
         app = g.pick(["Messages", "Mail", "Bank", "Calendar", "Nachrichten", "Wiadomości"])

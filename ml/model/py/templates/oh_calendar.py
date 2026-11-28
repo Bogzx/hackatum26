@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from gen import MONTHS, Gen, Screen, Text, text
 from templates import chrome, template
+from templates.german import possessive
 
 CALENDAR = "train.calendar"
 CLOCK = "train.clock"
@@ -122,6 +123,12 @@ def room(g: Gen) -> str:
                f"Online|Sala {n}|Pokój {n}.0{n}|Rozmowa wideo|Aula|Stołówka|Siłownia|Biblioteka")
 
 
+def owned(g: Gen, who: str, rest: str) -> Text:
+    """A labelled name and what follows it."""
+    who, rest = possessive(g, who, rest)
+    return text(("NAME", who), rest)
+
+
 def place(g: Gen) -> Text:
     """Where one of the user's events is: a private address, the venue's name, or a room anyone could book."""
     k = g.r.random()
@@ -132,7 +139,7 @@ def place(g: Gen) -> Text:
     if k < 0.7:
         return text(("ORG", g.org()))
     if k < 0.77:
-        return text(("NAME", g.given()), L(g, "'s flat", "s Wohnung", " – mieszkanie"))
+        return owned(g, g.given(), L(g, "'s flat", "s Wohnung", " – mieszkanie"))
     return text(room(g))
 
 
@@ -553,7 +560,7 @@ def birthdays(g: Gen) -> Screen:
         n = g.r.randint(1, 90)
         k = g.r.random()
         if k < 0.35:
-            head = text(("NAME", who), L(g, "'s birthday", "s Geburtstag", " – urodziny"))
+            head = owned(g, who, L(g, "'s birthday", "s Geburtstag", " – urodziny"))
         elif k < 0.55:
             head = text(("NAME", who))
         elif k < 0.75:

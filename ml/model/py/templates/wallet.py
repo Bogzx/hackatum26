@@ -395,7 +395,7 @@ def wallet_transit_card(g: Gen) -> Screen:
                     "Hauptbahnhof|Flughafenlinie|Marktplatz|Linie 4|Bus 120|Rathausplatz",
                     "Dworzec Główny|Linia Lotniskowa|Rynek|Linia 4|Autobus 120|Plac Centralny")
         item(g, s, lst, stop, text(("DATE", g.date()), " ", ("DATE", g.time())),
-             text(("AMOUNT", "-" + g.amount())) if g.r.random() < 0.5 else
+             text("-", ("AMOUNT", g.amount())) if g.r.random() < 0.5 else
              pick(g, "Check-in|Check-out|Top-up|Included", "Check-in|Check-out|Aufladung|Inklusive",
                   "Wejście|Wyjście|Doładowanie|W cenie"))
     buttons(g, s, 1, "Top up|Block card|Renew", "Aufladen|Karte sperren|Erneuern", "Doładuj|Zablokuj kartę|Odnów")

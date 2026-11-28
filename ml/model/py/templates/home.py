@@ -16,6 +16,7 @@ from __future__ import annotations
 import lexicon as L
 from gen import Gen, Screen, Text, text
 from templates import template
+from templates.german import possessive
 
 WORDS: dict[str, dict[str, list[str]]] = {
     "en": {
@@ -227,12 +228,14 @@ def device(g: Gen) -> str:
 
 
 def street(g: Gen) -> Text:
-    """A street address, sometimes with a district or city in the same node (neither is private on its own)."""
+    """A street address, sometimes followed by a district (not part of it) or its city (part of it)."""
     value = g.address()
     k = g.r.random()
     if k < 0.6:
         return text(("ADDRESS", value))
-    return text(("ADDRESS", value), ", ", word(g, "districts") if k < 0.8 else g.r.choice(L.CITIES))
+    if k < 0.8:
+        return text(("ADDRESS", value), ", ", word(g, "districts"))
+    return text(("ADDRESS", f"{value}, {g.r.choice(L.CITIES)}"))
 
 
 def number(g: Gen) -> str:
@@ -300,7 +303,8 @@ def home_devices(g: Gen) -> Screen:
     grid = s.add("Grid", "", flags=["scrollable"], h=0, advance=False)
     for _ in range(g.r.randint(1, 3)):
         if g.r.random() < 0.25:
-            room = text(("NAME", g.given()), ui["owner_of"])
+            owner, suffix = possessive(g, g.given(), ui["owner_of"])
+            room = text(("NAME", owner), suffix)
         else:
             room = text(word(g, "rooms") if g.r.random() < 0.85 else g.decoy())
         s.add("Text", room, grid, h=40)
@@ -426,7 +430,7 @@ def home_listings(g: Gen) -> Screen:
         title = f"{word(g, 'homes')} · {word(g, 'districts')}" if g.r.random() < 0.75 else f"{g.decoy()}"
         s.add("Text", title, row, h=36, w=460, advance=False)
         s.add("Text", word(g, "listing_badges"), row, x=520, w=168, h=28)
-        s.add("Text", money(g, ui["per_month"]), row, h=32, w=300, advance=False)
+        s.add("Text", g.amount() + ui["per_month"], row, h=32, w=300, advance=False)  # a public rent
         s.add("Text", f"{g.r.randint(18, 140)} m²", row, x=360, w=140, h=28)
         s.add("Text", street(g) if g.r.random() < 0.35 else text(word(g, "features"), " · ", word(g, "features")),
               row, h=28)
@@ -442,7 +446,7 @@ def home_listing_contact(g: Gen) -> Screen:
     s, ui = Screen("train.rentals"), UI[g.lang]
     g.header(s, f"{word(g, 'homes')} · {word(g, 'districts')}")
     s.add("Image", "", h=200)
-    s.add("Text", money(g, ui["per_month"]), h=48)
+    s.add("Text", g.amount() + ui["per_month"], h=48)  # the ad's public rent
     s.add("Text", street(g), h=32)
     for i, feature in enumerate(some(g, "features", 2, 3)):
         s.add("Text", feature, x=32 + i * 220, w=200, h=32, advance=False)
@@ -498,7 +502,7 @@ def home_ride_request(g: Gen) -> Screen:
             item_row(s, 0, head, sub, f"{g.r.randint(1, 30)} km")
     else:
         for ride in some(g, "rides", 2, 4):
-            item_row(s, 0, ride, f"{g.r.randint(1, 15)} {ui['min']}", money(g))
+            item_row(s, 0, ride, f"{g.r.randint(1, 15)} {ui['min']}", g.amount())  # a public fare quote
         button(s, ui["confirm_ride"])
     return s
 
