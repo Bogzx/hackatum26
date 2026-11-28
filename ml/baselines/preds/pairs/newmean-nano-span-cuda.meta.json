@@ -1,0 +1,16 @@
+{
+  "system": "newmean-pii-nano",
+  "version": "newmean-ai/pii-nano@7dcc20b onnx/model_q4.onnx",
+  "model_id": "newmean-ai/pii-nano",
+  "licence": "apache-2.0",
+  "size": "2.6 MB q4 onnx",
+  "params_m": 0.0,
+  "device": "cpu-all-threads",
+  "context": "span",
+  "screens": 1300,
+  "nodes": 1300,
+  "ms_per_screen_mean": 2.0,
+  "ms_per_screen_p50": 0.1,
+  "command": "python -m baselines.run --system newmean-nano --context span --device cuda --testset /workspace/shared/pairs --out /workspace/ml-base/preds-pairs",
+  "notes": ""
+}

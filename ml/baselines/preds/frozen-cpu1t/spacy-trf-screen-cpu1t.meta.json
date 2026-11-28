@@ -1,0 +1,16 @@
+{
+  "system": "spacy-trf",
+  "version": "en_core_web_trf 3.8.0",
+  "model_id": "spacy/en_core_web_trf",
+  "licence": "mit",
+  "size": "500.7 MB",
+  "params_m": 0.0,
+  "device": "cpu-1t",
+  "context": "screen",
+  "screens": 10,
+  "nodes": 107,
+  "ms_per_screen_mean": 274.9,
+  "ms_per_screen_p50": 194.8,
+  "command": "python -m baselines.run --system spacy-trf --context screen --device cpu --limit 10 --testset /workspace/shared/testset --out /workspace/ml-base/preds/cpu1t",
+  "notes": ""
+}

@@ -1,0 +1,16 @@
+{
+  "system": "gliner2-pii",
+  "version": "fastino/gliner2-privacy-filter-PII-multi@1cb4166",
+  "model_id": "fastino/gliner2-privacy-filter-PII-multi",
+  "licence": "apache-2.0",
+  "size": "1.23 GB fp32",
+  "params_m": 307.1,
+  "device": "cuda",
+  "context": "label",
+  "screens": 55,
+  "nodes": 308,
+  "ms_per_screen_mean": 45.0,
+  "ms_per_screen_p50": 30.9,
+  "command": "python -m baselines.run --system gliner2 --context label --device cuda --testset /workspace/shared/testset --out /workspace/ml-base/preds",
+  "notes": ""
+}

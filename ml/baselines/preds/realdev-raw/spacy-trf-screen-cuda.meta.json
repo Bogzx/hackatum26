@@ -1,0 +1,16 @@
+{
+  "system": "spacy-trf",
+  "version": "en_core_web_trf 3.8.0",
+  "model_id": "spacy/en_core_web_trf",
+  "licence": "mit",
+  "size": "500.7 MB",
+  "params_m": 0.0,
+  "device": "cuda",
+  "context": "screen",
+  "screens": 33,
+  "nodes": 234,
+  "ms_per_screen_mean": 308.3,
+  "ms_per_screen_p50": 8.8,
+  "command": "python -m baselines.run --system spacy-trf --context screen --device cuda --testset /workspace/ml-base/realdev --out /workspace/ml-base/preds-realdev",
+  "notes": "inputs memoised across screens: ms/screen is a lower bound"
+}

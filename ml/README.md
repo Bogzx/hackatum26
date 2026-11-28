@@ -15,7 +15,10 @@ orchestrator's GPU brief); the scorer is the TypeScript one in `eval/` (`eval/te
 - `baselines/`: the systems (`systems.py`), the runner (`run.py`), `run_all.sh`, pinned environment
   (`requirements.in` -> `requirements.txt`).
 - `distill/`: soft labels from the whole-screen judge for the phone's candidates (`distill/README.md`).
-- `tests/`: pytest for the readers, the format and the distillation labeller.
+- `paper/`: realdev helpers for the paper (control-label filter, per-word AUC by token kind).
+- `baselines/preds/`: every baseline run's predictions on the frozen, pairs, dev-pairs and realdev sets, and the
+  tables quoted in the reports (`baselines/preds/README.md` says how to re-score them).
+- `tests/`: pytest for the readers, the format, the distillation labeller and the paper scripts.
 
 ## Steps
 
@@ -51,8 +54,8 @@ orchestrator's GPU brief); the scorer is the TypeScript one in `eval/` (`eval/te
    Score on dev1: `cd eval && npm run pairs:score -- --pred <name>=<file> ...`.
 5. Score on dev1: `rsync -rlt gpu:/workspace/ml-base/preds/ <dir>/ && cd eval && npm run testset:board -- <dir>`
    (add `--budget 87` for the allowance column).
-6. Tests (dev1 or pod): `cd ml && uvx pytest -q tests`. Format and lint only `baselines common distill tests`
-   (`ml/model/` belongs to its own owner): `uvx ruff format baselines common distill tests`.
+6. Tests (dev1 or pod): `cd ml && uvx pytest -q tests`. Format and lint only `baselines common distill paper tests`
+   (`ml/model/` belongs to its own owner): `uvx ruff format baselines common distill paper tests`.
 7. Judge prompt variants on ml-model's dev pairs (never a frozen set): `python -m baselines.tune_judge
    --devpairs /workspace/shared/devpairs-v2 --out /workspace/ml-base/preds-dev --variants judge-v2 judge-v3
    judge-v3p`, then `python /workspace/shared/devpairs-v2/pairs_score.py --pairs .../pairs.jsonl --pred <name>=<file>`.

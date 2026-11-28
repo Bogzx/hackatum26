@@ -1,0 +1,16 @@
+{
+  "system": "gliner-pii-large",
+  "version": "knowledgator/gliner-pii-large-v1.0@f847f54",
+  "model_id": "knowledgator/gliner-pii-large-v1.0",
+  "licence": "apache-2.0",
+  "size": "1.76 GB fp32",
+  "params_m": 440.2,
+  "device": "cuda",
+  "context": "span",
+  "screens": 55,
+  "nodes": 308,
+  "ms_per_screen_mean": 47.9,
+  "ms_per_screen_p50": 37.1,
+  "command": "python -m baselines.run --system gliner-large --context span --device cuda --testset /workspace/shared/testset --out /workspace/ml-base/preds",
+  "notes": ""
+}

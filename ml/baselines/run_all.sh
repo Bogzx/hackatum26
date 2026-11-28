@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Every baseline x context on the frozen test set (GPU runs take the lock, one at a time), then CPU
+# Every baseline x context on the frozen test set (each GPU run takes one of the pod's GPU slots, /workspace/gpuslot), then CPU
 # (1 thread) timing on the first 10 screens. Writes <out>/<name>.jsonl + <name>.meta.json for
 # `npm run testset:board -- <out>`.
 #   cd /workspace/ml-base/code/ml && baselines/run_all.sh [testset dir] [out dir]
@@ -13,7 +13,7 @@ systems="${SYSTEMS:-distilbert-ner gliner-edge gliner-large gliner2 newmean-nano
 cpu_systems="${CPU_SYSTEMS-$systems}"  # CPU_SYSTEMS= (empty) skips the CPU timing runs
 for sys in $systems; do
   for ctx in screen span; do
-    flock /workspace/gpu.lock "$py" -m baselines.run --system "$sys" --context "$ctx" --device cuda \
+    /workspace/gpuslot "$py" -m baselines.run --system "$sys" --context "$ctx" --device cuda \
       --testset "$testset" --out "$out" || echo "FAILED $sys $ctx cuda"
   done
 done
