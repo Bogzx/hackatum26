@@ -1,5 +1,6 @@
 import { LengthMetrics } from '@kit.ArkUI';
 import { MAX_SECRET_CHARS, SECRET_KINDS, SecretFailure, SecretKind } from '../../vault/OwnerSecrets';
+import { PictureTextRow } from '../pictures/PictureTextRow';
 import { Strings } from '../strings';
 import { Theme } from '../view/Theme';
 import { DetailRow, DetailsModel, detailsModel } from './DetailsModel';
@@ -221,6 +222,8 @@ export struct DetailsScreen {
       }
       .width('100%')
       .layoutWeight(1)
+
+      PictureTextRow()
     }
     .width('100%')
     .height('100%')

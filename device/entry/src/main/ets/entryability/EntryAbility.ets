@@ -6,6 +6,8 @@ import { EVENT_TO_EXT, publish } from '../bus/Bus';
 import { BusAgentControl } from '../ui/control/BusAgentControl';
 import { HttpGatewayProbe } from '../ui/control/HttpGatewayProbe';
 import { detailsModel } from '../ui/details/DetailsModel';
+import { pictureText } from '../ui/pictures/PictureText';
+import { SystemCaptureAccess } from '../ui/pictures/SystemCaptureAccess';
 import { agentSession, DEFAULT_GATEWAY } from '../ui/session/AgentSession';
 import { AssetOwnerSecrets, OWNER_SPACE } from '../vault/AssetOwnerSecrets';
 import { commandFromWant, WantOk, WantRefused } from './WantCommand';
@@ -22,6 +24,7 @@ export default class EntryAbility extends UIAbility {
     }
     agentSession.connect(new BusAgentControl(), new HttpGatewayProbe());
     detailsModel.connect(new AssetOwnerSecrets(OWNER_SPACE));
+    pictureText.connect(new SystemCaptureAccess(this.context));
     this.forward(want);
   }
 

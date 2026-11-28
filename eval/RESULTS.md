@@ -1,5 +1,8 @@
 # Live eval: does Blindfold cost the agent task success?
 
+This page is about live agent runs. The offline evaluation of the masking itself (the frozen test set, the pairs
+set, the baselines and how to reproduce every number) is in [`docs/EVAL.md`](../docs/EVAL.md).
+
 ## Correction, 2026-11-28 07:40 EET: the leak count could not see what the masker missed
 
 **What was wrong.** The eval built its list of private values from what the masker itself found on the phone's

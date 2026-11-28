@@ -1,0 +1,14 @@
+
+-------------------------------[ability]-------------------------------
+
+
+----------------------------------PowerManagerService----------------------------------
+POWER STATE DUMP:
+Current State: AWAKE  Reason: 34  Time: 3081694
+ScreenOffTime: Timeout=600000ms  OverrideTimeout=86400000ms
+DUMP DETAILS:
+Last Screen On: 3289807
+Last Screen Off: 19426
+Last SuspendDevice: 0
+Last WakeupDevice: 3081665
+Last Refresh: 3289807

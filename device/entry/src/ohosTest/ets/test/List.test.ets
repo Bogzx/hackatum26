@@ -1,3 +1,4 @@
+import putBackTest from './PutBack.test';
 import { abilityDelegatorRegistry } from '@kit.TestKit';
 import agentTest from './Agent.test';
 import appCatalogTest from './AppCatalog.test';
@@ -10,6 +11,7 @@ import launchDialogTest from './LaunchDialog.test';
 import launcherTapTest from './LauncherTap.test';
 import ownerSecretsTest from './OwnerSecrets.test';
 import ownerSecretsSeedTest from './OwnerSecretsSeed.test';
+import pictureTextTest from './PictureText.test';
 import piiDetectorTest from './PiiDetector.test';
 import piiEncodeGoldenTest from './PiiEncodeGolden.test';
 import screenGenerationTest from './ScreenGeneration.test';
@@ -26,6 +28,7 @@ export default function testsuite() {
   httpPlannerTest();
   busAgentControlTest();
   launchDialogTest();
+  putBackTest();
   screenGenerationTest();
   emptyFieldTest();
   scrollEffectTest();
@@ -36,6 +39,7 @@ export default function testsuite() {
   detailsTest();
   launcherTapTest();
   ownerSecretsTest();
+  pictureTextTest();
   const seed = abilityDelegatorRegistry.getArguments().parameters['-s vault_seed'];
   if (seed !== undefined) {
     ownerSecretsSeedTest(seed);
