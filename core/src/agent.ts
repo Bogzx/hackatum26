@@ -4,6 +4,7 @@
 
 import { displayLabel } from './fieldkind';
 import { CommonWords, maskScreenWith, maskTask, maskText, unmaskedScreen } from './masker';
+import { capturedNames, MAX_NAMES, mergeNames } from './memory';
 import { candidateSet, CandidateSet, controlLabels } from './pii-encode';
 import {
   ActionPerformer,
@@ -12,6 +13,7 @@ import {
   DeviceAction,
   ImageNode,
   ImageText,
+  NameMemory,
   OwnerSecrets,
   PiiCandidate,
   PiiDetector,
@@ -25,6 +27,7 @@ import { Destinations, displayText, IMAGE_ORIGIN, restoreType } from './restore'
 import {
   ActionOutcome,
   ObserveResult,
+  OwnerSecret,
   RawNode,
   RawScreen,
   TaskCancelled,
@@ -67,6 +70,8 @@ export interface AgentDeps {
   detector: PiiDetector;
   imageText: ImageText;
   secrets: OwnerSecrets;
+  // names remembered across tasks (memory.ts), read and added to in a masked task; none in runtimes without one.
+  names?: NameMemory;
 }
 
 export interface TaskOptions {
@@ -95,6 +100,7 @@ class TaskRun {
   private history: StepRecord[] = [];
   private invalidInARow: number = 0;
   private apps: AppEntry[] = [];
+  private remembered: string[] = [];
   private words: CommonWords;
   private task: string = '';
 
@@ -115,6 +121,7 @@ class TaskRun {
     this.words = this.deps.words.withLabels(listed.apps.map((a: AppEntry) => a.label));
     if (this.options.blindfold === 'on') {
       await this.loadOwnerSecrets();
+      await this.loadNames();
     }
     this.task = this.options.blindfold === 'on' ? maskTask(this.options.task, this.vault, this.words) : this.options.task;
     for (let step = 1; step <= this.options.maxSteps; step++) {
@@ -143,6 +150,9 @@ class TaskRun {
       return this.failed('observe_failed', 'could not read the screen: ' + observed.code);
     }
     const seen: RawScreen = observed;
+    if (this.options.blindfold === 'on') {
+      await this.rememberNames(seen);
+    }
     const lines = await this.imageLines(seen);
     const raw: RawScreen = { kind: 'ok', app: seen.app, nodes: seen.nodes.concat(lines) };
     const screen: Screen = this.options.blindfold === 'on'
@@ -249,7 +259,7 @@ class TaskRun {
   // The masked screen: the observed nodes, then each line read from an image, masked with the image origin
   // (restore.ts asks the owner before typing a misread-looking IBAN from a picture).
   private async maskedScreen(seen: RawScreen, lines: RawNode[]): Promise<Screen> {
-    const screen = maskScreenWith(seen, this.vault, this.words, await this.personalWords(seen));
+    const screen = maskScreenWith(seen, this.vault, this.words, await this.personalWords(seen), controlLabels(seen));
     for (const l of lines) {
       const origin: Origin = { app: seen.app, node: l.id, fieldKind: IMAGE_ORIGIN };
       screen.nodes.push({
@@ -393,6 +403,40 @@ class TaskRun {
   // The owner's saved values are masked on every screen and in the task. If they cannot be loaded the task runs on
   // the rules alone and the phone gets the reason (owner_secrets_unavailable | owner_secrets_failed), so it never
   // looks as if nothing was saved.
+  // The remembered names and the owner's saved names, masked from the task on.
+  private async loadNames(): Promise<void> {
+    const owned: string[] = this.vault.ownerSecrets().filter((s: OwnerSecret) => s.kind === 'name')
+      .map((s: OwnerSecret) => s.value);
+    let known: string[] = [];
+    if (this.deps.names !== undefined) {
+      const r = await this.deps.names.remembered();
+      if (r.kind === 'ok') {
+        known = r.names;
+      } else {
+        this.progress(0, 'observe', 'name_memory_' + r.kind);
+      }
+    }
+    this.remembered = mergeNames(known, owned, MAX_NAMES + owned.length);
+    this.words = this.words.withRemembered(this.remembered);
+  }
+
+  // Names in the screen's strong slots (a name field) that are new: masked from this screen on, and stored.
+  private async rememberNames(seen: RawScreen): Promise<void> {
+    const lower = this.remembered.map((n: string) => n.toLowerCase());
+    const fresh = capturedNames(seen, this.words).filter((n: string) => lower.indexOf(n.toLowerCase()) < 0);
+    if (fresh.length === 0) {
+      return;
+    }
+    this.remembered = mergeNames(this.remembered, fresh, MAX_NAMES + this.remembered.length);
+    this.words = this.words.withRemembered(this.remembered);
+    if (this.deps.names !== undefined) {
+      const w = await this.deps.names.remember(fresh);
+      if (w.kind !== 'ok') {
+        this.progress(0, 'observe', 'name_memory_' + w.kind);
+      }
+    }
+  }
+
   private async loadOwnerSecrets(): Promise<void> {
     const loaded = await this.deps.secrets.load();
     if (loaded.kind === 'ok') {

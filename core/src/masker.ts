@@ -24,6 +24,7 @@ export class CommonWords {
   private words: Set<string> = new Set<string>();
   private names: Set<string> = new Set<string>();
   private labels: string[] = [];
+  private known: string[] = [];
 
   constructor(lists: string[]) {
     for (const list of lists) {
@@ -46,9 +47,7 @@ export class CommonWords {
   // `names` (space-separated, lower case): words many people carry as a name; an app label made only of them, or
   // of them and unknown capitalised words, could be a person's ("Anna Weber") and is not used.
   withNames(names: string): CommonWords {
-    const out = new CommonWords([]);
-    out.words = this.words;
-    out.labels = this.labels;
+    const out = this.copy();
     for (const n of names.split(' ')) {
       if (n.length > 0) {
         out.names.add(n);
@@ -61,9 +60,7 @@ export class CommonWords {
   // goes to the planner anyway). A name of one capitalised word is left out: it can be a person's ("Mark"), and so
   // is a label that reads like a person's name.
   withLabels(labels: string[]): CommonWords {
-    const out = new CommonWords([]);
-    out.words = this.words;
-    out.names = this.names;
+    const out = this.copy();
     out.labels = labels.filter((l: string) => l.length >= 2 && l === l.trim() && (l.indexOf(' ') >= 0 || !isTitleCase(l)) &&
       !this.isPersonLike(l)).sort((a: string, b: string) => b.length - a.length);
     return out;
@@ -77,6 +74,27 @@ export class CommonWords {
 
   appLabels(): string[] {
     return this.labels;
+  }
+
+  // The same words plus the names the phone remembers (memory.ts): each is masked wherever it shows as whole words,
+  // in any letter case, except in a control's label.
+  withRemembered(names: string[]): CommonWords {
+    const out = this.copy();
+    out.known = names.filter((n: string) => n.trim().length > 0).sort((a: string, b: string) => b.length - a.length);
+    return out;
+  }
+
+  rememberedNames(): string[] {
+    return this.known;
+  }
+
+  private copy(): CommonWords {
+    const out = new CommonWords([]);
+    out.words = this.words;
+    out.names = this.names;
+    out.labels = this.labels;
+    out.known = this.known;
+    return out;
   }
 }
 
@@ -94,26 +112,29 @@ export function defaultWords(): CommonWords {
 const RUN_JOINERS = " -'’ ";
 
 export function maskText(text: string, vault: Vault, words: CommonWords, origin: Origin): string {
-  return maskSpans(text, vault, words, origin, false, 'TEXT', false, []);
+  return maskSpans(text, vault, words, origin, false, 'TEXT', false, [], true);
 }
 
 // The task text, masked before any screen of the session.
 export function maskTask(text: string, vault: Vault, words: CommonWords): string {
   const origin: Origin = { app: '', node: -1, fieldKind: 'task' };
-  return maskSpans(text, vault, words, origin, true, 'TEXT', false, []);
+  return maskSpans(text, vault, words, origin, true, 'TEXT', false, [], true);
 }
 
 // `tag` is the type every run of unknown words gets (TEXT, or NAME/ADDRESS from the node's field or label).
 // `prose`: the text is running text (not a control's label), so runs of capitalised common words are names.
 // `personal`: [start, end) pairs, flattened, of words the PII detector judged personal; they only add masking.
+// `memory`: remembered names are masked here (not in a control's label).
 function maskSpans(text: string, vault: Vault, words: CommonWords, origin: Origin, isTask: boolean,
-  tag: FreeTextTag, prose: boolean, personal: number[]): string {
+  tag: FreeTextTag, prose: boolean, personal: number[], memory: boolean): string {
   const found: Span[] = findSpans(text);
-  const kept: Span[] = withSpans(quantities(text, found), labelSpans(text, found, words));
+  const recalled: Span[] = memory ? rememberedSpans(text, found, words) : [];
+  const kept: Span[] = withSpans(quantities(text, found), labelSpans(text, found, words))
+    .filter((k: Span) => recalled.filter((r: Span) => k.start < r.end && r.start < k.end).length === 0);
   const ruled: Span[] = found.filter((s: Span) => !(isTask ? isSmallNumber(s, text) : isCount(s, text, words)) &&
     kept.filter((k: Span) => s.start < k.end && k.start < s.end).length === 0);
   const owned: Span[] = ownerSpans(text, vault.ownerSecrets());
-  const rules: Span[] = withSpans(owned, ruled);
+  const rules: Span[] = withSpans(withSpans(owned, ruled), recalled);
   const known: Span[] = isTask ? rules : withSpans(rules, stickySpans(text, vault, words, tag));
   const runs: Span[] = prose ? nameRuns(text, words, tag) : [];
   const named: Span[] = withSpans(known, runs);
@@ -134,6 +155,27 @@ function maskSpans(text: string, vault: Vault, words: CommonWords, origin: Origi
     pos = s.end;
   }
   out += maskWords(text.substring(pos), vault, words, origin, isTask, tag);
+  return out;
+}
+
+// Where a remembered name shows as whole words, in any letter case, outside every rule span (a typed value is
+// masked already). Longest names first, so "Anna Weber" wins over "Anna".
+function rememberedSpans(text: string, found: Span[], words: CommonWords): Span[] {
+  const out: Span[] = [];
+  const lower = text.toLowerCase();
+  for (const name of words.rememberedNames()) {
+    const needle = name.toLowerCase();
+    let from = lower.indexOf(needle);
+    while (from >= 0) {
+      const end = from + needle.length;
+      const whole = (from === 0 || !isLetter(text.charCodeAt(from - 1))) && (end >= text.length || !isLetter(text.charCodeAt(end)));
+      const taken = out.concat(found).filter((s: Span) => from < s.end && s.start < end).length > 0;
+      if (whole && !taken) {
+        out.push(span(from, end, 'NAME', text));
+      }
+      from = lower.indexOf(needle, from + 1);
+    }
+  }
   return out;
 }
 
@@ -438,12 +480,15 @@ export function visible(word: string): string {
 }
 
 export function maskScreen(raw: RawScreen, vault: Vault, words: CommonWords): Screen {
-  return maskScreenWith(raw, vault, words, new Map<number, number[]>());
+  return maskScreenWith(raw, vault, words, new Map<number, number[]>(), new Set<number>());
 }
 
 // maskScreen plus the PII detector's verdicts: node id -> [start, end) pairs, flattened, of words in its text
 // judged personal. They are masked on top of what the rules mask, and as vault values they stay masked (sticky).
-export function maskScreenWith(raw: RawScreen, vault: Vault, words: CommonWords, personal: Map<number, number[]>): Screen {
+// `controls`: the nodes whose text is a control's label (pii-encode.ts controlLabels); remembered names are not
+// masked there.
+export function maskScreenWith(raw: RawScreen, vault: Vault, words: CommonWords, personal: Map<number, number[]>,
+  controls: Set<number>): Screen {
   const nodes: WireNode[] = [];
   const values = vault.values();
   let sums = false; // the screen shows an arithmetic expression: its plain numbers are results
@@ -461,7 +506,7 @@ export function maskScreenWith(raw: RawScreen, vault: Vault, words: CommonWords,
       id: n.id,
       role: n.role,
       text: key ? n.text : secret ? vault.handleFor('TEXT', n.text, origin, 'rule') : maskSpans(n.text, vault, words, origin, false, tag,
-        !isControl(n), personal.get(n.id) ?? []),
+        !isControl(n), personal.get(n.id) ?? [], !controls.has(n.id)),
       hint: maskText(n.hint, vault, words, origin),
       bounds: n.bounds.slice(),
       flags: n.flags.slice(),
