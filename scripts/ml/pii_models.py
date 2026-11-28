@@ -1,7 +1,7 @@
 """Models for the phone's PII model contract: ids int32 [1,64] in, p float32 [1,2] softmax out.
 
   d1_random        design D1 placeholder: 4 x 128 encoder, 4 heads, FFN 512, GELU, CLS pooling, random weights
-                   (seed 0). Scores 0.18-0.38 on the 59 pii-encode-v2 golden candidates, so at threshold 0.5 it
+                   (seed 0). Scores 0.19-0.36 on the 60 pii-encode-v3 golden candidates, so at threshold 0.5 it
                    marks none of them (5 MB, not in git; scripts/fetch-model.sh puts it in the HAP).
   pii_placeholder  same size, head bias so p[1] ~ 0 for every input: marks nothing personal, ever.
   pii_probe        tiny test model (device/entry/src/ohosTest/resources/rawfile/mltest/probe and otherencoder):

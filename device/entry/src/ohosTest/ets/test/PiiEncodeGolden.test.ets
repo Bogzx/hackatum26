@@ -4,7 +4,7 @@ import { util } from '@kit.ArkTS';
 import { defaultWords, PiiCandidate, VOCAB } from 'blindfold_core';
 import { CorePiiEncoder } from '../../../main/ets/ml/CorePiiEncoder';
 
-// ml/model/golden/pii-encode-v2.json, copied into the test HAP by scripts/sync-core.sh. The trainer got its ids from
+// ml/model/golden/pii-encode-v3.json, copied into the test HAP by scripts/sync-core.sh. The trainer got its ids from
 // the same encoder run in Node; this checks the phone's runtime (string, regex and number handling) gives the same.
 interface GoldenCase {
   candidate: PiiCandidate;
@@ -27,7 +27,7 @@ interface GoldenFile {
 
 async function golden(): Promise<GoldenFile> {
   const ctx = abilityDelegatorRegistry.getAbilityDelegator().getAppContext().createModuleContext('entry_test');
-  const u8 = await ctx.resourceManager.getRawFileContent('golden/pii-encode-v2.json');
+  const u8 = await ctx.resourceManager.getRawFileContent('golden/pii-encode-v3.json');
   return JSON.parse(new util.TextDecoder('utf-8').decodeToString(u8)) as GoldenFile;
 }
 
@@ -56,7 +56,7 @@ export default function piiEncodeGoldenTest() {
       const c: PiiCandidate = {
         id: base.id, text: base.text, nodeText: g.noWord.nodeText, start: g.noWord.start, role: base.role,
         label: base.label, neighbours: base.neighbours, flags: base.flags, parentRole: base.parentRole,
-        parentFlags: base.parentFlags, fieldKind: base.fieldKind,
+        parentFlags: base.parentFlags, fieldKind: base.fieldKind, gist: base.gist,
       };
       expect(new CorePiiEncoder(defaultWords()).encode(c, g.vocab).kind).assertEqual(g.noWord.kind);
     })
