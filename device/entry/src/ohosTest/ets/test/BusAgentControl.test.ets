@@ -17,6 +17,7 @@ import { commonEventManager } from '@kit.BasicServicesKit';
 // The screen's side of the bus. Every message below is a `BFHOST: to ui [1/1]` hilog line of a real run on the
 // emulator (golden path 3, a scripted ask_user run and a debug command), copied unchanged.
 const REPLY_MS = 4000;
+const REPUBLISH_MS = 250;
 
 const PLAN: string =
   '{"kind":"progress","step":4,"stage":"plan","note":""}';
@@ -67,9 +68,13 @@ class QuietControl implements AgentControl {
   }
 }
 
-// Publishes one message as the extension does and resolves once a plain subscriber on the bus has it.
+// Publishes one message as the extension does and resolves once a plain subscriber on the bus has it. The system
+// registers a subscriber after `subscribe` has returned and says nothing when it is done (a cold system, as on the
+// first run after an install, takes longest), so an event published right away can be missed: publish again until it
+// arrives. The control under test ignores a repeated debug reply.
 async function deliver(data: string): Promise<boolean> {
   let sub: commonEventManager.CommonEventSubscriber | undefined = undefined;
+  let again: number = -1;
   try {
     return await new Promise<boolean>((resolve) => {
       const timer = setTimeout(() => resolve(false), REPLY_MS);
@@ -80,10 +85,14 @@ async function deliver(data: string): Promise<boolean> {
         }
       }).then((s: commonEventManager.CommonEventSubscriber) => {
         sub = s;
+        again = setInterval(() => {
+          publish(EVENT_TO_UI, data).catch(() => resolve(false));
+        }, REPUBLISH_MS);
         return publish(EVENT_TO_UI, data);
       }).catch(() => resolve(false));
     });
   } finally {
+    clearInterval(again);
     if (sub !== undefined) {
       unsubscribe(sub);
     }
