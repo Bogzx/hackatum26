@@ -20,8 +20,9 @@ uvx --from wordfreq==3.1.1 python core/data/generate.py fetch-places   # rewrite
 uvx --from wordfreq==3.1.1 python core/data/generate.py build   # rewrites core/src/data/words_*.ts
 ```
 
-Known limits: a town under 50,000 people, or one named like an everyday word in `KEEP_PLACES` ("Nice",
-"Reading", "Essen"), passes as a word. "bill" is in `ui-words.txt` for bills and invoices, so the given name
-Bill passes too. Names that are rare on Wikidata (or common words below the 1000 threshold, such as "Will" and
-"May", kept on purpose) pass as words; a surname that is also a common word passes when fewer than 1000 people
-on Wikidata carry it. Under default-deny every other name is masked.
+Known limits: a town under 50,000 people, or one named like an everyday word in `KEEP_PLACES` ("Nice", "Reading",
+"Essen"), passes as a word. The name and place filters apply to `ui-words.txt` too, so "bill" and "hall" are masked
+("Electricity bill" reads as "Electricity <TEXT_n>" unless the task said "bill"). Names that are rare on Wikidata
+(or common words below the 1000 threshold, such as "Will", "May" and "Day", kept on purpose) pass as words; a
+surname that is also a common word passes when fewer than 1000 people on Wikidata carry it. Under default-deny
+every other name is masked.

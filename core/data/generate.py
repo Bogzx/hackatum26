@@ -28,7 +28,8 @@ TOP_N = 5000
 NAME_MIN = 1000
 # Function words that are also (rare-ish) names; the planner needs them, and they say nothing about a person.
 KEEP = {'else', 'can', 'just', 'even', 'are', 'he', 'an', 'de', 'des', 'da', 'bin', 'art', 'job', 'ago', 'will',
-        'may', 'grant', 'constant', 'hope', 'chance', 'edit', 'beat', 'junior', 'gene', 'see', 'by', 'son'}
+        'may', 'grant', 'constant', 'hope', 'chance', 'edit', 'beat', 'junior', 'gene', 'see', 'by', 'son',
+        'day'}
 # Place names that are also everyday or UI words in en/de/pl ("Mobile data", "Date", "Sale", de "essen", pl "most");
 # they stay readable, so a town with such a name passes (docs/KNOWN.md).
 KEEP_PLACES = {
@@ -161,9 +162,10 @@ def build():
         if line.startswith('#'):
             continue
         for w in line.split():
-            if w.isalpha() and w not in exact and not any(w.startswith(p) for p in prefixes) and w not in ui:
+            if (w.isalpha() and w not in names and w not in exact and not any(w.startswith(p) for p in prefixes)
+                    and w not in ui):
                 ui.append(w)
-    write('ui', ui, '%d generic UI words from core/data/ui-words.txt (MIT).' % len(ui))
+    write('ui', ui, '%d generic UI words from core/data/ui-words.txt (MIT); names and place names removed.' % len(ui))
 
 
 if __name__ == '__main__':

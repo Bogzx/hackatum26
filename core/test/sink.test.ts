@@ -195,3 +195,31 @@ describe('the approval on the phone names the field the value would go into', ()
     expect(classifyField(box, search.screen)).toBe('search');
   });
 });
+
+describe('a message editor stays one whatever its placeholder says it holds', () => {
+  for (const role of ['TextArea', 'RichEditor']) {
+    it('an IBAN typed into a ' + role + ' whose placeholder says IBAN needs the owner', async () => {
+      const user = new FakeUserChannel([], false, -1);
+      const screen = edited(home, 'home_search', { role, hint: 'IBAN', flags: ['clickable', 'editable'] });
+      expect(classifyField(screen.nodes[id(home, 'home_search')], screen)).toBe('message');
+      const r = await typeInto(home, 'home_search', 'find <IBAN_1>', user, screen);
+      expect(user.approvals.map((a) => a.fieldKind)).toEqual(['message']);
+      expect(r.kind === 'refused' && r.code).toBe('denied');
+    });
+  }
+});
+
+describe('a value also seen in a password field keeps the password restriction', () => {
+  it('a value first read from a chat, then from a password field, asks the owner before "Recipient name"', async () => {
+    const vault = new Vault();
+    const first = maskText('QuasarViolet', vault, defaultWords(), { app: 'org.example.chat', node: 3, fieldKind: 'unknown' });
+    const login = edited(form, 'field_reference', { text: 'QuasarViolet', flags: ['clickable', 'editable', 'password'] });
+    const handle = maskScreen(login, vault, defaultWords()).nodes[id(form, 'field_reference')].text;
+    expect(handle).toBe(first);
+    const user = new FakeUserChannel([], false, -1);
+    const action = { type: 'type' as const, target: id(form, 'field_name'), text: handle };
+    const r = await restoreType(action, form.screen, vault, user, new Destinations());
+    expect(user.approvals.map((a) => [a.handle, a.fieldKind])).toEqual([[handle, 'name']]);
+    expect(r.kind === 'refused' && r.code).toBe('denied');
+  });
+});

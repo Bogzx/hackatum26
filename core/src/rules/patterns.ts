@@ -6,7 +6,7 @@ import { digitsOf, isInvisible, isLetter, matchAll, Span, span, ValueType } from
 const EMAIL = '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}';
 
 const URL_SCHEME = '\\b(?:https?://|www\\.)[^\\s<>"]+';
-const URL_BARE = '\\b[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.(?:com|org|net|eu|de|pl|uk|fr|io|info|app|dev)(?:/[^\\s<>"]*)?\\b';
+const URL_BARE = '\\b[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.(?:com|org|net|eu|de|pl|uk|fr|io|info|app|dev)(?:[/?#][^\\s<>"]*)?\\b';
 
 // International (+CC or 00CC) or national (leading 0, or a 9-digit PL mobile in 3-3-3 groups).
 const PHONE_INTL = '(?:\\+|\\b00)[1-9][0-9]{0,2}(?:[ ./-]?\\(?[0-9]{1,4}\\)?){2,6}';

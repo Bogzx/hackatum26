@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultWords, maskScreen, maskText, unmaskedScreen } from '../src/masker';
+import { defaultWords, maskScreen, maskTask, maskText, unmaskedScreen } from '../src/masker';
 import { RawScreen } from '../src/result';
 import { Origin, Vault } from '../src/vault';
 import bankForm from './fixtures/bank-form.json';
@@ -98,9 +98,13 @@ describe('masker: default-deny, so private values never reach the cloud', () => 
   });
 
   it('transaction rows keep their category words, so the planner can find the bill it was asked to pay', () => {
-    const screen = maskScreen(loadDump(bankHome as Dump).screen, new Vault(), defaultWords());
+    const vault = new Vault();
+    const task = maskTask('pay the electricity bill', vault, defaultWords());
+    const bill = /<TEXT_\d+>/.exec(task)?.[0] ?? '';
+    expect(task).toBe('pay the electricity ' + bill);
+    const screen = maskScreen(loadDump(bankHome as Dump).screen, vault, defaultWords());
     const texts = screen.nodes.map((n) => n.text);
-    for (const label of ['Monthly transit pass', 'Electricity bill']) {
+    for (const label of ['Monthly transit pass', 'Electricity ' + bill]) {
       expect(texts).toContain(label);
     }
     expect(texts.join('\n')).toContain('Groceries, ');
