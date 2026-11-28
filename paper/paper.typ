@@ -394,7 +394,7 @@ it matched over-masking (@method).
 @formula extends the rule in three steps: a weight for the word that depends on the kind of slot, what the
 phone has itself seen of the word, and a threshold that depends on what hiding costs in that kind of slot. Its
 constants were fitted on devhard (@devhard) and frozen before its one scoring on the frozen sets, which has not
-been run yet. On devhard only the first step lowered leaks, so that scoring tests the first step alone.
+been run yet. On devhard only the first step lowered leaks, and the other two are switched off in that scoring.
 
 = Measuring the two terms <method>
 
