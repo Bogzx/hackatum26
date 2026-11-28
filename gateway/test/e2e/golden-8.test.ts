@@ -25,7 +25,7 @@ import { HttpPlanner } from './httpPlanner';
 const TASK = 'put the birthday dinner from the group chat in my calendar';
 // The synthetic values in Demo Chat's "Birthday (group)" message (fixtures/chat ChatStore).
 const PLACE = 'Trattoria Sole, Landsberger Str. 12';
-const PRIVATE = ['Lena', 'Trattoria Sole', 'Trattoria', 'Landsberger Str. 12', 'Landsberger'];
+const PRIVATE = ['Lena', 'Trattoria Sole', 'Trattoria', 'Sole', 'Landsberger Str. 12', 'Landsberger'];
 
 const servers: Server[] = [];
 afterEach(async () => {
