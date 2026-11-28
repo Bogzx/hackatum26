@@ -14,6 +14,7 @@ import ownerSecretsSeedTest from './OwnerSecretsSeed.test';
 import pictureTextTest from './PictureText.test';
 import piiDetectorTest from './PiiDetector.test';
 import piiEncodeGoldenTest from './PiiEncodeGolden.test';
+import readBackTest from './ReadBack.test';
 import readCacheTest from './ReadCache.test';
 import screenGenerationTest from './ScreenGeneration.test';
 import textDetectorTest from './TextDetector.test';
@@ -33,6 +34,7 @@ export default function testsuite() {
   busAgentControlTest();
   launchDialogTest();
   putBackTest();
+  readBackTest();
   screenGenerationTest();
   emptyFieldTest();
   scrollEffectTest();

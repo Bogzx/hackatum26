@@ -40,6 +40,7 @@ export class FakeElement {
     this.actions.push(name);
     if (name === 'setText' && args !== undefined) {
       this.typed.push(args['setText']);
+      this.attrs['text'] = args['setText']; // a field that takes the text shows it
     }
     return Promise.resolve();
   }
