@@ -2,4 +2,4 @@
 {"thought": "clear the last sum", "action": {"type": "tap", "target": {"text": "clear", "role": "Button"}}}
 {"thought": "type the sum into the expression", "action": {"type": "type", "target": {"role": "TextInput", "flag": "editable"}, "text": "12*7"}}
 {"thought": "the key at the bottom right of the digits is equals", "action": {"type": "tap", "target": 114}}
-{"thought": "look", "action": {"type": "wait", "ms": 500}}
+{"thought": "the display shows the result", "action": {"type": "done", "summary": "12 times 7 is on the display."}}
