@@ -18,6 +18,8 @@ Not derived from wordfreq's word data:
   the same apps. wordfreq is used only to drop rare words (a frequency filter); no wordfreq word list is copied.
   Wikidata (CC0) supplies the name and place filters.
 
-Wikidata (https://www.wikidata.org, CC0 1.0): counts in core/data/name_counts.tsv and core/data/place_pops.tsv.
+Data tables: core/data/name_counts.tsv and core/data/place_pops.tsv. Their word column holds wordfreq's candidate words, so the
+files are CC BY-SA 4.0 (wordfreq attribution as above). The counts and populations in them come from Wikidata
+(https://www.wikidata.org, CC0 1.0).
 
 Resource-string inventory: eval/src/strings/inventory.json contains compiled resource strings from OpenHarmony stock apps (com.ohos.*, Apache-2.0) and the Oniro App Store. These are application resources, not user data.

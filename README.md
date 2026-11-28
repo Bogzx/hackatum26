@@ -467,7 +467,8 @@ On the toolchain:
 ## License
 
 The code is MIT ([LICENSE](LICENSE)). The exceptions are the generated word lists
-`core/src/data/words_en.ts`, `words_de.ts`, `words_pl.ts` and `words_names.ts`: they derive from
+`core/src/data/words_en.ts`, `words_de.ts`, `words_pl.ts` and `words_names.ts`, and the tables `core/data/name_counts.tsv` and `place_pops.tsv` (their word column is wordfreq's;
+the counts are Wikidata, CC0): they derive from
 [wordfreq](https://github.com/rspeer/wordfreq) 3.1.1 (Robyn Speer; CC BY-SA 4.0) and are shared under CC BY-SA 4.0.
 `words_ui.ts` is our own list (MIT) and `words_platform.ts` comes from OpenHarmony stock app strings (Apache-2.0); neither
 copies wordfreq's word data. Per file: [NOTICE](NOTICE).
