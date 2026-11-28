@@ -4,7 +4,7 @@
 
 import { displayLabel } from './fieldkind';
 import { CommonWords, maskScreenWith, maskTask, maskText, unmaskedScreen } from './masker';
-import { candidateSet, CandidateSet } from './pii-encode';
+import { candidateSet, CandidateSet, controlLabels } from './pii-encode';
 import {
   ActionPerformer,
   AppCatalog,
@@ -13,6 +13,7 @@ import {
   ImageNode,
   ImageText,
   OwnerSecrets,
+  PiiCandidate,
   PiiDetector,
   Planner,
   ProgressEvent,
@@ -307,15 +308,23 @@ class TaskRun {
     return lines;
   }
 
-  // Asks the detector about the words the rules would let through; node id -> [start, end) pairs of the words it
-  // judged personal. A detector that fails or finds nothing gives none, so the rules' masking stands as it is.
+  // Asks the detector about the words the rules would let through, but not about control labels (controlLabels);
+  // node id -> [start, end) pairs of the words it judged personal. A detector that fails or finds nothing gives none,
+  // so the rules' masking stands as it is.
   private async personalWords(raw: RawScreen): Promise<Map<number, number[]>> {
     const out = new Map<number, number[]>();
     const set: CandidateSet = candidateSet(raw, this.deps.words);
-    if (set.candidates.length === 0) {
+    const labels = controlLabels(raw);
+    const asked: PiiCandidate[] = [];
+    for (let i = 0; i < set.candidates.length; i++) {
+      if (!labels.has(set.nodes[i])) {
+        asked.push(set.candidates[i]);
+      }
+    }
+    if (asked.length === 0) {
       return out;
     }
-    const judged = await this.deps.detector.detect(set.candidates);
+    const judged = await this.deps.detector.detect(asked);
     if (judged.kind !== 'ok') {
       return out;
     }
