@@ -1,5 +1,5 @@
 // Writes R0's prediction file for a test set: tsx src/r0-cli.ts <screens.jsonl> <nodes.jsonl> <names.txt> <out.jsonl>
-// Reads only the node ids from nodes.jsonl (never the labels). Offsets are converted to code points.
+// Reads only the node ids from nodes.jsonl (never the labels); '-' writes every node. Offsets are converted to code points.
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { defaultWords } from '../../../../core/src/masker';
@@ -14,7 +14,7 @@ function main(screensPath: string, nodesPath: string, namesPath: string, out: st
   const words = defaultWords();
   const names = new Set<string>(readFileSync(namesPath, 'utf8').split('\n').filter((l: string) => l.length > 0));
   const wanted = new Set<string>();
-  for (const line of readFileSync(nodesPath, 'utf8').split('\n')) {
+  for (const line of nodesPath === '-' ? [] : readFileSync(nodesPath, 'utf8').split('\n')) {
     if (line.trim().length > 0) {
       const rec = JSON.parse(line) as { kind: string; id?: string };
       if (rec.kind === 'node' && rec.id !== undefined) {
@@ -32,7 +32,7 @@ function main(screensPath: string, nodesPath: string, namesPath: string, out: st
     const hits = r0Screen(rec.raw, words, names);
     for (const n of rec.raw.nodes) {
       const id = `${rec.screen}:${n.id}`;
-      if (!wanted.has(id)) {
+      if (nodesPath !== '-' && !wanted.has(id)) {
         continue;
       }
       const spans = (hits.get(n.id) ?? []).map((r: number[]) => ({

@@ -102,7 +102,7 @@ describe('screen candidates', () => {
       nodes: [
         { id: 0, role: 'root', text: '', hint: '', bounds: [], flags: [], parent: -1 },
         { id: 1, role: 'TextInput', text: 'open sesame', hint: '', bounds: [], flags: ['editable', 'password'], parent: 0 },
-        { id: 2, role: 'Text', text: 'Daisy Moss sent money', hint: '', bounds: [], flags: [], parent: 0 },
+        { id: 2, role: 'Text', text: 'Ivy Thorne sent money', hint: '', bounds: [], flags: [], parent: 0 },
       ],
     };
     const texts = screenCandidates(s, words).map((c: PiiCandidateV2) => c.text);
