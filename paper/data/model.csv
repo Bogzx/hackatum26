@@ -1,3 +1,4 @@
 key,text,value
-size_unfact,Unfactorized (measured),7.44
-size_target,Target (not measured),0.26
+size_unfact,Unfactorized detector (.ms),7.44
+size_e6,E6 network g (.ms; no prior table),0.84
+size_target,Target 0.26 MB: not met,0.26

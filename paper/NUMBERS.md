@@ -496,3 +496,13 @@ One LightGBM 4.7.0 model, the pre-registered s100pc run, seed 0 (`gpu:/workspace
 | Gain share, columns, splits: Own node role and flags | 2.0%; 12; 182 | `paper/data/treesgain.csv` (`make_treesgain.py`) | `fig-treesgain` |
 | Gain share, columns, splits: Label and hint words | 1.7%; 5; 145 | `paper/data/treesgain.csv` (`make_treesgain.py`) | `fig-treesgain` |
 | Gain share, columns, splits: Bag of words of its own node | 0.6%; 64; 95 | `paper/data/treesgain.csv` (`make_treesgain.py`) | `fig-treesgain` |
+
+## E6 file sizes (figures 4 and 12)
+
+Measured file bytes of the factorized model's network `g` from the committed record on main (#450, dd0bbd1): `ml/model/E6.md` (Sizes paragraph) and `ml/model/e6/PREREG.md` lines 76-77. These replace the "files built so far" row above for the figures. The network alone: no file holds the prior table and the network together, and nothing was run on the emulator or a phone. The 8-bit `.ms` file fails its golden check (2/20 inputs within 5%) and is not claimed. The target of at most 0.26 MB is not met by any measured file. No E6 accuracy is shown. Rows proposed by tpl-health for r5-arch to adopt or reword.
+
+| Number | Value | Source | In the paper |
+|---|---|---|---|
+| E6 network `g`, MindSpore Lite fp32 file | 838,792 bytes (0.84 MB); 20/20 golden inputs within 5% | `ml/model/E6.md` Sizes; `ml/model/e6/PREREG.md` l.76 | figures 4 and 12 |
+| E6 network `g`, ONNX file | 850,131 bytes | same | no |
+| Target met by a measured file | no: the smallest claimed file is 838,792 bytes against at most 0.26 MB | same, `PREREG.md` l.77 | figure 4 |
