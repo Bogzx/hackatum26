@@ -345,41 +345,113 @@ committed file under `paper/data/`, and the row names the script that regenerate
 | Attacker figure: what counts as a value given back | 3 guesses per value; right if one equals the value ignoring case, spaces and punctuation. The plotted counts are the rows of "What the cloud can still infer" above | `ml/attack/RESULTS.md` "What was asked"; `ml/attack/prompts.py`; `paper/data/attack.csv`, `python3 paper/data/make_attack.py`, source main `90f0916` | `fig-attack`, `app-infer` |
 | Attacker figure: the thirteen plotted points | values given back of 76, then harmless words hidden of 571. No masking 71, 0; floor 2, 72; floor + earlier model at its preset threshold 0.5158: 0, 83. The ten detectors at threshold 0.5: Qwen3-8B judge 6, 123; spaCy transformer 14, 112; newmean-PII nano 21, 60; GLiNER2 24, 36; GLiNER-PII large 25, 18; newmean-PII large 29, 42; DistilBERT NER 35, 58; Presidio 38, 43; GLiNER-PII edge 42, 7; PrivacyGuard 56, 32 | `paper/data/attack.csv`, columns `recovered`, `harmless_hidden`, `threshold`; `python3 paper/data/make_attack.py`. The same cells as `ml/attack/results/tables.md` Table 1, rows with operating point "none" or "fixed" (that table prints the preset rounded to 0.516; `ml/attack/RESULTS.md:22` gives 0.5158) | `fig-attack`, `tab-infer` |
 
+## Layout variety (E2) and leave one app out (`covers`)
+
+From `ml/loao/RESULTS.md` and `ml/loao/results/` (on main since `b7b6cc6`, pull request #439), status 2026-11-28
+21:20 EET. Development data only: generated dev rows and `eval/realdev`; no script there reads a frozen set.
+Partial: E2 has 34 of 36 runs, the LOAO seen model 2 of 3 seeds and the unseen models 1 of 3; the seeds columns of
+`tab-variety` and `tab-loao` say so, and the numbers change when the rest lands. **Not from a clone**: the runs,
+the training data and the per-run predictions are on rented machines (`ml/loao/RESULTS.md` "Large outputs"); the
+committed CSV, JSON and tables can be read and re-summarised, not re-trained. Percentages in the paper are the
+source's fractions times 100.
+
+| Number | Value | Source | In the paper |
+|---|---|---|---|
+| E2 design: pool, held-out families, rows per run, models | 17 template families and a grammar; 5 held out, drawn once (comms, media, orders, travel, wallet); the other 12 shuffled per seed, a run trains on the first k; 300,000 rows per run; D1 = transformer 4 x 128 with structure dropout 0.5 and segment dropout 0.3, A1 = the same with structure off (node text, word shape, position) | `ml/loao/RESULTS.md` "E2: does layout variety transfer?", Design | `covers`, `tab-variety` |
+| E2 runs present; seeds per row | 34 of 36; 3 seeds per row, 2 at k = 12 | `ml/loao/RESULTS.md` status line; `ml/loao/results/e2.csv` (34 rows); `e2-table.md` column "seeds" | `tab-variety` |
+| E2, D1: AUC on the held-out families, k = 1 / 2 / 4 / 8 / 12 / 12 + grammar | 0.746 / 0.836 / 0.910 / 0.947 / 0.953 / 0.958; at k = 1 the three seeds run from 0.537 to 0.856 | `ml/loao/results/e2-table.md`, column "AUC held-out families", rows D1; per run in `e2.csv` column `held_auc` | `covers`, `tab-variety` |
+| E2, A1: AUC on the held-out families, same k | 0.743 / 0.878 / 0.932 / 0.952 / 0.956 / 0.960 | `e2-table.md`, same column, rows A1 | `covers`, `tab-variety` |
+| E2: recall on the held-out families at the threshold giving FPR 1% on the trained families, same k | D1 0.570 / 0.591 / 0.742 / 0.818 / 0.765 / 0.740; A1 0.537 / 0.465 / 0.581 / 0.678 / 0.624 / 0.635 | `e2-table.md`, column "held-out recall @ in-FPR 1%" | `tab-variety` |
+| E2: FPR on the held-out families at that threshold, same k | D1 0.233 / 0.149 / 0.107 / 0.088 / 0.059 / 0.051; A1 0.231 / 0.077 / 0.060 / 0.053 / 0.041 / 0.036 | `e2-table.md`, column "held-out FPR @ in-FPR 1%" | `covers`, `tab-variety` |
+| E2: share of realdev's harmless candidates hidden at that threshold, same k | D1 0.233 / 0.121 / 0.047 / 0.029 / 0.012 / 0.014; A1 0.192 / 0.078 / 0.053 / 0.030 / 0.025 / 0.016. The paper's "from 23% to between 1% and 2%" is the D1 row | `e2-table.md`, column "realdev FPR @ in-FPR 1%" | `covers`, `tab-variety` |
+| E2: realdev candidates; realdev AUC of D1 at k = 1 and at 12 + grammar | 416 candidates, 407 harmless, 9 personal; 0.666 and 0.926 | `ml/loao/RESULTS.md` "Scoring view" and the column note; `e2.csv` columns `realdev_n`, `realdev_pos`; `e2-table.md` column "realdev AUC" | `covers`, `tab-variety` |
+| E2, D1 at 12 + grammar: AUC on the trained families | 0.994 | `e2-table.md`, column "AUC trained families" | `covers` |
+| LOAO design | four `oh_*` families copy stock apps (App Store, Settings, Files, Contacts); "unseen" trains without the app's family and without its train-real screens, "seen" with everything; synthetic threshold = FPR 0.1% on the other families' dev rows; realdev threshold = FPR 2% on the other apps' realdev harmless words; D1 4 x 128, 3 epochs | `ml/loao/RESULTS.md` "LOAO: same app vs unseen app" and "Training recipe"; `ml/loao/results/loao.md` first line | `covers`, `tab-loao` |
+| LOAO seeds | seen 2, unseen 1 | `ml/loao/results/loao.md`, column "seeds" | `tab-loao` |
+| LOAO, the app's generated dev rows: AUC, recall, FPR (seen, then unseen) | App Store 0.999, 0.920, 0.000 then 0.987, 0.790, 0.014; Settings 0.999, 0.834, 0.000 then 0.977, 0.462, 0.007; Files 0.999, 0.765, 0.000 then 0.980, 0.500, 0.015; Contacts 0.994, 0.756, 0.004 then 0.977, 0.646, 0.017 | `ml/loao/results/loao.md`, columns "synth AUC", "synth recall", "synth FPR"; per run in `loao.json` | `covers`, `tab-loao` |
+| LOAO, derived: what the unseen model loses on the app's generated rows | AUC 0.012 to 0.022 lower (0.012, 0.022, 0.019, 0.017); recall lower by a seventh to a half (14%, 45%, 35%, 15% of the seen recall); FPR from at most 0.5% in any seen seed to 0.7% to 1.7% | arithmetic on the row above; the seen maximum 0.005 is the Contacts range in `loao.md`; the same three statements are in `ml/loao/RESULTS.md` "What it shows" | `covers` |
+| LOAO, realdev screens of the app: harmless words hidden, personal words caught (seen, then unseen) | App Store 0 of 60 then 2 of 60; Settings 2.5 (2 and 3) of 41 then 1 of 41; Files 0.5 (0 and 1) of 34 then 0 of 34; Contacts 0 of 16 and 1.5 (1 and 2) of 3 caught, then 0 of 16 and 2 of 3; personal candidates only in Contacts | `ml/loao/results/loao.md`, columns "realdev harmless hidden", "realdev personal caught" | `covers`, `tab-loao` |
+| LOAO: the words hidden on real screens (first seed) | App Store unseen "Built", "CI"; Settings seen "Camera", "Contacts", unseen "Contacts" | `ml/loao/results/loao.md`, list under the table | `covers` |
+| E2 and LOAO: what limits them | one generator and one team for held-out and stock-app families; realdev 415 or 416 candidates with 9 personal and 16 to 60 harmless words per stock app; E2 on v10r (core `b80e4dc`), LOAO at the pin `f1b50e2`; second fold set (Notes, permission dialogs, Messaging) still training; calendar and browser have no realdev screens | `ml/loao/RESULTS.md` "Limits" and "Not done" | `covers` |
+
+## Small reviewers (`small`)
+
+Development data only (generated dev rows, devpairs-v2, `eval/realdev`, devhard); none of these rows is a
+frozen-set result. Three sources: the compression sweep E9 (`ml/model/py/size/RESULTS.md`,
+`results/pareto.csv`, `results/runner.csv`, on main since `0af1b5a`, pull request #431), the bake-off
+leaderboard (`ml/bakeoff/LEADERBOARD.md`) and the trees bet (`ml/bakeoff/trees/RESULTS.md`, on main since
+`a0464d0`, pull request #443). All realdev rows are floor plus model at core `f1b50e2` with the budget floor + 17
+= 105 of 571 harmless words. **Not from a clone**: no weight file (`.bfw`, `.bfgb`, `.onnx`), no training data
+and no bake-off input bundle is committed. The per-point rows of the sweep are in "Size frontier" below.
+
+| Number | Value | Source | In the paper |
+|---|---|---|---|
+| Sweep, D1 (4 x 128, vocabulary 8,192): file bytes at 32-bit and 4-bit; held-out AUC; realdev leaked | 7,405,740 and 965,820 bytes; 0.955 at both (0.9552 and 0.9548); 1/63 at both | `ml/model/py/size/results/pareto.csv` rows `d1.fp32`, `d1.q4`, columns `bytes`, `ho_auc`, `rd_leaked` | `small`, `tab-small` (7.41 MB, 0.9552, 1 of 63, 1 of 76, 1 of 7) |
+| Sweep: ternary weights; vocabulary folded to 1,024 ids at 8 bits | 412,792 bytes, held-out AUC 0.894; 955,712 bytes, held-out AUC 0.931 | `pareto.csv` rows `d1.t`, `v1024.q8` | `small` |
+| Sweep, student `s32-nokd.q4`: shape, parameters, bytes | 2 layers, width 32, embedding 32, 4,096 ids; 158,594 parameters; 92,632 bytes (92.6 KB; "93 KB" in the claim) | `pareto.csv` row `s32-nokd.q4`, columns `layers`, `width`, `emb`, `vocab`, `params`, `bytes` | `small`, `tab-small`, `tab-small-frozen`, introduction, limits |
+| Sweep: size ratio of `s32-nokd.q4` to `d1.fp32` | 80 (7,405,740 / 92,632 = 79.9) | arithmetic on the two rows above | `small` |
+| Sweep, `s32-nokd.q4`: held-out AUC; realdev leaked without clock times, all types, word names | 0.945 (0.9449); 0/63, 0/76, 0/7; 0.010 below D1's 0.9552 | `pareto.csv` row `s32-nokd.q4`, columns `ho_auc`, `rd_leaked`, `rd_leaked_all`, `rd_word_names` | `small`, `tab-small` |
+| Sweep, the distilled twin `s32.q4`: held-out AUC; realdev leaked | 0.947; 1/63 | `pareto.csv` row `s32.q4` | `small` |
+| Sweep: seeds | one per student | `ml/model/py/size/RESULTS.md` "Limits" | `small`, `fig-sizefront` |
+| Plain-code runner against PyTorch | 22 weight files, 200 or 1,000 devpairs candidates each; largest difference in P(personal) 1.7e-06; the committed test allows 1e-5 | `ml/model/py/size/RESULTS.md` "Plain-code runner"; `results/runner.csv` column `max_abs_diff` (largest: `s64.fp16`) | `small` |
+| Plain-code runner in Node v24.20.0 on dev1, one thread: ms per candidate, median ms per realdev screen, ms for 48 candidates | small shape (v4096-e32-d32-l2) 1.027, 15.27, 49.29; D1 shape (v8192-e128-d128-l4) 26.263, 393.82, 1,260.64. The paper rounds to 1.0, 15, 49 and 26, 1.26 s | `results/runner.csv`, columns `ms_per_candidate`, `ms_per_screen_median`, `ms_per_48_candidates`; 30 realdev screens with candidates | `small` |
+| Runner: what it is not | not run on a phone, not compiled as ArkTS; weights quantised, arithmetic in floats; the file is BFW1, not `.ms` | `ml/model/py/size/RESULTS.md` "Plain-code runner", "How to read the columns", "Limits" | `small`, `phone`, limits |
+| Trees `s100pc`: file, what it reads, reader accuracy | 99.9 KB `.bfgb` (cap 100 KB; 6 bytes per split, 4 per leaf); only fields of core's `PiiCandidate`, no name-prior table; reader within 2e-4 of LightGBM | `ml/bakeoff/trees/RESULTS.md` "Result" (row and first bullet), "Time and size", "Recipe" (`--max-kb 100`) | `small`, `tab-small`, `tab-small-frozen` |
+| Trees `s100pc`: time | median 1.15 ms per screen, Node on dev1, one thread, features and trees, over the bundle's 2,509 held-out screens | `ml/bakeoff/trees/RESULTS.md` "Time and size" | `small` |
+| Trees `s100pc`: the open piece of a port | neighbour columns need to know which neighbour texts precede the candidate's node; `PiiCandidate.neighbours` is one list | `ml/bakeoff/trees/RESULTS.md` "Result", first bullet; `core/src/ports.ts` `PiiCandidate` | `small` |
+| Trees `s100pc`: share of split gain, grouped as in the text | word identity 34% (candidate word 13.5% + words next to it, first and last word of its node 20.6% = 34.1%); letter shapes 24% (candidate 11.7% + tokens next to it 12.2% = 23.9%); neighbour nodes 15.4%; screen title and span types 10.3% | arithmetic on the rows of "What the 100 KB trees read" below (`paper/data/treesgain.csv`). `ml/bakeoff/trees/RESULTS.md` "Ablations", last paragraph, groups the same gain differently (tokens around the candidate 33%, the candidate 25%) | `small`, `fig-treesgain` |
+| Trees ablations (about 800 KB, seed 0): held-out AUC | full 0.9743; without sibling columns 0.9734; without the candidate's word 0.9748; without name priors 0.9741; without hashed bags 0.9756. Largest move among these four 0.0013 | `ml/bakeoff/trees/RESULTS.md` "Ablations" table | `small` |
+| Leaderboard, floor alone at `f1b50e2` | realdev 4/63, 4/76, 3/7 word names, 88/571 hidden; devhard 72.4 (912/1,260) | `ml/bakeoff/LEADERBOARD.md` row "floor (today, rules only)" | `tab-small`, `small` |
+| Leaderboard, D1 held-out reference (4 x 128, data-v13 without the five families, seed 2) | 7.46 MB onnx; realdev 2/63, 2/76, 1/7; held-out AUC 0.9571; devhard 73.0 (920/1,260); 10.8 ms per screen (model only); devpairs-v2 97.1 | `ml/bakeoff/LEADERBOARD.md` row "D1 held-out reference" and note † | `tab-small`, `small` |
+| Leaderboard, trees `s100pc` | realdev 0/63, 0/76, 0/7; held-out AUC 0.9685 (seeds 0.965 to 0.969); devhard 87.2 (1,099/1,260; seeds 87.2 to 92.1); devpairs-v2 97.7 | `ml/bakeoff/LEADERBOARD.md` row "trees s100pc"; `ml/bakeoff/trees/RESULTS.md` "Result" table | `tab-small`, `small` |
+| Devhard column: what the model may add | 11 harmless words, floor(0.001 x 11,420); 1,260 values without clock times | `ml/bakeoff/LEADERBOARD.md` "What the columns mean", devhard | `tab-small` |
+| Thresholds per app (leaderboard LOAO column), realdev | trees `s100pc` 0/63 at 126/571 hidden; D1 held-out reference 2/63 at 112/571 | `ml/bakeoff/LEADERBOARD.md`, columns "LOAO leaked" and "LOAO all types ... at harmless" | `small` |
+| Recall on the held-out families at 0.1% / 0.5% / 1% FPR, threshold set on the held-out harmless words | D1 held-out reference 8.3 / 18.2 / 26.1; `s100pc` seeds 0, 1, 2: 11.0, 6.8, 5.8 / 30.3, 26.6, 32.6 / 43.3, 40.0, 44.5; a threshold carried over from seen families lands at 2.4% to 3.6% FPR | `ml/bakeoff/trees/RESULTS.md` "Recall at 0.1% false positives" | `tab-small`, `small` |
+| Devhard: values not seen in training | 10 of 600 NAME and ORG spans have their exact value labelled in the training screens; on the other 590, `s100pc` 89.7%, D1 held-out reference 18.3%; the overlap gate flags single shared words in 99 of 145 train chunks | `ml/bakeoff/trees/RESULTS.md` "Is devhard's gain memorised values?" | `small` |
+| Model or data: the control | D1 reference trained on `data-v13`, trees on newer screens (label audit, newer templates); D1 on the trees' rows not finished | `ml/bakeoff/trees/RESULTS.md` "Open: trees or data?" | `small` |
+| Generated pairs are saturated | devpairs-v2 node pairs 97.7 for the trees and for D1 R1c, 97.1 for the D1 held-out reference; ceiling 98.0 | `ml/bakeoff/LEADERBOARD.md` rows and "Reading it" | `small` |
+| Unfactorized model on the frozen sets, repeated in `tab-small-frozen` | 12 of 179 and 7 of 26 at the floor's budget (rules at `a765ea7`); 55.3 on node pairs; run `v8-d1-4x128-sd-s2` | the R1b gate rows above; `eval/gates/r1b.md` | `tab-small-frozen`, `small` |
+| Size ratios in the closing sentence | 75 (7.46 MB / 99.9 KB = 74.7) and 80 | arithmetic on the rows above | `small` |
+| Trees: pre-registration candidate | `s100pc`, seed 0, `model.bfgb` sha256 `5d7ca2a4...d6fb`; to be rebuilt at the floor freeze | `ml/bakeoff/trees/RESULTS.md` "Pre-registration candidate (not yet frozen)" | `small` |
+
 ## Not measured (say so in the text)
 
 - The restore policy against a language model that is given injected instructions: not measured. The bounded
   worst-case search is in "Worst-case restore" above.
-- Layout variety vs transfer (experiment E2), the factorized model (E6): no result yet.
+- The factorized model (E6): no result yet.
+- The small reviewers (`small`) on the frozen sets, and on a phone or the emulator: not measured.
+- E9 on devhard and at a fixed false-positive rate; the byte-level model; D1 trained on the trees' rows: not
+  measured or not on main.
 - Any run on a physical device.
 - Any second annotator or user study.
 
 ## Size frontier (E9, figure 10)
 
-Measured 2026-11-28 by tpl-forms on the selection data only (generated dev split, devpairs-v2, realdev); one seed per student. The record is `ml/model/py/size/RESULTS.md` and `results/pareto.csv`; the figure reads `paper/data/sizefront.csv`, made by `paper/data/make_sizefront.py`. File bytes are the BFW1 file (the `.ms` file of D1 is 7,439,536 bytes). Realdev has 63 clock-time-free values, so one leak is a step of 1/63. Rows are proposed by tpl-health for r5-arch to adopt or reword.
+Measured 2026-11-28 by tpl-forms on the selection data only (generated dev split, devpairs-v2, realdev); one seed per student. The record is `ml/model/py/size/RESULTS.md` and `results/pareto.csv`; the figure reads `paper/data/sizefront.csv`, made by `paper/data/make_sizefront.py`. File bytes are the BFW1 file (the `.ms` file of D1 is 7,439,536 bytes). Realdev has 63 clock-time-free values, so one leak is a step of 1/63. The text of `small` and the caption of `fig-sizefront` use these rows.
 
 | Number | Value | Source | In the paper |
 |---|---|---|---|
-| d1.fp32: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 7,405,740; 96.7 [95.7, 97.6]; 0.955; 1/63 | `ml/model/py/size/results/pareto.csv` row `d1.fp32` | figure 10 |
-| d1.fp16: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 3,705,504; 96.7 [95.7, 97.6]; 0.955; 1/63 | `ml/model/py/size/results/pareto.csv` row `d1.fp16` | figure 10 |
-| d1.q8: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 1,887,604; 96.7 [95.7, 97.6]; 0.955; 1/63 | `ml/model/py/size/results/pareto.csv` row `d1.q8` | figure 10 |
-| v1024.fp16: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 1,870,476; 95.3 [94.1, 96.4]; 0.931; 2/63 | `ml/model/py/size/results/pareto.csv` row `v1024.fp16` | figure 10 |
-| d1.q4+q8: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 1,363,292; 96.9 [96.0, 97.7]; 0.955; 1/63 | `ml/model/py/size/results/pareto.csv` row `d1.q4+q8` | figure 10 |
-| d1.t+q8: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 1,048,700; 95.6 [94.3, 96.8]; 0.935; 2/63 | `ml/model/py/size/results/pareto.csv` row `d1.t+q8` | figure 10 |
-| d1.q4: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 965,820; 97.0 [96.1, 97.9]; 0.955; 1/63 | `ml/model/py/size/results/pareto.csv` row `d1.q4` | figure 10 |
-| v1024.q8: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 955,712; 95.3 [94.1, 96.4]; 0.931; 2/63 | `ml/model/py/size/results/pareto.csv` row `v1024.q8` | figure 10 |
-| s64.fp16: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 477,520; 96.6 [95.7, 97.5]; 0.952; 2/63 | `ml/model/py/size/results/pareto.csv` row `s64.fp16` | figure 10 |
-| d1.t: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 412,792; 97.1 [96.2, 98.0]; 0.894; 2/63 | `ml/model/py/size/results/pareto.csv` row `d1.t` | figure 10 |
-| s32-nokd.fp16: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 319,976; 96.0 [94.9, 97.1]; 0.946; 0/63 | `ml/model/py/size/results/pareto.csv` row `s32-nokd.fp16` | figure 10 |
-| s32.fp16: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 319,976; 96.3 [95.2, 97.2]; 0.947; 2/63 | `ml/model/py/size/results/pareto.csv` row `s32.fp16` | figure 10 |
-| s64.q8: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 252,476; 96.6 [95.6, 97.6]; 0.952; 2/63 | `ml/model/py/size/results/pareto.csv` row `s64.q8` | figure 10 |
-| s64.q4+q8: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 186,936; 96.4 [95.4, 97.4]; 0.952; 2/63 | `ml/model/py/size/results/pareto.csv` row `s64.q4+q8` | figure 10 |
-| s32-nokd.q8: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 171,540; 96.0 [94.9, 97.1]; 0.946; 0/63 | `ml/model/py/size/results/pareto.csv` row `s32-nokd.q8` | figure 10 |
-| s32.q8: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 171,540; 96.0 [94.9, 97.0]; 0.947; 2/63 | `ml/model/py/size/results/pareto.csv` row `s32.q8` | figure 10 |
-| s64.q4: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 134,636; 96.7 [95.8, 97.6]; 0.952; 2/63 | `ml/model/py/size/results/pareto.csv` row `s64.q4` | figure 10 |
-| s32-nokd.q4+q8: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 105,988; 95.8 [94.7, 96.9]; 0.946; 0/63 | `ml/model/py/size/results/pareto.csv` row `s32-nokd.q4+q8` | figure 10 |
-| s32.q4+q8: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 105,988; 95.5 [94.3, 96.5]; 0.947; 1/63 | `ml/model/py/size/results/pareto.csv` row `s32.q4+q8` | figure 10 |
-| s32-nokd.q4: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 92,632; 95.9 [94.8, 97.0]; 0.945; 0/63 | `ml/model/py/size/results/pareto.csv` row `s32-nokd.q4` | figure 10 |
-| s32.q4: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 92,632; 95.4 [94.1, 96.5]; 0.947; 1/63 | `ml/model/py/size/results/pareto.csv` row `s32.q4` | figure 10 |
+| d1.fp32: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 7,405,740; 96.7 [95.7, 97.6]; 0.955; 1/63 | `ml/model/py/size/results/pareto.csv` row `d1.fp32` | `fig-sizefront` |
+| d1.fp16: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 3,705,504; 96.7 [95.7, 97.6]; 0.955; 1/63 | `ml/model/py/size/results/pareto.csv` row `d1.fp16` | `fig-sizefront` |
+| d1.q8: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 1,887,604; 96.7 [95.7, 97.6]; 0.955; 1/63 | `ml/model/py/size/results/pareto.csv` row `d1.q8` | `fig-sizefront` |
+| v1024.fp16: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 1,870,476; 95.3 [94.1, 96.4]; 0.931; 2/63 | `ml/model/py/size/results/pareto.csv` row `v1024.fp16` | `fig-sizefront` |
+| d1.q4+q8: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 1,363,292; 96.9 [96.0, 97.7]; 0.955; 1/63 | `ml/model/py/size/results/pareto.csv` row `d1.q4+q8` | `fig-sizefront` |
+| d1.t+q8: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 1,048,700; 95.6 [94.3, 96.8]; 0.935; 2/63 | `ml/model/py/size/results/pareto.csv` row `d1.t+q8` | `fig-sizefront` |
+| d1.q4: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 965,820; 97.0 [96.1, 97.9]; 0.955; 1/63 | `ml/model/py/size/results/pareto.csv` row `d1.q4` | `fig-sizefront` |
+| v1024.q8: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 955,712; 95.3 [94.1, 96.4]; 0.931; 2/63 | `ml/model/py/size/results/pareto.csv` row `v1024.q8` | `fig-sizefront` |
+| s64.fp16: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 477,520; 96.6 [95.7, 97.5]; 0.952; 2/63 | `ml/model/py/size/results/pareto.csv` row `s64.fp16` | `fig-sizefront` |
+| d1.t: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 412,792; 97.1 [96.2, 98.0]; 0.894; 2/63 | `ml/model/py/size/results/pareto.csv` row `d1.t` | `fig-sizefront` |
+| s32-nokd.fp16: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 319,976; 96.0 [94.9, 97.1]; 0.946; 0/63 | `ml/model/py/size/results/pareto.csv` row `s32-nokd.fp16` | `fig-sizefront` |
+| s32.fp16: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 319,976; 96.3 [95.2, 97.2]; 0.947; 2/63 | `ml/model/py/size/results/pareto.csv` row `s32.fp16` | `fig-sizefront` |
+| s64.q8: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 252,476; 96.6 [95.6, 97.6]; 0.952; 2/63 | `ml/model/py/size/results/pareto.csv` row `s64.q8` | `fig-sizefront` |
+| s64.q4+q8: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 186,936; 96.4 [95.4, 97.4]; 0.952; 2/63 | `ml/model/py/size/results/pareto.csv` row `s64.q4+q8` | `fig-sizefront` |
+| s32-nokd.q8: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 171,540; 96.0 [94.9, 97.1]; 0.946; 0/63 | `ml/model/py/size/results/pareto.csv` row `s32-nokd.q8` | `fig-sizefront` |
+| s32.q8: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 171,540; 96.0 [94.9, 97.0]; 0.947; 2/63 | `ml/model/py/size/results/pareto.csv` row `s32.q8` | `fig-sizefront` |
+| s64.q4: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 134,636; 96.7 [95.8, 97.6]; 0.952; 2/63 | `ml/model/py/size/results/pareto.csv` row `s64.q4` | `fig-sizefront` |
+| s32-nokd.q4+q8: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 105,988; 95.8 [94.7, 96.9]; 0.946; 0/63 | `ml/model/py/size/results/pareto.csv` row `s32-nokd.q4+q8` | `fig-sizefront` |
+| s32.q4+q8: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 105,988; 95.5 [94.3, 96.5]; 0.947; 1/63 | `ml/model/py/size/results/pareto.csv` row `s32.q4+q8` | `fig-sizefront` |
+| s32-nokd.q4: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 92,632; 95.9 [94.8, 97.0]; 0.945; 0/63 | `ml/model/py/size/results/pareto.csv` row `s32-nokd.q4` | `fig-sizefront` |
+| s32.q4: file bytes; node pairs % [95%]; held-out AUC; realdev leaked | 92,632; 95.4 [94.1, 96.5]; 0.947; 1/63 | `ml/model/py/size/results/pareto.csv` row `s32.q4` | `fig-sizefront` |
 
 ## Figure 9: variety and app transfer (development data)
 
@@ -409,21 +481,21 @@ Measured 2026-11-28 by tpl-forms on the selection data only (generated dev split
 
 ## What the 100 KB trees read (figure 14)
 
-One LightGBM 4.7.0 model, the pre-registered s100pc run, seed 0 (`gpu:/workspace/tpl-comms/runs/s100pc-all/model.txt`, sha256 `a8d717e2562d95a767b8793c06c649874386fb3d4c5583e6c8628b48aaf5465b`), dev data only. Gain is LightGBM's split gain on the training data summed over all trees, as a share of the total; it is not causal. Made by `paper/data/make_treesgain.py`, which refuses any other file; the model file is not committed, so `check_figs.py` skips regenerating it. Rows proposed by tpl-health for r5-arch to adopt or reword.
+One LightGBM 4.7.0 model, the pre-registered s100pc run, seed 0 (`gpu:/workspace/tpl-comms/runs/s100pc-all/model.txt`, sha256 `a8d717e2562d95a767b8793c06c649874386fb3d4c5583e6c8628b48aaf5465b`), dev data only. Gain is LightGBM's split gain on the training data summed over all trees, as a share of the total; it is not causal. Made by `paper/data/make_treesgain.py`, which refuses any other file; the model file is not committed, so `check_figs.py` skips regenerating it.
 
 | Number | Value | Source | In the paper |
 |---|---|---|---|
-| Gain share, columns, splits: Words next to it, first and last word of its node | 20.6%; 8; 2,894 | `paper/data/treesgain.csv` (`make_treesgain.py`) | figure 14 |
-| Gain share, columns, splits: Neighbour nodes before and after | 15.4%; 144; 4,971 | `paper/data/treesgain.csv` (`make_treesgain.py`) | figure 14 |
-| Gain share, columns, splits: Candidate word identity | 13.5%; 1; 2,260 | `paper/data/treesgain.csv` (`make_treesgain.py`) | figure 14 |
-| Gain share, columns, splits: Shapes of the tokens next to it | 12.2%; 6; 147 | `paper/data/treesgain.csv` (`make_treesgain.py`) | figure 14 |
-| Gain share, columns, splits: Candidate shape, length, capitals | 11.7%; 3; 228 | `paper/data/treesgain.csv` (`make_treesgain.py`) | figure 14 |
-| Gain share, columns, splits: Screen title and span types | 10.3%; 42; 1,175 | `paper/data/treesgain.csv` (`make_treesgain.py`) | figure 14 |
-| Gain share, columns, splits: Counts and capitals of its node | 9.3%; 13; 349 | `paper/data/treesgain.csv` (`make_treesgain.py`) | figure 14 |
-| Gain share, columns, splits: Position inside its node | 2.7%; 4; 154 | `paper/data/treesgain.csv` (`make_treesgain.py`) | figure 14 |
-| Gain share, columns, splits: Own node role and flags | 2.0%; 12; 182 | `paper/data/treesgain.csv` (`make_treesgain.py`) | figure 14 |
-| Gain share, columns, splits: Label and hint words | 1.7%; 5; 145 | `paper/data/treesgain.csv` (`make_treesgain.py`) | figure 14 |
-| Gain share, columns, splits: Bag of words of its own node | 0.6%; 64; 95 | `paper/data/treesgain.csv` (`make_treesgain.py`) | figure 14 |
+| Gain share, columns, splits: Words next to it, first and last word of its node | 20.6%; 8; 2,894 | `paper/data/treesgain.csv` (`make_treesgain.py`) | `fig-treesgain` |
+| Gain share, columns, splits: Neighbour nodes before and after | 15.4%; 144; 4,971 | `paper/data/treesgain.csv` (`make_treesgain.py`) | `fig-treesgain` |
+| Gain share, columns, splits: Candidate word identity | 13.5%; 1; 2,260 | `paper/data/treesgain.csv` (`make_treesgain.py`) | `fig-treesgain` |
+| Gain share, columns, splits: Shapes of the tokens next to it | 12.2%; 6; 147 | `paper/data/treesgain.csv` (`make_treesgain.py`) | `fig-treesgain` |
+| Gain share, columns, splits: Candidate shape, length, capitals | 11.7%; 3; 228 | `paper/data/treesgain.csv` (`make_treesgain.py`) | `fig-treesgain` |
+| Gain share, columns, splits: Screen title and span types | 10.3%; 42; 1,175 | `paper/data/treesgain.csv` (`make_treesgain.py`) | `fig-treesgain` |
+| Gain share, columns, splits: Counts and capitals of its node | 9.3%; 13; 349 | `paper/data/treesgain.csv` (`make_treesgain.py`) | `fig-treesgain` |
+| Gain share, columns, splits: Position inside its node | 2.7%; 4; 154 | `paper/data/treesgain.csv` (`make_treesgain.py`) | `fig-treesgain` |
+| Gain share, columns, splits: Own node role and flags | 2.0%; 12; 182 | `paper/data/treesgain.csv` (`make_treesgain.py`) | `fig-treesgain` |
+| Gain share, columns, splits: Label and hint words | 1.7%; 5; 145 | `paper/data/treesgain.csv` (`make_treesgain.py`) | `fig-treesgain` |
+| Gain share, columns, splits: Bag of words of its own node | 0.6%; 64; 95 | `paper/data/treesgain.csv` (`make_treesgain.py`) | `fig-treesgain` |
 
 ## E6 file sizes (figures 4 and 12)
 
@@ -442,6 +514,14 @@ The gate record at `0578aabd04bd3e7827000100a686c4aa4bd5ddc3:eval/gates/e6.md` w
 | Number | Value | Source | In the paper |
 |---|---|---|---|
 | E6 logit alone, node pairs and measured network size; single frozen evaluation | 56.6% [55.1, 58.1]; 838,792 bytes (0.838792 MB), network only; 1 candidate, 1 seed, scored 1 time | `eval/gates/e6.md` at `0578aab`, Pairs set / Model files; scorer `a8fa3d9` | figure 1 |
+
+## E6 prior table size (figure 4 caption)
+
+From `ml/model/E6.md` (Sizes paragraph): the prior v1 table's values as int8 are 17,457 bytes, plus the word list. This is extra to the 838,792-byte network file `g.ms`; no file holds both. The JSON size of `pi-v1.json` (332,758 bytes in the brief) is in no committed file and is not used. Row proposed by tpl-health for r5-arch.
+
+| Number | Value | Source | In the paper |
+|---|---|---|---|
+| E6 prior v1: values as int8 (word list not counted) | 17,457 bytes | `ml/model/E6.md` Sizes | figure 4 caption |
 
 ## Three ways to about 100 KB (figure 15)
 
