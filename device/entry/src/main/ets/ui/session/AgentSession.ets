@@ -56,6 +56,7 @@ export class AgentSession {
   @Trace question: AskMessage | undefined = undefined;
   @Trace approval: ApprovalMessage | undefined = undefined;
   @Trace revision: number = 0; // grows with every log change, so the view can scroll
+  @Trace detailsMissing: boolean = false; // this task runs without the owner's saved values
   private control: AgentControl | undefined = undefined;
   private probe: GatewayProbe = new HttpGatewayProbe();
   private unsubscribe: Unsubscribe | undefined = undefined;
@@ -110,6 +111,7 @@ export class AgentSession {
       return;
     }
     this.entries = [];
+    this.detailsMissing = false;
     this.blocked = 0;
     this.byYou = 0;
     this.appLabels.clear();
@@ -211,6 +213,10 @@ export class AgentSession {
       } else if (message.stage === 'act') {
         this.activity = Strings.acting;
       }
+    }
+    // The agent could not load the saved values (core's notes, sent once before the first step).
+    if (message.note === 'owner_secrets_unavailable' || message.note === 'owner_secrets_failed') {
+      this.detailsMissing = true;
     }
     const record = message.record;
     if (record !== undefined) {
