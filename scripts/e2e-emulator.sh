@@ -57,7 +57,7 @@ PORT=$(node -e 'const s=require("net").createServer().listen(0,"127.0.0.1",()=>{
 (cd "$ROOT/gateway" && PLANNER=$PLANNER PORT=$PORT DATA_DIR=$DATA_DIR exec node_modules/.bin/tsx src/main.ts) \
   >"$OUT/gateway.log" 2>&1 &
 GATEWAY_PID=$!
-trap 'kill "$GATEWAY_PID" 2>/dev/null || true' EXIT
+trap 'kill "$GATEWAY_PID" 2>/dev/null; wait "$GATEWAY_PID" 2>/dev/null || true' EXIT
 
 deadline=$((SECONDS + 20))
 until curl -sf "http://127.0.0.1:$PORT/api/health" >/dev/null; do
