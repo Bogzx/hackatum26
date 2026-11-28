@@ -96,6 +96,12 @@ export struct ApprovalDialog {
       'approval_reason_' + (this.session.approval as ApprovalMessage).request.reason;
   }
 
+  // The owner details a yes lets into the app, by their labels ('' when none).
+  private details(): string {
+    return this.session.approval === undefined ? '' :
+    (this.session.approval as ApprovalMessage).request.labels.join(', ');
+  }
+
   private handle(): string {
     return this.session.approval === undefined ? '' : (this.session.approval as ApprovalMessage).request.handle;
   }
@@ -130,6 +136,9 @@ export struct ApprovalDialog {
       .backgroundColor(Theme.warningSurface)
       this.Fact('Into', this.field(), 'approval_field')
       this.Fact('App', this.app(), 'approval_app')
+      if (this.details().length > 0) {
+        this.Fact('Details', this.details(), 'approval_details')
+      }
       Row({ space: 12 }) {
         Button(Strings.block)
           .id('approval_block')

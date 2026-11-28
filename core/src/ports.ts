@@ -65,6 +65,7 @@ export interface ApprovalRequest {
   reason: ApprovalReason;
   handle: string;
   values: ApprovalValue[];
+  labels: string[]; // the labels of the owner details the yes releases, for the phone's dialog ([] when none)
   value: string;
   fieldKind: string;
   app: string;
