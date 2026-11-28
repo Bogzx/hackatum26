@@ -47,8 +47,8 @@ phone side. A custom model is a possible later step. Tests use a `FakeLlm` adapt
 8. For `type`, the sink policy on the phone decides whether each real value may go into that field. If so, the value
    is restored on the phone and typed. If not, the step is recorded as refused and shown to the user. A value read from the
    screen is refused without a question in a search, message, password or unknown field, and so is an IBAN from a
-   picture that fails its checksum. The only question for the owner is an IBAN, card number or saved detail going into
-   an app, asked before each app it goes into; a yes lets it into that app for the rest of the task.
+   picture that fails its checksum. The only question for the owner is an IBAN, a card number, a password or a saved detail
+   going into an app, asked before each app it goes into; a yes lets it into that app for the rest of the task.
    For a question the phone app comes to the front, and the previous app is reopened after the answer.
 
 When the task ends, the phone stays in the last app and the result is on the phone app's screen. The phone's own
