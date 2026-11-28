@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Regenerate figure 9: python3 paper/data/make_loao.py (stdlib, offline).
 
-Input schemas/results first committed on main at b7b6cc6 (#439).
+Input schemas first committed at b7b6cc6; three-seed results at 56488c1.
 Reads current committed E2 per-run CSV and LOAO JSON; new seeds are aggregated
 automatically. CSV stores input hashes, means and observed seed ranges, not CIs.
+The second fold set in loao2.json is outside this figure: at 56488c1 it has
+only one seed, so no observed seed range; the figure caption states this scope.
 """
 from collections import defaultdict
 import csv
@@ -63,7 +65,7 @@ def main():
         raise ValueError('no measured runs')
     output = Path(__file__).with_name('loao.csv')
     with output.open('w', newline='') as stream:
-        writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+        writer = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator='\n')
         writer.writeheader()
         writer.writerows(rows)
     print(f'{len(seen)} E2 runs -> {len(groups)} groups; {len(rows) - len(groups)} LOAO groups -> {output.relative_to(ROOT)}')
