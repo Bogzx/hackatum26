@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "Demo Check-in: demo app with synthetic data"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "Demo Check-in"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "Demo Check-in"
+    }
+  ]
+}
