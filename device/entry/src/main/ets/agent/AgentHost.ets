@@ -119,13 +119,13 @@ export class AgentHost {
       options.sessionId, options.blindfold, cmd.gateway ?? '');
     const deps = compose(this.ctx, cmd.gateway ?? '', user, this.commonWords());
     runTask(deps, options).then(async (result: TaskResult) => {
-      // The e2e driver waits for this exact line.
-      hilog.info(DOMAIN, 'BlindfoldAgent', 'task_end result=%{public}s steps=%{public}d session=%{public}s',
-        result.kind, result.history.length, options.sessionId);
       const done: FinishedMessage = { kind: 'finished', result: result };
       this.send(done);
       // The result is shown on the agent's screen; the task usually ends in another app.
       await foreground.bringOwn();
+      // The e2e driver waits for this exact line; it comes once the agent no longer touches the screen.
+      hilog.info(DOMAIN, 'BlindfoldAgent', 'task_end result=%{public}s steps=%{public}d session=%{public}s',
+        result.kind, result.history.length, options.sessionId);
     }).catch((e: Object) => {
       hilog.error(DOMAIN, TAG, 'task crashed session=%{public}s: %{public}s', options.sessionId, errorText(e));
       hilog.info(DOMAIN, 'BlindfoldAgent', 'task_end result=crashed steps=0 session=%{public}s', options.sessionId);

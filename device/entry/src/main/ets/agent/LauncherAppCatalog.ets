@@ -38,6 +38,7 @@ class Icon {
 }
 
 class HomePage {
+  app: string = ''; // the window the icons were read from
   icons: Icon[] = [];
   pager: number[] = [];
 }
@@ -132,6 +133,10 @@ export class LauncherAppCatalog implements AppCatalog {
         const icon = home.icons.find((i: Icon) => i.app === app);
         const c = icon ? centreOf(icon.bounds) : [];
         if (icon && hasArea(icon.bounds) && visibleOn(home, c)) {
+          if (!(await this.stillInFront(home))) {
+            const moved: OutcomeFailed = { kind: 'failed', message: 'another window came to the front first' };
+            return moved;
+          }
           tapGesture(this.ctx, c[0], c[1], TAP_MS);
           await sleep(OPEN_SETTLE_MS);
           const front = await readString((await activeRoot(this.ctx)).attributeValue('bundleName'));
@@ -160,7 +165,7 @@ export class LauncherAppCatalog implements AppCatalog {
   }
 
   private async nextPage(home: HomePage): Promise<boolean> {
-    if (!hasArea(home.pager)) {
+    if (!hasArea(home.pager) || !(await this.stillInFront(home))) {
       return false;
     }
     const b = home.pager;
@@ -170,9 +175,18 @@ export class LauncherAppCatalog implements AppCatalog {
     return true;
   }
 
+  // A touch lands on whatever is in front at that moment. Another app can come to the front between reading the
+  // home screen and the touch (an e2e driver starting the bank did, and the tap meant for an icon pressed the
+  // bank's Confirm transfer), so the window is checked again just before touching.
+  private async stillInFront(home: HomePage): Promise<boolean> {
+    const front = await readString((await activeRoot(this.ctx)).attributeValue('bundleName'));
+    return front !== '' && front === home.app;
+  }
+
   private async readHome(): Promise<HomePage> {
     const page = new HomePage();
     const root = await activeRoot(this.ctx);
+    page.app = await readString(root.attributeValue('bundleName'));
     const stack: AccessibilityElement[] = [root];
     while (stack.length > 0) {
       const el = stack.pop() as AccessibilityElement;
