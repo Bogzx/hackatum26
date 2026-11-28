@@ -25,8 +25,13 @@ Selection rule, written before the sweep was scored: `SELECTION.md`.
 | floor (today, rules only) | - | not measured | - | 4/63 | 4/76 | 3/7 | 88/571 | none | 4/63 | 4/76 (3/7) at 88/571 | 72.4 (912/1260) | 77.1 (1172/1520) at +0/11420 | - | - |
 | D1 held-out reference (LEADERBOARD.md) | 7.46 MB onnx | 10.8 (10.3 ‡) | 97.1 [96.2, 98.0] | 2/63 | 2/76 | 1/7 | 105/571 | 0.013653790578246117 | 2/63 | 2/76 (1/7) at 112/571 | 73.0 (920/1260) | 77.6 (1180/1520) at +0/11420 | 0.9571 | 0.9594 |
 | ho5-bx-b1024-d32-s0 | 83.8 KB | 1.8 ‡ | 97.2 [96.5, 98.0] | 1/63 | 1/76 | 1/7 | 105/571 | 0.008741751313209534 | 1/63 | 1/76 (1/7) at 122/571 | 74.2 (935/1260) | 78.6 (1195/1520) at +11/11420 | 0.9588 | 0.9603 |
+| ho5-bx-b1024-d32-s1 | 83.8 KB | not measured | 97.7 [97.0, 98.3] | 0/63 | 0/76 | 0/7 | 105/571 | 0.005947228521108627 | 0/63 | 0/76 (0/7) at 112/571 | 72.6 (915/1260) | 77.3 (1175/1520) at +11/11420 | 0.9626 | 0.9656 |
+| ho5-bx-b1024-d32-s2 | 83.8 KB | not measured | 95.4 [94.2, 96.5] | 2/63 | 2/76 | 1/7 | 105/571 | 0.004515810403972864 | 1/63 | 1/76 (1/7) at 107/571 | 73.9 (931/1260) | 78.4 (1191/1520) at +11/11420 | 0.9626 | 0.9617 |
 | ho5-bx-b2048-d24-s0 | 86.1 KB | 1.7 ‡ | 96.8 [95.9, 97.7] | 2/63 | 2/76 | 2/7 | 105/571 | 0.0008825461845844984 | 2/63 | 2/76 (2/7) at 108/571 | 72.8 (917/1260) | 77.4 (1177/1520) at +11/11420 | 0.9634 | 0.9616 |
+| ho5-bx-b2048-d24-s1 | 86.1 KB | not measured | 94.8 [93.5, 96.0] | 3/63 | 3/76 | 2/7 | 105/571 | 0.0018161943880841136 | 2/63 | 2/76 (2/7) at 112/571 | 73.2 (922/1260) | 77.8 (1182/1520) at +11/11420 | 0.9667 | 0.9636 |
 | ho5-bx-b2048-d24-s2 | 86.1 KB | not measured | 94.6 [93.3, 95.8] | 3/63 | 3/76 | 2/7 | 105/571 | 0.0025151430163532495 | 2/63 | 2/76 (2/7) at 128/571 | 74.0 (932/1260) | 78.4 (1192/1520) at +11/11420 | 0.9572 | 0.9547 |
+| ho5-bx-b2048-d24-bs2k-s0 | 86.1 KB | not measured | 95.6 [94.5, 96.7] | 2/63 | 2/76 | 2/7 | 105/571 | 0.0010755212279036641 | 2/63 | 2/76 (2/7) at 115/571 | 72.5 (914/1260) | 77.2 (1174/1520) at +7/11420 | 0.9630 | 0.9620 |
+| ho5-bx-b2048-d24-bs2k-s1 | 86.1 KB | not measured | 97.6 [96.9, 98.2] | 3/63 | 3/76 | 2/7 | 105/571 | 0.0018337229266762733 | 3/63 | 3/76 (2/7) at 128/571 | 72.8 (917/1260) | 77.4 (1177/1520) at +3/11420 | 0.9633 | 0.9573 |
 | ho5-bx-b2048-d32-s0 | 118.6 KB | 1.8 ‡ | 96.1 [95.1, 97.1] | 2/63 | 2/76 | 2/7 | 105/571 | 0.0021265875548124313 | 2/63 | 2/76 (2/7) at 111/571 | 73.7 (928/1260) | 78.2 (1188/1520) at +11/11420 | 0.9684 | 0.9628 |
 | ho5-bx-b2048-d32-s1 | 118.6 KB | not measured | 96.8 [95.9, 97.6] | 1/63 | 1/76 | 1/7 | 105/571 | 0.0022998126223683357 | 1/63 | 1/76 (1/7) at 114/571 | 72.9 (918/1260) | 77.5 (1178/1520) at +10/11420 | 0.9657 | 0.9632 |
 | ho5-bx-b2048-d32-s2 | 118.6 KB | not measured | 90.7 [88.9, 92.5] | 2/63 | 2/76 | 2/7 | 105/571 | 0.009412385523319244 | 2/63 | 2/76 (2/7) at 113/571 | 72.5 (913/1260) | 77.2 (1173/1520) at +10/11420 | 0.9640 | 0.9588 |
@@ -39,21 +44,28 @@ Selection rule, written before the sweep was scored: `SELECTION.md`.
 | ho5-bx-cd3-b4096-d32-s0 | 188.2 KB | not measured | 96.9 [96.0, 97.7] | 2/63 | 2/76 | 2/7 | 105/571 | 0.0032933924812823534 | 2/63 | 2/76 (2/7) at 119/571 | 72.6 (915/1260) | 77.3 (1175/1520) at +11/11420 | 0.9602 | 0.9502 |
 | ho5-bx-cd5-b4096-d32-s0 | 188.2 KB | not measured | 97.0 [96.1, 97.9] | 2/63 | 2/76 | 2/7 | 105/571 | 0.006026900373399258 | 2/63 | 2/76 (2/7) at 115/571 | 72.9 (919/1260) | 77.6 (1179/1520) at +4/11420 | 0.9629 | 0.9529 |
 
-## For masker: scoring a frozen BX run on a set I never read
+## Pick (`SELECTION.md`, 3-seed mean of the held-out mean of 5)
 
-The frozen run, its threshold (full precision) and the sha256 of its `bx.packed.npz` are in the "Frozen" section
-below. On the 4090 pod (`/workspace/bakeoff-bytes`, `prep/` holds the key table the run was trained with):
-```
-cd /workspace/bakeoff-bytes/repo/ml/model/js
-npx tsx src/ids-cli.ts <screens.jsonl> /tmp/set                      # meta (and ids) at this copy's core, f1b50e2
-npx tsx ../../bakeoff/bytes/keys-cli.ts <screens.jsonl> /tmp/set     # the same rows' keys
-cd /workspace/bakeoff-bytes
-/root/ml-model/venv/bin/python repo/ml/bakeoff/bytes/bx.py predict --prep prep --run runs/<run> --packed \
-  --keys /tmp/set.keys.jsonl --meta /tmp/set.meta.jsonl --nodes <nodes.jsonl> --out <pred.jsonl>
-```
-Keys the run never saw get vectors from their bytes; no retraining. If the scoring core is the 00:00 freeze commit
-instead of f1b50e2, the candidates can differ: rerun both CLIs from a copy at that commit (and the threshold must be
-re-picked on realdev at that commit's floor + 17).
+| config | packed | seeds 0 / 1 / 2 (mean of 5) | 3-seed mean | devpairs node % per seed |
+|---|---|---|---|---|
+| **1024x32** | 83.8 KB | 0.9603 / 0.9656 / 0.9617 | **0.9625** | 97.2 / 97.7 / 95.4 |
+| 2048x32 | 118.6 KB | 0.9628 / 0.9632 / 0.9588 | 0.9616 | 96.1 / 96.8 / 90.7 |
+| 4096x32 | 188.2 KB | 0.9593 / 0.9645 / 0.9601 | 0.9613 | 96.4 / 96.0 / 94.3 |
+| 2048x24 | 86.1 KB | 0.9616 / 0.9636 / 0.9547 | 0.9600 | 96.8 / 94.8 / 94.6 |
+
+The pick is 1024x32, the smallest config. Against D1's held-out reference (one run; 7.46 MB, 0.9594 mean of 5, devpairs
+97.1, realdev 2/63): about 1/90 of the size, 0.003 higher on the held-out families averaged over three seeds,
+devpairs level for two seeds of three, and 1.8 vs 10.3 ms per screen on dev1. The bake-off's frozen run is the
+median seed, `ho5-bx-b1024-d32-s2` (threshold 0.004515810403972864 at `--budget 105`, f1b50e2). The masker packet
+(below) is the same config trained on all the data at the freeze commit, as `PREREG.md` says.
+
+## For masker: scoring the frozen BX run on a set I never read
+
+The packet (run id, model dir, SHA256SUMS, realdev budget and full-precision threshold at the 00:00 freeze commit
+F = 5fd5a84) is the "Frozen" block of `PREREG.md`, and the command masker runs is in the same file: `predict.sh`
+encodes the set with F's core from a detached worktree at F, then `bx_predict.py` (numpy + onnxruntime) scores it.
+At F on realdev, floor + BX at budget 68 (threshold 0.00262344884686172) leaks 1/63 values excl. clock times
+(floor alone 3/63), 19/76 all types (21/76), 1/7 word-names (2/7).
 
 ## Commands
 
@@ -93,7 +105,8 @@ the n-gram length tag makes it fail).
   time BX (it feeds `ids`), so the scorer prints "not measured".
 - **Seeds:** held-out AUC is stable across seeds (4096x32: pooled 0.9654 / 0.9673 / 0.9657), devpairs is not
   (2048x32: 96.1 / 96.8 / **90.7**). Node pairs need the context segments; at batch 8192 / lr 4e-3 some seeds learn
-  them less well. Batch 2048 / lr 2e-3 is queued to check.
+  them less well. Batch 2048 / lr 2e-3 (2048x24, `bs2k` rows, two seeds; the third never ran) does not fix it
+  (95.6 / 97.6) and has a lower mean of 5 (0.9620 / 0.9573).
 - **What the bytes buy (ablation, same architecture and size):** `whole` = only a hash of the whole value per key
   (a hashed word id, as D1 has): devpairs 94.9, held-out 0.9524 / 0.9557. `ngrams` = n-grams without the
   whole-value gram: 96.3, 0.9629 / 0.9567. Both together (BX): 96.4, 0.9654 / 0.9593.
