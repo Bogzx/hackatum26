@@ -235,8 +235,11 @@ class TaskRun {
     this.deps.user.progress(event);
   }
 
-  // The step log's names for a validated action (an invalid one can be any JSON).
+  // The step log's names and typed text for a validated action (an invalid one can be any JSON).
   private label(event: ProgressEvent, action: Action, raw: RawScreen): void {
+    if (action.type === 'type') {
+      event.displayText = displayText(action.text, this.vault);
+    }
     if (action.type === 'open_app') {
       for (const a of this.apps) {
         if (a.app === action.app) {

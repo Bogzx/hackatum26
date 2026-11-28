@@ -104,8 +104,8 @@ export function fieldLabel(node: RawNode, screen: RawScreen): string {
 }
 
 // What the phone's step log calls an action's target, from the raw screen (it never leaves the phone): a field
-// by its label, any other node by its own text or hint, else by the texts inside it, as a screen reader names a
-// row ("L, Landlord, 03:15, ...").
+// by its label, any other node by its own text or hint, else by the first text inside it in reading order that is
+// longer than initials, as a row is named by its title ("Landlord", not the avatar's "L" or the preview below).
 export function displayLabel(node: RawNode, screen: RawScreen): string {
   if (isInputNode(node)) {
     return fieldLabel(node, screen);
@@ -116,16 +116,35 @@ export function displayLabel(node: RawNode, screen: RawScreen): string {
   if (node.hint.trim().length > 0) {
     return clip(node.hint);
   }
-  const texts: string[] = [];
+  const inner: RawNode[] = [];
   for (const other of screen.nodes) {
     if (other.text.trim().length > 0 && isInside(other, node.id, screen)) {
-      texts.push(other.text.trim());
+      inner.push(other);
     }
   }
-  return clip(texts.join(', '));
+  const ordered = readingOrder(inner);
+  for (const n of ordered) {
+    if (n.text.trim().length > MAX_INITIALS) {
+      return clip(n.text);
+    }
+  }
+  return ordered.length > 0 ? clip(ordered[0].text) : '';
 }
 
 const MAX_DISPLAY_LABEL = 80;
+// An avatar's letters ("L", "JW").
+const MAX_INITIALS = 2;
+
+// Top to bottom, then left to right; tree order when a node has no position.
+function readingOrder(nodes: RawNode[]): RawNode[] {
+  for (const n of nodes) {
+    if (n.bounds.length < 4) {
+      return nodes;
+    }
+  }
+  return nodes.slice().sort((a: RawNode, b: RawNode): number =>
+    a.bounds[1] !== b.bounds[1] ? a.bounds[1] - b.bounds[1] : a.bounds[0] - b.bounds[0]);
+}
 
 function clip(text: string): string {
   const t = text.trim();

@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_THOUGHT_NOTE } from '../src/agent';
+import { displayLabel } from '../src/fieldkind';
+import { RawScreen } from '../src/result';
 import { PlanRequest } from '../src/wire';
-import { act, BANK, byHint, byText, CHAT, err, invoiceHandles, world } from './support/world';
+import chatList from './fixtures/chat-list.json';
+import { Dump, loadDump } from './support/dump';
+import { act, BANK, byHint, byText, CHAT, clickableAncestor, err, invoiceHandles, world } from './support/world';
 
 const done = () => act({ type: 'done', summary: 'ok' });
 
@@ -225,7 +229,7 @@ describe("the phone's step log names what each step touched, and those names sta
     expect(r.kind).toBe('done');
     expect(labels(w)).toEqual([
       ['open_app', 'Chat', ''],
-      ['tap', '', 'JW, Jonas Weber, 27.11. 01:14, Great, thank you! The lake one is my favourite.'],
+      ['tap', '', 'Jonas Weber'],
       ['open_app', 'Bank', ''],
       ['tap', '', 'New transfer'],
       ['type', '', 'Recipient name'],
@@ -235,6 +239,27 @@ describe("the phone's step log names what each step touched, and those names sta
     expect(sent).not.toContain('Jonas Weber');
     expect(sent).not.toContain('targetLabel');
     expect(sent).not.toContain('appLabel');
+  });
+
+  it("a chat row goes by the contact's name, not the avatar letter or the message preview", async () => {
+    const w = world([
+      () => act({ type: 'open_app', app: CHAT }),
+      (req: PlanRequest) => act({ type: 'tap', target: clickableAncestor(req, byText(req, 'Landlord')).id }),
+      done,
+    ]);
+    await w.run('open the landlord chat');
+    expect(labels(w)[1]).toEqual(['tap', '', 'Landlord']);
+  });
+
+  it('a row reads in screen order whatever order the app declared its texts in, and in tree order without positions', () => {
+    const { screen, ids } = loadDump(chatList as Dump);
+    const row = ids.get('conversation_landlord')!;
+    const inner = screen.nodes.filter((n) => n.parent === row);
+    const outer = screen.nodes.filter((n) => n.parent !== row);
+    const declaredBackwards: RawScreen = { ...screen, nodes: [...outer, ...inner.reverse()] };
+    expect(displayLabel(screen.nodes[row], declaredBackwards)).toBe('Landlord');
+    const unplaced: RawScreen = { ...screen, nodes: screen.nodes.map((n) => ({ ...n, bounds: [] })) };
+    expect(displayLabel(screen.nodes[row], unplaced)).toBe('Landlord');
   });
 
   it('an invalid action is logged without names, whatever JSON the planner sent, and the run goes on', async () => {

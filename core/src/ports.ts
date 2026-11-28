@@ -70,11 +70,13 @@ export interface ProgressEvent {
   note: string;
   record?: StepRecord;
   // For the phone's step log only, with the record; never in a PlanRequest. The opened app's label, the
-  // target's real name on the raw screen (fieldkind's displayLabel), and the record's note with every handle the
-  // vault knows replaced by its value.
+  // target's real name on the raw screen (fieldkind's displayLabel), the record's note with every handle the
+  // vault knows replaced by its value, and for a type step (typed or refused) the text the planner asked for,
+  // its handles replaced the same way.
   appLabel?: string;
   targetLabel?: string;
   displayNote?: string;
+  displayText?: string;
 }
 
 // The user on the phone: questions, approvals, refusals, progress and cancel.
