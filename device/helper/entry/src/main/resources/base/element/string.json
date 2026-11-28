@@ -2,6 +2,6 @@
   "string": [
     { "name": "module_desc", "value": "Turns on the Blindfold accessibility service" },
     { "name": "EntryAbility_desc", "value": "Turns on the Blindfold accessibility service" },
-    { "name": "EntryAbility_label", "value": "Blindfold setup" }
+    { "name": "EntryAbility_label", "value": "House Rules setup" }
   ]
 }
