@@ -54,10 +54,11 @@ const ROOT = join(HERE, '..', '..');
 const AGENT = 'org.blindfold.agent';
 const SCREEN_ON_MS = 86_400_000;
 const APPROVAL_PROBE_MS = 3000;
-const SETTINGS = 'com.ohos.settings';
 const RUNS_FILE = '/data/local/tmp/coverage-runs.txt';
 
 let SERIAL = '';
+// The phone's Settings bundle, set in main (com.huawei.hmos.settings on a Huawei phone).
+let SETTINGS = 'com.ohos.settings';
 let HDC = '';
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -189,6 +190,53 @@ export function stepsOf(records, end) {
  */
 export function runnerEndOf(log, endsBefore) {
   return runnerTaskEnds(log)[endsBefore] ?? '';
+}
+
+// The suite names the Oniro emulator's stock apps; a Huawei phone (the Mate) has the same apps under these bundles.
+const HUAWEI_BUNDLES = {
+  'com.ohos.settings': 'com.huawei.hmos.settings',
+  'com.ohos.calculator': 'com.huawei.hmos.calculator',
+  'com.ohos.note': 'com.huawei.hmos.notepad',
+  'com.ohos.photos': 'com.huawei.hmos.photos',
+  'com.ohos.filemanager': 'com.huawei.hmos.filemanager',
+};
+
+/** The bundles a phone has installed, from `bm dump -a` ("ID: 100:" then one bundle per line). */
+export function installedBundles(text) {
+  return new Set(text.split('\n').map((line) => line.trim()).filter((line) => line !== '' && !line.startsWith('ID:')));
+}
+
+/** The bundle this phone has for a suite bundle, or undefined when it has neither name. */
+function phoneBundle(bundle, installed) {
+  if (installed.has(bundle)) return bundle;
+  const huawei = HUAWEI_BUNDLES[bundle];
+  return huawei !== undefined && installed.has(huawei) ? huawei : undefined;
+}
+
+/**
+ * The task with each app it starts, checks or needs named by the bundle this phone has; `not_installed` when the
+ * phone lacks one of them.
+ */
+export function onPhone(task, installed) {
+  const named = [...task.apps, task.expect.bundle, ...(task.needs ? [task.needs.app] : [])];
+  const missing = named.find((bundle) => phoneBundle(bundle, installed) === undefined);
+  if (missing !== undefined) return { kind: 'not_installed', bundle: missing };
+  const on = (bundle) => /** @type {string} */ (phoneBundle(bundle, installed));
+  if (named.every((bundle) => on(bundle) === bundle)) return { kind: 'ok', task };
+  return {
+    kind: 'ok',
+    task: {
+      ...task,
+      apps: task.apps.map(on),
+      expect: { ...task.expect, bundle: on(task.expect.bundle) },
+      ...(task.needs ? { needs: { ...task.needs, app: on(task.needs.app) } } : {}),
+    },
+  };
+}
+
+/** Every app of the suite that this phone has, by its bundle there: the stage stops them all before each task. */
+export function stageApps(tasks, installed) {
+  return [...new Set(tasks.flatMap((t) => t.apps).map((bundle) => phoneBundle(bundle, installed)).filter((b) => b !== undefined))];
 }
 
 /**
@@ -637,9 +685,11 @@ async function main() {
   if (dev('echo ready').trim() !== 'ready') usage(`device ${SERIAL} is not reachable`);
   let tasks;
   let apps;
+  const installed = installedBundles(dev('bm dump -a'));
+  SETTINGS = phoneBundle(SETTINGS, installed) ?? SETTINGS;
   try {
     const all = JSON.parse(readFileSync(join(HERE, 'tasks.json'), 'utf8'));
-    apps = [...new Set(all.flatMap((t) => t.apps))];
+    apps = stageApps(all, installed);
     tasks = selectTasks(all, args.tasks);
   } catch (error) {
     usage(String(error?.message ?? error));
@@ -651,8 +701,11 @@ async function main() {
   const results = [];
   for (const task of tasks.map((t) => withMarker(t, marker))) {
     let result;
+    const placed = onPhone(task, installed);
     try {
-      result = await runTask(args, task, apps);
+      result = placed.kind === 'ok'
+        ? await runTask(args, placed.task, apps)
+        : { id: task.id, task: task.task, skipped: true, passed: false, reason: `${placed.bundle} is not on this phone`, checks: [] };
     } catch (error) {
       result = { id: task.id, task: task.task, passed: false, error: String(error?.message ?? error), checks: [] };
     }
