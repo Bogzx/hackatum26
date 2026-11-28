@@ -50,9 +50,9 @@
   An AI agent that operates a phone sends the screen to a model in the cloud. House Rules is a layer on the
   phone between any such agent and the screen: it alone reads the screen, replaces private text with
   placeholders, and types real values back only where they belong. It hides by default: a word that is not
-  on a list of common words is hidden. What this floor still shows are common words that are private where
-  they sit, such as a shop's name in a bank's list of payments: 11 of the 160 synthetic private values counted
-  on our frozen test set of real OpenHarmony screens.
+  on a list of common words is hidden. Among what this floor still shows are common words that are private
+  where they sit, such as a shop's name in a bank's list of payments: 6 of the 11 synthetic private values
+  it leaks, of 160 counted, on our frozen test set of real OpenHarmony screens.
 ]
 // The benchmark sentence, shared by every variant.
 #let abstract-pairs = [
@@ -134,14 +134,16 @@ What we built is that component, as a layer of its own, and the agent is its cli
 for OpenHarmony that holds the only access to the screen. An agent asks the layer what is on the screen and
 gets a copy with the personal data stripped out; it asks the layer to act, and each value it wants typed is
 checked on the phone. Which agent is on the other side does not matter to the layer. The one in our
-experiments is a small client that exists to demonstrate the layer and to measure it.
+experiments is a small client that exists to demonstrate the layer and to measure it, and in this build it is
+compiled into the same app as the layer.
 
 Inside the layer the default is inverted. Typed rules find values that have a form
 (IBANs, cards, phone numbers, dates, amounts), and every other word is hidden unless it is on a list of common
 words built without names. A miss then costs readability, not privacy. The list has a known hole: a private
 string made only of ordinary words passes it. Our frozen test set has 179 synthetic private values on real
-OpenHarmony screens. The rules show 19 of them on purpose, dates that are only a clock time, and of the other
-160 they leak 11, all of them free text, while hiding 57 of 584 harmless words.
+OpenHarmony screens. The rules at the freeze commit `5fd5a84` show 19 of them on purpose, dates that are only
+a clock time, and of the other 160 they leak 11, all of them free text and 6 of them names made of ordinary
+words, while hiding 57 of 584 harmless words.
 
 We follow one made-up string through the paper: _Corner Market_, a shop. In a bank's list of transactions a
 row that reads "Corner Market" says where the user spends money, and it is private. As the title of the shop's
@@ -173,17 +175,18 @@ Our contributions:
 + *A formulation.* The prior-plus-context factorization for contextual personal data on a UI tree, its
   derivation from Bayes' rule under one stated assumption, and the pair identity that follows from it (@factor).
 + *A benchmark built on that identity.* 650 pairs of one string on two real OpenHarmony screens, with labels
-  that follow from the slot the string was written into, next to a hand-labelled test set scored at matched
+  that follow from the slot the string was written into, next to a labelled test set scored at matched
   over-masking; and ten existing detectors run on both (@method, @results).
 + *A model.* A table of word priors from public counts, a context network whose input leaves out the candidate
   word's identity, and a three-term objective with one term meant to reduce reliance on layout cues
   (@model). Scored once on the frozen sets, it missed the target fixed before training on both counts. On top
   of the floor it leaks 6 of 160 values where the floor leaks 11, with 17 more harmless words hidden (@e6).
   Two small reviewers that still see the word stand next to it: 100 KB of boosted trees and a 93 KB
-  transformer. On development data the trees leak none of 63 values in each of three seeds, where a 7.4 MB
-  transformer trained on the same rows leaks 1. The small transformer leaks between 0 and 3 over three seeds
+  transformer. On development data the trees leak none of 63 values in each of three seeds, where a
+  transformer of the 4×128 shape trained on the same rows leaks 1. The small transformer leaks between 0 and 3 over three seeds
   of two recipes, where its 7.4 MB teacher leaks 1. Neither is scored on the frozen sets yet (@small).
-+ *The layer it runs in.* An on-device layer that any agent has to go through: the default-deny floor, a
++ *The layer it runs in.* An on-device layer designed so that an agent sees the screen only through it, with
+  its one client in this build compiled into the same app: the default-deny floor, a
   composition in which the model can only add masking, a policy for typing values back, and the cost of
   running a detector on the phone (@setting, @phone).
 
@@ -361,7 +364,7 @@ both sides and drops out.
 Two things follow from this one line.
 
 *A text-only detector scores exactly one half.* A detector that reads only the string has no $c$, so both
-sides of a pair get the same score, and a tie counts as half. This holds for any function of the string,
+sides of a pair get the same score, and a tie counts as half. This holds for any deterministic function of the string,
 however large the model behind it. It is what we measured: every detector we ran on the string alone, from
 four families, scores 50.0% with an interval of zero width (@results).
 
@@ -400,7 +403,7 @@ been run yet. On devhard only the first step lowered leaks, and the other two ar
 
 = Measuring the two terms <method>
 
-#claim[Two frozen sets measure the two terms. A hand-labelled test set counts leaks at a fixed amount of
+#claim[Two frozen sets measure the two terms. A labelled test set counts leaks at a fixed amount of
   over-masking, and 650 pairs of one string on two screens hold the word fixed, so they measure what a detector
   takes from the screen.]
 
@@ -412,9 +415,11 @@ needed data. All private values in all three are synthetic.
 
 == The test set
 
-The test set is 55 screens from 10 apps, cut from accessibility dumps of the Oniro emulator, with synthetic
-values written into the text nodes where a user's data would be. One person labelled its 308 scored nodes by
-hand against written rules. It holds 179 private values and 584 harmless words. 79 of the values are free text
+The test set is 55 screens from 10 apps, two of them our own demo apps, cut from accessibility dumps of the
+Oniro emulator, with synthetic values written into the text nodes where a user's data would be. An AI coding
+agent, the same one that wrote the floor's rules, wrote those values and labelled the 308 scored nodes against
+written rules. There was no second annotator and no human audit, so there is no agreement figure. The set
+holds 179 private values and 584 harmless words. 79 of the values are free text
 that no pattern can find, and 26 of the names are made of ordinary words ("Rose Hall", "Bill Mark"), the case
 a word list lets through. @app-sets describes the screens, the labels and what is scored.
 
@@ -439,13 +444,14 @@ so a matched point says what a system could do at that budget, not what a thresh
 
 == The pairs set
 
-Every value the floor leaks on the test set is a string whose privacy depends on where it sits. The pairs set
-measures that alone. Each pair is one string on two real screens: private on one (a contact, the other side of
+Six of the 11 values the floor leaks on the test set are names made of ordinary words, strings whose privacy
+depends on where they sit. The other five are three sensitive phrases, an address and one identifier that no
+pattern covers. The pairs set measures the first kind alone. Each pair is one string on two real screens: private on one (a contact, the other side of
 a payment, the person a note is about) and harmless on the other (a button, a ringtone, a theme, an app's name,
 an invented name in a list of ideas). The labels follow from the slot the string was written into; nobody
 judged individual pairs.
 
-The 105 strings were written by hand for this set: names of people and of small businesses made of ordinary
+The 105 strings were written for this set by the agent that labelled the test set: names of people and of small businesses made of ordinary
 words ("Penny Gold", "Hope", "Golden Bakery"), and 25 names that are ordinary words in other languages, which
 are reported as the _unseen_ split. The carriers are the same emulator dumps as the test set's (@app-sets).
 
@@ -467,7 +473,9 @@ the title above it.
 *Measure.* A system's score for a member is the lowest score it gives any letter or digit of the string.
 _Pairwise accuracy_ is the share of pairs in which the private member scores higher than the harmless one,
 with a tie counted as half. It is a ranking measure and needs no threshold. Intervals are 95% bootstrap
-intervals over pairs (1,000 resamples, fixed seed). Because it ranks, it does not say whether either member
+intervals over pairs (1,000 resamples, fixed seed). The resampling treats the pairs as independent, although
+they share 105 strings and the same carrier screens, so the intervals do not estimate the uncertainty over
+strings or screens. Because it ranks, it does not say whether either member
 would be masked at a working threshold; the test set answers that.
 
 @theory-auc and @theory-bootstrap write out the statistic and its interval as the scorer computes them, and
@@ -475,11 +483,13 @@ would be masked at a working threshold; the test set answers that.
 
 == Development data, freezing and disjointness
 
-Both sets were frozen before any model was trained or tuned, and a test pins the sha256 of each file. No value
-in them comes from a generator or a public data set, and every training file is checked against the sets'
-identifying values with a script that ignores case and separators. Prompts, model variants and fixed transfer
-thresholds were selected on development data: a second hand-labelled set of 234 nodes on 33 other real screens
-from 13 apps, with 76 private values and 571 harmless words, and pairs produced by the training-data generator.
+Both sets were frozen before any model was trained or tuned, and a test pins the sha256 of each file. Their
+values were not drawn from a template generator or a public data set: the labelling agent wrote them, the
+names from memory of national name-frequency lists, so a language model produced them. Every training file is
+checked against the sets' identifying values with a script that ignores case and separators. Prompts, model variants and fixed transfer
+thresholds were selected on development data: a second set of 234 nodes on 33 other real screens from 13
+apps, labelled by the same agent under the same rules, with 76 private values and 571 harmless words, and
+pairs produced by the training-data generator.
 Matched operating points are descriptive thresholds selected on the scored set itself, as described above;
 they are not fixed-threshold transfer results. Each
 baseline was run once on each frozen set. A third development set, devhard, puts the development set's layouts
@@ -491,8 +501,8 @@ The floor is the two rule layers of @read with no model, scored at a stated comm
 rules change. Against it we ran ten existing detectors: the rule detector of PrivacyGuard @privacyguard, two
 sizes of GLiNER-PII @glinerpii (the large one is the detector used in @abi), GLiNER2 @gliner2pii, two sizes of
 the newmean-pii token classifier @newmeanpii, Presidio @presidio, DistilBERT-NER @distilbertner, a spaCy
-transformer pipeline @spacy, and a language model used as a judge (Qwen3-8B @qwen3, asked per word whether it
-is personal). Where a system can take context it was run
+transformer pipeline @spacy, and a language model used as a detector, which we call the judge (Qwen3-8B
+@qwen3, asked per word whether it is personal). Where a system can take context it was run
 with three inputs: the node's text alone (_span_), the node with its field label and neighbouring texts
 (_label_), and the distinct texts of the whole window (_screen_). Every system keeps all of its entity types;
 the scorer counts what is hidden, whatever it was called.
@@ -622,8 +632,8 @@ baseline's predictions were produced once on the frozen sets, and the same score
 
 == The floor
 
-When the set was frozen the floor leaked 22 of the 179 values and hid 81 of the 584 harmless words. Three
-changes to the rules brought it to 12 leaked and 78 hidden: runs of capitalised common words in running text
+When the set was frozen, at commit `a7216d5`, the floor leaked 22 of the 179 values and hid 81 of the 584
+harmless words. Three changes to the rules brought it to 12 leaked and 78 hidden at `a6ca133`: runs of capitalised common words in running text
 are masked and stay masked; words and small numbers of the task stay readable; and small numbers that are a
 quantity or a count stay readable. Later rules show clock times on purpose, so that an agent can set an alarm
 or a time picker, and the set still labels them private. At the freeze commit the floor therefore leaks 30 of
@@ -631,7 +641,7 @@ or a time picker, and the set still labels them private. At the freeze commit th
 160 values from here on. Every one of the 11 leaks among them is free text: 6 names, 3 sensitive phrases, 1
 identifier and 1 address, and 6 of the 26 common-word names leak. No IBAN, card, phone number, email or
 amount leaks, and no date apart from the clock times. The files of the set did not change after the freeze, but the rules did, and their author could
-see which values the scorer reported as leaked. The floor's row therefore describes today's rules on this set;
+see which values the scorer reported as leaked. The floor's row therefore describes the rules at `5fd5a84` on this set;
 it is not a held-out estimate.
 
 == What a detector adds to the floor
@@ -674,13 +684,13 @@ every threshold that catches one of the 11 goes over the budget. One leak is abo
 this set. Differences of one or two values are small counts; without a screen-level uncertainty estimate we
 cannot say how stable their ordering is.
 
-The budget matters. Allowed 78 hidden harmless words, the floor's count under earlier rules, five of the
+The budget matters. Allowed 78 hidden harmless words, the floor's count at `a6ca133`, five of the
 GLiNER runs leak 3 of the 160. At a fixed threshold of 0.5 the judge with the whole screen, on top of the
 floor, leaks none of the 160, and hides 221 of 584 harmless words, 3.9 times what the floor hides. GLiNER2 on
 the node text leaks 3 and hides 81. A set of five hand-written context rules with a name list (R0) gives every
 hit the same score, so it has one operating point: on top of the floor it leaks 5 of 160 and none of the 26
-common-word names, and hides 83 harmless words. @tab-r0 compares the strongest detectors at R0's budget under
-the earlier rules.
+common-word names, and hides 83 harmless words. @tab-r0 compares the strongest detectors at a budget of 104
+words, what R0 hid at `a6ca133`.
 
 == Does a detector use the screen?
 
@@ -708,7 +718,7 @@ the earlier rules.
     table.hline(stroke: 0.7pt),
   ),
   caption: [Pairs set, pairwise accuracy in percent, each system alone. Node pairs with the 95% bootstrap
-    interval; L, R, S and unseen are node pairs only (210, 210, 125 and 125 pairs); 105 word pairs.
+    interval, which resamples pairs and ignores that they share strings and screens; L, R, S and unseen are node pairs only (210, 210, 125 and 125 pairs); 105 word pairs.
     #super[b] GLiNER-PII, GLiNER2, newmean-pii and the PrivacyGuard rules on the node text alone.],
 ) <tab-pairs>
 
@@ -880,17 +890,23 @@ purpose, so the count that matters leaves out the dates that are only a clock ti
 
 *On top of the floor.* At that commit the floor leaks 11 of the 160 values and hides 57 of the 584 harmless
 words. Allowed 17 more harmless words, 74 in all, floor plus model leaks 6. With clock times counted that is
-25 of 179 against the floor's 30. At the threshold written down beforehand the count is the same 6, with 79
+25 of 179 against the floor's 30. The allowance of 17 words is chosen, not measured. It is the one our
+development-set comparisons use, 3.0% of that set's 571 harmless words, carried over unchanged, and it was
+fixed for this scoring in the pre-registration, after the model was trained and selected on development data
+and before any score on the frozen sets existed. At the threshold written down beforehand the count is the same 6, with 79
 words hidden. Of the 26 names made of common words the floor leaks 6 and floor plus model 2. The five values
 the model adds are four such names ("Grace Field", "Mark Rich", "May Green", "Sunny Day") and a street
 address. The six it still leaks are two names, three sensitive phrases and one identifier with the shape of
 a national insurance number.
 
-This is five values on one set, at a cost of 17 words, and it is not a comparison with the unfactorized model.
-That model, held to the floor's own budget with no extra words, left the floor's count unchanged; at its own
-threshold it hid 24 more harmless words than the floor and took the leaks from 12 to 6 of 179, under earlier
-rules (@unfact). The factorized model was not scored at the floor's own budget. The two were measured at
-different budgets under different rules: 6 leaks removed for 24 extra words there, 5 for 17 here.
+This is five values on one set, at a cost of 17 words, and it is not a controlled comparison with the
+unfactorized model. That model, held to the floor's own budget with no extra words, left the floor's count
+unchanged at both commits it was scored at (@unfact). At its own threshold it removed 6 of the floor's 12
+leaks of 179 for 24 extra words at `a765ea7`. At the freeze commit `5fd5a84`, where the floor's counts are the
+same as at `a8fa3d9`, it leaks 7 of the 160 with 78 words hidden: 4 leaks removed for 21 extra words, next to
+the factorized model's 5 for 17. That is the same floor, but each model's input was encoded at its own commit
+and the two budgets were set differently, so the two rows are not one experiment. The factorized model was
+not scored at the floor's own budget.
 
 *On the pairs.* The context-only and full models score 56.4% [55.0, 57.9] and 56.6% [55.1, 58.1] on node
 pairs. These are descriptive scores; the individual intervals do not estimate the paired gain. Exact prior
@@ -1024,7 +1040,8 @@ text, the word's shape and its position.
 With the amount of data fixed, the AUC on the five unseen families rises with every doubling of the number of
 families trained on (@tab-variety): from 0.746 with one family to 0.953 with twelve, and 0.958 with the grammar
 added. On the development set's real screens the share of harmless candidates the model would hide falls from
-23% to between 1% and 2%. With a single family the outcome depends on which one was drawn: the AUC runs from
+23.3% to 1.8% with twelve families and 1.4% with the grammar added (19.2%, 2.2% and 1.6% without the
+structural tokens). With a single family the outcome depends on which one was drawn: the AUC runs from
 0.537 to 0.856 over three seeds. The model without structural tokens has a slightly lower mean AUC at $k = 1$
 (0.743 against 0.746) and a higher mean at every larger reported $k$. It has a lower mean false-positive rate
 throughout; the model with structure retains the higher mean recall.
@@ -1059,11 +1076,11 @@ without its real screens, and compared it with a model trained on everything (@t
     [Contacts], [seen], [3], [0.994], [75.3], [0.4], [0 of 16], [1.7 of 3],
     [], [unseen], [3], [0.977], [64.0], [1.9], [0 of 16], [1.7 of 3],
     table.hline(stroke: 0.4pt),
-    table.cell(colspan: 8)[_second set of folds, one seed_],
-    [Permission dialogs and Notes], [seen], [1], [0.996], [75.9], [0.6], [4 of 33], [],
-    [], [unseen], [1], [0.989], [73.4], [1.7], [4 of 33], [],
-    [Messaging], [seen], [1], [0.998], [83.4], [0.1], [0 of 3], [],
-    [], [unseen], [1], [0.972], [57.6], [1.1], [0 of 3], [],
+    table.cell(colspan: 8)[_second set of folds_],
+    [Permission dialogs and Notes], [seen], [3], [0.996], [73.8], [0.6], [5.3 of 33], [],
+    [], [unseen], [3], [0.990], [76.5], [1.7], [4.0 of 33], [],
+    [Messaging], [seen], [3], [0.998], [83.2], [0.1], [0 of 3], [],
+    [], [unseen], [3], [0.970], [53.6], [1.5], [0.7 of 3], [],
     table.hline(stroke: 0.7pt),
   ),
   caption: [Leave one stock app out, development data only. "Unseen" is trained without the app's template
@@ -1090,10 +1107,13 @@ and not an unseen design language. The development set is small, as the counts a
 experiments were run on different states of the generator and of the word lists, so their numbers do not line
 up row for row. Calendar and browser have no real screens in the development set and are not covered.
 
-A second set of folds, for stock-app families that merged later, was trained once: the permission dialogs
-with Notes, and Messaging (@tab-loao, lower block). The pattern is the same. On generated screens the unseen
-model's false-positive rate is 1.7% against 0.6% and 1.1% against 0.1%, and on the real screens both models
-hide the same 4 of 33 harmless words in the first fold and none of 3 in the second. That is one seed.
+A second set of folds, for stock-app families that merged later, also has three seeds: the permission dialogs
+with Notes, and Messaging (@tab-loao, lower block). On generated screens the unseen model's false-positive
+rate is 1.7% against 0.6% in the first fold and 1.5% against 0.1% in the second. Messaging also loses 0.03
+AUC and 30 points of recall, 53.6% against 83.2%. The permission dialogs with Notes lose 0.006 AUC and keep
+their recall, 76.5% unseen against 73.8% seen. On the real screens there is no consistent gap. In the first
+fold either model hides between 0 and 9 of 33 harmless words, which varies more from seed to seed than
+between the models; in Messaging the seen model hides none of 3 and the unseen one between 0 and 2.
 
 #slot("loao", [More template families at equal data raise the AUC on families never trained on, and a model
   that never saw a stock app has lower AUC on that app's generated screens. (a) AUC on
@@ -1432,8 +1452,8 @@ The statistical pieces of the model and the benchmarks of personal data on scree
 
 = Limits <limits>
 
-#claim[The factorized model missed its target, the sets are small and labelled by one person, and there are
-  no physical-phone measurements.]
+#claim[The factorized model missed its target, the sets are small and were labelled by one AI agent with no
+  human audit, and there are no physical-phone measurements.]
 
 *The model missed its target.* The factorized model was scored once and missed both parts of the target
 fixed before training: its network alone is 0.84 MB against 0.26 MB, and it ranks 56.6% of the node pairs
@@ -1458,8 +1478,10 @@ separate the best systems differ by two. The test set's counts carry no interval
 cover the choice of pairs, not the choice of slots: its S pairs come from one note screen and, for businesses,
 the contact list, and it has few harmless slots decided by a row.
 
-*One labeller, one team.* One person labelled the test set and the development set against written rules,
-with no second annotator, so there is no agreement figure. The same team wrote the rules being tested. The
+*One labeller, which also wrote the rules.* An AI coding agent labelled the test set and the development set
+against written rules, and wrote their synthetic values and the strings of the pairs set. It is the same
+agent that wrote the floor's rules, which are scored on these sets. There was no second annotator and no
+human audit of the labels, so there is no agreement figure. The
 pairs' labels follow from their slots, but which range a slot belongs to is a judgement made per slot.
 
 *The floor row is not held out.* The rules changed after the freeze, and their author saw which values the
@@ -1493,7 +1515,8 @@ apps, and the bound on the restore policy.
   ]]
 
 At the freeze commit `5fd5a84`, our default-deny floor leaks 11 of the 160 values that are not only a clock
-time, all common words private in their contexts, while hiding 57 of 584 harmless words. The pairs test whether a detector distinguishes the same string across
+time, 6 of them names made of common words and the rest three sensitive phrases, an address and an
+identifier, while hiding 57 of 584 harmless words. The pairs test whether a detector distinguishes the same string across
 contexts: on 545 node pairs, every deterministic string-only detector we ran scores 50.0%, the
 8-billion-parameter judge 94.1%, and the 2.6 MB tagger 84.2%. Prior cancellation is exact per matched word; a
 multiword minimum need not isolate $g$. Ranking the pairs
@@ -1521,7 +1544,7 @@ over three seeds of two recipes, where its 7.4 MB teacher leaks 1 (@small).
 
 Still open are #if small-outcome == "pending" [that scoring, ] further seeds of the factorized model and of its
 ablations, a score for it at the floor's own budget, the adapter that lets the phone build the
-word-blind input, and a run on a physical phone. The sets are small and were labelled by one person (@limits).
+word-blind input, and a run on a physical phone. The sets are small, and one AI agent labelled them with no human audit (@limits).
 
 #bibliography("refs.bib", style: "ieee")
 
@@ -1741,12 +1764,14 @@ Gallery, Files and the App Store). Each screen keeps the whole tree as the phone
 *Values.* Stock apps on a fresh emulator hold almost no personal data, so we wrote synthetic values into the
 text nodes where a user's data would be: contact names and numbers, message bodies and previews, the fields of
 a transfer form, the bank's transactions, note titles and bodies, a photo's file name, a folder name and the
-device name. An edit replaces a text everywhere on its screen, so the screen stays consistent.
+device name. The agent that labelled the set wrote them; the names are common given names and surnames it
+wrote from memory of national name-frequency lists. An edit replaces a text everywhere on its screen, so the screen stays consistent.
 
 *What is scored.* Only leaf text nodes, because a container repeats its children's text. Keyboard keys, the
 status bar and single characters are left out, and a text that repeats in the same app with the same role is
-scored once. That leaves 308 nodes, of which 150 hold at least one private value. One person labelled every
-node by hand against written rules; the build fails on a text with no label. Private are names of people (also
+scored once. That leaves 308 nodes, of which 150 hold at least one private value. An AI coding agent, the same
+one that wrote the floor's rules, labelled every node against written rules, with no second annotator and no
+human audit; the build fails on a text with no label. Private are names of people (also
 inside a device, file or folder name), phone numbers, emails, IBANs, cards, addresses, the user's amounts, the
 dates and times of the user's own messages and transactions, organisations in the user's transactions and
 messages, identifiers, secrets and sensitive phrases. Not private are the app's own interface, relationship
@@ -1760,7 +1785,7 @@ them are free text that no pattern can find, and 26 of the names are made of ord
 
 == The pairs set
 
-The 105 strings were written by hand for this set: 30 two-word names of people made of ordinary words ("Penny
+The 105 strings were written for this set by the same agent: 30 two-word names of people made of ordinary words ("Penny
 Gold"), 30 one-word given names that are ordinary words ("Hope", "Ivy"), 20 names of small businesses ("Golden
 Bakery"), and 25 names that are ordinary words in other languages ("Lumi", "Deniz"), which no English word
 list holds; the last group is reported as the _unseen_ split. The carriers are the same emulator dumps as the
@@ -1922,7 +1947,7 @@ one word at a time. Every word of the development set's scored nodes outside con
 the highest score of any predicted span that covers it, and one of five kinds: a word of a private value (194);
 a _neighbour_, a harmless word in the same node as a value, such as the ordinary words of a message around a
 name (120); a word of the label of a private field, such as "Phone", "Address" or "Deliver to" (9); a word of
-another field label (16); and _chrome_, everything else (353). The field labels were tagged by hand.
+another field label (16); and _chrome_, everything else (353). The field labels were tagged one by one.
 
 #figure(
   table(
@@ -1969,7 +1994,7 @@ is 0.767 (the same figure as above, from a different measurement): 0.862 for nam
 names of organisations. It gives scores near 1 to field labels such as "IBAN", "Date" and "Owner". On six
 template families of 300 screens each the AUC lies between 0.770 and 0.898.
 
-The counts on the development set are small: one set of 33 screens labelled by one person, with nine label
+The counts on the development set are small: one set of 33 screens labelled by one AI agent, with nine label
 words, and a neighbour is a word of the same node, not of the node next to it. With that caveat, the judge's
 errors on neighbouring and label words motivate testing a word prior and word-dependent thresholds
 (@eq-rule); these observations do not establish that this correction is necessary or sufficient.
@@ -2097,7 +2122,7 @@ surroundings. The experiment measures leaks through readable text and through re
 little about what real, correlated context gives away. The attacker is one 8-billion-parameter model with one
 prompt per question and no reasoning steps, and a larger one may infer more. Even on raw screens it returns
 71 of 76 values and only 1 of 5 magnitudes, so the magnitude question tells us nothing. The counts are small
-and come from one run on a set that one person labelled. And linking needs no inference in our system: the
+and come from one run on a set that one AI agent labelled. And linking needs no inference in our system: the
 phone gives a value the same placeholder for a whole session, because the planner needs that, so a cloud that
 sees the session knows when a value repeats. The detectors' tags, as rendered here, carry no index.
 
@@ -2156,8 +2181,8 @@ the screen.
 #claim[Six more limits: on the data, on the thresholds, on what the unmasked words say and on the restore
   policy.]
 
-*Synthetic values on real screens.* The trees are real; every private value was written by us and placed
-where we thought a user's data would be. The screens come from ten apps on a fresh emulator with little
+*Synthetic values on real screens.* The trees are real; every private value was written by the labelling
+agent and placed where it expected a user's data to be. The screens come from ten apps on a fresh emulator with little
 history. Long chat threads, full contact lists and third-party apps are not covered.
 
 *Matched points are read off the test set.* The threshold that meets the budget is found on the same set that
@@ -2192,6 +2217,9 @@ cd eval && npm ci
 npm run testset:score -- --types free-text     # the floor on the test set
 npm run pairs:score                            # the floor on the pairs set
 ```
+
+The floor's counts in this paper are those of a checkout of the freeze commit `5fd5a84`; the rules keep
+changing, and a later checkout can print other counts.
 
 Any other row is scored from that system's prediction files, one JSON line per scored node with the spans it
 would hide and their scores:
