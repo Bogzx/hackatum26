@@ -5,7 +5,8 @@ import { FakeElement } from './FakeA11y';
 // tasks view are the launcher's windows at 360x720 (Oniro emulator, `oniro-app dump layout --raw`, 2026-11-28),
 // trimmed to the window, the pager or scroll, and the Contacts icon, task row and card; keys and bounds unchanged.
 // Contacts' home screen icon is a shortcut that opens its Contacts tab; its task in the recent tasks view comes back
-// on the tab it was on.
+// on the tab it was on. With dialogOnOpen, the icon opens Contacts behind the permission manager's dialog, as on its
+// first start (its Allow button centred where the emulator shows it, 2026-11-28).
 
 class DeviceElement extends FakeElement {
   onAction: (name: string) => void = () => {};
@@ -74,6 +75,10 @@ export class RecentsDevice {
       node('Stack', 'RecentEventView_Text_77', '', [313, 108, 360, 576], []),
     ]),
   ]);
+  // A first start asks for a permission: the permission manager's dialog opens in front of the app.
+  readonly dialog: DeviceElement = window('com.ohos.permissionmanager', [node('Button', '', 'Allow', [196, 413, 320, 445], [])]);
+  dialogOnOpen: boolean = false;
+  private behind: DeviceElement | undefined = undefined;
   front: DeviceElement = this.agent;
 
   constructor() {
@@ -93,12 +98,16 @@ export class RecentsDevice {
   }
 
   getWindows(): Promise<FakeElement[]> {
-    return Promise.resolve([new FakeElement({ 'rootElement': this.front }, [])]);
+    const shown = this.behind === undefined ? [this.front] : [this.front, this.behind];
+    return Promise.resolve(shown.map((w: DeviceElement) => new FakeElement({ 'rootElement': w }, [])));
   }
 
   injectGestureSync(path: GesturePathLike): void {
     const p = [path.points[0].positionX, path.points[0].positionY];
-    if (this.front === this.home && inside(p, ICON_CELL)) {
+    if (this.front === this.home && inside(p, ICON_CELL) && this.dialogOnOpen) {
+      this.front = this.dialog;
+      this.behind = this.contactsTab;
+    } else if (this.front === this.home && inside(p, ICON_CELL)) {
       this.front = this.contactsTab;
     } else if (this.front === this.recents && (inside(p, TASK_ROW) || inside(p, TASK_CARD))) {
       this.front = this.phoneTab;
