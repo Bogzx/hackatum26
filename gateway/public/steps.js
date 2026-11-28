@@ -244,6 +244,37 @@ export function sessionStart(records) {
   return { kind: 'unknown' };
 }
 
+const NAME_LENGTH = 40;
+
+/**
+ * A session as a line of text names it: its task, cut short, and when it started, which tells two runs of one
+ * task apart. The id stands in while the task isn't known.
+ * @param {string} id
+ * @param {{ task: string } | undefined} start
+ * @param {string} startedAt the start time as the panel shows it
+ */
+export function sessionName(id, start, startedAt) {
+  if (!start) return id;
+  const chars = [...start.task];
+  const task = chars.length > NAME_LENGTH ? `${chars.slice(0, NAME_LENGTH).join('').trimEnd()}…` : start.task;
+  return `“${task}” at ${startedAt}`;
+}
+
+const NAMED_SESSIONS = 2;
+
+/**
+ * Where a search matched, short enough for the header: two sessions by name, Blindfold-off ones first because
+ * they hold raw text, and a count of the rest (the session list shows every session's matches).
+ * @param {Array<{ name: string, off: boolean }>} sessions
+ */
+export function matchedIn(sessions) {
+  const ordered = [...sessions.filter((s) => s.off), ...sessions.filter((s) => !s.off)];
+  const named = ordered.slice(0, NAMED_SESSIONS).map((s) => (s.off ? `${s.name}, Blindfold off` : s.name));
+  const rest = ordered.length - named.length;
+  if (rest > 0) named.push(`${rest} more ${rest === 1 ? 'session' : 'sessions'}`);
+  return named.join('; ');
+}
+
 const NOTES_START = /^\s*notes\s*:\s*/i;
 const LABEL = /^([A-Za-z][\w '-]{0,39}?)\s*=\s*/;
 const NEXT_PAIR = /^\s*[,;]\s*(?=[A-Za-z][\w '-]{0,39}?\s*=)/;
