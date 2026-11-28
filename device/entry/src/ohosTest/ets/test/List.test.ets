@@ -7,6 +7,7 @@ import launcherTapTest from './LauncherTap.test';
 import ownerSecretsTest from './OwnerSecrets.test';
 import screenGenerationTest from './ScreenGeneration.test';
 import textDetectorTest from './TextDetector.test';
+import textRecognizerTest from './TextRecognizer.test';
 import settledReadTest from './SettledRead.test';
 import touchGuardTest from './TouchGuard.test';
 import userChannelForegroundTest from './UserChannelForeground.test';
@@ -26,4 +27,5 @@ export default function testsuite() {
   ownerSecretsTest();
   wantCommandTest();
   textDetectorTest();
+  textRecognizerTest();
 }
