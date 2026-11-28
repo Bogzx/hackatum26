@@ -22,6 +22,7 @@ DevEco emulator.
 | `hdc shell` can list and execute any app's InsightIntent; the declared parameter schema is not enforced | §3 |
 | A default-signed accessibility extension can read and click another app's UI tree, once something system-signed enables it | §3 |
 | Shell setters for accessibility settings are refused (`1005`); a `system_basic` app with `WRITE_ACCESSIBILITY_CONFIG` can set them | §3 |
+| The extension can type (after focusing), tap, long-press, swipe, go back and home, call the host over HTTP and open apps through the launcher; reinstalling the agent disables it | §3.5 |
 | Two emulators with custom networking discover each other in 7-10 ms, but pairing fails (`-20001`) | §4 |
 
 ## 1. Timers, background, screen off, sleep
@@ -160,6 +161,35 @@ build, install, run. Run 2026-11-27 19:40-19:51 EET.
 - Re-reading right after a click (about 5 ms): the Checkbox state was already updated 3 of 3 times, Text values
   only 1 of 3. Read again after the next accessibility event.
 - `onAccessibilityEvent` delivered `add`, `remove`, `active`, `pageClose`, `pageStateUpdate`, `click`.
+
+### 3.5 What the Blindfold agent needs from the extension (phase 0)
+
+**How.** The agent's own extension (`org.blindfold.agent/AgentAccessibility`, `type: "accessibility"`,
+capabilities `retrieve` and `gesture`, APL normal, only INTERNET requested) enabled by a scratch `system_basic`
+helper; a scratch target app with a TextInput (`onChange` echo), a Button (tap and long-press counters) and a
+40-row List. Each probe was sent with `aa start -b org.blindfold.agent -a EntryAbility --ps probe <name> ...`,
+the UIAbility forwarded it to the extension over a common event, and the result was checked with
+`oniro-app dump layout --flat`, `aa dump -l` and screenshots. Pool instance 1 (1536 MB), 2026-11-28 05:15-05:35 EET.
+The probe code is `device/entry/src/main/ets/agentext/Probes.ets`.
+
+| Need | Result |
+|---|---|
+| Enable | `requireNapi('accessibility.config').enableAbility('org.blindfold.agent/AgentAccessibility', ['retrieve','gesture'])` from the helper; `onConnect` 0.5 s later |
+| Stay enabled | **reinstalling the agent HAP disables it** (`hidumper -s AccessibilityManagerService -a '-c'` -> `client num: 0`); running the helper again restores it (`client num: 1`) |
+| Read a window | `getWindowRootElement()` + `children` walk: 27 nodes in 16 ms (target app), 95 nodes in 113 ms (launcher); `inspectorKey`, `componentType`, `text`, `hintText`, `rect`, `clickable`, `editable`, `scrollable`, `longClickable` all readable |
+| Type into another app | `performAction('setText', {setText: v})` **does nothing until the field has focus**; after `performAction('click')` on it, the value lands and the app's `onChange` fires. The attribute read right after still returns the old text |
+| Tap, long press | `performAction('click' / 'longClick')` works on app Buttons; so do `injectGestureSync` paths of 100 ms and 1200 ms at the node centre |
+| Scroll | an `injectGestureSync` swipe (400 ms) scrolled a List by 7 rows; `performAction('scrollForward')` failed (`9300000`) on a TextInput, which also reports `scrollable` |
+| Back, home | `performAction('back')` / `performAction('home')` on the window root work |
+| Open an app | context `startAbility` exists at runtime but is a system API (`202`); `wantAgent.trigger` gives `16000151` from the extension and from the UI; our UI's `startAbility` from the background gives `201`. **What works:** `home`, find the launcher icon node, `injectGestureSync` tap at its centre (`performAction('click')` on the icon is ignored by the launcher) |
+| List apps | `getAllBundleInfo` / `getAllLauncherAbilityInfo` give `202`, `getBundleInfo(<other bundle>)` gives `201`. **What works:** the launcher window (`com.ohos.sceneboard`) exposes each icon as a node keyed `AppIconCommonView_<bundle>.<ability>` with the label in a child Text |
+| UI <-> extension messages | common events restricted to our bundle both ways (publish with `bundleName`, subscribe with `publisherBundleName`) |
+| HTTP to the host | `@ohos.net.http` from the extension to `http://10.0.2.2:8119/`: 200 in 25 ms |
+| core in a HAR | `core/src` copied as `.ets` into a HAR module (`scripts/sync-core.sh`) builds with 0 ArkTS errors and runs in the extension |
+
+- An action on the window root taken while our own UI was still starting failed once with `9300000 The target
+  application failed to connect to the accessibility service`: re-read the root before acting.
+- The emulator clock (hilog) is UTC.
 
 ## 4. Distributed features between two emulators
 
