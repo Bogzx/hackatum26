@@ -35,6 +35,15 @@ describe('panel', () => {
     expect(response.headers.get('content-security-policy')).toContain("script-src 'self'");
   });
 
+  it('serves every script the panel loads, so the page does not come up blank', async () => {
+    const url = await panel();
+    for (const path of ['/panel.js', '/steps.js']) {
+      const response = await fetch(`${url}${path}`);
+      expect(response.status).toBe(200);
+      expect(response.headers.get('content-type')).toContain('text/javascript');
+    }
+  });
+
   it('never serves a file outside the panel folder', async () => {
     const url = await panel();
     for (const path of ['/package.json', '/%2e%2e/package.json', '/..%2fsrc%2fsettings.ts']) {

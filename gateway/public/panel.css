@@ -24,6 +24,8 @@
   --focus: 0 0 0 3px rgb(29 78 216 / 35%);
   /* Space the sticky header, the session title and a card's padding take above a phone. */
   --phone-chrome: 200px;
+  /* Extra room for the red banner of a session with Blindfold off. */
+  --banner-room: 0px;
 }
 
 * {
@@ -255,6 +257,10 @@ h1 {
   min-width: 0;
 }
 
+.steps:has(> .banner) {
+  --banner-room: 60px;
+}
+
 .banner {
   border-radius: var(--radius);
   padding: 12px 16px;
@@ -398,6 +404,49 @@ h1 {
   color: var(--text);
 }
 
+.notes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+}
+
+.notes dl {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.note {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.note dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.note dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.step.off .note dd {
+  color: var(--danger);
+  font-weight: 500;
+}
+
 .thought,
 .error-message {
   margin: 0;
@@ -442,7 +491,7 @@ mark {
   --W: 360;
   --H: 720;
   position: relative;
-  width: clamp(240px, calc((100dvh - var(--phone-chrome)) * var(--W) / var(--H)), 360px);
+  width: clamp(240px, calc((100dvh - var(--phone-chrome) - var(--banner-room)) * var(--W) / var(--H)), 360px);
   aspect-ratio: var(--W) / var(--H);
   container-type: inline-size;
   overflow: hidden;
@@ -487,10 +536,12 @@ mark {
   background: var(--surface);
 }
 
+/* Drawn above its neighbours, so it is see-through: a tapped row still shows what is inside it. */
 .wf-node.target {
   outline: 3px solid var(--accent);
   outline-offset: 1px;
   z-index: 2;
+  background: rgb(29 78 216 / 8%);
 }
 
 .wf-badge {
@@ -540,6 +591,19 @@ mark {
 .wf-hint {
   color: var(--muted);
   font-style: italic;
+}
+
+/* A label box too small for one letter: a single line hanging from the box's centre. */
+.wf-node.tiny > .wf-text {
+  inset: 0 auto auto 50%;
+  transform: translateX(-50%);
+  overflow: visible;
+  white-space: nowrap;
+}
+
+.wf-node.tiny .wf-line {
+  max-width: none;
+  overflow-wrap: normal;
 }
 
 .phone.off .wf-line:not(.wf-hint) {
