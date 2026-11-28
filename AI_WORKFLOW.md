@@ -1,6 +1,6 @@
 # AI workflow
 
-How we used AI tools to build Blindfold at hackaTUM 2026 (Huawei / Oniro challenge). What the AI feature inside the
+How we used AI tools to build House Rules, the on-device protection layer (the code and bundles still say Blindfold), at hackaTUM 2026 (Huawei / Oniro challenge). What the AI feature inside the
 product does with data is a separate document, [docs/AI-INTEGRATION.md](docs/AI-INTEGRATION.md).
 
 State on 2026-11-28. Results and lessons from the build are near the end.

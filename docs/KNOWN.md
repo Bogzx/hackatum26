@@ -2,7 +2,7 @@
 
 State them plainly. The submission text and the demo script are written from this file.
 
-State on 2026-11-28.
+State on 2026-11-29.
 
 ## Not built
 
@@ -128,7 +128,8 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
   and Find (Ctrl+F) still finds every placeholder.
 - The twin draws the screen data the cloud gets, which has no colours, images or status bar, so it shows layout and text
   only and does not look like the real screen.
-- Saved details, such as a name read from an ID photo, get one question per app. The first question in an app names
+- Saved details, such as a name read from an ID photo (on the emulator the photo is a generated specimen card put in
+  Downloads; there is no camera), get one question per app. The first question in an app names
   every saved detail not yet decided for that app, whatever document or import it came from (saved details carry no
   source yet), and one yes releases exactly those, to that app, for the task. The E7 rerun at `f4509c8` found 0 of 460
   with every prompt denied and 8 of 460 with every prompt approved, all behind a prompt. Measured in a host simulation
@@ -142,7 +143,7 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
   common, and a value masked once stays masked (#142). What still got through on the frozen test set: names that are a
   row's or label's whole text (contact and chat lists), "Mrs Price", an address, a national insurance number and three
   sensitive phrases (#142).
-- In the [live evaluation](../eval/RESULTS.md), run before #142, "Test Person", "Corner Market" and "Example Studio"
+- In the [live evaluation](../eval/RESULTS.md), run on the morning of 2026-11-28 with prompt `plan-v3`, before #142, "Test Person", "Corner Market" and "Example Studio"
   made up the 43 of 408 private values sent with Blindfold on. Re-masking the simulated phone's screens now sends none
   of them (#142). Neither the live runs nor an emulator search have been repeated.
 - A value saved in My details as a phone number in international form ("+49 151 ...") is not matched when a screen
@@ -215,7 +216,6 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
 - On stock Oniro apps, a live pilot of the [coverage suite](../scripts/coverage) with one run per task passed 7 of 13
   tasks (6, plus the language setting on a rerun) with `deepseek-flash`, for $0.1911 in 189 calls (#146). Several of
   those failures have been fixed since (#144, #159, #161).
-  <!-- TODO: numbers of the second coverage pass -->
 - The model can choose a wrong but valid action. Validation rejects only impossible ones. In one evaluation run it sent
   a chat message nobody asked for; the message held no private value, so nothing stopped it.
 - On the payment tasks of the [live evaluation](../eval/RESULTS.md) (simulated phone), 14 of 15 runs succeeded with
