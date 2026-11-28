@@ -51,9 +51,8 @@
   phone between any such agent and the screen: it alone reads the screen, replaces private text with
   placeholders, and types real values back only where they belong. It hides by default: a word that is not
   on a list of common words is hidden. Among what this floor still shows are common words that are private
-  where they sit, such as a shop's name in a bank's list of payments. On our frozen test set of real
-  OpenHarmony screens, with the rules at commit `5fd5a84`, it leaks 11 of the 160 synthetic private values
-  counted, 6 of them such names.
+  where they sit, such as a shop's name in a bank's list of payments: 6 of the 11 synthetic private values
+  it leaks, of 160 counted, on our frozen test set of real OpenHarmony screens.
 ]
 // The benchmark sentence, shared by every variant.
 #let abstract-pairs = [
@@ -1077,11 +1076,11 @@ without its real screens, and compared it with a model trained on everything (@t
     [Contacts], [seen], [3], [0.994], [75.3], [0.4], [0 of 16], [1.7 of 3],
     [], [unseen], [3], [0.977], [64.0], [1.9], [0 of 16], [1.7 of 3],
     table.hline(stroke: 0.4pt),
-    table.cell(colspan: 8)[_second set of folds, one seed_],
-    [Permission dialogs and Notes], [seen], [1], [0.996], [75.9], [0.6], [4 of 33], [],
-    [], [unseen], [1], [0.989], [73.4], [1.7], [4 of 33], [],
-    [Messaging], [seen], [1], [0.998], [83.4], [0.1], [0 of 3], [],
-    [], [unseen], [1], [0.972], [57.6], [1.1], [0 of 3], [],
+    table.cell(colspan: 8)[_second set of folds_],
+    [Permission dialogs and Notes], [seen], [3], [0.996], [73.8], [0.6], [5.3 of 33], [],
+    [], [unseen], [3], [0.990], [76.5], [1.7], [4.0 of 33], [],
+    [Messaging], [seen], [3], [0.998], [83.2], [0.1], [0 of 3], [],
+    [], [unseen], [3], [0.970], [53.6], [1.5], [0.7 of 3], [],
     table.hline(stroke: 0.7pt),
   ),
   caption: [Leave one stock app out, development data only. "Unseen" is trained without the app's template
@@ -1108,10 +1107,13 @@ and not an unseen design language. The development set is small, as the counts a
 experiments were run on different states of the generator and of the word lists, so their numbers do not line
 up row for row. Calendar and browser have no real screens in the development set and are not covered.
 
-A second set of folds, for stock-app families that merged later, was trained once: the permission dialogs
-with Notes, and Messaging (@tab-loao, lower block). The pattern is the same. On generated screens the unseen
-model's false-positive rate is 1.7% against 0.6% and 1.1% against 0.1%, and on the real screens both models
-hide the same 4 of 33 harmless words in the first fold and none of 3 in the second. That is one seed.
+A second set of folds, for stock-app families that merged later, also has three seeds: the permission dialogs
+with Notes, and Messaging (@tab-loao, lower block). On generated screens the unseen model's false-positive
+rate is 1.7% against 0.6% in the first fold and 1.5% against 0.1% in the second. Messaging also loses 0.03
+AUC and 30 points of recall, 53.6% against 83.2%. The permission dialogs with Notes lose 0.006 AUC and keep
+their recall, 76.5% unseen against 73.8% seen. On the real screens there is no consistent gap. In the first
+fold either model hides between 0 and 9 of 33 harmless words, which varies more from seed to seed than
+between the models; in Messaging the seen model hides none of 3 and the unseen one between 0 and 2.
 
 #slot("loao", [More template families at equal data raise the AUC on families never trained on, and a model
   that never saw a stock app has lower AUC on that app's generated screens. (a) AUC on

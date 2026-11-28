@@ -66,7 +66,7 @@ such pairs measures what a detector takes from the screen.
 
 #figure(
   table(
-    columns: (1.5fr, auto, 1.2fr),
+    columns: (1.5fr, 1.1fr, 1.2fr),
     align: (left, right, left),
     stroke: none,
     inset: (x: 5pt, y: 3pt),
