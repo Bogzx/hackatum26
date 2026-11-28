@@ -90,6 +90,32 @@ describe('small numbers on screen', () => {
   });
 });
 
+describe('quantities and settings on screen', () => {
+  it('storage sizes and zoom factors stay readable, so the agent can tell how full the phone is and which zoom is on', () => {
+    const shown = ['Used 4 GB of 8 GB', 'Utility  ·  278 KB', '78.9 MB', '10x', '3.5x'];
+    const out = maskScreen(screen(shown.map((t): [string, string, string, string[]] => ['Text', t, '', []])),
+      new Vault(), words);
+    expect(out.nodes.slice(1).map((n) => n.text)).toEqual(shown);
+  });
+
+  it('a slider shows its position, so the agent can check that the brightness went up', () => {
+    const out = maskScreen(screen([['Slider', '101.655586', '', ['clickable']]]), new Vault(), words);
+    expect(out.nodes[1].text).toBe('101.655586');
+  });
+
+  it('digits before a unit stay masked when they belong to a value: a phone number, an IBAN, a house number', () => {
+    const out = maskScreen(screen([
+      ['Text', 'call +49 151 2345 6789 GB', '', []],
+      ['Text', 'DE89370400440532013000 GB', '', []],
+      ['Text', 'Lindenstraße 12 B', '', []],
+      ['Slider', 'Lindenstraße 12', '', ['clickable']],
+    ]), new Vault(), words);
+    for (const [i, digits] of [[1, '6789'], [2, '3000'], [3, '12'], [4, '12']] as [number, string][]) {
+      expect(out.nodes[i].text).not.toContain(digits);
+    }
+  });
+});
+
 describe('verbs and negations in the task', () => {
   it('a phone verb and a negation stay readable, so the planner dials and does not call', () => {
     expect(task("dial 0151 2345 6789 but don't call yet")).toMatch(/^dial <PHONE_\d+> but don't call yet$/);

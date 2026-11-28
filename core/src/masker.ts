@@ -69,17 +69,24 @@ export function maskTask(text: string, vault: Vault, words: CommonWords): string
 function maskSpans(text: string, vault: Vault, words: CommonWords, origin: Origin, isTask: boolean,
   tag: FreeTextTag, prose: boolean, personal: number[]): string {
   const found: Span[] = findSpans(text);
-  const ruled: Span[] = found.filter((s: Span) => !(isTask ? isSmallNumber(s, text) : isCount(s, text, words)));
+  const kept: Span[] = quantities(text, found);
+  const ruled: Span[] = found.filter((s: Span) => !(isTask ? isSmallNumber(s, text) : isCount(s, text, words)) &&
+    kept.filter((k: Span) => s.start < k.end && k.start < s.end).length === 0);
   const owned: Span[] = ownerSpans(text, vault.ownerSecrets());
   const rules: Span[] = withSpans(owned, ruled);
   const known: Span[] = isTask ? rules : withSpans(rules, stickySpans(text, vault, words, tag));
   const runs: Span[] = prose ? nameRuns(text, words, tag) : [];
   const named: Span[] = withSpans(known, runs);
   const judged: Span[] = personalRuns(text, personal, tag);
-  const spans: Span[] = withSpans(named, judged);
+  const spans: Span[] = withSpans(withSpans(owned, kept), withSpans(named, judged));
   let out = '';
   let pos = 0;
   for (const s of spans) {
+    if (kept.indexOf(s) >= 0) {
+      out += maskWords(text.substring(pos, s.start), vault, words, origin, isTask, tag) + text.substring(s.start, s.end);
+      pos = s.end;
+      continue;
+    }
     const source: HandleSource = owned.indexOf(s) >= 0 ? 'owner' : runs.indexOf(s) >= 0 ? 'name-run' :
       judged.indexOf(s) >= 0 ? 'model' : ruleSource(origin);
     out += maskWords(text.substring(pos, s.start), vault, words, origin, isTask, tag);
@@ -407,7 +414,7 @@ export function maskScreenWith(raw: RawScreen, vault: Vault, words: CommonWords,
     const kind = isInputNode(n) ? classifyField(n, raw) : 'unknown';
     const origin: Origin = { app: raw.app, node: n.id, fieldKind: kind };
     const secret = n.flags.indexOf('password') >= 0 && n.text.length > 0;
-    const key = isArithmetic(n.text, values) ||
+    const key = isArithmetic(n.text, values) || isSliderValue(n) ||
       (!isInputNode(n) && (isLoneNumber(n.text) || (sums && isResult(n.text, values))));
     const tag = freeTextTag(n, raw);
     const node: WireNode = {
@@ -472,6 +479,64 @@ function isCount(s: Span, text: string, words: CommonWords): boolean {
     words.has(word) && AGE_WORDS.indexOf(word) < 0;
 }
 
+// A quantity that says nothing about a person: a data size ("772 KB", "78.9 MB", "Used 4 GB of 8 GB") or a zoom
+// factor ("10x", "3.5x"). It stays readable, digits and unit as written, unless a rule found more there than plain
+// numbers (the end of a phone number or an IBAN before "GB" stays masked).
+const SIZE_UNITS: string[] = ['KB', 'kB', 'MB', 'GB', 'TB'];
+
+function quantities(text: string, found: Span[]): Span[] {
+  const out: Span[] = [];
+  let i = 0;
+  while (i < text.length) {
+    if (!isDigitAt(text, i) || (i > 0 && (isLetter(text.charCodeAt(i - 1)) || isDigitAt(text, i - 1) ||
+      NUMBER_JOINERS.indexOf(text.charAt(i - 1)) >= 0))) {
+      i++;
+      continue;
+    }
+    let j = digitsEnd(text, i);
+    if ((text.charAt(j) === '.' || text.charAt(j) === ',') && isDigitAt(text, j + 1)) {
+      j = digitsEnd(text, j + 1);
+    }
+    const end = quantityEnd(text, j);
+    if (end > j && found.filter((s: Span) => s.start < end && i < s.end &&
+      (s.type !== 'NUM' && s.type !== 'TEXT' || s.start < i || s.end > end)).length === 0) {
+      out.push(span(i, end, 'NUM', text));
+    }
+    i = Math.max(end, j);
+  }
+  return out;
+}
+
+// The end of the unit right after a number at j ("x" touching it, or a size unit after at most one space), else j.
+function quantityEnd(text: string, j: number): number {
+  if (text.charAt(j) === 'x' && !isWordCharAt(text, j + 1)) {
+    return j + 1;
+  }
+  const u = text.charAt(j) === ' ' ? j + 1 : j;
+  let k = u;
+  while (k < text.length && isLetter(text.charCodeAt(k))) {
+    k++;
+  }
+  return k > u && SIZE_UNITS.indexOf(text.substring(u, k)) >= 0 && !isWordCharAt(text, k) ? k : j;
+}
+
+function isDigitAt(text: string, i: number): boolean {
+  const c = text.charCodeAt(i);
+  return c >= 48 && c <= 57;
+}
+
+function isWordCharAt(text: string, i: number): boolean {
+  return i < text.length && (isLetter(text.charCodeAt(i)) || isDigitAt(text, i));
+}
+
+function digitsEnd(text: string, i: number): number {
+  let j = i;
+  while (isDigitAt(text, j)) {
+    j++;
+  }
+  return j;
+}
+
 function isAsciiDigits(value: string): boolean {
   for (let i = 0; i < value.length; i++) {
     const c = value.charCodeAt(i);
@@ -487,6 +552,12 @@ function isAsciiDigits(value: string): boolean {
 function isLoneNumber(text: string): boolean {
   const t = text.trim();
   return t.length <= MAX_SMALL_DIGITS && isAsciiDigits(t);
+}
+
+// A slider's text is its position ("101.655586" for brightness, "7.000000" for volume): a setting, not a value.
+function isSliderValue(n: RawNode): boolean {
+  const t = n.text.trim();
+  return n.role.toLowerCase() === 'slider' && t.length > 0 && numberEnd(t, 0) === t.length;
 }
 
 // An arithmetic expression as a calculator shows it ("12×13", "9,999×999", "6+89-3"): numbers joined by operators,
