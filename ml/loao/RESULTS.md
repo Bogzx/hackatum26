@@ -1,7 +1,7 @@
 # Layout variety (E2) and leave-one-app-out (LOAO): results
 
-Status 2026-11-28 21:20 EET. E2: 34 of 36 runs (k = 12, seed 2 still training). LOAO: seen-app model 2 of 3 seeds,
-unseen-app models 1 of 3 seeds; the rest is training and this file is updated when it lands. Every number here is
+Status 2026-11-28 23:25 EET, final. E2: all 36 runs. LOAO: all 3 seeds for the seen model and for each of the 4
+unseen-app models. Second fold set (permission dialogs + Notes, Messaging): seed 0 only. Every number here is
 MEASURED by the commands below. Dev sets only (generated dev rows and `eval/realdev`); no script here reads a test set.
 
 Scoring view: realdev columns are the PRIMARY view (clock-time-only DATE spans left out, orch1's rule after #337) and
@@ -27,13 +27,13 @@ realdev AUC (9 personal candidates, so noisy). Mean [min, max] over seeds.
 | D1 | 2 | 3 | 0.836 [0.751, 0.891] | 0.591 [0.412, 0.729] | 0.149 [0.106, 0.179] | 0.121 [0.057, 0.219] | 0.772 [0.739, 0.808] |
 | D1 | 4 | 3 | 0.910 [0.893, 0.933] | 0.742 [0.635, 0.876] | 0.107 [0.087, 0.120] | 0.047 [0.010, 0.074] | 0.855 [0.805, 0.885] |
 | D1 | 8 | 3 | 0.947 [0.940, 0.951] | 0.818 [0.780, 0.877] | 0.088 [0.073, 0.103] | 0.029 [0.015, 0.039] | 0.901 [0.854, 0.924] |
-| D1 | 12 | 2 | 0.953 [0.951, 0.956] | 0.765 [0.761, 0.769] | 0.059 [0.059, 0.059] | 0.012 [0.012, 0.012] | 0.876 [0.844, 0.909] |
+| D1 | 12 | 3 | 0.953 [0.951, 0.956] | 0.771 [0.761, 0.782] | 0.059 [0.059, 0.060] | 0.018 [0.012, 0.029] | 0.902 [0.844, 0.953] |
 | D1 | 12 + grammar | 3 | 0.958 [0.957, 0.958] | 0.740 [0.723, 0.770] | 0.051 [0.049, 0.055] | 0.014 [0.005, 0.022] | 0.926 [0.904, 0.938] |
 | A1 | 1 | 3 | 0.743 [0.529, 0.854] | 0.537 [0.023, 0.966] | 0.231 [0.012, 0.558] | 0.192 [0.125, 0.297] | 0.649 [0.414, 0.798] |
 | A1 | 2 | 3 | 0.878 [0.837, 0.925] | 0.465 [0.191, 0.623] | 0.077 [0.050, 0.116] | 0.078 [0.034, 0.103] | 0.770 [0.735, 0.829] |
 | A1 | 4 | 3 | 0.932 [0.923, 0.944] | 0.581 [0.525, 0.657] | 0.060 [0.042, 0.082] | 0.053 [0.044, 0.059] | 0.885 [0.829, 0.938] |
 | A1 | 8 | 3 | 0.952 [0.947, 0.955] | 0.678 [0.646, 0.730] | 0.053 [0.044, 0.066] | 0.030 [0.017, 0.044] | 0.915 [0.890, 0.948] |
-| A1 | 12 | 2 | 0.956 [0.955, 0.957] | 0.624 [0.618, 0.630] | 0.041 [0.038, 0.043] | 0.025 [0.012, 0.037] | 0.916 [0.909, 0.924] |
+| A1 | 12 | 3 | 0.956 [0.955, 0.957] | 0.636 [0.618, 0.658] | 0.041 [0.038, 0.043] | 0.022 [0.012, 0.037] | 0.936 [0.909, 0.974] |
 | A1 | 12 + grammar | 3 | 0.960 [0.958, 0.961] | 0.635 [0.625, 0.646] | 0.036 [0.033, 0.038] | 0.016 [0.010, 0.020] | 0.932 [0.863, 0.977] |
 
 What it shows: with the amount of data fixed, transfer to unseen layout families rises with every doubling of the
@@ -61,30 +61,44 @@ Two dev measurements per app:
   apps' realdev harmless words (FPR 2%). Realdev per app (harmless / personal candidates): App Store 60 / 0,
   Settings 41 / 0, Files 34 / 0, Contacts 16 / 3.
 
-Mean [min, max] over seeds (seen: 2 seeds; unseen: 1 seed so far).
+Mean [min, max] over seeds.
 
 | held-out app | model | seeds | synth AUC | synth recall @0.1% | synth FPR @0.1% | realdev harmless hidden | realdev personal caught |
 |---|---|---|---|---|---|---|---|
-| App Store | seen | 2 | 0.999 [0.999, 0.999] | 0.920 [0.916, 0.924] | 0.000 [0.000, 0.000] | 0.0 / 60 | - |
-| App Store | unseen | 1 | 0.987 | 0.790 | 0.014 | 2 / 60 | - |
-| Settings | seen | 2 | 0.999 [0.999, 0.999] | 0.834 [0.824, 0.844] | 0.000 [0.000, 0.000] | 2.5 [2, 3] / 41 | - |
-| Settings | unseen | 1 | 0.977 | 0.462 | 0.007 | 1 / 41 | - |
-| Files | seen | 2 | 0.999 [0.999, 0.999] | 0.765 [0.751, 0.779] | 0.000 [0.000, 0.000] | 0.5 [0, 1] / 34 | - |
-| Files | unseen | 1 | 0.980 | 0.500 | 0.015 | 0 / 34 | - |
-| Contacts | seen | 2 | 0.994 [0.994, 0.994] | 0.756 [0.722, 0.790] | 0.004 [0.003, 0.005] | 0.0 / 16 | 1.5 [1, 2] / 3 |
-| Contacts | unseen | 1 | 0.977 | 0.646 | 0.017 | 0 / 16 | 2 / 3 |
+| App Store | seen | 3 | 0.999 [0.999, 0.999] | 0.924 [0.916, 0.932] | 0.000 [0.000, 0.000] | 0.0 [0, 0] / 60 | - |
+| App Store | unseen | 3 | 0.986 [0.984, 0.987] | 0.749 [0.701, 0.790] | 0.012 [0.011, 0.014] | 2.3 [2, 3] / 60 | - |
+| Settings | seen | 3 | 0.999 [0.999, 0.999] | 0.825 [0.808, 0.844] | 0.000 [0.000, 0.000] | 2.3 [2, 3] / 41 | - |
+| Settings | unseen | 3 | 0.975 [0.973, 0.977] | 0.452 [0.419, 0.474] | 0.008 [0.007, 0.008] | 1.7 [1, 2] / 41 | - |
+| Files | seen | 3 | 0.999 [0.999, 0.999] | 0.756 [0.739, 0.779] | 0.000 [0.000, 0.000] | 0.3 [0, 1] / 34 | - |
+| Files | unseen | 3 | 0.977 [0.976, 0.980] | 0.495 [0.466, 0.518] | 0.017 [0.015, 0.019] | 0.7 [0, 2] / 34 | - |
+| Contacts | seen | 3 | 0.994 [0.994, 0.994] | 0.753 [0.722, 0.790] | 0.004 [0.003, 0.005] | 0.0 [0, 0] / 16 | 1.7 [1, 2] / 3 |
+| Contacts | unseen | 3 | 0.977 [0.976, 0.977] | 0.640 [0.598, 0.677] | 0.019 [0.017, 0.022] | 0.0 [0, 0] / 16 | 1.7 [1, 2] / 3 |
 
 Words hidden (seed 0): App Store unseen "Built", "CI"; Settings seen "Camera", "Contacts", unseen "Contacts".
 
-What it shows: on the app's own synthetic screens, a model that has never seen the app loses 0.012-0.022 AUC and a
-seventh to a half of its recall at a fixed threshold, and its false-positive rate goes from at most 0.5% to 0.7-1.7%.
+What it shows: on the app's own synthetic screens, a model that has never seen the app loses 0.013-0.024 AUC and a
+seventh to a half of its recall at a fixed threshold (App Store 0.92 -> 0.75, Settings 0.83 -> 0.45, Files 0.76 ->
+0.50, Contacts 0.75 -> 0.64), and its false-positive rate goes from at most 0.5% to 0.8-1.9%.
 On realdev's real screens of the app the gap is within one or two words either way: the stock apps' harmless words
 score near 0 for both models. So the same-app advantage that the `oh_*` families give on realdev and the frozen set is
 small at these set sizes, and realdev cannot resolve it (16-60 harmless words per app, 3 personal words in Contacts).
 Per-run numbers: `results/loao.json` (synthetic and realdev per run, both scoring views); table: `results/loao.md`.
 
-Not done: Notes, the permission dialogs and Messaging (`oh_system`, `oh_messages`, merged later) are in a second
-fold set that is training (`data2` below); calendar and browser have no realdev screens.
+### Second fold set: permission dialogs + Notes (`oh_system`) and Messaging (`oh_messages`)
+These families merged later, so they are a separate fold set (`data2`: v11 + all 8 `oh_*` families); its "seen"
+model is trained with all 8. Seed 0 only (the GPU queue left no time for more). Realdev: permission dialogs and Notes
+33 harmless / 0 personal candidates, Messaging 3 / 0.
+
+| held-out app | model | seeds | synth AUC | synth recall @0.1% | synth FPR @0.1% | realdev harmless hidden | realdev personal caught |
+|---|---|---|---|---|---|---|---|
+| Permission dialogs + Notes | seen | 1 | 0.996 | 0.759 | 0.006 | 4 / 33 | - |
+| Permission dialogs + Notes | unseen | 1 | 0.989 | 0.734 | 0.017 | 4 / 33 | - |
+| Messaging | seen | 1 | 0.998 | 0.834 | 0.001 | 0 / 3 | - |
+| Messaging | unseen | 1 | 0.972 | 0.576 | 0.011 | 0 / 3 | - |
+
+Words hidden on realdev, both models: "Allows", "Ask", "key", "spare". Same pattern as above: a clear synthetic gap
+(FPR up 3x and 11x), none on realdev's few real screens. Calendar and browser have no realdev screens and are not
+folds. Per-run numbers: `results/loao2.json`, table `results/loao2.md`.
 
 ## Data recipe (LOAO; pods, core pin f1b50e2ced3249232741e80fe80f33bc76fe027c)
 1. Base: ml-model's v11 (`make11.sh` at f1b50e2: 18 families + grammar + same-string pairs, 374,958 train and
@@ -104,7 +118,7 @@ fold set that is training (`data2` below); calendar and browser have no realdev 
      the family's rows. Realneg rows dropped: App Store 216, Settings 101, Files 20, Contacts 22 (of 419).
 4. Realdev candidates at the pin: main's `scripts/ml/frozen_candidates.ts` run against the pin's core, control labels
    left out (#260): 415 candidates, 9 personal; make_oh.sh checks every id is a realdev node.
-5. Second fold set `data2` (training): the same plus oh_system, oh_messages, oh_calendar, oh_browser from main
+5. Second fold set `data2`: the same plus oh_system, oh_messages, oh_calendar, oh_browser from main
    1801245 with the pin's core (gates 0 failing on 33 files), folds `oh_system=com.ohos.permissionmanager+com.ohos.note`
    and `oh_messages=com.ohos.mms`.
 
