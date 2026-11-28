@@ -108,7 +108,7 @@ export async function restoreType(
     if (approval.kind === 'denied') {
       return refuseAndShow(user, vault, asked[0], field, screen.app, 'denied');
     }
-    note = 'approved: the user approved typing ' + request.handle + ' into a ' + field + ' field';
+    note = 'approved: the user approved typing ' + request.handle + ' into ' + article(field) + ' field';
   }
   for (const h of automatic) {
     destinations.bind(h, screen.app);
