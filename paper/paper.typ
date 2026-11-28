@@ -1346,6 +1346,47 @@ Six further limits are in @app-limits: synthetic values on real screens, thresho
 hidden words as a proxy for cost, what the unmasked words still say, training templates modelled on the same
 apps, and the bound on the restore policy.
 
+= Conclusion <conclusion>
+
+// The sentences on the small reviewers' frozen-set scores follow `small-outcome` in common.typ.
+#claim[The identity and the benchmark hold, and the factorized model built on them missed its target.
+  Reviewers of about 100 KB
+  #if small-outcome == "holds" [
+    leak no more than a 7.4 MB one on development data and held on the frozen sets.
+  ] else if small-outcome == "fails" [
+    leak no more than a 7.4 MB one on development data and did not hold on the frozen sets.
+  ] else [
+    leak no more than a 7.4 MB one on development data, and their frozen-set scores are open.
+  ]]
+
+A default-deny floor leaves one kind of leak: common words that are private where they sit. On our test set
+that is 12 of 179 values, with 78 of 584 harmless words hidden. Whether such a word is private depends on the
+screen, and the pairs set measures that alone: every detector that reads only the string scores 50.0% on its
+545 node pairs, a language model of 8 billion parameters 94.1% and a 2.6 MB tagger 84.2%. Ranking the pairs
+well did not carry over to the budget. Held to the floor's own over-masking, the language model removes none
+of the 12 leaks, and the best detector we ran removes 6 with a 1.23 GB model.
+
+The model we designed from the split missed its target. Its network alone is 0.84 MB where the target was
+0.26 MB, and it ranks 56.6% [55.1, 58.1] of the node pairs correctly where the target was 84%. On top of the
+floor it takes the leaks from 11 to 6 of 160 by hiding 17 more harmless words. That is one candidate, one seed
+and one scoring. It had scored 97.7% on the pairs our generator writes, so those pairs did not predict the
+frozen ones.
+
+The identity and the benchmark stand without that model: every string-only detector we ran met the 50%
+exactly. The other result is on development data. A 93 KB transformer that runs as plain code and 100 KB of
+boosted trees leak no more values there than the 7.4 MB model they would replace (@small).
+#if small-outcome == "holds" [
+  Scored once on the frozen sets, they held: #tbd[their leaks and node-pair accuracy].
+] else if small-outcome == "fails" [
+  Scored once on the frozen sets, they did not hold: #tbd[their leaks and node-pair accuracy].
+] else [
+  #tbd[their one scoring on the frozen sets]
+]
+
+Still open are #if small-outcome == "pending" [that scoring, ] the ablations and further seeds of the
+factorized model, a score for it at the floor's own budget, the adapter that lets the phone build the
+word-blind input, and a run on a physical phone. The sets are small and were labelled by one person (@limits).
+
 #bibliography("refs.bib", style: "ieee")
 
 #pagebreak()
