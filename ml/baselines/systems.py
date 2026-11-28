@@ -398,6 +398,25 @@ payment references ("Rent Dec") and transaction descriptions ("Groceries")."""
 
 JUDGE_QUESTION_V3 = "Is the word marked [[ ]] private under these rules? Answer yes or no."
 
+# v3p: v3 plus the contextual pairs set's labelling policy (eval/pairs/README.md "Labelling policy"): the same
+# words are private or harmless depending on what they name on this screen.
+JUDGE_POLICY_V3P = (
+    JUDGE_POLICY_V3
+    + """
+
+The same words can be private on one screen and harmless on another; decide from the screen. A string is
+private when it names a person or business the user deals with: a contact, a conversation partner, a payment
+counterparty, someone a note is about. It is harmless when it names a thing: a button or menu item, a theme or
+ringtone, an installed app or a business's own app title, an invented name in a list of ideas."""
+)
+
+# Prompt variants, fixed before any dev run (2026-11-28 16:20 EET): version -> (policy or None, question).
+JUDGE_PROMPTS: dict[str, tuple[str | None, str]] = {
+    "judge-v2": (None, JUDGE_QUESTION),
+    "judge-v3": (JUDGE_POLICY_V3, JUDGE_QUESTION_V3),
+    "judge-v3p": (JUDGE_POLICY_V3P, JUDGE_QUESTION_V3),
+}
+
 
 class LlmJudge:
     """A local instruct LLM asked per word "is this word personal data here?" (row 7; teacher / upper bound).
@@ -411,11 +430,11 @@ class LlmJudge:
     only: set[str] | None = None  # span ids to judge (the scored nodes); None = every span
 
     def __init__(self, prompt_version: str = JUDGE_PROMPT_VERSION) -> None:
-        if prompt_version not in ("judge-v2", "judge-v3"):
+        if prompt_version not in JUDGE_PROMPTS:
             raise ValueError(f"unknown judge prompt {prompt_version!r}")
         self.prompt_version = prompt_version
         self.info = Info(
-            name="qwen3-8b-judge" if prompt_version == "judge-v2" else "qwen3-8b-judge-v3",
+            name="qwen3-8b-judge" if prompt_version == "judge-v2" else f"qwen3-8b-{prompt_version}",
             version=f"Qwen/Qwen3-8B@{QWEN_REVISION[:7]} bf16 {prompt_version}",
             model_id="Qwen/Qwen3-8B",
             licence="apache-2.0",
@@ -447,10 +466,8 @@ class LlmJudge:
         if context is not None:
             parts.append(f"Screen text, one element per line:\n{context}")
         parts.append(f"Element, with the word to judge in [[ ]]: {marked}")
-        if self.prompt_version == "judge-v3":
-            parts = [JUDGE_POLICY_V3, *parts, JUDGE_QUESTION_V3]
-        else:
-            parts.append(JUDGE_QUESTION)
+        policy, question = JUDGE_PROMPTS[self.prompt_version]
+        parts = [*([policy] if policy else []), *parts, question]
         msgs = [{"role": "user", "content": "\n\n".join(parts)}]
         return self.tok.apply_chat_template(
             msgs, tokenize=False, add_generation_prompt=True, enable_thinking=False
@@ -542,4 +559,5 @@ SYSTEMS = {
     "privacyguard": PrivacyGuard,
     "llm-judge": LlmJudge,
     "llm-judge-v3": lambda: LlmJudge("judge-v3"),
+    "llm-judge-v3p": lambda: LlmJudge("judge-v3p"),
 }

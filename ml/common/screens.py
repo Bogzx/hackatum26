@@ -66,7 +66,7 @@ def _link(screen_id: str, raw: list[dict]) -> Screen:
 
 
 def parse_test_screen(record: dict) -> Screen:
-    if record.get("kind") != "screen" or record.get("raw", {}).get("kind") != "ok":
+    if record.get("kind", "screen") != "screen" or record.get("raw", {}).get("kind") != "ok":
         raise ValueError(f"not an ok test-set screen record: {str(record)[:80]}")
     screen_id, raw_screen = record["screen"], record["raw"]
     app = raw_screen.get("app", "")
@@ -126,6 +126,27 @@ def _with_context(span: Span, ctx: dict | None) -> Span:
         before=tuple(ctx.get("before", [])),
         after=tuple(ctx.get("after", [])),
     )
+
+
+def load_dev_pairs(pairs_dir: Path) -> tuple[list[Screen], list[str]]:
+    """ml-model's generated dev pairs (`screens.jsonl` + `pairs.jsonl`): screens and the ids of both members
+    of every pair. The screens' `values` (labels) are never read."""
+    screens = [
+        parse_test_screen(json.loads(line))
+        for line in (pairs_dir / "screens.jsonl").read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    scored: list[str] = []
+    for line in (pairs_dir / "pairs.jsonl").read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            p = json.loads(line)
+            scored.extend([p["a"]["id"], p["b"]["id"]])
+    scored = list(dict.fromkeys(scored))
+    known = {s.span_id for sc in screens for s in sc.spans}
+    missing = [i for i in scored if i not in known]
+    if missing:
+        raise ValueError(f"pair members not on any screen: {missing[:5]}")
+    return screens, scored
 
 
 # --- raw emulator dumps ----------------------------------------------------------------------------

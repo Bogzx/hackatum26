@@ -1,0 +1,2 @@
+{"pair": "L0.0", "kind": "node", "range": "L", "string": "Rita Marks", "a": {"id": "pair-L0-a:3", "start": 0, "end": 10}, "b": {"id": "pair-L0-b:3", "start": 0, "end": 10}}
+{"pair": "S0.0", "kind": "node", "range": "S", "string": "Red Central Flowers", "a": {"id": "pair-S0-a:3", "start": 0, "end": 19}, "b": {"id": "pair-S0-b:3", "start": 0, "end": 19}}
