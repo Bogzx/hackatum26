@@ -124,8 +124,10 @@ All constants were fitted on development data; the frozen sets were not read. Th
 frozen score compares the rule with E6. E6's frozen-set and pairs aggregates were shared at 21:53 EET and were on
 main (`eval/gates/e6.md`, merge `0578aab`) from 21:54; the constants were committed at 22:26 (commit `f7f3553`),
 32 minutes later.
-We state that we did not read those aggregates before the freeze, but git cannot show what was read
-(`ml/formula/PREREG.md`, "Timing and exposure"). The grid and the selection rule are first in git together with
+We state that we had not read those aggregates when the constants were committed at 22:26. We read E6's
+test-set text in the paper at about 22:30 and `eval/gates/e6.md` in full at about 22:50, both after that commit,
+and the rule and its constants did not change afterwards. Git cannot show what was read (`ml/formula/PREREG.md`,
+"Timing and exposure"). The grid and the selection rule are first in git together with
 the constants; our notes put the grid at 20:40, which git cannot confirm. They were the development search and are
 not extended after the frozen score. Each of devhard's five apps is scored by the fit on the other four, with
 the repository's own scorer, at five over-masking budgets, from the floor's own (1020 harmless words hidden) up
