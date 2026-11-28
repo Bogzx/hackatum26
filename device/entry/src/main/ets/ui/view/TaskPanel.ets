@@ -37,7 +37,7 @@ export struct TaskPanel {
         Text(this.session.blindfold ? Strings.blindfoldOnHint : Strings.blindfoldOffHint)
           .id('blindfold_hint')
           .fontSize(12)
-          .fontColor(this.session.blindfold ? Theme.muted : Theme.danger)
+          .fontColor(this.session.activeBlindfold() ? Theme.muted : Theme.danger)
       }
       .alignItems(HorizontalAlign.Start)
       .layoutWeight(1)
@@ -47,7 +47,7 @@ export struct TaskPanel {
         .accessibilityText(Strings.blindfold)
         .selectedColor(Theme.accent)
         .onChange((on: boolean) => {
-          this.session.blindfold = on;
+          this.session.setBlindfold(on);
         })
     }.width('100%')
 
@@ -83,10 +83,10 @@ export struct TaskPanel {
       LoadingProgress().width(24).height(24).color(Theme.accent)
       Column({ space: 2 }) {
         Text(this.session.activity).id('activity').fontSize(14).fontColor(Theme.text)
-        Text(this.session.blindfold ? Strings.runningOn : Strings.runningOff)
+        Text(this.session.activeBlindfold() ? Strings.runningOn : Strings.runningOff)
           .id('running_blindfold')
           .fontSize(12)
-          .fontColor(this.session.blindfold ? Theme.muted : Theme.danger)
+          .fontColor(this.session.activeBlindfold() ? Theme.muted : Theme.danger)
       }
       .alignItems(HorizontalAlign.Start)
       .layoutWeight(1)

@@ -4,6 +4,7 @@
 
 import { compactIban } from './rules/iban';
 import { digitsOf, isFreeText, ValueType } from './rules/span';
+import { HiddenValue } from './ports';
 import { OwnerSecret } from './result';
 import { HandleInfo, HandleSource } from './wire';
 
@@ -154,6 +155,18 @@ export class Vault {
           info.label = e.wireLabel;
         }
         out.push(info);
+      }
+    }
+    return out;
+  }
+
+  hiddenValues(): HiddenValue[] {
+    const out: HiddenValue[] = [];
+    for (const h of this.order) {
+      const e = this.byHandle.get(h);
+      if (e !== undefined) {
+        const hidden: HiddenValue = { handle: e.handle, type: e.type, value: e.value, originApp: e.originApp };
+        out.push(hidden);
       }
     }
     return out;

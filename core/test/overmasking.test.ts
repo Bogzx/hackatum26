@@ -7,6 +7,7 @@ import { Origin, Vault } from '../src/vault';
 import calculatorDump from './fixtures/calculator-expression.json';
 import annaThread from './fixtures/chat-thread-anna.json';
 import filesDialogDump from './fixtures/files-notification-dialog.json';
+import aboutDump from './fixtures/settings-about.json';
 import newNoteDump from './fixtures/notes-new-note.json';
 import connectivityDump from './fixtures/settings-connectivity.json';
 import { Dump, loadDump } from './support/dump';
@@ -132,6 +133,25 @@ describe('quantities and settings on screen', () => {
     for (const [i, digits] of [[1, '6789'], [2, '3000'], [3, '12'], [4, '12']] as [number, string][]) {
       expect(out.nodes[i].text).not.toContain(digits);
     }
+  });
+});
+
+describe('clock times', () => {
+  // Owner, 2026-11-28: the agent must see the time of an event to set a time picker or an alarm; a time of day alone
+  // says little about anyone. Dates stay masked.
+  it('a time of day stays readable in a message and on a calendar form, so the agent can set it; the date stays masked', () => {
+    const vault = new Vault();
+    const mask = (t: string) => maskText(t, vault, words, origin);
+    expect(mask('Dinner on Friday 19:30, see you')).toBe('Dinner on Friday 19:30, see you');
+    expect(mask('6:30 PM')).toBe('6:30 PM');
+    expect(mask('7:05:30 am')).toBe('7:05:30 am');
+    expect(mask('November 28 5:30 PM')).toMatch(/^<DATE_\d+> 5:30 PM$/);
+    expect(mask('on 28.11.2026 at 14:02')).toMatch(/^on <DATE_\d+> at 14:02$/);
+  });
+
+  it('a time in the task stays readable, so the planner can set it (the Mate lost "7:15" as <DATE_1>)', () => {
+    expect(task('set an alarm for 7:15')).toBe('set an alarm for 7:15');
+    expect(task('remind me at 7:15 to call the plumber')).toContain('at 7:15 to call');
   });
 });
 
@@ -316,7 +336,7 @@ describe('stock app chrome', () => {
   it('the Chinese labels a stock app shows untranslated stay readable, so a new note can be told from the others', () => {
     const out = texts(newNoteDump);
     expect(out).toContain('标题');
-    expect(out.some((t) => /^今天 <DATE_\d+>$/.test(t))).toBe(true);
+    expect(out.some((t) => /^今天 [0-2]?[0-9]:[0-5][0-9]$/.test(t))).toBe(true); // "today" and a clock time
     for (const label of ['样式', '相册', '未分类']) {
       expect(maskText(label, new Vault(), words, origin)).toBe(label);
     }
@@ -325,6 +345,22 @@ describe('stock app chrome', () => {
   it('Chinese names, places and note text stay masked like any other private words', () => {
     for (const t of ['张伟', '北京', '柏林', '数学公式', '好好学习，天天向上']) {
       expect(maskText(t, new Vault(), words, origin)).not.toContain(t.slice(0, 2));
+    }
+  });
+
+  it('a version number next to its name stays readable, so the agent can report what the phone runs', () => {
+    expect(texts(aboutDump)).toContain('7.0.0.39');
+    expect(texts(aboutDump)).toContain('7.0.0.39(26)');
+    for (const t of ['A web browser for OpenHarmony 6.1 (API 23)', 'Version 7.0.0.39', 'Build 7.0.0.39(26)']) {
+      expect(maskText(t, new Vault(), words, origin)).toBe(t);
+    }
+  });
+
+  it('a number that is no version stays masked, with or without a version word before it: IP, date, phone, code', () => {
+    for (const [t, digits] of [['Server 192.168.4.20', '168'], ['my code is 7.0.0.39', '39'], ['version: owes me 45.50', '45'],
+      ['call 49.151.234(56)', '151'], ['room 12.5(3)', '12'], ['ios 49.151.234.56.78', '151'], ['Version 28.11.2026', '2026'],
+      ['version 12345678', '5678'], ['my PIN, version 1234', '1234'], ['Version 192.168.4.20', '168'], ['android 12.34.56', '34']]) {
+      expect(maskText(t, new Vault(), words, origin)).not.toContain(digits);
     }
   });
 

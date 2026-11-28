@@ -1,7 +1,8 @@
 import { AgentControl, GatewayProbe, Unsubscribe } from '../control/AgentControl';
 import {
   AgentCommand, AgentEvent, AnswerCommand, ApprovalMessage, ApproveCommand, AskMessage, Blindfold, CancelCommand,
-  OpenAppAction, PhoneFinishedMessage, ProgressMessage, RefusalMessage, RefusalNotice, StartCommand, StepRecord
+  OpenAppAction, PhoneFinishedMessage, ProgressMessage, RefusalMessage, RefusalNotice, StartCommand, StepRecord,
+  TypeAction, HiddenCounts
 } from '../control/Protocol';
 import { HttpGatewayProbe } from '../control/HttpGatewayProbe';
 import { Strings } from '../strings';
@@ -46,12 +47,26 @@ export class LogEntry {
   }
 }
 
+// A value the phone typed where the cloud only had placeholders. Shown on the phone only.
+export class TypedBack {
+  readonly key: string;
+  readonly cloud: string; // what the cloud wrote
+  readonly phone: string; // what the phone typed
+
+  constructor(key: string, cloud: string, phone: string) {
+    this.key = key;
+    this.cloud = cloud;
+    this.phone = phone;
+  }
+}
+
 // The state behind the agent screen. It changes only through the user's actions and the agent's events.
 @ObservedV2
 export class AgentSession {
   @Trace phase: Phase = 'idle';
   @Trace task: string = '';
   @Trace blindfold: boolean = true;
+  private taskBlindfold: boolean = true; // the mode the running task started with
   @Trace gatewayUrl: string = DEFAULT_GATEWAY;
   @Trace gateway: GatewayState = 'checking';
   @Trace activity: string = '';
@@ -61,6 +76,10 @@ export class AgentSession {
   @Trace approval: ApprovalMessage | undefined = undefined;
   @Trace revision: number = 0; // grows with every log change, so the view can scroll
   @Trace detailsMissing: boolean = false; // this task runs without the owner's saved values
+  @Trace hidden: HiddenCounts | undefined = undefined; // of the last finished task
+  @Trace typedBack: TypedBack[] = []; // of this task
+  private watcher: () => void = () => {
+  };
   private control: AgentControl | undefined = undefined;
   private probe: GatewayProbe = new HttpGatewayProbe();
   private unsubscribe: Unsubscribe | undefined = undefined;
@@ -97,6 +116,29 @@ export class AgentSession {
     this.checkGateway();
   }
 
+  // Calls `watcher` after the switch or the hidden count changes.
+  watch(watcher: () => void): void {
+    this.watcher = watcher;
+  }
+
+  // The House Rules switch (the screens' toggles, the notification's button, a task started with it set).
+  setBlindfold(on: boolean): void {
+    if (on === this.blindfold) {
+      return;
+    }
+    this.blindfold = on;
+    this.watcher();
+  }
+
+  // The mode in force: the running task's, which the switch cannot change, or the switch between tasks.
+  activeBlindfold(): boolean {
+    return this.busy() ? this.taskBlindfold : this.blindfold;
+  }
+
+  hiddenCount(): number {
+    return this.hidden === undefined ? -1 : this.hidden.total;
+  }
+
   busy(): boolean {
     return this.phase === 'starting' || this.phase === 'running' || this.phase === 'cancelling';
   }
@@ -119,7 +161,7 @@ export class AgentSession {
       return;
     }
     this.task = task;
-    this.blindfold = blindfold === 'on';
+    this.setBlindfold(blindfold === 'on');
     if (gateway !== '') {
       this.gatewayUrl = gateway;
     }
@@ -134,6 +176,8 @@ export class AgentSession {
     }
     this.entries = [];
     this.detailsMissing = false;
+    this.hidden = undefined;
+    this.typedBack = [];
     this.blocked = 0;
     this.byYou = 0;
     this.ownBlocks = [];
@@ -142,6 +186,7 @@ export class AgentSession {
     this.question = undefined;
     this.approval = undefined;
     this.phase = 'starting';
+    this.taskBlindfold = this.blindfold;
     this.activity = Strings.starting;
     const command: StartCommand = {
       kind: 'start', task: this.task.trim(), blindfold: this.blindfold ? 'on' : 'off', gateway: this.gatewayUrl
@@ -202,7 +247,9 @@ export class AgentSession {
     if (event.kind === 'finished') {
       if (this.phase !== 'finished') {
         const finished = event as PhoneFinishedMessage;
+        this.hidden = finished.hidden;
         this.end(describeResult(finished.result, this.blocked, this.byYou, finished.hidden));
+        this.watcher();
       }
       return;
     }
@@ -257,6 +304,10 @@ export class AgentSession {
     const title = describeAction(record.action, (app: string) => this.appName(app), message.targetLabel,
       message.appLabel, message.displayText);
     const cloud = cloudSaw(record.action, message.displayText);
+    if (cloud !== '' && record.outcome === 'ok') {
+      this.typedBack.push(new TypedBack(this.nextKey(), (record.action as TypeAction).text,
+        message.displayText as string));
+    }
     const last = this.entries.length - 1;
     if (record.outcome === 'refused' && last >= 0) {
       const row = this.entries[last];

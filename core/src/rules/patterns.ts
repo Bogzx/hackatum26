@@ -25,9 +25,9 @@ const DATE_WORDS =
 // Month first, as English screens write it ("March 7, 1988", "Mar 7th").
 const DATE_MONTH_FIRST =
   '\\b(?:' + MONTHS + ')\\.? [0-3]?[0-9](?:st|nd|rd|th)?(?:,? [12][0-9]{3})?(?![A-Za-zÀ-ž0-9])';
-// Day and month without a year as chats show it ("27.11."), and clock times ("22:14"), also as DATE.
+// Day and month without a year as chats show it ("27.11."), also as DATE. A clock time ("22:14") is not masked
+// (owner, 2026-11-28): the agent must read an event's time to set a picker, and a time alone identifies no one.
 const DATE_SHORT = '\\b[0-3]?[0-9]\\.[01]?[0-9]\\.(?![0-9])';
-const TIME = '\\b[0-2]?[0-9]:[0-5][0-9](?::[0-5][0-9])?\\b';
 
 const CURRENCY = '(?:€|EUR|PLN|zł|zl|£|GBP|\\$|USD|CHF)';
 const NUMBER = '[0-9]{1,3}(?:[ .,\u00a0\']?[0-9]{3})*(?:[.,][0-9]{1,2})?';
@@ -85,7 +85,6 @@ export function findDates(text: string): Span[] {
   collect(DATE_WORDS, 'gi', text, 'DATE', out);
   collect(DATE_MONTH_FIRST, 'gi', text, 'DATE', out);
   collect(DATE_SHORT, 'g', text, 'DATE', out);
-  collect(TIME, 'g', text, 'DATE', out);
   return out;
 }
 

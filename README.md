@@ -10,8 +10,9 @@ the phone decides whether that value belongs there, and only then types the real
 under [Results](#results).
 
 Agent Assistant is the demo client we built to show the layer: a task box, a step log and a cloud planner. The idea is
-that any agent can sit on top. Today the layer and the demo client ship in one app, and there is no interface yet for
-plugging in another agent.
+that any agent can sit on top. On the phone, House Rules (the switch, the vault and the shade status) and Agent
+Assistant are two icons, but the layer and the demo client still run in one app, the second icon only opens the
+client's screen, and there is no interface yet for plugging in another agent.
 
 What the layer does on `main`:
 
@@ -30,8 +31,8 @@ No trained PII model ships on `main`. The phone side that would run one through 
 add masking (#151, #170); without a model file the rules work alone.
 
 Names: the project was first called Blindfold. The code, the bundle names, the switch, the setup helper app and the
-screenshots still use that name. Two separate entries on the phone, House Rules (switch, saved values, status
-notification) and Agent Assistant, are being built.
+screenshots still use that name. The phone has two separate icons, House Rules (switch, saved values, status
+notification) and Agent Assistant.
 
 We built it for the Huawei challenge at hackaTUM 2026, in the Intelligence area: the privacy boundary for agents runs
 on the device. On the emulator it depends on an accessibility extension that reads and operates other apps.
@@ -270,7 +271,7 @@ make ci                             # install, type check and test; needs no emu
 
 ### Run the demo
 
-One script starts an emulator, builds and signs the five HAPs into `dist/` (under a minute), installs them, turns on
+One script starts an emulator, builds and signs the six HAPs into `dist/` (under a minute), installs them, turns on
 the accessibility extension, resets the demo chat, starts the gateway with its panel and opens the phone app:
 
 ```bash
@@ -285,7 +286,7 @@ process holds it.
 - Phone screen: a VNC viewer on `127.0.0.1:5901`, for example `remmina vnc://127.0.0.1:5901`. With
   `--instance N` (default 1) the port is `5900+N`; pass the same option to `--reset` and `--stop`.
 - Panel, which shows what the cloud saw: <http://127.0.0.1:8110/>
-- In the phone app (labelled House Rules), type `pay the landlord's invoice from the chat`, keep Blindfold on and tap
+- In Agent Assistant, type `pay the landlord's invoice from the chat`, keep Blindfold on and tap
   Start. When it stops at the bank's review screen, search the panel for `DE89 3704 0044 0532 0130 00`. There should be no hits.
 - `--reset` reinstalls the apps from `dist/`. The bank returns to its home screen and any running task ends. The
   chat's messages and the panel's sessions stay.
@@ -340,12 +341,12 @@ after `demo.sh`, which has already installed the packages.
 
 ```bash
 oniro-app emulator start --instance 1 --wait-ready 300
-scripts/build-haps.sh                                       # dist/agent.hap, helper.hap, chat.hap, bank.hap, shop.hap
+scripts/build-haps.sh                                       # dist/agent.hap, assistant.hap, helper.hap, chat.hap, bank.hap, shop.hap
 scripts/install-demo.sh --serial 127.0.0.1:55556            # instance N is port 55555+N
 ```
 
 `build-haps.sh` copies `core/src` into the device project (`scripts/sync-core.sh`) and signs with the SDK's
-development certificate without changing tracked files. `install-demo.sh` installs the five apps, runs the helper
+development certificate without changing tracked files. `install-demo.sh` installs the six apps, runs the helper
 that turns the extension on and checks that it is connected. Run it again after an emulator restart.
 
 There is no published release with prebuilt HAPs. `scripts/package-release.sh` builds them and packs them with

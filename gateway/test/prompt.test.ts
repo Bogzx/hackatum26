@@ -111,7 +111,21 @@ const NOTEPAD_RETYPE = JSON.parse(
   readFileSync(resolve(import.meta.dirname, 'samples', 'notepad-retype-not-found.json'), 'utf8'),
 ) as PlanRequest;
 
+// Live coverage pass 3, step 4 of "open <TEXT_1> <TEXT_2>'s contact so I can call her": the search found 6 contacts
+// with the same name and the model replied ask_user, which pops the agent app over the app the owner is in.
+const CONTACTS_DUPLICATES = JSON.parse(
+  readFileSync(resolve(import.meta.dirname, 'samples', 'contacts-duplicates-ask.json'), 'utf8'),
+) as PlanRequest;
+
 describe('planner prompt', () => {
+  it('offers the model no question to the owner, so a task that lacks something ends with fail and a reason instead of a popup', async () => {
+    const { system, user } = await promptFor(CONTACTS_DUPLICATES);
+    expect(user).toMatch(/"Found 6 contacts"/);
+    expect(system).not.toMatch(/ask_user/);
+    expect(system).toMatch(/Never ask the owner/);
+    expect(system).toMatch(/ambiguous.*reply fail/);
+  });
+
   it('tells the model a step that came back not_found did not happen and is not sent again, so it does not loop', async () => {
     const { system, user } = await promptFor(NOTEPAD_RETYPE);
     expect(user).toMatch(/^6\. \{"type":"type","target":18,.*\} -> not_found/m);

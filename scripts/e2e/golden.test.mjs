@@ -8,7 +8,7 @@ import { createServer } from 'node:http';
 import { test } from 'node:test';
 import {
   amountValue, bankFields, errorText, bankScreenOf, canaryForms, captureGrantOf, confirmTaps, contactCanaryForms, contactDetail,
-  contactListOf, contactShown, darkModeOf, deliveryCanaryForms, frontNodes,
+  contactListOf, contactShown, contactStepOf, darkModeOf, deliveryCanaryForms, frontNodes,
   leakCounts, lockStateOf, parseLayout, placeOrderTaps, requestsOf, runnerTaskEnds, screenOffOverrideOf, shopOrder,
   shopScreenOf, taskEndOf,
 } from './golden.mjs';
@@ -214,6 +214,32 @@ test('a page passes path 7 on the Mate only when it shows the real name and the 
   assert.deepEqual(contactShown(MATE_LIST, PLUMBER), { name: '', phone: '' });
   const partial = [{ type: 'Text', text: PLUMBER.name }, { type: 'Text', text: '392 0017' }];
   assert.equal(contactShown(partial, PLUMBER).phone, '');
+});
+
+// The driver's own reads of Contacts on runs where the agent saved the contact but the check failed (2026-11-28): a
+// cold start still drawing a black window (vault's #361 run), and Contacts left on its Phone tab because the tab click
+// came before the tab bar existed (device-b's run 20261128T171025Z). Next to them a run where no contact was saved.
+const COLD_START = JSON.parse(data('contacts-cold-start.json'));
+const PHONE_TAB = JSON.parse(data('contacts-phone-tab.json'));
+const NO_CONTACT = JSON.parse(data('contacts-none.json'));
+
+test('a saved contact is not failed for a Contacts window that has not drawn yet: the driver reads it again', () => {
+  assert.equal(contactStepOf(COLD_START), 'retry');
+  assert.equal(contactStepOf([]), 'retry');
+});
+
+test('a saved contact is not failed for Contacts opening on its Phone tab: the driver goes to the Contacts tab', () => {
+  assert.equal(contactStepOf(PHONE_TAB), 'contacts_tab');
+});
+
+test('the driver opens the saved contact from the list and reads its page', () => {
+  assert.equal(contactStepOf(parseLayout(data('contacts-list.json'))), 'open_row');
+  assert.equal(contactStepOf(parseLayout(data('contacts-saved.json'))), 'detail');
+  assert.equal(contactStepOf(MATE_LIST), 'mate');
+});
+
+test('an empty contact list is read as no contact (path 7 fails), not as a page still loading', () => {
+  assert.equal(contactStepOf(NO_CONTACT), 'no_contact');
 });
 
 test('a Contacts page that is not a saved contact gives no name, so path 7 fails there', () => {

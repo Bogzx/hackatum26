@@ -96,4 +96,20 @@ describe('golden path 7: save a contact from the chat in stock Contacts, blindfo
     for (const value of [NAME, PHONE]) expect(await searchTotal(r.url, value)).toBe(0);
     expect(r.recorded).toContain('<PHONE_');
   });
+
+  it('tells the phone at the end which placeholder the cloud saw for each value it kept, and the cloud never sees the list', async () => {
+    const r = await run();
+    const finished = r.w.user.events.filter((e) => e.stage === 'finished');
+    expect(finished).toHaveLength(1);
+    const hidden = finished[0].hidden ?? [];
+    const kept = (value: string) => hidden.filter((h) => h.value === value).map((h) => [h.type, h.originApp]);
+    expect(kept(NAME)).toEqual([['NAME', 'org.blindfold.fixture.chat']]);
+    expect(kept(PHONE)).toEqual([['PHONE', 'org.blindfold.fixture.chat']]);
+    // Each placeholder in the list is one the cloud was sent; no real value reached the recordings (values under 5
+    // characters, such as a lone "7", match the recorded JSON anywhere, so they can't be told apart there).
+    for (const h of hidden) expect(r.recorded).toContain(h.handle);
+    const values = hidden.map((h) => h.value).filter((v) => v.length >= 5);
+    expect(values.length).toBeGreaterThan(10);
+    expect(canaryReport(parseJsonl(r.recorded), values).leaked).toBe(0);
+  });
 });

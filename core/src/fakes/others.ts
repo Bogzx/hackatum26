@@ -1,6 +1,7 @@
-// Fakes for the other core ports: app catalog, planner, user channel, clock.
+// Fakes for the other core ports: app catalog, planner, user channel, clock, name memory.
 
-import { AppCatalog, ApprovalRequest, Clock, Planner, ProgressEvent, RefusalNotice, UserChannel } from '../ports';
+import { MAX_NAMES, mergeNames } from '../memory';
+import { AppCatalog, ApprovalRequest, Clock, NameMemory, Planner, ProgressEvent, RefusalNotice, UserChannel } from '../ports';
 import {
   ActionOutcome,
   AppListError,
@@ -9,13 +10,15 @@ import {
   Approval,
   ApprovalDenied,
   ApprovalGranted,
+  NameMemoryFailed,
+  NameMemoryResult,
+  NameMemoryWriteResult,
+  NamesRemembered,
+  NamesStored,
   OutcomeNotFound,
   OutcomeOk,
   PlannerUnavailable,
   PlanResult,
-  UserAnswer,
-  UserAnswered,
-  UserCancelled,
 } from '../result';
 import { AppEntry, PlanRequest } from '../wire';
 import { FakeScreenReader } from './screen';
@@ -89,34 +92,20 @@ export class FakePlanner implements Planner {
 }
 
 export class FakeUserChannel implements UserChannel {
-  readonly questions: string[] = [];
   readonly approvals: ApprovalRequest[] = [];
   readonly refusals: RefusalNotice[] = [];
   readonly events: ProgressEvent[] = [];
-  private answers: string[];
   private approve_: boolean;
   private cancelAfterEvents: number;
   private destination: string;
 
-  // answers: replies to ask_user in order (none left = cancelled). approve: the answer to every approval.
-  // cancelAfterEvents: request a cancel once this many progress events arrived (-1 = never). destination: the app
-  // the owner means for the task; its first-app question is approved whatever `approve` says ('' = none).
-  constructor(answers: string[], approve: boolean, cancelAfterEvents: number, destination: string = '') {
-    this.answers = answers.slice();
+  // approve: the answer to every approval. cancelAfterEvents: request a cancel once this many progress events
+  // arrived (-1 = never). destination: the app the owner means for the task; its first-app question is approved
+  // whatever `approve` says ('' = none).
+  constructor(approve: boolean, cancelAfterEvents: number, destination: string = '') {
     this.approve_ = approve;
     this.cancelAfterEvents = cancelAfterEvents;
     this.destination = destination;
-  }
-
-  async ask(question: string): Promise<UserAnswer> {
-    this.questions.push(question);
-    const text = this.answers.shift();
-    if (text === undefined) {
-      const r: UserCancelled = { kind: 'cancelled' };
-      return r;
-    }
-    const r: UserAnswered = { kind: 'answer', text: text };
-    return r;
   }
 
   async approve(request: ApprovalRequest): Promise<Approval> {
@@ -155,5 +144,39 @@ export class FakeClock implements Clock {
 
   async sleep(ms: number): Promise<void> {
     this.now += ms;
+  }
+}
+
+// FakeNameMemory keeps the names in memory; one instance carries them from one task to the next, as the phone does.
+export class FakeNameMemory implements NameMemory {
+  names: string[];
+  private failure: boolean = false;
+
+  constructor(names: string[] = []) {
+    this.names = names.slice();
+  }
+
+  // Every later read and write fails.
+  fail(): void {
+    this.failure = true;
+  }
+
+  async remembered(): Promise<NameMemoryResult> {
+    if (this.failure) {
+      const e: NameMemoryFailed = { kind: 'failed', message: 'fake name memory failed' };
+      return e;
+    }
+    const r: NamesRemembered = { kind: 'ok', names: this.names.slice() };
+    return r;
+  }
+
+  async remember(names: string[]): Promise<NameMemoryWriteResult> {
+    if (this.failure) {
+      const e: NameMemoryFailed = { kind: 'failed', message: 'fake name memory failed' };
+      return e;
+    }
+    this.names = mergeNames(this.names, names, MAX_NAMES);
+    const r: NamesStored = { kind: 'ok' };
+    return r;
   }
 }

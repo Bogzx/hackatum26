@@ -22,7 +22,7 @@
 // No dependencies (Node 24).
 //
 //   node scripts/coverage/run.mjs --serial HOST:PORT --port 8112 --out DIR [--tasks id,id] [--timeout-s 180]
-//        [--live --data-dir DIR --env-file FILE --cap-usd 2.00] [--runner-log FILE]
+//        [--live --data-dir DIR --env-file FILE --cap-usd 2.00] [--runner-log FILE] [--device-gateway URL]
 //
 // --live plans with DeepSeek through the gateway instead of the scripted plans (costs money; the key is read by
 // the gateway from FILE, never by this script). Every task of the run shares DIR as the gateway's DATA_DIR, so
@@ -33,6 +33,10 @@
 // which the Mate does not show for our app. A task that did not end leaves the runner busy (it ignores the next
 // start), so the driver restarts the runner with the source and gateway port it was started with, instead of
 // switching the accessibility extension on, which the runner must not run beside.
+//
+// --device-gateway: the gateway address the task is sent with, as the phone reaches the gateway on --port (default
+// http://10.0.2.2:<port>, the emulator's address for this machine). On the Mate: http://127.0.0.1:<port>, with the
+// runner started with `--gateway-port <port>`, which forwards the phone's port to this machine.
 //
 // Exit codes: 0 every selected task passed, 1 at least one failed, 2 usage or environment error.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
@@ -72,10 +76,10 @@ function usage(message) {
   process.exit(2);
 }
 
-function parseArgs(argv) {
+export function parseArgs(argv) {
   const args = {
     serial: process.env.ONIRO_DEVICE_SERIAL ?? '', port: 8112, out: '', tasks: [], timeoutS: 180,
-    live: false, dataDir: '', envFile: '', capUsd: '2.00', runnerLog: '',
+    live: false, dataDir: '', envFile: '', capUsd: '2.00', runnerLog: '', deviceGateway: '',
   };
   for (let i = 0; i < argv.length; i++) {
     const value = argv[i + 1];
@@ -90,12 +94,14 @@ function parseArgs(argv) {
       case '--env-file': args.envFile = value; i++; break;
       case '--cap-usd': args.capUsd = value; i++; break;
       case '--runner-log': args.runnerLog = value; i++; break;
+      case '--device-gateway': args.deviceGateway = value; i++; break;
       default: usage(`unknown argument ${argv[i]}`);
     }
   }
   if (!args.serial) usage('no device: pass --serial or set ONIRO_DEVICE_SERIAL');
   if (!args.out) usage('--out is required');
   if (args.live && (!args.dataDir || !args.envFile)) usage('--live needs --data-dir and --env-file');
+  if (!args.deviceGateway) args.deviceGateway = `http://10.0.2.2:${args.port}`;
   return args;
 }
 
@@ -528,7 +534,7 @@ async function runAgent(args, job, dataDir, out, live) {
     const phoneEnd = args.runnerLog
       ? () => runnerEndOf(runnerLog(args), endsBefore)
       : (id) => taskEndOf(dev('hilog -x -T BlindfoldAgent'), id);
-    const ps = [['task', job.task], ['blindfold', job.blindfold], ['gateway', `http://10.0.2.2:${args.port}`]];
+    const ps = [['task', job.task], ['blindfold', job.blindfold], ['gateway', args.deviceGateway]];
     const started = dev(`aa start -b ${AGENT} -a EntryAbility ${ps.map(([k, v]) => `--ps ${k} ${quote(v)}`).join(' ')}`);
     if (!started.includes('start ability successfully')) throw new Error(`aa start failed: ${started.trim()}`);
     run = await waitForTask(`http://127.0.0.1:${args.port}`, args.timeoutS, before, phoneEnd);

@@ -1,0 +1,176 @@
+import { describe, expect, it } from '@ohos/hypium';
+import { StartCommand } from 'blindfold_core';
+import { PhoneFinishedMessage, ProgressMessage } from '../../../main/ets/ui/control/Protocol';
+import { FakeGatewayProbe } from '../../../main/ets/ui/control/FakeAgentControl';
+import { AgentControl, AgentListener, GatewayListener, Unsubscribe } from '../../../main/ets/ui/control/AgentControl';
+import { AgentCommand } from '../../../main/ets/ui/control/Protocol';
+import { HouseModel } from '../../../main/ets/ui/house/HouseModel';
+import { statusView, StatusView } from '../../../main/ets/ui/house/HouseStatus';
+import { PostOutcome, StatusNotifier } from '../../../main/ets/ui/house/StatusNotifier';
+import { AgentSession } from '../../../main/ets/ui/session/AgentSession';
+import { FakeOwnerSecrets } from '../../../main/ets/vault/FakeOwnerSecrets';
+
+class RecordingNotifier implements StatusNotifier {
+  posted: StatusView[] = [];
+  outcome: PostOutcome = 'posted';
+
+  post(view: StatusView): Promise<PostOutcome> {
+    this.posted.push(view);
+    return Promise.resolve(this.outcome);
+  }
+
+  last(): StatusView {
+    return this.posted[this.posted.length - 1];
+  }
+}
+
+class Sink implements AgentControl {
+  sent: AgentCommand[] = [];
+
+  send(command: AgentCommand): Promise<boolean> {
+    this.sent.push(command);
+    return Promise.resolve(true);
+  }
+
+  subscribe(listener: AgentListener): Unsubscribe {
+    return () => {
+    };
+  }
+
+  onGateway(listener: GatewayListener): Unsubscribe {
+    return () => {
+    };
+  }
+
+  appLabel(app: string): string {
+    return app;
+  }
+}
+
+class Rig {
+  session: AgentSession = new AgentSession();
+  notifier: RecordingNotifier = new RecordingNotifier();
+  control: Sink = new Sink();
+  house: HouseModel = new HouseModel();
+
+  constructor() {
+    this.session.connect(this.control, new FakeGatewayProbe(true));
+    this.house.connect(this.session, new FakeOwnerSecrets(), this.notifier);
+  }
+}
+
+// A task that ends with `total` placeholders.
+function finished(total: number): PhoneFinishedMessage {
+  const done: PhoneFinishedMessage = {
+    kind: 'finished', result: { kind: 'done', summary: 'sent', history: [] },
+    hidden: { total: total, model: 0, image: 0 }
+  };
+  return done;
+}
+
+export default function houseTest() {
+  describe('HouseRules', () => {
+    // The shade must never claim protection that is switched off.
+    it('the_notification_follows_the_switch_and_offers_the_other_way', 0, async () => {
+      const rig = new Rig();
+      await rig.house.refresh();
+      expect(rig.notifier.last().on).assertTrue();
+      rig.session.setBlindfold(false);
+      await rig.house.post();
+      expect(rig.notifier.last().on).assertFalse();
+      expect(rig.notifier.posted.length).assertEqual(2);
+    });
+
+    it('the_next_task_runs_with_the_switch_as_set', 0, () => {
+      const rig = new Rig();
+      rig.session.setBlindfold(false);
+      rig.session.task = 'open settings';
+      rig.session.gateway = 'reachable';
+      rig.session.start();
+      expect((rig.control.sent[0] as StartCommand).blindfold).assertEqual('off');
+    });
+
+    // The shade must not say a running task changed mode when the switch only applies from the next one.
+    it('a_switch_flipped_during_a_task_leaves_the_task_s_mode_and_says_it_applies_next_time', 0, async () => {
+      const rig = new Rig();
+      rig.session.task = 'open settings';
+      rig.session.gateway = 'reachable';
+      rig.session.start();
+      rig.session.setBlindfold(false);
+      expect(rig.session.activeBlindfold()).assertTrue();
+      await rig.house.refresh();
+      const view = rig.notifier.last();
+      expect(view.on).assertTrue();
+      expect(view.next).assertFalse();
+      expect(view.body.indexOf('off') >= 0).assertTrue();
+      expect(view.switchLabel).assertEqual('Turn on');
+    });
+
+    it('a_finished_task_puts_its_hidden_count_in_the_notification', 0, async () => {
+      const rig = new Rig();
+      await rig.house.refresh();
+      const before = rig.notifier.last().body;
+      rig.session.handle(finished(12));
+      await rig.house.post();
+      expect(rig.notifier.last().body !== before).assertTrue();
+      expect(rig.notifier.last().body.indexOf('12') >= 0).assertTrue();
+    });
+
+    // A longer body wraps in the shade of a 360 px phone, and the system breaks it in the middle of a word.
+    it('the_notification_body_stays_on_one_line_with_large_counts', 0, () => {
+      const body = statusView({ on: true, next: true, hidden: 999, saved: 999 }).body;
+      expect(body.length <= 34).assertTrue();
+    });
+
+    it('an_unchanged_state_is_not_posted_again_but_a_return_to_the_screen_brings_it_back', 0, async () => {
+      const rig = new Rig();
+      await rig.house.refresh();
+      await rig.house.refresh();
+      expect(rig.notifier.posted.length).assertEqual(1);
+      await rig.house.refresh(true);
+      expect(rig.notifier.posted.length).assertEqual(2);
+    });
+
+    // Allowing notifications later must show the status without the state changing.
+    it('a_status_the_owner_had_not_allowed_is_posted_once_they_do', 0, async () => {
+      const rig = new Rig();
+      rig.notifier.outcome = 'disabled';
+      await rig.house.refresh();
+      expect(rig.house.notice).assertEqual('disabled');
+      rig.notifier.outcome = 'posted';
+      await rig.house.refresh();
+      expect(rig.house.notice).assertEqual('posted');
+      expect(rig.notifier.posted.length).assertEqual(2);
+    });
+
+    // The consent dialog would cover the approval dialog the phone opens House Rules for in the middle of a task.
+    it('asks_for_notification_consent_only_between_tasks', 0, () => {
+      const rig = new Rig();
+      expect(rig.house.mayAskConsent()).assertTrue();
+      rig.session.task = 'open settings';
+      rig.session.gateway = 'reachable';
+      rig.session.start();
+      expect(rig.house.mayAskConsent()).assertFalse();
+    });
+
+    // The vault shows the owner what the phone typed in the cloud's place, and only for the current task.
+    it('keeps_what_was_typed_back_with_the_placeholder_the_cloud_saw_until_the_next_task', 0, () => {
+      const rig = new Rig();
+      const step: ProgressMessage = {
+        kind: 'progress', step: 1, stage: 'act', note: 'ok', displayText: 'Maria Nowak',
+        record: { step: 1, action: { type: 'type', target: 7, text: '<TEXT_7>' }, outcome: 'ok', note: '' }
+      };
+      rig.session.handle(step);
+      rig.session.handle(finished(3));
+      expect(rig.session.typedBack.length).assertEqual(1);
+      expect(rig.session.typedBack[0].cloud).assertEqual('<TEXT_7>');
+      expect(rig.session.typedBack[0].phone).assertEqual('Maria Nowak');
+      rig.session.task = 'again';
+      rig.session.gateway = 'reachable';
+      rig.session.phase = 'idle';
+      rig.session.start();
+      expect(rig.session.typedBack.length).assertEqual(0);
+      expect(rig.session.hiddenCount()).assertEqual(-1);
+    });
+  })
+}

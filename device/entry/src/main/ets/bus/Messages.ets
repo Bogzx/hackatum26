@@ -32,9 +32,10 @@ export interface RunnerGatewayMessage {
 
 export type BusCommand = AgentCommand | DebugCommand | HelloCommand;
 
-// How many of the task's placeholders hide a value that the on-device model, or the reading of a photo, caught
-// first. Counts only.
+// How many placeholders the task has, and how many of them hide a value that the on-device model, or the reading
+// of a photo, caught first. Counts only.
 export interface HiddenCounts {
+  total: number;
   model: number;
   image: number;
 }

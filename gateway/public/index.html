@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>What the cloud saw · House Rules gateway</title>
+    <title>What the cloud saw · House Rules</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/panel.css" />
     <script type="module" src="/panel.js"></script>
@@ -11,8 +11,9 @@
   <body>
     <header class="top">
       <div class="brand">
+        <p class="eyebrow">House Rules</p>
         <h1>What the cloud saw</h1>
-        <p class="key"><span class="handle">&lt;IBAN_1&gt;</span> = replaced on the phone; the cloud never got the value</p>
+        <p class="key"><span class="handle">&lt;IBAN_1&gt;</span> = House Rules kept the value on the phone; the cloud got only this placeholder</p>
         <p class="types" id="handle-types" hidden></p>
         <p class="types sources" id="handle-sources" hidden></p>
         <p class="status" id="status" role="status">Connecting…</p>
@@ -25,7 +26,7 @@
             type="search"
             autocomplete="off"
             spellcheck="false"
-            placeholder="Search everything received: a name, IBAN, phone…"
+            placeholder="Search what the cloud received"
           />
         </form>
         <p class="search-result" id="search-result" aria-live="polite"></p>

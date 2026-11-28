@@ -103,25 +103,6 @@ describe('runTask stops for the right reason', () => {
     expect(r.kind).toBe('cancelled');
   });
 
-  it('ask_user passes the answer to the planner masked; no answer cancels', async () => {
-    let seen: PlanRequest | undefined;
-    const w = world(
-      [
-        () => act({ type: 'ask_user', question: 'Which landlord?' }),
-        (req) => {
-          seen = req;
-          return done();
-        },
-      ],
-      { answers: ['the one called Maria Nowak'] },
-    );
-    await w.run('x');
-    expect(seen!.history[0].note).toMatch(/<TEXT_\d+>/);
-    expect(JSON.stringify(seen)).not.toContain('Nowak');
-    const w2 = world([() => act({ type: 'ask_user', question: 'Which?' }), done]);
-    expect((await w2.run('x')).kind).toBe('cancelled');
-  });
-
   it('a refused type is recorded as refused and the next request shows it to the planner', async () => {
     let iban = '';
     let next: PlanRequest | undefined;
@@ -168,7 +149,7 @@ describe('runTask stops for the right reason', () => {
     const last = next!.history[next!.history.length - 1];
     expect(last.outcome).toBe('refused');
     expect(last.note).toMatch(/invoice: <AMOUNT_\d+> to <TEXT_\d+>, IBAN <IBAN_\d+>/);
-    expect(last.note).toContain('denied: ');
+    expect(last.note).toContain('wrong_field: ');
     expect(last.note.length).toBeLessThanOrEqual(MAX_THOUGHT_NOTE);
   });
 
@@ -182,11 +163,11 @@ describe('runTask stops for the right reason', () => {
           iban = invoiceHandles(req).iban;
           return act({ type: 'open_app', app: BANK });
         },
-        (req) => ({
-          ...act({ type: 'type', target: byHint(req, 'Search transactions').id, text: iban }),
-          thought: 'search first',
-        }),
         (req) => act({ type: 'tap', target: byText(req, 'New transfer').id }),
+        (req) => ({
+          ...act({ type: 'type', target: byHint(req, 'IBAN').id, text: iban }),
+          thought: 'the IBAN first',
+        }),
         (req) => act({ type: 'type', target: byHint(req, 'Amount (EUR)').id, text: '850' }),
         done,
       ],
@@ -195,31 +176,8 @@ describe('runTask stops for the right reason', () => {
     const r = await w.run('find the payment');
     const types = r.history.filter((h) => h.action.type === 'type');
     expect(types.map((h) => h.outcome)).toEqual(['ok', 'ok']);
-    expect(types[0].note).toMatch(/^approved: .*<IBAN_\d+>.* \| search first$/);
+    expect(types[0].note).toMatch(/^approved: .*<IBAN_\d+>.* \| the IBAN first$/);
     expect(types[1].note).not.toContain('approved');
-  });
-
-  it("ask_user keeps what the planner read: its thought comes back next to the user's answer", async () => {
-    let next: PlanRequest | undefined;
-    const w = world(
-      [
-        () => act({ type: 'open_app', app: CHAT }),
-        (req) => act({ type: 'tap', target: byText(req, 'Landlord').parent }),
-        (req) => {
-          const h = invoiceHandles(req);
-          return { ...act({ type: 'ask_user', question: 'Pay it?' }), thought: `invoice: ${h.amount} to ${h.name}` };
-        },
-        (req) => {
-          next = req;
-          return done();
-        },
-      ],
-      { answers: ['yes, pay it'] },
-    );
-    await w.run("pay the landlord's invoice from the chat");
-    const last = next!.history[next!.history.length - 1];
-    expect(last.note).toMatch(/invoice: <AMOUNT_\d+> to <TEXT_\d+>/);
-    expect(last.note).toContain('yes, pay it');
   });
 
   it('the planner remembers which handles it read: its thought comes back in later requests', async () => {
@@ -312,12 +270,25 @@ describe('installed apps', () => {
     const apps = new FakeAppCatalog([{ app: 'com.ohos.filemanager', label: 'Files Service' }], new Map(), reader);
     const planner = new FakePlanner([done]);
     const deps: AgentDeps = {
-      screen: reader, performer: reader, apps, planner, user: new FakeUserChannel([], false, -1), clock: new FakeClock(0),
+      screen: reader, performer: reader, apps, planner, user: new FakeUserChannel(false, -1), clock: new FakeClock(0),
       words: defaultWords(), detector: new NoPiiDetector(), imageText: new NoImageText(), secrets: new NoOwnerSecrets(),
     };
     await runTask(deps, { sessionId: 's-apps', task: 'let Files Service send notifications', blindfold: 'on', maxSteps: 2 });
     const sent = JSON.parse(planner.sent[0]) as PlanRequest;
     expect(sent.task).toBe('let Files Service send notifications');
     expect(sent.screen.nodes.map((n) => n.text)).toContain('Allow Files Service to send you notifications?');
+  });
+});
+
+describe("the phone's list of what the task hid", () => {
+  it('holds the chat values with Blindfold on and is empty with Blindfold off, where the cloud saw them all', async () => {
+    const turns = [() => act({ type: 'open_app', app: CHAT }), done];
+    const hidden = async (blindfold: 'on' | 'off') => {
+      const w = world(turns);
+      await w.run('open the chat', 30, blindfold);
+      return w.user.events.filter((e) => e.stage === 'finished').map((e) => (e.hidden ?? []).length);
+    };
+    expect((await hidden('on'))[0]).toBeGreaterThan(0);
+    expect(await hidden('off')).toEqual([0]);
   });
 });

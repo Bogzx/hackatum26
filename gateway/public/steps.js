@@ -178,6 +178,18 @@ export function screenBounds(screens) {
   return { x1: Math.min(...at(0)), y1: Math.min(...at(1)), x2: Math.max(...at(2)), y2: Math.max(...at(3)) };
 }
 
+// The emulator's screen width in vp, the unit the wireframe's sizes are written in.
+const REFERENCE_WIDTH = 360;
+
+/**
+ * Device units per vp of a screen: 1 on the emulator, which reports vp, and about 3.6 on the Mate, whose UiTest lookup
+ * reports physical pixels. Every size the wireframe draws (fonts, padding, the icon rule) is multiplied by it.
+ * @param {{ x1: number, x2: number }} screen
+ */
+export function screenUnit(screen) {
+  return Math.max(1, (screen.x2 - screen.x1) / REFERENCE_WIDTH);
+}
+
 /**
  * On or off for a switch, checkbox or radio button; undefined for anything else. The phone reports `checked`
  * only while it is on.
@@ -191,7 +203,7 @@ export function switchState(node) {
 
 // Roles that paint an opaque surface over whatever came before them: a pushed page and a popup menu.
 const COVERS = new Set(['NavDestination', 'Menu']);
-// An image narrower than this has no room for its description.
+// An image narrower than this (in vp) has no room for its description.
 const ICON_WIDTH = 40;
 const ICON_LABEL = 4;
 
@@ -253,6 +265,7 @@ export function layoutScreen(nodes, screen, target) {
   const covers = order.map((o, at) => ({ at, id: o.node.id, above: o.above, box: boxOf(o.node), role: str(o.node.role) }))
     .filter((c) => c.box && COVERS.has(c.role));
   const byId = new Map(order.map((o) => [o.node.id, o.node]));
+  const unit = screenUnit(screen);
   /** @type {Array<{ node: WireNode, box: number[], above: Set<unknown>, words: ReturnType<typeof shownText> }>} */
   const placed = [];
   /** @type {string[]} */
@@ -279,7 +292,7 @@ export function layoutScreen(nodes, screen, target) {
     const hidden = outside || covered;
     if (hidden) list();
     if (hidden && node.id !== target) return;
-    const icon = !hidden && node.role === 'Image' && x2 - x1 < ICON_WIDTH && words.kind !== 'none' && words.value.length > ICON_LABEL;
+    const icon = !hidden && node.role === 'Image' && x2 - x1 < ICON_WIDTH * unit && words.kind !== 'none' && words.value.length > ICON_LABEL;
     if (icon) list();
     placed.push({ node, box: hidden ? box : intersect(box, clip), above, words: hidden || icon ? { kind: 'none' } : words });
   });

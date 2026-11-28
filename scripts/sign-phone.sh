@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Signs the demo HAPs for a real HarmonyOS phone with AppGallery Connect debug material, then installs them.
 #
-#   scripts/sign-phone.sh [--serial S] [--dist DIR] [--no-install] [agent] [chat] [bank] [shop]   (default: all four)
+#   scripts/sign-phone.sh [--serial S] [--dist DIR] [--no-install] [agent] [assistant] [chat] [bank] [shop]   (default: all five)
 #
 # Input: DIR/<name>.hap from scripts/build-haps.sh (DIR defaults to dist/). Those are signed for the emulator;
 # hap-sign-tool replaces that signature. Output: DIR/phone/<name>.hap, then `hdc -t S install -r` for each.
@@ -29,16 +29,17 @@ while [ $# -gt 0 ]; do
     --serial) SERIAL=${2:?--serial needs a device serial}; shift 2 ;;
     --dist) DIST=${2:?--dist needs a folder}; shift 2 ;;
     --no-install) INSTALL=0; shift ;;
-    agent|chat|bank|shop) WANT+=("$1"); shift ;;
+    agent|assistant|chat|bank|shop) WANT+=("$1"); shift ;;
     -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "sign-phone: unknown argument: $1" >&2; exit 2 ;;
   esac
 done
-[ ${#WANT[@]} -gt 0 ] || WANT=(agent chat bank shop)
+[ ${#WANT[@]} -gt 0 ] || WANT=(agent assistant chat bank shop)
 
 bundle_of() {
   case "$1" in
     agent) echo org.blindfold.agent ;;
+    assistant) echo org.blindfold.assistant ;;
     chat) echo org.blindfold.fixture.chat ;;
     bank) echo org.blindfold.fixture.bank ;;
     shop) echo org.blindfold.fixture.shop ;;

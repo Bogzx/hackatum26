@@ -1,0 +1,1100 @@
+{
+ "protocol": 1,
+ "sessionId": "dev-mx0mykux-k8rs",
+ "step": 10,
+ "task": "save the plumber <TEXT_1> recommended in the chat as a contact",
+ "blindfold": "on",
+ "screen": {
+  "app": "com.ohos.contacts",
+  "nodes": [
+   {
+    "id": 0,
+    "role": "root",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     1280,
+     2832
+    ],
+    "flags": [],
+    "parent": -1
+   },
+   {
+    "id": 1,
+    "role": "Button",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     56,
+     164,
+     196,
+     304
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 0
+   },
+   {
+    "id": 2,
+    "role": "Button",
+    "text": "",
+    "hint": "detail edit menu",
+    "bounds": [
+     748,
+     164,
+     888,
+     304
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 0
+   },
+   {
+    "id": 3,
+    "role": "Button",
+    "text": "",
+    "hint": "add favorite info",
+    "bounds": [
+     916,
+     164,
+     1056,
+     304
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 0
+   },
+   {
+    "id": 4,
+    "role": "Button",
+    "text": "",
+    "hint": "contact detail more",
+    "bounds": [
+     1084,
+     164,
+     1224,
+     304
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 0
+   },
+   {
+    "id": 5,
+    "role": "Text",
+    "text": "M",
+    "hint": "",
+    "bounds": [
+     566,
+     588,
+     714,
+     785
+    ],
+    "flags": [],
+    "parent": 0
+   },
+   {
+    "id": 6,
+    "role": "Text",
+    "text": "<TEXT_11>",
+    "hint": "",
+    "bounds": [
+     176,
+     990,
+     1104,
+     1146
+    ],
+    "flags": [],
+    "parent": 0
+   },
+   {
+    "id": 7,
+    "role": "Button",
+    "text": "",
+    "hint": "phone fill",
+    "bounds": [
+     388,
+     1239,
+     584,
+     1435
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 0
+   },
+   {
+    "id": 8,
+    "role": "Button",
+    "text": "",
+    "hint": "message fill",
+    "bounds": [
+     696,
+     1239,
+     892,
+     1435
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 0
+   },
+   {
+    "id": 9,
+    "role": "Text",
+    "text": "<PHONE_2>",
+    "hint": "",
+    "bounds": [
+     98,
+     1579,
+     551,
+     1645
+    ],
+    "flags": [],
+    "parent": 0
+   },
+   {
+    "id": 10,
+    "role": "Text",
+    "text": "Mobile - Germany",
+    "hint": "",
+    "bounds": [
+     98,
+     1654,
+     502,
+     1711
+    ],
+    "flags": [],
+    "parent": 0
+   },
+   {
+    "id": 11,
+    "role": "Text",
+    "text": "Default",
+    "hint": "",
+    "bounds": [
+     98,
+     1874,
+     288,
+     1940
+    ],
+    "flags": [],
+    "parent": 0
+   },
+   {
+    "id": 12,
+    "role": "Text",
+    "text": "Ringtone ",
+    "hint": "",
+    "bounds": [
+     98,
+     1947,
+     315,
+     2004
+    ],
+    "flags": [],
+    "parent": 0
+   }
+  ]
+ },
+ "apps": [
+  {
+   "app": "cn.wps.mobileoffice.hap",
+   "label": "WPS移动版"
+  },
+  {
+   "app": "com.alipay.mobile.client",
+   "label": "Alipay"
+  },
+  {
+   "app": "com.amap.hmapp",
+   "label": "Amap"
+  },
+  {
+   "app": "com.baidu.baiduapp",
+   "label": "Baidu"
+  },
+  {
+   "app": "com.celiaai.app",
+   "label": "Celia.ai"
+  },
+  {
+   "app": "com.ctrip.harmonynext",
+   "label": "携程旅行"
+  },
+  {
+   "app": "com.demo.notificationfilter",
+   "label": "Notification Filter"
+  },
+  {
+   "app": "com.dragon.read.next",
+   "label": "番茄免费小说"
+  },
+  {
+   "app": "com.example.companionos",
+   "label": "CompanionOS"
+  },
+  {
+   "app": "com.example.dbdector",
+   "label": "label"
+  },
+  {
+   "app": "com.example.huwaweichallenge",
+   "label": "Guardian"
+  },
+  {
+   "app": "com.example.livecard",
+   "label": "LiveCard"
+  },
+  {
+   "app": "com.example.mediclear",
+   "label": "MediClear"
+  },
+  {
+   "app": "com.example.myapplication",
+   "label": "label"
+  },
+  {
+   "app": "com.example.pacebite",
+   "label": "PaceBite"
+  },
+  {
+   "app": "com.example.pocketplanet",
+   "label": "label"
+  },
+  {
+   "app": "com.example.safe_n_sound",
+   "label": "Safe'n'Sound"
+  },
+  {
+   "app": "com.example.studyoralcoach",
+   "label": "StudyOral Coach"
+  },
+  {
+   "app": "com.example.timetest",
+   "label": "Time Around World"
+  },
+  {
+   "app": "com.example.unitconverter",
+   "label": "Unit Converter"
+  },
+  {
+   "app": "com.example.watertracker",
+   "label": "Water Tracker"
+  },
+  {
+   "app": "com.example.wikipedia",
+   "label": "Wikipedia"
+  },
+  {
+   "app": "com.example.workoutlogbook",
+   "label": "Workout Logbook"
+  },
+  {
+   "app": "com.fairwear.app",
+   "label": "FairWear"
+  },
+  {
+   "app": "com.hmosdemos.wearable.how_to_build_3d_scene_config",
+   "label": "label"
+  },
+  {
+   "app": "com.huawei.hmos.accountcontactsservice",
+   "label": "Account contacts service"
+  },
+  {
+   "app": "com.huawei.hmos.advisor",
+   "label": "Feature Advisor"
+  },
+  {
+   "app": "com.huawei.hmos.aidispatchservice",
+   "label": "AIDispatchService"
+  },
+  {
+   "app": "com.huawei.hmos.ailife",
+   "label": "AI Life"
+  },
+  {
+   "app": "com.huawei.hmos.ailifesvc",
+   "label": "HarmonyOS Connect Basic services"
+  },
+  {
+   "app": "com.huawei.hmos.armeasure",
+   "label": "HUAWEI AR Measure"
+  },
+  {
+   "app": "com.huawei.hmos.asde",
+   "label": "Lite Service Ability Center"
+  },
+  {
+   "app": "com.huawei.hmos.audioaccessorymanager",
+   "label": "Audio Accessory Manager"
+  },
+  {
+   "app": "com.huawei.hmos.betaclub",
+   "label": "BetaClub"
+  },
+  {
+   "app": "com.huawei.hmos.browser",
+   "label": "Browser"
+  },
+  {
+   "app": "com.huawei.hmos.calculator",
+   "label": "Calculator"
+  },
+  {
+   "app": "com.huawei.hmos.calendar",
+   "label": "Calendar"
+  },
+  {
+   "app": "com.huawei.hmos.callaiservice",
+   "label": "CallAIService"
+  },
+  {
+   "app": "com.huawei.hmos.callsetting",
+   "label": "call settings"
+  },
+  {
+   "app": "com.huawei.hmos.camera",
+   "label": "Camera"
+  },
+  {
+   "app": "com.huawei.hmos.carrescueassist",
+   "label": "Safe travel assist"
+  },
+  {
+   "app": "com.huawei.hmos.carsatelliteassist",
+   "label": "In-Car Satellite Communications Assistant"
+  },
+  {
+   "app": "com.huawei.hmos.clock",
+   "label": "Clock"
+  },
+  {
+   "app": "com.huawei.hmos.clouddrive",
+   "label": "Cloud"
+  },
+  {
+   "app": "com.huawei.hmos.databackup",
+   "label": "Backup & Restore"
+  },
+  {
+   "app": "com.huawei.hmos.dataclone",
+   "label": "Data Clone"
+  },
+  {
+   "app": "com.huawei.hmos.devicecollaboration",
+   "label": "Device Collaboration"
+  },
+  {
+   "app": "com.huawei.hmos.deviceinterconnectivity",
+   "label": "Device interconnectivity"
+  },
+  {
+   "app": "com.huawei.hmos.dlpcredmgr",
+   "label": "Encrypted sharing"
+  },
+  {
+   "app": "com.huawei.hmos.email",
+   "label": "Email"
+  },
+  {
+   "app": "com.huawei.hmos.emergencycommunication",
+   "label": "Emergency SOS"
+  },
+  {
+   "app": "com.huawei.hmos.filemanager",
+   "label": "Files Service"
+  },
+  {
+   "app": "com.huawei.hmos.files",
+   "label": "Files"
+  },
+  {
+   "app": "com.huawei.hmos.finddevice",
+   "label": "Find Device"
+  },
+  {
+   "app": "com.huawei.hmos.findservice",
+   "label": "Find Service"
+  },
+  {
+   "app": "com.huawei.hmos.fut",
+   "label": "BETA"
+  },
+  {
+   "app": "com.huawei.hmos.health",
+   "label": "Health"
+  },
+  {
+   "app": "com.huawei.hmos.helpfeedback",
+   "label": "Help & feedback"
+  },
+  {
+   "app": "com.huawei.hmos.hicar",
+   "label": "HUAWEI HiCar"
+  },
+  {
+   "app": "com.huawei.hmos.hipreview",
+   "label": "File Preview"
+  },
+  {
+   "app": "com.huawei.hmos.hiskytone",
+   "label": "SkyTone"
+  },
+  {
+   "app": "com.huawei.hmos.hisuite",
+   "label": "HiSuite"
+  },
+  {
+   "app": "com.huawei.hmos.hiviewcare",
+   "label": "Smart Diagnosis"
+  },
+  {
+   "app": "com.huawei.hmos.hwstartupguide",
+   "label": "OOBE"
+  },
+  {
+   "app": "com.huawei.hmos.inputmethod",
+   "label": "Celia Keyboard"
+  },
+  {
+   "app": "com.huawei.hmos.instantshare",
+   "label": "Huawei Share"
+  },
+  {
+   "app": "com.huawei.hmos.intelligentscene",
+   "label": "Focus"
+  },
+  {
+   "app": "com.huawei.hmos.maps.app",
+   "label": "Maps"
+  },
+  {
+   "app": "com.huawei.hmos.meetime",
+   "label": "MeeTime"
+  },
+  {
+   "app": "com.huawei.hmos.meetimeservice",
+   "label": "MeeTime Communications"
+  },
+  {
+   "app": "com.huawei.hmos.migrateclient",
+   "label": "Data Conversion"
+  },
+  {
+   "app": "com.huawei.hmos.minorsprotection",
+   "label": "Youth mode"
+  },
+  {
+   "app": "com.huawei.hmos.mmiautotest",
+   "label": "HwAutoTest"
+  },
+  {
+   "app": "com.huawei.hmos.mmitest",
+   "label": "HwMMITest"
+  },
+  {
+   "app": "com.huawei.hmos.motiongesture",
+   "label": "Air gestures"
+  },
+  {
+   "app": "com.huawei.hmos.myhuawei",
+   "label": "My HUAWEI"
+  },
+  {
+   "app": "com.huawei.hmos.newcallingdcsdk",
+   "label": "Advanced Calling"
+  },
+  {
+   "app": "com.huawei.hmos.notepad",
+   "label": "Notepad"
+  },
+  {
+   "app": "com.huawei.hmos.ouc",
+   "label": "Software update"
+  },
+  {
+   "app": "com.huawei.hmos.penglaimodeassistant",
+   "label": "Expedition mode"
+  },
+  {
+   "app": "com.huawei.hmos.photos",
+   "label": "Gallery"
+  },
+  {
+   "app": "com.huawei.hmos.privatespacemanager",
+   "label": "PrivateSpace"
+  },
+  {
+   "app": "com.huawei.hmos.projectmenu",
+   "label": "HwProjectMenu"
+  },
+  {
+   "app": "com.huawei.hmos.remotecontroller",
+   "label": "Smart Remote"
+  },
+  {
+   "app": "com.huawei.hmos.screenrecorder",
+   "label": "Screen recorder"
+  },
+  {
+   "app": "com.huawei.hmos.settings",
+   "label": "Settings"
+  },
+  {
+   "app": "com.huawei.hmos.skytone",
+   "label": "SkyTone Engine service"
+  },
+  {
+   "app": "com.huawei.hmos.soundrecorder",
+   "label": "Recorder"
+  },
+  {
+   "app": "com.huawei.hmos.suggestion",
+   "label": "Celia Suggestions"
+  },
+  {
+   "app": "com.huawei.hmos.tips",
+   "label": "Tips"
+  },
+  {
+   "app": "com.huawei.hmos.vassistant",
+   "label": "Celia service"
+  },
+  {
+   "app": "com.huawei.hmos.vassistant.launcher",
+   "label": "Celia"
+  },
+  {
+   "app": "com.huawei.hmos.videoplayer",
+   "label": "Video Player"
+  },
+  {
+   "app": "com.huawei.hmos.vmall",
+   "label": "VMALL"
+  },
+  {
+   "app": "com.huawei.hmos.wallet",
+   "label": "Wallet"
+  },
+  {
+   "app": "com.huawei.hms.accountglobalservice",
+   "label": "AccountGlobalService"
+  },
+  {
+   "app": "com.huawei.hms.musicservice",
+   "label": "Music services"
+  },
+  {
+   "app": "com.huawei.hms.myfamily",
+   "label": "My circle"
+  },
+  {
+   "app": "com.huawei.hms.payment",
+   "label": "Huawei Pay"
+  },
+  {
+   "app": "com.huawei.hmsapp.appgallery",
+   "label": "AppGallery"
+  },
+  {
+   "app": "com.huawei.hmsapp.books",
+   "label": "Books"
+  },
+  {
+   "app": "com.huawei.hmsapp.compass",
+   "label": "Compass"
+  },
+  {
+   "app": "com.huawei.hmsapp.gamecenter",
+   "label": "GameCenter"
+  },
+  {
+   "app": "com.huawei.hmsapp.hiai",
+   "label": "HwHiAIEngine"
+  },
+  {
+   "app": "com.huawei.hmsapp.himovie",
+   "label": "Video"
+  },
+  {
+   "app": "com.huawei.hmsapp.hisearch",
+   "label": "Celia Search"
+  },
+  {
+   "app": "com.huawei.hmsapp.intelligent",
+   "label": "Assistant·TODAY"
+  },
+  {
+   "app": "com.huawei.hmsapp.litegamelauncher",
+   "label": "Mini Games Service"
+  },
+  {
+   "app": "com.huawei.hmsapp.litegames",
+   "label": "Mini Games"
+  },
+  {
+   "app": "com.huawei.hmsapp.music",
+   "label": "Music"
+  },
+  {
+   "app": "com.huawei.hmsapp.samplemanagement",
+   "label": "Sample Mgmt"
+  },
+  {
+   "app": "com.huawei.hmsapp.thememanager",
+   "label": "Themes"
+  },
+  {
+   "app": "com.huawei.hmsapp.totemweather",
+   "label": "Weather"
+  },
+  {
+   "app": "com.huawei.msdp.antimisoperation",
+   "label": "Mistouch prevention"
+  },
+  {
+   "app": "com.jd.hm.mall",
+   "label": "JD"
+  },
+  {
+   "app": "com.krakow.bezbarier",
+   "label": "HarmonyOS accessible navigation"
+  },
+  {
+   "app": "com.kuaishou.hmapp",
+   "label": "Kwai"
+  },
+  {
+   "app": "com.ohos.UserFile.ExternalFileManager",
+   "label": "label"
+  },
+  {
+   "app": "com.ohos.bluetooth",
+   "label": "Bluetooth"
+  },
+  {
+   "app": "com.ohos.callui",
+   "label": "Phone"
+  },
+  {
+   "app": "com.ohos.certmanager",
+   "label": "Certificate Manager"
+  },
+  {
+   "app": "com.ohos.contacts",
+   "label": "Contacts"
+  },
+  {
+   "app": "com.ohos.dhardwareui",
+   "label": "DHardwareUI"
+  },
+  {
+   "app": "com.ohos.locationdialog",
+   "label": "Bluetooth"
+  },
+  {
+   "app": "com.ohos.mms",
+   "label": "Messaging"
+  },
+  {
+   "app": "com.ohos.sceneboard",
+   "label": "Home screen & faces"
+  },
+  {
+   "app": "com.phoenix.read.next",
+   "label": "红果免费短剧"
+  },
+  {
+   "app": "com.qiyi.video.hmy",
+   "label": "爱奇艺"
+  },
+  {
+   "app": "com.qunar.hos",
+   "label": "QunarTravel"
+  },
+  {
+   "app": "com.sankuai.hmeituan",
+   "label": "Meituan"
+  },
+  {
+   "app": "com.simplemobiletools.gallery.pro",
+   "label": "Gallery"
+  },
+  {
+   "app": "com.ss.hm.article.news",
+   "label": "今日头条"
+  },
+  {
+   "app": "com.ss.hm.ugc.aweme",
+   "label": "Douyin"
+  },
+  {
+   "app": "com.taobao.idlefish4ohos",
+   "label": "闲鱼"
+  },
+  {
+   "app": "com.taobao.taobao4hmos",
+   "label": "Taobao"
+  },
+  {
+   "app": "com.vip.hosapp",
+   "label": "唯品会"
+  },
+  {
+   "app": "com.xingin.xhs_hos",
+   "label": "Xiaohongshu"
+  },
+  {
+   "app": "com.xunmeng.pinduoduo.hos",
+   "label": "拼多多"
+  },
+  {
+   "app": "myapplicaiton.huawei.myapplication",
+   "label": "label"
+  },
+  {
+   "app": "org.blindfold.fixture.bank",
+   "label": "Demo Bank"
+  },
+  {
+   "app": "org.blindfold.fixture.chat",
+   "label": "Demo Chat"
+  },
+  {
+   "app": "org.blindfold.fixture.shop",
+   "label": "Demo Shop"
+  },
+  {
+   "app": "org.ohosdev.webapp",
+   "label": "WebTube"
+  },
+  {
+   "app": "org.oniroproject.vlc",
+   "label": "VLC"
+  },
+  {
+   "app": "org.safemesh.alerts",
+   "label": "SafeMesh"
+  },
+  {
+   "app": "org.telegram.messenger",
+   "label": "label"
+  },
+  {
+   "app": "pl.noizy.app",
+   "label": "Noizy"
+  }
+ ],
+ "history": [
+  {
+   "step": 1,
+   "action": {
+    "type": "open_app",
+    "app": "org.blindfold.fixture.chat"
+   },
+   "outcome": "ok",
+   "note": "Need to find the plumber <TEXT_1> recommended in the chat. Open Demo Chat app to read the chat and get the plumber's details."
+  },
+  {
+   "step": 2,
+   "action": {
+    "type": "open_app",
+    "app": "com.ohos.contacts"
+   },
+   "outcome": "ok",
+   "note": "notes: plumber name=<TEXT_11>, phone=<PHONE_2> (from chat message #18). The chat is open and the message is visible. Now open Contacts to add the contact."
+  },
+  {
+   "step": 3,
+   "action": {
+    "type": "tap",
+    "target": 21
+   },
+   "outcome": "ok",
+   "note": "notes: plumber name=<TEXT_11>, phone=<PHONE_2>. Contacts app is showing the Phone/dialer tab. I need to go to the Contacts tab to add a new contact."
+  },
+  {
+   "step": 4,
+   "action": {
+    "type": "tap",
+    "target": 1
+   },
+   "outcome": "ok",
+   "note": "notes: plumber name=<TEXT_11>, phone=<PHONE_2>. Contacts app shows empty contacts list with a new contact button at top right. Tap it to add the contact."
+  },
+  {
+   "step": 5,
+   "action": {
+    "type": "type",
+    "target": 10,
+    "text": "<TEXT_11>"
+   },
+   "outcome": "ok",
+   "note": "notes: plumber name=<TEXT_11>, phone=<PHONE_2>. New contact form is open with Name field focused. Type the plumber's name into the Name field."
+  },
+  {
+   "step": 6,
+   "action": {
+    "type": "tap",
+    "target": 12
+   },
+   "outcome": "ok",
+   "note": "notes: plumber name=<TEXT_11>, phone=<PHONE_2>. Name field already filled with <TEXT_11>. Now tap the phone item button to add the phone number."
+  },
+  {
+   "step": 7,
+   "action": {
+    "type": "type",
+    "target": 12,
+    "text": "<PHONE_2>"
+   },
+   "outcome": "ok",
+   "note": "notes: plumber name=<TEXT_11>, phone=<PHONE_2>. The phone number field is focused and empty. Type the plumber's phone number into it."
+  },
+  {
+   "step": 8,
+   "action": {
+    "type": "scroll",
+    "target": -1,
+    "direction": "up"
+   },
+   "outcome": "failed",
+   "note": "notes: plumber name=<TEXT_11>, phone=<PHONE_2>. Name and phone fields are filled. Now I need to save the contact — look for a save/check button. Node #11 or #13 are buttons next to fields; the save is likely a checkmark at top. Let me tap #11 (button next to name) — actually that's likely a clear/delete. Better to look for save. The top-right button #2 'contact more' isn't save. There may be a save button not visible. Let me tap #11? Risky. Instead scroll up to find save button."
+  },
+  {
+   "step": 9,
+   "action": {
+    "type": "tap",
+    "target": 2
+   },
+   "outcome": "ok",
+   "note": "notes: plumber name=<TEXT_11>, phone=<PHONE_2>. Name and phone fields are filled. Need to find the save button. The top bar has #1 (new contact) and #2 (more). A save checkmark may be at top-left #4 or hidden. Let me tap #4 which is likely the back/save area — risky. Better: the save is often a checkmark button; #11 and #13 are clear buttons. Try tapping #2 'contact more' to see options? Actually save might be in the top bar. Let me tap #4 (top-left button) — could be back. Instead, check #2 mor"
+  }
+ ],
+ "handles": [
+  {
+   "handle": "<TEXT_1>",
+   "type": "TEXT",
+   "originApp": "",
+   "source": "rule"
+  },
+  {
+   "handle": "<NUM_1>",
+   "type": "NUM",
+   "originApp": "com.ohos.sceneboard",
+   "source": "rule"
+  },
+  {
+   "handle": "<DATE_1>",
+   "type": "DATE",
+   "originApp": "com.ohos.sceneboard",
+   "source": "rule"
+  },
+  {
+   "handle": "<DATE_2>",
+   "type": "DATE",
+   "originApp": "com.ohos.sceneboard",
+   "source": "rule"
+  },
+  {
+   "handle": "<DATE_3>",
+   "type": "DATE",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<AMOUNT_1>",
+   "type": "AMOUNT",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_2>",
+   "type": "TEXT",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<IBAN_1>",
+   "type": "IBAN",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_3>",
+   "type": "TEXT",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "name-run"
+  },
+  {
+   "handle": "<TEXT_4>",
+   "type": "TEXT",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_5>",
+   "type": "TEXT",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<DATE_4>",
+   "type": "DATE",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_6>",
+   "type": "ADDRESS",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<NUM_2>",
+   "type": "NUM",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_7>",
+   "type": "TEXT",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<PHONE_1>",
+   "type": "PHONE",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_8>",
+   "type": "TEXT",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_9>",
+   "type": "TEXT",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<DATE_5>",
+   "type": "DATE",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<DATE_6>",
+   "type": "DATE",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_10>",
+   "type": "TEXT",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<NUM_3>",
+   "type": "NUM",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<DATE_7>",
+   "type": "DATE",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_11>",
+   "type": "NAME",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<PHONE_2>",
+   "type": "PHONE",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<DATE_8>",
+   "type": "DATE",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_12>",
+   "type": "TEXT",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<DATE_9>",
+   "type": "DATE",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_13>",
+   "type": "TEXT",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "name-run"
+  },
+  {
+   "handle": "<TEXT_14>",
+   "type": "ADDRESS",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_15>",
+   "type": "TEXT",
+   "originApp": "com.ohos.contacts",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_16>",
+   "type": "TEXT",
+   "originApp": "com.ohos.contacts",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_17>",
+   "type": "TEXT",
+   "originApp": "com.ohos.contacts",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_18>",
+   "type": "TEXT",
+   "originApp": "com.ohos.contacts",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_19>",
+   "type": "TEXT",
+   "originApp": "com.ohos.contacts",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_20>",
+   "type": "TEXT",
+   "originApp": "com.ohos.contacts",
+   "source": "rule"
+  }
+ ]
+}

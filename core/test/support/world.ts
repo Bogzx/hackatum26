@@ -4,7 +4,7 @@ import { NoImageText, NoOwnerSecrets, NoPiiDetector } from '../../src/defaults';
 import { FakeAppCatalog, FakeClock, FakePlanner, FakeUserChannel, PlannerTurn } from '../../src/fakes/others';
 import { FakeEcho, FakeScreenReader, FakeTransition } from '../../src/fakes/screen';
 import { defaultWords } from '../../src/masker';
-import { ImageText, OwnerSecrets, PiiDetector, Planner } from '../../src/ports';
+import { ImageText, NameMemory, OwnerSecrets, PiiDetector, Planner } from '../../src/ports';
 import { Action, AppEntry, Blindfold, PlanErrorResponse, PlanRequest, PlanResponse, WireNode } from '../../src/wire';
 import { RawNode, RawScreen, TaskResult } from '../../src/result';
 import bankForm from '../fixtures/bank-form.json';
@@ -65,7 +65,6 @@ export interface World extends Phone {
 export interface PhoneOptions {
   injection?: string;
   approve?: boolean;
-  answers?: string[];
   cancelAfter?: number;
   detector?: PiiDetector;
   secrets?: OwnerSecrets;
@@ -77,6 +76,8 @@ export interface PhoneOptions {
   destination?: string;
   // The Landlord thread with the invoice photo (Demo Chat's `--ps photo invoice`) instead of the text messages.
   photo?: boolean;
+  // The phone's name memory; pass the same one to two runs to carry names from one task to the next.
+  names?: NameMemory;
 }
 
 const launcher: RawScreen = { kind: 'ok', app: 'com.ohos.launcher', nodes: [] };
@@ -180,7 +181,8 @@ export function contactsWorld(turns: PlannerTurn[], opts: PhoneOptions = {}): Wo
 export function contactsPhone(planner: Planner, opts: PhoneOptions = {}): Phone {
   const screens = new Map<string, LoadedScreen>([
     ['chat-list', loadDump(chatListAnna as Dump)],
-    ['chat-thread', loadDump(chatThreadAnna as Dump)],
+    ['chat-thread', opts.injection ? withMessage(loadDump(chatThreadAnna as Dump), opts.injection, 'message_0')
+      : loadDump(chatThreadAnna as Dump)],
     ['contacts-dialer', loadDump(contactsDialer as Dump)],
     ['contacts-list', loadDump(contactsList as Dump)],
     ['contacts-form', loadDump(contactsForm as Dump)],
@@ -321,14 +323,14 @@ export function flatPhone(planner: Planner, read: LookupOptions, opts: PhoneOpti
 }
 
 // A tap lands on the clickable element whichever of its descendants the planner names (a tap at the centre).
-function tapInside(screens: Map<string, LoadedScreen>, from: string, element: number, to: string): FakeTransition[] {
+export function tapInside(screens: Map<string, LoadedScreen>, from: string, element: number, to: string): FakeTransition[] {
   const nodes = screens.get(from)!.screen.nodes;
   const inside = (n: number): boolean => n === element || (n >= 0 && inside(nodes[n].parent));
   return nodes.filter((n) => inside(n.id)).map((n) => ({ from, action: 'tap', target: n.id, to }));
 }
 
 // The phone around a set of screens: starts on the launcher, `home` returns to it from every screen.
-function boot(
+export function boot(
   planner: Planner,
   opts: PhoneOptions,
   screens: Map<string, LoadedScreen>,
@@ -345,7 +347,7 @@ function boot(
     new Map(apps.map(([a, start]) => [a.app, start])),
     reader,
   );
-  const user = new FakeUserChannel(opts.answers ?? [], opts.approve ?? false, opts.cancelAfter ?? -1, opts.destination ?? '');
+  const user = new FakeUserChannel(opts.approve ?? false, opts.cancelAfter ?? -1, opts.destination ?? '');
   const clock = new FakeClock(Date.UTC(2026, 10, 28, 5, 0, 0));
   const deps: AgentDeps = {
     screen: reader,
@@ -358,6 +360,7 @@ function boot(
     detector: opts.detector ?? new NoPiiDetector(),
     imageText: opts.imageText ?? new NoImageText(),
     secrets: opts.secrets ?? new NoOwnerSecrets(),
+    names: opts.names,
   };
   return {
     reader,

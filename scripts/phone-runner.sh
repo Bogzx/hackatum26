@@ -17,8 +17,8 @@
 # Needs the agent and its test HAP installed (`oniro-app test` installs both). On an emulator with the extension
 # switched on, both would run each task: install the agent without starting the helper.
 # `stop` force-stops the agent app (the runner lives in its process).
-# Exit codes: 0 done (status: running), 1 status: not running, 2 usage or missing tool, 3 device unreachable or a
-# runner already running, 4 the runner did not report ready, 5 UiTest's last connection did not close, 6 listing
+# Exit codes: 0 done (status: running), 1 status: not running, 2 usage or missing tool, 3 device unreachable, a
+# runner already running (start) or still running after stop, 4 the runner did not report ready, 5 UiTest's last connection did not close, 6 listing
 # the phone's apps failed.
 set -euo pipefail
 
@@ -26,6 +26,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 AGENT_BUNDLE=org.blindfold.agent
 READY_TIMEOUT_S=60
 AAMS_POLLS=30 # one a second
+STOP_POLLS=30 # one a second: the runner's `aa test` outlives the app's force-stop for a few seconds
 # The runner serves for at most a day per start.
 RUN_TIMEOUT_MS=86400000
 
@@ -86,6 +87,9 @@ if [ "$ACTION" = stop ]; then
     kill "$(cat "$PIDFILE")" 2>/dev/null || true
     rm -f "$PIDFILE"
   fi
+  for _ in $(seq 1 "$STOP_POLLS"); do running || break; sleep 1; done
+  # The saved source and port stay, so a later stop or restart still has them.
+  ! running || die 3 "the runner on $SERIAL is still running ${STOP_POLLS} s after the agent was stopped"
   port=${PORT:-$(saved port)}
   if [ -n "$port" ]; then
     "$HDC" -t "$SERIAL" fport rm "tcp:$port" "tcp:$port" >/dev/null 2>&1 || true
