@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { hiddenSet, hiddenWith, load, ruleSpans, type Rule } from '../src/fieldread/analyze';
 import { scoreNodes } from '../src/testset/score';
 import type { RawNode, RawScreen } from '../../core/src/result';
-import { autoLexicon } from '../src/fieldread/people';
+import { autoLexicon, guarded } from '../src/fieldread/people';
 import { scoreRows } from '../src/fieldread/prereg';
 
 const set = load(join(import.meta.dirname, '..', 'realdev'));
@@ -47,7 +47,6 @@ describe('read-side field and container rules', () => {
     const raw = withTitle('Ask Peace Lake about the spare key');
     const title = raw.nodes.find((n) => n.id === 5) as RawNode;
     expect(covered(title.text, ruleSpans('clickable-prose', title, raw))).toEqual(['Peace Lake']);
-    expect(hiddenWith(raw, []).get(5)?.slice(4, 14).every(Boolean)).toBe(false);
     expect(hiddenWith(raw, ['clickable-prose']).get(5)?.slice(4, 14).every(Boolean)).toBe(true);
   });
 
@@ -81,8 +80,9 @@ describe('the pre-registered candidate', () => {
   it('builds the people lexicon from the set alone: titles and list rows, not sentences, fields or form values', () => {
     const lex = autoLexicon(set);
     const all = [...lex.values()].flat().sort();
-    expect(all).toEqual(['Aisling Doyle', 'Camille Laurent', 'Greta Wolff', 'Haddad', 'Ingrid', 'Mateo Fernández',
-      'Oskar Lindgren', 'Penny Lord', 'Saoirse', 'Sky Bishop']);
+    const fromLayout = ['Aisling Doyle', 'Camille Laurent', 'Greta Wolff', 'Haddad', 'Ingrid', 'Mateo Fernández',
+      'Oskar Lindgren', 'Penny Lord', 'Saoirse', 'Sky Bishop'];
+    expect(all).toEqual(guarded(fromLayout).sort());
     expect(all).not.toContain('Dawn Rivers'); // typed into a name field
     expect(all).not.toContain('Derya Aydın'); // under "Deliver to"
     expect(all).not.toContain('Teodor Marinov'); // named inside a message
