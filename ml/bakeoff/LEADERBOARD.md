@@ -15,6 +15,12 @@ All at scoring commit `f1b50e2`, realdev budget **floor + 17** harmless words (`
 | D1 held-out reference (data-v13 without the five) | 7.46 MB onnx | 10.8 | 97.1 [96.2, 98.0] | 2/63 | 2/76 | 1/7 | 105/571 | 0.013653790578246117 | 2/63 | 2/76 (1/7) at 112/571 | 73.0 (920/1260) | 77.6 (1180/1520) at +0/11420 | 0.9571 | 0.9594 |
 | newmean-pii nano (screen) | 2.6 MB q4 onnx | not measured | 48.6 [45.4, 51.8] | 2/63 | 2/76 | 1/7 | 105/571 | 0.3062666654586792 | 2/63 | 2/76 (1/7) at 106/571 | 72.8 (917/1260) | 77.4 (1177/1520) at +10/11420 | 0.8064 | 0.8260 |
 | Qwen3-8B judge (screen) | 16.38 GB bf16 | not measured | 88.3 [86.2, 90.3] | 1/63 | 1/76 | 0/7 | 105/571 | 0.9999039018762622 | 1/63 | 1/76 (0/7) at 109/571 | - | - | - | - |
+| trees s100pc (GBDT, today's PiiCandidate fields) | 99.9 KB .bfgb | 1.15 ‡ | 97.7 [97.0, 98.3] | 0/63 | 0/76 | 0/7 | 105/571 | 0.04673816318999104 | 0/63 | 0/76 (0/7) at 126/571 | 87.2 (1099/1260) | 89.4 (1359/1520) at +3/11420 | 0.9685 | 0.9690 |
+| trees s100nopi (GBDT) | 99.8 KB .bfgb | 1.26 ‡ | 97.7 [97.0, 98.3] | 1/63 | 1/76 | 0/7 | 105/571 | 0.0378911402451596 | 0/63 | 0/76 (0/7) at 133/571 | 91.7 (1156/1260) | 93.2 (1416/1520) at +4/11420 | 0.9738 | 0.9759 |
+| trees t100b (GBDT + name prior) | 432.6 KB (.bfgb + prior) | 1.12 ‡ | 97.7 [97.0, 98.3] | 0/63 | 0/76 | 0/7 | 105/571 | 0.020857326628204397 | 0/63 | 0/76 (0/7) at 131/571 | 91.3 (1151/1260) | 92.8 (1411/1520) at +6/11420 | 0.9759 | 0.9777 |
+| trees s50nopi (GBDT) | 49.9 KB | not measured | 97.7 [97.0, 98.3] | 1/63 | 1/76 | 0/7 | 105/571 | 0.08756368237067369 | 1/63 | 1/76 (0/7) at 120/571 | 91.8 (1157/1260) | 93.2 (1417/1520) at +2/11420 | 0.9676 | 0.9692 |
+
+‡ Trees (`ml/bakeoff/trees/RESULTS.md`): `predict.ts` on dev1, one thread, features and trees together, over the held-out screens; the D1 times are `time_onnx.py`, model only. Their training screens are newer than data-v13 (label audit, today's templates); the D1 control on the same rows has not finished. devhard moves by up to 8 points between seeds of one tree recipe.
 
 † R1c and A1 were trained on older data with only the first seven families, which include `orders`, one of the five
 held-out ones. The number to beat on held-out screens is the `D1 held-out reference` row: D1 4x128 with its ship
