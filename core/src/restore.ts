@@ -2,9 +2,10 @@
 // handle by handle under the sink policy. Literal text from the planner is typed as is.
 
 import { classifyField, FieldKind, fieldLabel } from './fieldkind';
-import { ApprovalRequest, RefusalNotice, SetTextAction, UserChannel } from './ports';
+import { ApprovalReason, ApprovalRequest, RefusalNotice, SetTextAction, UserChannel } from './ports';
 import { RawNode, RawScreen } from './result';
 import { isValidIban } from './rules';
+import { ValueType } from './rules/span';
 import { sinkVerdict, SinkVerdict } from './sink';
 import { handleEndAt } from './validate';
 import { Vault, VaultEntry } from './vault';
@@ -32,7 +33,12 @@ export interface RestoreRefused {
 
 export type RestoreResult = Restored | RestoreRefused;
 
-// Per value, the app it was first typed into without asking (its bound destination), for one task.
+// Values that go into a first app only with the owner's yes: an injected message can lead the planner to any app
+// with a field labelled for them, so the first destination is the owner's to name.
+const OWNER_FIRST_APP: ValueType[] = ['IBAN', 'CARD'];
+
+// Per value, the app it was first typed into without asking, or that the owner approved as its first app (its bound
+// destination), for one task.
 export class Destinations {
   private bound: Map<string, string> = new Map<string, string>();
 
@@ -67,6 +73,7 @@ export async function restoreType(
   const restored: string[] = [];
   const automatic: string[] = []; // handles typed without asking: bound to this app once the whole type is ok
   const asked: VaultEntry[] = [];
+  const reasons: ApprovalReason[] = []; // reasons[k] for asked[k]
   let i = 0;
   while (i < text.length) {
     const end = handleEndAt(text, i);
@@ -81,14 +88,15 @@ export async function restoreType(
       return refused('unknown_handle', handle, field, handle + ' is not in the vault');
     }
     const entry = hit.entry;
-    const verdict = verdictFor(entry, field, screen.app, destinations);
-    if (verdict === 'refuse') {
+    const judged = verdictFor(entry, field, screen.app, destinations);
+    if (judged.verdict === 'refuse') {
       return refuseAndShow(user, vault, entry, field, screen.app, 'wrong_field');
     }
-    if (verdict === 'allow') {
+    if (judged.verdict === 'allow') {
       automatic.push(handle);
     } else if (asked.indexOf(entry) < 0) {
       asked.push(entry);
+      reasons.push(judged.reason);
     }
     out += entry.value;
     restored.push(handle);
@@ -97,6 +105,7 @@ export async function restoreType(
   let note = '';
   if (asked.length > 0) {
     const request: ApprovalRequest = {
+      reason: requestReason(reasons),
       handle: asked.map((e: VaultEntry) => e.handle).join(' '),
       valueType: sharedType(asked),
       value: out,
@@ -113,6 +122,11 @@ export async function restoreType(
   for (const h of automatic) {
     destinations.bind(h, screen.app);
   }
+  for (let k = 0; k < asked.length; k++) {
+    if (reasons[k] === 'first_app') {
+      destinations.bind(asked[k].handle, screen.app);
+    }
+  }
   const set: SetTextAction = { type: 'set_text', target: action.target, value: out };
   const ok: Restored = { kind: 'ok', action: set, restoredHandles: restored, note: note };
   return ok;
@@ -128,22 +142,45 @@ function sharedType(entries: VaultEntry[]): string {
   return entries[0].type;
 }
 
+interface Judged {
+  verdict: SinkVerdict;
+  reason: ApprovalReason; // why 'ask' asks
+}
+
 // The sink policy for one value in this field: its type against the field kind, but never without the owner for a
 // value read from a password field, an IBAN read from a picture whose checksum fails (a likely misread: OCR
-// confidence does not tell), or in another app than the one it was first typed into without asking.
-function verdictFor(entry: VaultEntry, field: FieldKind, app: string, destinations: Destinations): SinkVerdict {
+// confidence does not tell), in another app than its bound one, or an IBAN or card number in its first app.
+function verdictFor(entry: VaultEntry, field: FieldKind, app: string, destinations: Destinations): Judged {
   const verdict = sinkVerdict(entry.type, field);
   if (verdict !== 'allow') {
-    return verdict;
+    return judged(verdict, 'free_field');
   }
   if (entry.originFieldKind === 'password') {
-    return 'ask';
+    return judged('ask', 'secret_origin');
   }
   if (entry.originFieldKind === IMAGE_ORIGIN && entry.type === 'IBAN' && !isValidIban(entry.value)) {
-    return 'ask';
+    return judged('ask', 'misread');
   }
   const bound = destinations.appOf(entry.handle);
-  return bound !== undefined && bound !== app ? 'ask' : 'allow';
+  if (bound !== undefined) {
+    return bound === app ? judged('allow', 'free_field') : judged('ask', 'other_app');
+  }
+  return OWNER_FIRST_APP.indexOf(entry.type) >= 0 ? judged('ask', 'first_app') : judged('allow', 'free_field');
+}
+
+function judged(verdict: SinkVerdict, reason: ApprovalReason): Judged {
+  const j: Judged = { verdict: verdict, reason: reason };
+  return j;
+}
+
+// One dialog for every value asked about: 'first_app' only when that is the reason for all of them.
+function requestReason(reasons: ApprovalReason[]): ApprovalReason {
+  for (const r of reasons) {
+    if (r !== 'first_app') {
+      return r;
+    }
+  }
+  return 'first_app';
 }
 
 // The phone's copy of a text with handles (a summary, a reason, a note): every handle the vault knows becomes its

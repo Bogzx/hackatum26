@@ -2,6 +2,7 @@ import {
   Action, HiddenCounts, OpenAppAction, RefusalNotice, LongPressAction, ScrollAction, StepOutcome, TapAction, TaskDone,
   TaskFailCause, TaskFailed, TaskPlannerError, TaskResult, TypeAction, WaitAction
 } from '../control/Protocol';
+import { Strings } from '../strings';
 
 export type AppNames = (app: string) => string;
 
@@ -137,6 +138,11 @@ export function intoField(label: string, fieldKind: string): string {
 // The approval dialog's question: which value, into what.
 export function approvalTitle(valueType: string, fieldKind: string): string {
   return `Type this ${valueName(valueType)} into ${fieldName(fieldKind)}?`;
+}
+
+// The question when an IBAN or card number would go into an app for the first time in the task: which app.
+export function firstAppTitle(valueType: string, appName: string): string {
+  return `${Strings.title}: type your ${valueName(valueType)} into ${appName}?`;
 }
 
 // A refusal's reason as a sentence.

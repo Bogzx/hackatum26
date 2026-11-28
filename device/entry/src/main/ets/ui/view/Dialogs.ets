@@ -1,5 +1,5 @@
 import { ApprovalMessage, AskMessage } from '../control/Protocol';
-import { approvalTitle, intoField } from '../session/Describe';
+import { approvalTitle, firstAppTitle, intoField } from '../session/Describe';
 import { agentSession, AgentSession } from '../session/AgentSession';
 import { Strings } from '../strings';
 import { Theme } from './Theme';
@@ -85,7 +85,15 @@ export struct ApprovalDialog {
       return '';
     }
     const request = (this.session.approval as ApprovalMessage).request;
-    return approvalTitle(request.valueType, request.fieldKind);
+    return request.reason === 'first_app' ? firstAppTitle(request.valueType, this.app()) :
+    approvalTitle(request.valueType, request.fieldKind);
+  }
+
+  // The request's reason as the id of the buttons' row, so a test driver tells the questions apart without reading
+  // text (a zero-size element does not show in the layout dump).
+  private reasonKey(): string {
+    return this.session.approval === undefined ? 'approval_reason' :
+      'approval_reason_' + (this.session.approval as ApprovalMessage).request.reason;
   }
 
   private handle(): string {
@@ -140,7 +148,7 @@ export struct ApprovalDialog {
           .backgroundColor(Theme.surface)
           .border({ width: 1, color: Theme.border })
           .onClick(() => this.session.decide(true))
-      }.width('100%')
+      }.id(this.reasonKey()).width('100%')
     }
     .id('approval_dialog')
     .alignItems(HorizontalAlign.Start)

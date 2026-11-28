@@ -36,7 +36,7 @@ describe('golden path 1: pay the landlord from the chat, blindfolded', () => {
   ];
 
   it('fills recipient, IBAN and amount with the real values and stops at the review screen', async () => {
-    const w = world(script);
+    const w = world(script, { approve: true });
     const r = await w.run(task);
     expect(r.kind).toBe('done');
     expect(w.reader.current()).toBe('bank-review');
@@ -45,6 +45,8 @@ describe('golden path 1: pay the landlord from the chat, blindfolded', () => {
     expect(w.reader.typedValue('bank-form', form.ids.get('field_iban')!)).toBe('DE89 3704 0044 0532 0130 00');
     expect(w.reader.typedValue('bank-form', form.ids.get('field_amount')!)).toBe('850.00 EUR');
     expect(w.user.refusals).toEqual([]);
+    // The IBAN's first app is the owner's to name: one question, for the bank; name and amount need none.
+    expect(w.user.approvals.map((a) => [a.reason, a.valueType, a.app])).toEqual([['first_app', 'IBAN', BANK]]);
   });
 
   it('no private value reaches the cloud but the known masker passes, and never the invoice\'s', async () => {
@@ -80,7 +82,7 @@ describe('golden path 1: pay the landlord from the chat, blindfolded', () => {
       const text = (element: string) => req.screen.nodes.find((n) => n.id === ids.get(element))!.text;
       return [text('review_name'), text('review_iban'), text('review_amount')];
     };
-    const right = world(script);
+    const right = world(script, { approve: true });
     await right.run(task);
     expect(review(right)).toEqual([h.name, h.iban, h.amount]);
 
@@ -90,7 +92,7 @@ describe('golden path 1: pay the landlord from the chat, blindfolded', () => {
       other = req.handles.find((x) => x.type === 'TEXT' && x.handle !== h.name)!.handle;
       return act({ type: 'type', target: byHint(req, 'Recipient name').id, text: other });
     };
-    const wrong = world(typo);
+    const wrong = world(typo, { approve: true });
     await wrong.run(task);
     expect(review(wrong)).toEqual([other, h.iban, h.amount]);
     expect(other).not.toBe(h.name);

@@ -12,7 +12,7 @@ import { NoImageText, NoOwnerSecrets, NoPiiDetector } from '../../../core/src/de
 import type { TaskResult } from '../../../core/src/result';
 import type { Blindfold } from '../../../core/src/wire';
 import { CHAT_BANK_PRIVATE, KNOWN_PASS, sentValues, unexpectedLeaks } from '../../../core/test/support/private';
-import { world, type World } from '../../../core/test/support/world';
+import { BANK, world, type World } from '../../../core/test/support/world';
 import { FakeClock } from '../../src/adapters/clock';
 import { MemoryCostLedger } from '../../src/adapters/costLedger';
 import { JsonlRecorder, parseJsonl } from '../../src/adapters/recorder';
@@ -42,7 +42,7 @@ interface Run {
   url: string;
 }
 
-async function run(script: string, sessionId: string, blindfold: Blindfold, injection?: string): Promise<Run> {
+async function run(script: string, sessionId: string, blindfold: Blindfold, injection?: string, approve = false): Promise<Run> {
   const loaded = loadScript(readFileSync(resolve(import.meta.dirname, script), 'utf8'));
   if (loaded.kind !== 'ok') throw new Error(loaded.message);
   const dataDir = await tempDir();
@@ -60,7 +60,7 @@ async function run(script: string, sessionId: string, blindfold: Blindfold, inje
   servers.push(server);
   const url = await listen(server);
 
-  const w = world([], { injection, approve: false });
+  const w = world([], { injection, approve });
   const result = await runTask(
     {
       screen: w.reader,
@@ -98,8 +98,9 @@ function typed(w: World, field: string): string | undefined {
 
 describe('golden path 1: pay the landlord from the chat, blindfolded, through the gateway', () => {
   it('fills the bank form with the real values while the gateway records only handles', async () => {
-    const r = await run('golden-1.jsonl', 'gp1', 'on');
+    const r = await run('golden-1.jsonl', 'gp1', 'on', undefined, true);
     expect(r.result.kind).toBe('done');
+    expect(r.w.user.approvals.map((a) => [a.reason, a.valueType, a.app])).toEqual([['first_app', 'IBAN', BANK]]);
     expect(r.w.reader.current()).toBe('bank-review');
     expect(typed(r.w, 'field_name')).toBe(NAME);
     expect(typed(r.w, 'field_iban')).toBe(IBAN);
