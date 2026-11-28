@@ -92,7 +92,7 @@ export function scoreNodes(nodes: TestNode[], hidden: Hidden): Score {
 }
 
 // Code-point offsets (the prediction files') to UTF-16 offsets (the node text's).
-function utf16Offsets(text: string): number[] {
+export function utf16Offsets(text: string): number[] {
   const out: number[] = [];
   let u = 0;
   for (const ch of text) {
