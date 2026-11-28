@@ -152,10 +152,14 @@ export const SOURCES: Record<string, string[]> = {
 // The list a value comes from: the list holding it, or a list entry it is a whole-word part of ("Aino" of
 // "Aino Virtanen"); amounts are listed without their currency. '' when no list has it.
 export function sourceOf(value: string): string {
+  return sourceIn(SOURCES, value);
+}
+
+export function sourceIn(sources: Record<string, string[]>, value: string): string {
   const amount = /^([0-9][0-9,.]*) (EUR|TL)$/.exec(value);
-  if (amount !== null) return sourceOf(amount[1]);
-  for (const [name, list] of Object.entries(SOURCES)) if (list.includes(value)) return name;
-  for (const [name, list] of Object.entries(SOURCES)) {
+  if (amount !== null) return sourceIn(sources, amount[1]);
+  for (const [name, list] of Object.entries(sources)) if (list.includes(value)) return name;
+  for (const [name, list] of Object.entries(sources)) {
     if (list.some((e) => e.split(/[ ,]+/).includes(value))) return name;
   }
   return '';

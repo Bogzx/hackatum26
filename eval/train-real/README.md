@@ -24,7 +24,7 @@ for this set, and none is a value of the frozen test set (`eval/testset`) or the
    contact appear three times each with different values; three empty note titles get a title a user would write.
 4. `npm run realdev:build` writes the file from the spec; the test suite checks the committed file is exactly what
    the spec builds, that it holds no identifying value of either test set, and that no screen overlaps a frozen
-   dump by half or more.
+   dump by half or more. The same test checks realdev and train-real share no dump.
 
 Disjointness, checked on the published file:
 

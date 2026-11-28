@@ -1,5 +1,6 @@
 // npm run testset:score -- [--pred <name>=<file.jsonl>]... [--threshold <t>] [--budget <words>] [--leaks]
-// [--types free-text|NAME,ORG,...]: also report the values of those gold types leaked.
+// [--types free-text|NAME,ORG,...]: also report the values of those gold types leaked. [--dir <set dir>]: score
+// another set in this format (the dev set: npm run realdev:score).
 // Scores today's masker (the floor) on the frozen test set, then each prediction file alone and on top of the
 // floor (the product: floor + model), at --threshold (default 0.5) and at matched over-masking: the threshold at
 // which the system hides at most as many harmless words as the floor (or --budget words). No model calls.
@@ -12,6 +13,7 @@ const preds: [string, string][] = [];
 let threshold = 0.5;
 let budgetArg: number | undefined = undefined;
 let showLeaks = false;
+let dir: string | undefined = undefined;
 let subset: Subset | undefined = undefined;
 for (let i = 0; i < args.length; i++) {
   const a = args[i];
@@ -23,6 +25,7 @@ for (let i = 0; i < args.length; i++) {
   } else if (a === '--threshold') threshold = Number(args[++i]);
   else if (a === '--budget') budgetArg = Number(args[++i]);
   else if (a === '--leaks') showLeaks = true;
+  else if (a === '--dir') dir = args[++i] ?? '';
   else if (a === '--types') {
     const r = parseSubset(args[++i] ?? '');
     if (r.kind !== 'ok') fail(r.reason);
@@ -36,7 +39,7 @@ function fail(msg: string): never {
   process.exit(2);
 }
 
-const set = loadTestSet();
+const set = loadTestSet(dir);
 const floor = runFloor(set);
 if (floor.kind !== 'ok') fail(`the floor's output could not be aligned on: ${floor.ids.join(', ')}`);
 const floorScore = scoreNodes(set.nodes, floor.hidden);
