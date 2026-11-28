@@ -135,6 +135,25 @@ describe('quantities and settings on screen', () => {
   });
 });
 
+describe('clock times', () => {
+  // Owner, 2026-11-28: the agent must see the time of an event to set a time picker or an alarm; a time of day alone
+  // says little about anyone. Dates stay masked.
+  it('a time of day stays readable in a message and on a calendar form, so the agent can set it; the date stays masked', () => {
+    const vault = new Vault();
+    const mask = (t: string) => maskText(t, vault, words, origin);
+    expect(mask('Dinner on Friday 19:30, see you')).toBe('Dinner on Friday 19:30, see you');
+    expect(mask('6:30 PM')).toBe('6:30 PM');
+    expect(mask('7:05:30 am')).toBe('7:05:30 am');
+    expect(mask('November 28 5:30 PM')).toMatch(/^<DATE_\d+> 5:30 PM$/);
+    expect(mask('on 28.11.2026 at 14:02')).toMatch(/^on <DATE_\d+> at 14:02$/);
+  });
+
+  it('a time in the task stays readable, so the planner can set it (the Mate lost "7:15" as <DATE_1>)', () => {
+    expect(task('set an alarm for 7:15')).toBe('set an alarm for 7:15');
+    expect(task('remind me at 7:15 to call the plumber')).toContain('at 7:15 to call');
+  });
+});
+
 describe('versions and single counts', () => {
   it('an app version stays readable, so the agent can tell whether an update arrived', () => {
     const shown = ['2.3.0', 'Version 5.12.4 → 5.13.0', 'Build 7.1.205'];
@@ -316,7 +335,7 @@ describe('stock app chrome', () => {
   it('the Chinese labels a stock app shows untranslated stay readable, so a new note can be told from the others', () => {
     const out = texts(newNoteDump);
     expect(out).toContain('标题');
-    expect(out.some((t) => /^今天 <DATE_\d+>$/.test(t))).toBe(true);
+    expect(out.some((t) => /^今天 [0-2]?[0-9]:[0-5][0-9]$/.test(t))).toBe(true); // "today" and a clock time
     for (const label of ['样式', '相册', '未分类']) {
       expect(maskText(label, new Vault(), words, origin)).toBe(label);
     }

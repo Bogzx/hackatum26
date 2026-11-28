@@ -87,8 +87,9 @@ describe('email, URL, phone, date, amount and digit rules', () => {
     expect(found('bis 01.12.2026')).toEqual(['DATE:01.12.2026']);
     expect(found('do 1 grudnia 2026')).toEqual(['DATE:1 grudnia 2026']);
     expect(found('by 1 December 2026')).toEqual(['DATE:1 December 2026']);
-    expect(found('27.11. 22:14')).toEqual(['DATE:27.11.', 'DATE:22:14']);
-    expect(found('at 7:05:30')).toEqual(['DATE:7:05:30']);
+    // A clock time is no date (the masker keeps it readable: overmasking.test.ts "clock times").
+    expect(found('27.11. 22:14').filter((f) => f.startsWith('DATE'))).toEqual(['DATE:27.11.']);
+    expect(found('at 7:05:30').filter((f) => f.startsWith('DATE'))).toEqual([]);
   });
 
   it('money amounts with a currency, in EU and UK notation', () => {
