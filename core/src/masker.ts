@@ -499,7 +499,8 @@ function quantities(text: string, found: Span[]): Span[] {
       continue;
     }
     let j = digitsEnd(text, i);
-    const cued = VERSION_CUES.indexOf(wordBefore(text, i).toLowerCase()) >= 0 ? versionShapeEnd(text, i) : -1;
+    const cued = VERSION_CUES.indexOf(wordBefore(text, i).toLowerCase()) >= 0 ? versionShapeEnd(text, i) :
+      buildTaggedEnd(text, i);
     if (cued > 0) {
       if (found.filter((s: Span) => s.start < cued && i < s.end &&
         (s.type !== 'NUM' && s.type !== 'DATE' || s.start < i || s.end > cued)).length === 0) {
@@ -554,6 +555,16 @@ function versionShapeEnd(text: string, i: number): number {
     }
   }
   return isWordCharAt(text, k) || (text.charAt(k) === '.' && isDigitAt(text, k + 1)) ? -1 : k;
+}
+
+// A version that says so itself: four or more dotted numbers and a "(build)" number ("7.0.0.39(26)"); -1 otherwise.
+function buildTaggedEnd(text: string, i: number): number {
+  const end = versionShapeEnd(text, i);
+  if (end < 0 || text.charAt(end - 1) !== ')') {
+    return -1;
+  }
+  const dots = text.substring(i, text.indexOf('(', i)).split('.').length - 1;
+  return dots >= 3 ? end : -1;
 }
 
 // A screen value that is only a version ("7.0.0.39") in a row whose label names one ("Software version": a text

@@ -305,13 +305,15 @@ describe('stock app chrome', () => {
 
   it('a version number next to its name stays readable, so the agent can report what the phone runs', () => {
     expect(texts(aboutDump)).toContain('7.0.0.39');
+    expect(texts(aboutDump)).toContain('7.0.0.39(26)');
     for (const t of ['A web browser for OpenHarmony 6.1 (API 23)', 'Version 7.0.0.39', 'Build 7.0.0.39(26)']) {
       expect(maskText(t, new Vault(), words, origin)).toBe(t);
     }
   });
 
   it('a dotted number with no version name before it stays masked: an IP address, a code, an amount', () => {
-    for (const [t, digits] of [['Server 192.168.4.20', '168'], ['my code is 7.0.0.39', '39'], ['version: owes me 45.50', '45']]) {
+    for (const [t, digits] of [['Server 192.168.4.20', '168'], ['my code is 7.0.0.39', '39'], ['version: owes me 45.50', '45'],
+      ['call 49.151.234(56)', '151'], ['room 12.5(3)', '12']]) {
       expect(maskText(t, new Vault(), words, origin)).not.toContain(digits);
     }
   });
