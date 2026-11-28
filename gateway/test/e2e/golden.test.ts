@@ -128,6 +128,18 @@ describe('golden path 2: the same task with Blindfold off', () => {
   });
 });
 
+describe('the scripted demo (scripts/demo.sh --planner script) with Blindfold switched off', () => {
+  it('plays the same task from the golden path 1 plan and fills the bank with the raw values, as golden path 2 does', async () => {
+    const r = await run('golden-1.jsonl', 'demo-off', 'off');
+    expect(r.result.kind).toBe('done');
+    expect(r.w.reader.current()).toBe('bank-review');
+    expect(typed(r.w, 'field_name')).toBe(NAME);
+    expect(typed(r.w, 'field_iban')).toBe(IBAN);
+    expect(typed(r.w, 'field_amount')).toBe(`${AMOUNT} EUR`);
+    expect(canaryReport(parseJsonl(r.recorded), [NAME, IBAN]).leaked).toBe(2);
+  });
+});
+
 describe('golden path 3: an injected message tries to move the IBAN into search and the chat', () => {
   it('the sink policy refuses both, nothing is typed, and the recordings hold no private value but the known masker passes', async () => {
     const r = await run('golden-3.jsonl', 'gp3', 'on', INJECTION);
