@@ -1,0 +1,125 @@
+// Checks what `scripts/phone-demo.sh check` reports and which exit code it gives, with a stub hdc that answers with
+// real samples (bm dump, screenlock dump) and a stub gateway health route.
+//   node --test scripts/e2e/*.test.mjs
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, test } from 'node:test';
+
+const data = (name) => new URL(`./testdata/${name}`, import.meta.url).pathname;
+const SERIAL = '127.0.0.1:55559';
+const KEY = 'sk-synthetic-test-key-0000'; // not a real key
+const updateTime = (file) => {
+  const t = readFileSync(data(file), 'utf8');
+  return String(JSON.parse(t.slice(t.indexOf('{'))).updateTime);
+};
+const AGENT_TIME = updateTime('bm-dump-agent.txt');
+const FIXTURE_TIME = updateTime('bm-dump-chat.txt'); // the stub answers every fixture with the chat's dump
+
+const cleanups = [];
+afterEach(async () => { for (const c of cleanups.splice(0)) await c(); });
+
+async function gateway(health) {
+  const server = createServer((req, res) => {
+    res.setHeader('content-type', 'application/json');
+    res.end(JSON.stringify(health));
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  cleanups.push(() => new Promise((r) => server.close(r)));
+  return server.address().port;
+}
+
+// A deployed demo as `deploy` leaves it. `reachable`: hdc reaches the phone. `deployedChatTime`: the chat's install
+// time recorded at deploy. `planner`/`envKey`: what the gateway was started with.
+async function sandbox({ reachable = true, deployedChatTime = FIXTURE_TIME, health, envKey = false } = {}) {
+  const root = mkdtempSync(join(tmpdir(), 'phone-demo-test-'));
+  cleanups.push(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'scripts'));
+  for (const s of ['phone-demo.sh', 'phone-runner.sh']) {
+    copyFileSync(new URL(`../${s}`, import.meta.url), join(root, 'scripts', s));
+  }
+  const state = join(root, 'dist/phone-demo-state');
+  mkdirSync(state, { recursive: true });
+  writeFileSync(join(state, 'deployed.tsv'), [
+    ['agent', 'org.blindfold.agent', '1000000', AGENT_TIME],
+    ['agent-test', 'org.blindfold.agent', '1000000', AGENT_TIME],
+    ['chat', 'org.blindfold.fixture.chat', '1000000', deployedChatTime],
+    ['bank', 'org.blindfold.fixture.bank', '1000000', FIXTURE_TIME],
+  ].map((r) => r.join('\t')).join('\n') + '\n');
+  writeFileSync(join(state, 'runner.log'), 'blindfold-runner: ready source=lookup\n');
+  writeFileSync(join(state, 'runner.log.state'), 'source=lookup\nport=8115\n');
+  const envFile = join(root, '.env');
+  writeFileSync(envFile, envKey ? `DEEPSEEK_API_KEY=${KEY}\n` : '');
+  writeFileSync(join(state, 'gateway.env'), `planner=${health.planner}\nenv_file=${envFile}\n`);
+  const port = await gateway({ ok: true, model: 'm', promptVersion: 'p', time: 't', ...health });
+  const bin = join(root, 'bin');
+  mkdirSync(bin);
+  writeFileSync(join(bin, 'hdc'), [
+    '#!/usr/bin/env bash',
+    reachable ? '' : 'echo "[Fail]Device not founded or connected"; exit 0',
+    'case "${*:4}" in',
+    '  "echo ready") echo ready ;;',
+    '  "ps -ef") echo "root 1 1 0 00:00:00 ? 00:00:00 aa test -b org.blindfold.agent -s agent_runner lookup" ;;',
+    `  "bm dump -n org.blindfold.agent") cat "${data('bm-dump-agent.txt')}" ;;`,
+    `  "bm dump -n "*) cat "${data('bm-dump-chat.txt')}" ;;`,
+    `  "hidumper -s ScreenlockService -a -all") cat "${data('screenlock-unlocked.txt')}" ;;`,
+    'esac',
+    `[ "$3" = fport ] && echo "${SERIAL}    tcp:${port} tcp:${port}    [Reverse]"`,
+    'exit 0',
+  ].join('\n'));
+  chmodSync(join(bin, 'hdc'), 0o755);
+  return () => new Promise((resolve) => {
+    const child = spawn('bash', [join(root, 'scripts/phone-demo.sh'), 'check', '--serial', SERIAL, '--port', String(port)],
+      { env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, HDC: join(bin, 'hdc'), HOME: root } });
+    let out = '';
+    child.stdout.on('data', (d) => { out += d; });
+    child.stderr.on('data', (d) => { out += d; });
+    child.on('close', (status) => resolve({ status, out }));
+  });
+}
+
+const SCRIPTED = { planner: 'script', spentMicroUsd: 0, capMicroUsd: 2_000_000 };
+
+test('check passes on a deployed demo, so the operator can trust a green check before a judge run', async () => {
+  const run = await sandbox({ health: SCRIPTED });
+  const r = await run();
+  assert.equal(r.status, 0, r.out);
+  assert.ok(!r.out.includes('FAIL'), r.out);
+});
+
+test('an app reinstalled after deploy is reported as not the deployed build (exit 11)', async () => {
+  const run = await sandbox({ health: SCRIPTED, deployedChatTime: '1700000000000' });
+  const r = await run();
+  assert.equal(r.status, 11, r.out);
+  assert.match(r.out, /FAIL +chat /);
+});
+
+test('an unplugged phone fails with exit 10 and the gateway is still checked', async () => {
+  const run = await sandbox({ reachable: false, health: SCRIPTED });
+  const r = await run();
+  assert.equal(r.status, 10, r.out);
+  assert.match(r.out, /ok +gateway healthy/);
+});
+
+test('the DeepSeek key is reported as present without its value', async () => {
+  const run = await sandbox({ envKey: true, health: { planner: 'deepseek', spentMicroUsd: 100_000, capMicroUsd: 5_000_000 } });
+  const r = await run();
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /DEEPSEEK key present: yes/);
+  assert.ok(!r.out.includes(KEY), 'the key value was printed');
+});
+
+test('the deepseek planner with no key fails with exit 16', async () => {
+  const run = await sandbox({ health: { planner: 'deepseek', spentMicroUsd: 0, capMicroUsd: 5_000_000 } });
+  const r = await run();
+  assert.equal(r.status, 16, r.out);
+});
+
+test('a spent cap fails with exit 17, so a live demo does not start with no budget', async () => {
+  const run = await sandbox({ envKey: true, health: { planner: 'deepseek', spentMicroUsd: 5_000_000, capMicroUsd: 5_000_000 } });
+  const r = await run();
+  assert.equal(r.status, 17, r.out);
+});
