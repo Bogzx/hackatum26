@@ -15,6 +15,12 @@
   --success: #166534;
   --success-soft: #e7f5ec;
   --mark: #fde68a;
+  --src-model: #5b21b6;
+  --src-model-soft: #ede9fe;
+  --src-image: #9a3412;
+  --src-image-soft: #ffedd5;
+  --src-owner: #9d174d;
+  --src-owner-soft: #fce7f3;
   --bezel: #2a2f36;
   --radius: 8px;
   --radius-sm: 4px;
@@ -102,6 +108,10 @@ h1 {
 
 .types .handle {
   font-size: 12px;
+}
+
+.types[hidden] {
+  display: none;
 }
 
 .status {
@@ -515,6 +525,24 @@ h1 {
   background: var(--handle-soft);
   color: var(--handle);
   white-space: nowrap;
+}
+
+/* What masked the value, when it was not a rule or a name run: the on-device model, a photo, the owner's details. */
+.handle.src-model {
+  background: var(--src-model-soft);
+  color: var(--src-model);
+  box-shadow: inset 0 0 0 1px var(--src-model);
+}
+
+.handle.src-image {
+  background: var(--src-image-soft);
+  color: var(--src-image);
+  box-shadow: inset 0 0 0 1px var(--src-image);
+}
+
+.handle.src-owner {
+  background: var(--src-owner-soft);
+  color: var(--src-owner);
 }
 
 mark {

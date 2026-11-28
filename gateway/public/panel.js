@@ -1,7 +1,7 @@
 // "What the cloud saw": a live view of every request the gateway recorded. Each step's screen is drawn as a
 // wireframe from the node bounds the phone sent; the exact bytes stay one click away as the evidence.
 // Recorded text comes from app screens and is untrusted, so it is only ever inserted as text nodes, never as HTML.
-import { alignSteps, appName, approvedOnPhone, approvedSteps, comparePair, handleTypes, hasFlag, outcomeNote, refusedSteps, layoutScreen, matchedIn, nodeLabel, screenBounds, sessionName, sessionStart, splitNotes } from './steps.js';
+import { alignSteps, appName, approvedOnPhone, approvedSteps, comparePair, handleSources, handleTypes, hasFlag, outcomeNote, refusedSteps, layoutScreen, matchedIn, nodeLabel, screenBounds, sessionName, sessionStart, splitNotes } from './steps.js';
 
 const POLL_MS = 1000;
 const SCRIPTED = 'Scripted planner, no model';
@@ -37,6 +37,8 @@ const state = {
   starts: new Map(),
   // Session id → steps the phone refused, and the record count it was counted at.
   refused: new Map(),
+  // Handle → what on the phone masked it, in the selected session (empty for phones that don't say).
+  sources: new Map(),
   // The newest Blindfold-on and Blindfold-off runs of one task, and the compare view while it is open.
   pair: { kind: 'none' },
   compare: null,
@@ -88,31 +90,47 @@ function countHits(texts) {
   return hits;
 }
 
-function withHandles(text) {
+// What masked a value, as the key and a chip's tooltip say it. Rule and name-run chips look as they always did.
+const SOURCE_NAMES = {
+  owner: 'your saved details', model: 'on-device model', image: 'read from a photo', rule: 'rules', 'name-run': 'name pattern',
+};
+const MARKED_SOURCES = ['owner', 'model', 'image'];
+
+function handleChip(handle, sources) {
+  const source = sources.get(handle);
+  const marked = MARKED_SOURCES.includes(source);
+  return el(
+    'span',
+    { class: marked ? `handle src-${source}` : 'handle', title: source ? `Masked by: ${SOURCE_NAMES[source]}` : undefined },
+    handle,
+  );
+}
+
+function withHandles(text, sources) {
   const parts = [];
   let last = 0;
   for (const match of text.matchAll(HANDLE)) {
     if (match.index > last) parts.push(text.slice(last, match.index));
-    parts.push(el('span', { class: 'handle' }, match[0]));
+    parts.push(handleChip(match[0], sources));
     last = match.index + match[0].length;
   }
   if (last < text.length) parts.push(text.slice(last));
   return parts;
 }
 
-// Text with search matches in <mark> and handles as chips.
-function rich(text) {
+// Text with search matches in <mark> and handles as chips, marked by what masked them in the selected session.
+function rich(text, sources = state.sources) {
   const pattern = queryPattern();
-  if (pattern === null) return withHandles(text);
+  if (pattern === null) return withHandles(text, sources);
   const parts = [];
   let last = 0;
   for (const match of text.matchAll(pattern)) {
     if (match[0] === '') continue;
-    if (match.index > last) parts.push(...withHandles(text.slice(last, match.index)));
+    if (match.index > last) parts.push(...withHandles(text.slice(last, match.index), sources));
     parts.push(el('mark', {}, match[0]));
     last = match.index + match[0].length;
   }
-  if (last < text.length) parts.push(...withHandles(text.slice(last)));
+  if (last < text.length) parts.push(...withHandles(text.slice(last), sources));
   return parts;
 }
 
@@ -537,7 +555,7 @@ function sessionButton(session) {
       'aria-current': session.id === state.selected ? 'true' : 'false',
       onclick: () => selectSession(session.id, session.id !== state.sessions[0]?.id),
     },
-    el('span', { class: 'session-task' }, title ? rich(title) : 'Task not received'),
+    el('span', { class: 'session-task' }, title ? rich(title, new Map()) : 'Task not received'),
     el(
       'span',
       { class: 'session-row' },
@@ -580,6 +598,21 @@ function renderTypes() {
   line.replaceChildren(
     ...types.map(({ type, count }) =>
       el('span', {}, el('span', { class: 'handle' }, `<${type}_n>`), ` ${TYPE_NAMES[type] ?? type.toLowerCase()} ×${count}`),
+    ),
+  );
+  renderSources();
+}
+
+/** What on the phone masked the selected session's handles, e.g. "on-device model ×3", with each chip's marking. */
+function renderSources() {
+  const line = document.getElementById('handle-sources');
+  const { byHandle, counts } = state.compare || state.selected === REJECTED ? { byHandle: new Map(), counts: [] } : handleSources(state.records);
+  state.sources = byHandle;
+  line.hidden = counts.length === 0;
+  line.replaceChildren(
+    el('span', { class: 'label' }, 'Masked by'),
+    ...counts.map(({ source, count }) =>
+      el('span', {}, el('span', { class: MARKED_SOURCES.includes(source) ? `handle src-${source}` : 'handle' }, SOURCE_NAMES[source]), ` ×${count}`),
     ),
   );
 }
