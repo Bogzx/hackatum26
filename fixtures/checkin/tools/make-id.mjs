@@ -2,6 +2,7 @@
 // A Utopia SPECIMEN identity card with anyone's made-up details, for the ID-scan demo: asks for surname, given
 // names, date of birth and address (or takes them as flags), draws the card with a random document number and
 // expiry, and pushes it into an emulator's Download folder, where Add from photo's file picker finds it.
+// The cards it pushed earlier are removed from Download first (only those: it keeps their names in .make-id.txt).
 // Needs Node 22+, ImageMagick 7 (`magick`), the Noto Sans fonts, and hdc for the push.
 //
 //   node fixtures/checkin/tools/make-id.mjs --serial 127.0.0.1:55564
@@ -18,17 +19,12 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
-import { checkPerson, drawCard, FONT_FILES, randomDocument } from './idcard.mjs';
+import { askPerson, checkPerson, drawCard, FONT_FILES, madeCards, PROMPTS, randomDocument } from './idcard.mjs';
 
 const DOWNLOAD = '/storage/media/100/local/files/Docs/Download';
-const PROMPTS = [
-  ['surname', 'Surname'],
-  ['given', 'Given names'],
-  ['birth', 'Date of birth (DD.MM.YYYY)'],
-  ['address', 'Address (street and number, post code and city)'],
-];
+// The cards make-id pushed, one name per line; not an image, so the file picker does not list it.
+const MANIFEST = `${DOWNLOAD}/.make-id.txt`;
 const ERRORS = {
   empty: 'is empty',
   letters: 'may hold only Latin letters (accents and umlauts too), spaces, hyphens and apostrophes',
@@ -63,17 +59,6 @@ function hdcPath(flag) {
   return existsSync(fallback) ? fallback : '';
 }
 
-async function ask(values) {
-  const rl = createInterface({ input: process.stdin, output: process.stdout });
-  try {
-    for (const [key, prompt] of PROMPTS) {
-      while (values[key] === undefined || values[key].trim() === '') values[key] = await rl.question(`${prompt}: `);
-    }
-  } finally {
-    rl.close();
-  }
-}
-
 const { values } = parseArgs({
   options: {
     surname: { type: 'string' }, given: { type: 'string' }, birth: { type: 'string' }, address: { type: 'string' },
@@ -87,7 +72,9 @@ if (!values['no-push'] && !values.serial) die(2, 'pass --serial HOST:PORT (insta
 if (spawnSync('magick', ['-version']).status !== 0) die(2, 'ImageMagick 7 (magick) is not on PATH');
 for (const f of FONT_FILES) if (!existsSync(f)) die(2, `font missing: ${f} (Debian: fonts-noto-core, fonts-noto-mono)`);
 
-if (PROMPTS.some(([k]) => values[k] === undefined)) await ask(values);
+if (PROMPTS.some(([k]) => values[k] === undefined) && !(await askPerson(values, process.stdin, process.stdout))) {
+  die(2, 'the input ended before all four answers');
+}
 const checked = checkPerson(values);
 if (checked.kind === 'invalid') {
   const names = Object.fromEntries(PROMPTS);
@@ -109,10 +96,14 @@ if (values.json) writeFileSync(values.json, JSON.stringify(card, null, 1) + '\n'
 if (!values['no-push']) {
   const hdc = hdcPath(values.hdc);
   if (!hdc) die(2, 'hdc not found: pass --hdc PATH or set HDC');
+  const shell = (command) => execFileSync(hdc, ['-t', values.serial, 'shell', command], { encoding: 'utf8' });
   try {
+    // The cards make-id pushed before go first (only those), so the picker shows the new card and no clutter.
+    for (const old of madeCards(shell(`cat ${MANIFEST} 2>/dev/null`))) shell(`rm -f ${DOWNLOAD}/${old}`);
     const out = execFileSync(hdc, ['-t', values.serial, 'file', 'send', file, `${DOWNLOAD}/${values.name}`],
       { encoding: 'utf8' });
     if (!/finish|success/i.test(out)) die(3, `push to ${values.serial} failed: ${out.trim()}`);
+    shell(`echo ${values.name} > ${MANIFEST}`);
   } catch (err) {
     die(3, `push to ${values.serial} failed: ${err.message}`);
   }

@@ -2,12 +2,13 @@
 // can read, with a machine-readable zone whose check digits hold and names transliterated as ICAO 9303 writes them.
 //   node --test scripts/e2e/make-id.test.mjs
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import {
-  addressLines, checkDigit, checkPerson, mrzName, printedName, randomDocument, td1,
+  addressLines, checkDigit, checkPerson, madeCards, mrzName, printedName, randomDocument, td1,
 } from '../../fixtures/checkin/tools/idcard.mjs';
 import { fieldResults } from '../../fixtures/checkin/tools/golden9-people.mjs';
 import { idCardOf, importFailure, oomKills, parseLayout, pickerShown, specimenLeaks } from './golden.mjs';
@@ -90,6 +91,12 @@ test('the document number and expiry are random but repeatable from one generato
   assert.deepEqual(randomDocument(random), a);
 });
 
+test("a judge card's document number has no 0, O or 8, which the phone reads as O, 0 or &", () => {
+  let x = 0.1;
+  const random = () => (x = (x * 7.3 + 0.17) % 1);
+  for (let i = 0; i < 200; i++) assert.doesNotMatch(randomDocument(random).document, /[0O8]/);
+});
+
 test('golden path 9 checks the card make-id drew when GOLDEN9_CARD names its JSON, else the fixed specimen', () => {
   const dir = mkdtempSync(join(tmpdir(), 'make-id-test-'));
   const json = join(dir, 'card.json');
@@ -155,4 +162,36 @@ test('a card word inside another word is no leak: LENA in "bundle name", SAMPLE 
   assert.equal(specimenLeaks('{"text":"sample harbour"}', card).address, 2);
   assert.equal(specimenLeaks('{"text":"03071988"}', card).birth, 1);
   assert.equal(specimenLeaks('{"text":"bundle name"}', { ...card, given: 'LENA' }).given, 0);
+});
+
+// A judge types the four answers at a terminal, or a stage script pipes them in: both must reach the card.
+const ASK = `import { askPerson } from ${JSON.stringify(new URL('../../fixtures/checkin/tools/idcard.mjs', import.meta.url).href)};
+const values = {};
+await askPerson(values, process.stdin, process.stdout);
+console.log('\\nANSWERS ' + JSON.stringify(values));`;
+const ANSWERS = 'Weiß\nJörg\n15.11.1975\nMusterstraße 12a, 10115 Musterstadt\n';
+const WANT = { surname: 'Weiß', given: 'Jörg', birth: '15.11.1975', address: 'Musterstraße 12a, 10115 Musterstadt' };
+const answers = (out) => JSON.parse(/ANSWERS (.*)/.exec(out)?.[1] ?? 'null');
+
+test('make-id takes all four answers piped into it, not only the first', () => {
+  const run = spawnSync(process.execPath, ['--input-type=module', '-e', ASK], { input: ANSWERS, encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr);
+  assert.deepEqual(answers(run.stdout), WANT);
+});
+
+test('make-id takes the four answers typed at a terminal', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'make-id-tty-'));
+  const script = join(dir, 'ask.mjs');
+  writeFileSync(script, ASK);
+  const run = spawnSync('script', ['-qec', `${process.execPath} ${script}`, '/dev/null'],
+    { input: ANSWERS, encoding: 'utf8', timeout: 20_000 });
+  assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
+  assert.deepEqual(answers(run.stdout.replace(/\r/g, '')), WANT);
+  assert.match(run.stdout, /Surname: .*\n?.*Given names: /s);
+});
+
+test('make-id clears only the cards it pushed before from the Download folder, never a path or another file', () => {
+  assert.deepEqual(madeCards('my-id.png\nid-3.png\n'), ['my-id.png', 'id-3.png']);
+  assert.deepEqual(madeCards('../secret.png\nphoto.jpg\n/etc/x.png\n\nmy id.png\nok.png'), ['ok.png']);
+  assert.deepEqual(madeCards(''), []);
 });

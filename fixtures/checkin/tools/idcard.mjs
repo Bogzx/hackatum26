@@ -3,6 +3,7 @@
 // (ImageMagick 7 `magick`, Noto Sans fonts). Used by make-specimens.mjs (the fixed specimen) and make-id.mjs (a
 // card with anyone's made-up details). Importing it runs nothing.
 import { execFileSync } from 'node:child_process';
+import { createInterface } from 'node:readline';
 
 const FONTS = '/usr/share/fonts/truetype/noto';
 const REG = `${FONTS}/NotoSans-Regular.ttf`;
@@ -131,8 +132,9 @@ export function checkPerson(input, nowYear = new Date().getUTCFullYear()) {
   };
 }
 
-// Document numbers use the letters and digits of German ID numbers (no vowels, nothing that reads like another).
-const DOC_CHARS = 'CFGHJKLMNPRTVWXYZ0123456789';
+// Document numbers use the letters and digits of German ID numbers (no vowels, nothing that reads like another),
+// without 0 and 8, which the phone reads as O and &: a judge's card should read cleanly on stage.
+const DOC_CHARS = 'CFGHJKLMNPRTVWXYZ12345679';
 
 /** A random document number, expiry date (2029-2036) and sex marker, from `random` (0 <= x < 1). */
 export function randomDocument(random = Math.random) {
@@ -191,4 +193,40 @@ export function cardArgs(p) {
 export function drawCard(p, file) {
   execFileSync('magick', [...cardArgs(p), '-strip', '-depth', '8', file]);
   return td1(p);
+}
+
+export const PROMPTS = [
+  ['surname', 'Surname'],
+  ['given', 'Given names'],
+  ['birth', 'Date of birth (DD.MM.YYYY)'],
+  ['address', 'Address (street and number, post code and city)'],
+];
+
+/**
+ * Asks for each of PROMPTS still missing in `values` (an empty answer asks again), from a terminal or from piped
+ * lines: answers are read from the line iterator, which keeps lines that arrive before their prompt (rl.question
+ * drops them, so a pipe answered only the first). Returns false when the input ends before every answer.
+ */
+export async function askPerson(values, input, output) {
+  const rl = createInterface({ input, output });
+  const lines = rl[Symbol.asyncIterator]();
+  try {
+    for (const [key, prompt] of PROMPTS) {
+      while (values[key] === undefined || values[key].trim() === '') {
+        rl.setPrompt(`${prompt}: `);
+        rl.prompt();
+        const next = await lines.next();
+        if (next.done) return false;
+        values[key] = next.value;
+      }
+    }
+    return true;
+  } finally {
+    rl.close();
+  }
+}
+
+/** The card files a manifest names, as make-id wrote them: plain file names ending in .png, nothing else. */
+export function madeCards(manifest) {
+  return manifest.split('\n').map((l) => l.trim()).filter((l) => /^[\w.-]+\.png$/.test(l) && !l.startsWith('.'));
 }
