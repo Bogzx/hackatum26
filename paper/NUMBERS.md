@@ -592,3 +592,4 @@ machine only. Rows proposed by r3-prior for r5-arch.
 | Term 3 at omega 2, means for eta 0, 10, 100, 1000 | 229.6, 231.2, 235.8, 237.6 | `ml/formula/results/devhard-loao-curve.csv` | formula |
 | Device term: devhard candidates with chrome evidence (k- > 0), of them personal | 320, 0 | `ml/formula/RESULTS.md` | formula |
 | realdev at the floor's budget 51: floor; floor + E6; floor + rule (of 63 excl. clock times); personal candidates on realdev | 3/63; 2/63; 1/63; 9 of 444 | `ml/formula/RESULTS.md` "Check on realdev" | formula |
+| Registered frozen score: scoring core; budget (the floor's harmless words hidden at that core); primary endpoint | `a8fa3d9`; 57 of 584; values leaked excluding clock-time-only dates, of 160, strictly fewer than floor + E6 | `ml/formula/PREREG.md` "The command", "The test"; row "E6, frozen set: the floor at `a8fa3d9`" above | formula |
