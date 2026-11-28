@@ -1,0 +1,90 @@
+import { agentSession, AgentSession } from '../session/AgentSession';
+import { Strings } from '../strings';
+import { Theme } from './Theme';
+
+@ComponentV2
+export struct Header {
+  @Local session: AgentSession = agentSession;
+
+  private gatewayText(): string {
+    if (this.session.gateway === 'checking') {
+      return Strings.gatewayChecking;
+    }
+    return this.session.gateway === 'reachable' ? Strings.gatewayReachable : Strings.gatewayUnreachable;
+  }
+
+  private ink(): string {
+    return this.session.blindfold ? Theme.text : Theme.onDanger;
+  }
+
+  private dot(): string {
+    if (this.session.gateway === 'checking') {
+      return Theme.border;
+    }
+    return this.session.gateway === 'reachable' ? Theme.online : Theme.offline;
+  }
+
+  build() {
+    Column({ space: 6 }) {
+      Row({ space: 8 }) {
+        Text(Strings.title)
+          .id('header_title')
+          .fontSize(20)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(this.ink())
+          .layoutWeight(1)
+        Text(Strings.demoBuild)
+          .id('demo_build_tag')
+          .fontSize(12)
+          .fontColor(Theme.warning)
+          .backgroundColor(Theme.warningSurface)
+          .borderRadius(6)
+          .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+      }.width('100%')
+
+      Row({ space: 8 }) {
+        Circle({ width: 8, height: 8 }).fill(this.dot())
+        Column({ space: 1 }) {
+          Text(this.gatewayText())
+            .id('gateway_status')
+            .fontSize(13)
+            .fontColor(this.ink())
+          Text(this.session.gatewayUrl)
+            .id('gateway_url')
+            .fontSize(11)
+            .fontColor(this.session.blindfold ? Theme.muted : Theme.onDanger)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+        }
+        .alignItems(HorizontalAlign.Start)
+        .layoutWeight(1)
+
+        if (this.session.gateway === 'unreachable') {
+          Button(Strings.retry)
+            .id('gateway_retry')
+            .fontSize(13)
+            .height(32)
+            .fontColor(Theme.text)
+            .backgroundColor(Theme.surface)
+            .border({ width: 1, color: Theme.border })
+            .onClick(() => {
+              this.session.gateway = 'checking';
+              this.session.checkGateway();
+            })
+        }
+      }.width('100%')
+
+      if (!this.session.blindfold) {
+        Text(Strings.blindfoldOffBanner)
+          .id('blindfold_off_banner')
+          .fontSize(14)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(Theme.onDanger)
+          .width('100%')
+      }
+    }
+    .width('100%')
+    .padding({ left: 16, right: 16, top: 10, bottom: 10 })
+    .backgroundColor(this.session.blindfold ? Theme.surface : Theme.danger)
+  }
+}
