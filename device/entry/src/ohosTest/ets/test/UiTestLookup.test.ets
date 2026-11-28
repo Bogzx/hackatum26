@@ -13,6 +13,8 @@ import { UiTestScreenReader } from '../uitest/UiTestScreenReader';
 // strategy on the same screen, and driving the performer.
 const CHAT = 'org.blindfold.fixture.chat';
 const CONTACTS = 'com.ohos.contacts';
+const SETTINGS = 'com.ohos.settings';
+const CONTROLS = ['Toggle', 'Checkbox', 'Radio', 'Slider'];
 const ROLES = ['Text', 'Button', 'TextInput', 'TextArea', 'SearchField'];
 
 function sleep(ms: number): Promise<void> {
@@ -56,6 +58,28 @@ async function openLandlord(reader: UiTestScreenReader, performer: UiTestActionP
 function labelled(s: RawScreen): string[] {
   return s.nodes.filter((n: RawNode) => ROLES.indexOf(n.role) >= 0 && (n.text !== '' || n.hint !== ''))
     .map((n: RawNode) => `${n.role}|${n.text}|${n.hint}`).sort();
+}
+
+// Settings' Display & brightness page, opened through the given reader and performer.
+async function openDisplay(reader: UiTestScreenReader, performer: UiTestActionPerformer): Promise<RawScreen> {
+  await shell('aa force-stop ' + SETTINGS);
+  await shell(`aa start -b ${SETTINGS} -a com.ohos.settings.MainAbility`);
+  await sleep(2500);
+  const main = await observe(reader);
+  const row = idOf(main, (n: RawNode) => n.text === 'Display & brightness');
+  expect(row >= 0).assertTrue();
+  expect((await performer.perform({ type: 'tap', target: row })).kind).assertEqual('ok');
+  await sleep(1500);
+  return observe(reader);
+}
+
+function controls(s: RawScreen): string[] {
+  return s.nodes.filter((n: RawNode) => CONTROLS.indexOf(n.role) >= 0)
+    .map((n: RawNode) => `${n.role}|${n.flags.indexOf('checked') >= 0 ? 'on' : 'off'}`).sort();
+}
+
+function withHint(s: RawScreen, role: string, hint: string): RawNode[] {
+  return s.nodes.filter((n: RawNode) => n.role === role && n.hint === hint);
 }
 
 export default function uiTestLookupTest() {
@@ -121,6 +145,40 @@ export default function uiTestLookupTest() {
       const hints = s.nodes.filter((n: RawNode) => n.role === 'Button' && n.text === '').map((n: RawNode) => n.hint);
       expect(hints.indexOf('contact list contacts title guide') >= 0).assertTrue();
       expect(hints.indexOf('contact list contacts more') >= 0).assertTrue();
+    });
+
+    // "make the screen brighter" and "turn on WLAN" need the page's slider, switches and icon buttons: switches and
+    // icons named by their developer key, switches with their on/off state, the slider scrollable with its value.
+    it('switches_sliders_and_icon_images_are_read_with_their_names_and_state', 0, async () => {
+      const driver = Driver.create();
+      const reader = new UiTestScreenReader(new DriverLookupSource(driver, AGENT_BUNDLE, defaultWords()));
+      const s = await openDisplay(reader, new UiTestActionPerformer(driver, reader));
+      const t0 = Date.now();
+      const r = await reader.readNow();
+      console.info(`BFUIT lookup read display ${Date.now() - t0} ms, ${(r as LayoutRead).screen.nodes.length} nodes`);
+      const slider = s.nodes.filter((n: RawNode) => n.role === 'Slider');
+      expect(slider.length).assertEqual(1);
+      expect(slider[0].flags.indexOf('scrollable') >= 0).assertTrue();
+      expect(slider[0].text !== '').assertTrue();
+      const toggle = withHint(s, 'Toggle', 'automatic adjust toggle');
+      expect(toggle.length).assertEqual(1);
+      expect(toggle[0].flags.indexOf('checkable') >= 0).assertTrue();
+      expect(toggle[0].flags.indexOf('clickable') >= 0).assertTrue();
+      const plus = withHint(s, 'Image', 'brightness plus image');
+      expect(plus.length).assertEqual(1);
+      expect(plus[0].flags.indexOf('clickable') >= 0).assertTrue();
+    });
+
+    // The on/off state the planner gets is the phone's: the same switches and sliders, in the same states, as the
+    // dump of the same page.
+    it('a_lookup_read_has_every_switch_and_slider_the_dump_has', 0, async () => {
+      const driver = Driver.create();
+      const lookup = new UiTestScreenReader(new DriverLookupSource(driver, AGENT_BUNDLE, defaultWords()));
+      const viaLookup = controls(await openDisplay(lookup, new UiTestActionPerformer(driver, lookup)));
+      const dump = new UiTestScreenReader(new DumpLayoutSource(driver, AGENT_BUNDLE));
+      const viaDump = controls(await observe(dump));
+      expect(viaDump.length > 0).assertTrue();
+      expect(JSON.stringify(viaLookup)).assertEqual(JSON.stringify(viaDump));
     });
   });
 }

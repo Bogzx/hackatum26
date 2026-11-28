@@ -1,4 +1,4 @@
-import { Component, Driver, ON, UiWindow } from '@kit.TestKit';
+import { Component, Driver, On, ON, UiWindow } from '@kit.TestKit';
 import { inputMethod } from '@kit.IMEKit';
 import { CommonWords, NO_PARENT, ObserveError, RawNode, RawScreen, withKeyHints } from 'blindfold_core';
 import { isHidden, LayoutRead, LayoutResult, OWN_WINDOW } from './LayoutScreen';
@@ -8,9 +8,12 @@ import { ScreenSource } from './UiTestScreenReader';
 // component type, then only the properties the planner needs: text and bounds for every node, hint and focus for
 // fields. Each lookup is ~60-80 ms and each property ~45 ms there, one call at a time (phone-uitest-read.md), so
 // the chat thread reads in about 1 s; reading every property of every node would take ~20 s.
-// What this source cannot see: containers (rows, lists), so no parents, no clickable rows and no scrollable flag;
-// images. Nodes are numbered in reading order under one root, the window. An icon-only button (no text: a "+", a
-// check mark) also gets its developer key read, one call more, which core's withKeyHints turns into its hint.
+// Controls are read too: switches, check boxes and radios (one lookup for every checkable component, with its type,
+// state and developer key), sliders (value and key) and clickable images that have a developer key (a "+" icon).
+// What this source cannot see: containers (rows, lists), so no parents, no clickable rows and no scrollable lists;
+// images without a key. Nodes are numbered in reading order under one root, the window. An icon-only button (no
+// text: a "+", a check mark) and every control also get their developer key read, one call more, which core's
+// withKeyHints turns into their hint.
 
 // Text-bearing and input types. A tap on a row's text lands on the row.
 const TEXT_TYPES: string[] = ['Text', 'Button'];
@@ -32,15 +35,20 @@ export class Found {
   hint: string;
   bounds: number[];
   focused: boolean;
-  key: string; // the developer key, read only for a button without text ('' otherwise)
+  key: string; // the developer key, read only for a button without text and for controls ('' otherwise)
+  checkable: boolean;
+  checked: boolean;
 
-  constructor(role: string, text: string, hint: string, bounds: number[], focused: boolean, key: string) {
+  constructor(role: string, text: string, hint: string, bounds: number[], focused: boolean, key: string,
+    checkable: boolean = false, checked: boolean = false) {
     this.role = role;
     this.text = text;
     this.hint = hint;
     this.bounds = bounds;
     this.focused = focused;
     this.key = key;
+    this.checkable = checkable;
+    this.checked = checked;
   }
 }
 
@@ -68,8 +76,17 @@ export function lookupScreen(app: string, window: number[], found: Found[], keyb
   for (const f of kept) {
     const editable = INPUT_TYPES.indexOf(f.role) >= 0;
     const flags: string[] = [];
-    if (f.role === 'Button') {
+    if (f.role === 'Button' || f.role === 'Image' || f.role === 'Slider' || f.checkable) {
       flags.push('clickable');
+    }
+    if (f.checkable) {
+      flags.push('checkable');
+      if (f.checked) {
+        flags.push('checked');
+      }
+    }
+    if (f.role === 'Slider') {
+      flags.push('scrollable');
     }
     if (editable) {
       flags.push('editable');
@@ -141,10 +158,42 @@ export class DriverLookupSource implements ScreenSource {
           found.push(new Found(t, text, hint, bounds, focused, key));
         }
       }
+      await this.readControls(scoped, app, window, found);
       return lookupScreen(app, window, found, await this.keyboardShown(), this.words);
     } catch (e) {
       return failure('failed', errorText(e as Object));
     }
+  }
+
+  // Switches, check boxes and radios (any checkable type), sliders, and clickable images that have a developer key.
+  private async readControls(scoped: boolean, app: string, window: number[], found: Found[]): Promise<void> {
+    const within = (on: On): On => scoped ? on.inWindow(app) : on;
+    for (const c of (await this.driver.findComponents(within(ON.checkable(true)))) ?? []) {
+      const bounds = await this.boundsIn(c, window);
+      if (bounds.length === 4) {
+        found.push(new Found(await c.getType(), '', '', bounds, false, await c.getId(), true, await c.isChecked()));
+      }
+    }
+    for (const c of (await this.driver.findComponents(within(ON.type('Slider')))) ?? []) {
+      const bounds = await this.boundsIn(c, window);
+      if (bounds.length === 4) {
+        found.push(new Found('Slider', await c.getText(), '', bounds, false, await c.getId()));
+      }
+    }
+    for (const c of (await this.driver.findComponents(within(ON.type('Image').clickable(true)))) ?? []) {
+      const bounds = await this.boundsIn(c, window);
+      const key = bounds.length === 4 ? await c.getId() : '';
+      if (key !== '') {
+        found.push(new Found('Image', '', '', bounds, false, key));
+      }
+    }
+  }
+
+  // The component's bounds when it is inside the window, else [].
+  private async boundsIn(c: Component, window: number[]): Promise<number[]> {
+    const b = await c.getBounds();
+    const bounds = [b.left, b.top, b.right, b.bottom];
+    return inside(bounds, window) ? bounds : [];
   }
 
   private async keyboardShown(): Promise<boolean> {
