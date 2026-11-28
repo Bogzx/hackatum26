@@ -551,8 +551,7 @@ function quantities(text: string, found: Span[]): Span[] {
   const out: Span[] = [];
   let i = 0;
   while (i < text.length) {
-    if (!isDigitAt(text, i) || (i > 0 && (isLetter(text.charCodeAt(i - 1)) || isDigitAt(text, i - 1) ||
-      NUMBER_JOINERS.indexOf(text.charAt(i - 1)) >= 0))) {
+    if (!numberStartsAt(text, i)) {
       i++;
       continue;
     }
@@ -612,6 +611,32 @@ function clockEnd(text: string, i: number, j: number): number {
     k += 3;
   }
   return k > j && !isWordCharAt(text, k) && text.charAt(k) !== ':' ? k : j;
+}
+
+// The [start, end) of every clock time in text, by the rule above: what the floor leaves readable as a time. The
+// eval reads it to report leaks of clock times apart from dates.
+export function clockTimes(text: string): [number, number][] {
+  const out: [number, number][] = [];
+  let i = 0;
+  while (i < text.length) {
+    if (!numberStartsAt(text, i)) {
+      i++;
+      continue;
+    }
+    const j = digitsEnd(text, i);
+    const k = clockEnd(text, i, j);
+    if (k > j) {
+      out.push([i, k]);
+    }
+    i = k;
+  }
+  return out;
+}
+
+// A number starts at i: a digit that touches no letter, digit or joiner before it.
+function numberStartsAt(text: string, i: number): boolean {
+  return isDigitAt(text, i) && !(i > 0 && (isLetter(text.charCodeAt(i - 1)) || isDigitAt(text, i - 1) ||
+    NUMBER_JOINERS.indexOf(text.charAt(i - 1)) >= 0));
 }
 
 function isTwoDigits(text: string, at: number, max: number): boolean {

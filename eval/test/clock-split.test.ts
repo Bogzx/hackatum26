@@ -43,8 +43,9 @@ describe('leaks of clock times are counted apart from dates', () => {
   });
 });
 
-// The same cut as ml-model's relabel.py (ml/model/py/relabel.py), so the gate's two columns agree with its scoreboard.
-describe('the clock-time cut matches relabel.py', () => {
+// Core's clock rule (what the floor leaves readable) with relabel.py's glue (ml/model/py/relabel.py), so the gate's two
+// columns agree with ml-model's scoreboard.
+describe('the clock-time cut follows core and relabel.py', () => {
   const cut = (text: string): string[] => clockFree(text, 0, text.length).map(([a, b]) => text.slice(a, b));
   it.each([
     ['13:38', []],
@@ -55,6 +56,11 @@ describe('the clock-time cut matches relabel.py', () => {
     ['2021年12月31日 02:08', ['2021年12月31日']],
     ['03 Dec 23:58', ['03 Dec']],
     ['12 Mar', ['12 Mar']],
+    ['24:00', ['24:00']],
+    ['29:15', ['29:15']],
+    ['10:00-12:00', ['12:00']],
+    ['12:30:5', ['12:30:5']],
+    ['12:30:45:10', ['12:30:45:10']],
   ])('%s keeps %j', (text, kept) => {
     expect(cut(text)).toEqual(kept);
   });
