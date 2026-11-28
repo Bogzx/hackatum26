@@ -300,7 +300,7 @@ describe('a yes releases the values its question named, in that app, and no othe
     const iban = (value: string): string => (maskTask('pay ' + value, vault, defaultWords()).match(/<IBAN_\d+>/) ?? [''])[0];
     const [a, b, c] = ['DE89 3704 0044 0532 0130 00', 'GB29 NWBK 6016 1331 9268 19', 'PL61 1090 1014 0000 0712 1981 2874'].map(iban);
     expect(new Set([a, b, c]).size === 3 && a !== '' && b !== '' && c !== '').toBe(true);
-    const user = new FakeUserChannel([], true, -1);
+    const user = new FakeUserChannel(true, -1);
     const destinations = new Destinations();
     const both = { type: 'type' as const, target: id(chat, 'composer_input'), text: a + ' ' + b };
     expect((await restoreType(both, chat.screen, vault, user, destinations)).kind).toBe('ok');
