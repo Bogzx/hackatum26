@@ -212,6 +212,38 @@ export default function photoImportTest() {
       expect(m.seen.length).assertEqual(0);
     })
 
+    // One person's details at a time: the next judge's card must not leave the last judge's values beside theirs.
+    it('importing_a_second_card_replaces_the_first_cards_details_with_the_same_labels', 0, async () => {
+      const store = new FakeOwnerSecrets();
+      const cardB = [
+        line('Surname', [268, 95, 350, 118]),
+        line('MUELLER', [268, 121, 414, 150]),
+        line('Date of birth', [269, 231, 380, 255]),
+        line('01.02.1980', [268, 255, 417, 288]),
+        line('Document number', [268, 297, 433, 322]),
+        line('Z9Y8X7W6V', [268, 323, 426, 352]),
+      ];
+      const a = await model(new ScriptedSource(picked(), lines(SPECIMEN)), store);
+      await a.save();
+      expect(await saved(store)).assertEqual(
+        'detail(Surname)=VOSSBERG|detail(Date of birth)=12.03.1994|detail(Document number)=L7X4K2P9R');
+      const b = await model(new ScriptedSource(picked(), lines(cardB)), store);
+      expect(b.drafts.every((d: PhotoDraft) => b.replaces(d))).assertTrue();
+      await b.save();
+      expect(await saved(store)).assertEqual(
+        'detail(Surname)=MUELLER|detail(Date of birth)=01.02.1980|detail(Document number)=Z9Y8X7W6V');
+    })
+
+    it('importing_the_same_card_again_says_nothing_is_replaced_and_keeps_one_copy', 0, async () => {
+      const store = new FakeOwnerSecrets();
+      const a = await model(new ScriptedSource(picked(), lines(SPECIMEN)), store);
+      await a.save();
+      const again = await model(new ScriptedSource(picked(), lines(SPECIMEN)), store);
+      expect(again.drafts.some((d: PhotoDraft) => again.replaces(d))).assertFalse();
+      await again.save();
+      expect((await saved(store)).split('|').length).assertEqual(3);
+    })
+
     it('closing_drops_the_read_values', 0, async () => {
       const m = await model(new ScriptedSource(picked(), lines(SPECIMEN)), new FakeOwnerSecrets());
       m.close();
