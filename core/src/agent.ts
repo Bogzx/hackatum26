@@ -3,7 +3,8 @@
 // accessibility tree and the action set.
 
 import { displayLabel } from './fieldkind';
-import { CommonWords, maskScreen, maskTask, maskText, unmaskedScreen } from './masker';
+import { CommonWords, maskScreenWith, maskTask, maskText, unmaskedScreen } from './masker';
+import { candidateSet, CandidateSet } from './pii-encode';
 import {
   ActionPerformer,
   AppCatalog,
@@ -55,7 +56,8 @@ export interface AgentDeps {
   user: UserChannel;
   clock: Clock;
   words: CommonWords;
-  // Not called yet; the runtimes wire NoPiiDetector, NoImageText and NoOwnerSecrets (defaults.ts) until real ones.
+  // detector runs before each masked screen (stricter only). imageText and secrets are not called yet; the
+  // runtimes wire NoPiiDetector, NoImageText and NoOwnerSecrets (defaults.ts) until real ones.
   detector: PiiDetector;
   imageText: ImageText;
   secrets: OwnerSecrets;
@@ -129,8 +131,9 @@ class TaskRun {
       return this.failed('observe_failed', 'could not read the screen: ' + observed.code);
     }
     const raw: RawScreen = observed;
-    const screen: Screen =
-      this.options.blindfold === 'on' ? maskScreen(raw, this.vault, this.deps.words) : unmaskedScreen(raw);
+    const screen: Screen = this.options.blindfold === 'on'
+      ? maskScreenWith(raw, this.vault, this.deps.words, await this.personalWords(raw))
+      : unmaskedScreen(raw);
     const request: PlanRequest = {
       protocol: PROTOCOL,
       sessionId: this.options.sessionId,
@@ -226,6 +229,32 @@ class TaskRun {
     if (outcome.kind === 'ok') {
       await this.deps.clock.sleep(SETTLE_MS);
     }
+  }
+
+  // Asks the detector about the words the rules would let through; node id -> [start, end) pairs of the words it
+  // judged personal. A detector that fails or finds nothing gives none, so the rules' masking stands as it is.
+  private async personalWords(raw: RawScreen): Promise<Map<number, number[]>> {
+    const out = new Map<number, number[]>();
+    const set: CandidateSet = candidateSet(raw, this.deps.words);
+    if (set.candidates.length === 0) {
+      return out;
+    }
+    const judged = await this.deps.detector.detect(set.candidates);
+    if (judged.kind !== 'ok') {
+      return out;
+    }
+    for (const v of judged.verdicts) {
+      if (!v.personal || v.id < 0 || v.id >= set.candidates.length) {
+        continue;
+      }
+      const c = set.candidates[v.id];
+      const node = set.nodes[v.id];
+      const pairs = out.get(node) ?? [];
+      pairs.push(c.start);
+      pairs.push(c.start + c.text.length);
+      out.set(node, pairs);
+    }
+    return out;
   }
 
   private mask(text: string, app: string, node: number, fieldKind: string): string {
