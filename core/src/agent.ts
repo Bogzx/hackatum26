@@ -56,8 +56,9 @@ export interface AgentDeps {
   user: UserChannel;
   clock: Clock;
   words: CommonWords;
-  // detector runs before each masked screen (stricter only). imageText and secrets are not called yet; the
-  // runtimes wire NoPiiDetector, NoImageText and NoOwnerSecrets (defaults.ts) until real ones.
+  // detector runs before each masked screen (stricter only); secrets are loaded at the start of a masked task.
+  // imageText is not called yet. The runtimes wire NoPiiDetector, NoImageText and NoOwnerSecrets (defaults.ts)
+  // until real ones.
   detector: PiiDetector;
   imageText: ImageText;
   secrets: OwnerSecrets;
@@ -104,6 +105,9 @@ class TaskRun {
       return unlisted;
     }
     this.apps = listed.apps;
+    if (this.options.blindfold === 'on') {
+      await this.loadOwnerSecrets();
+    }
     this.task = this.options.blindfold === 'on' ? maskTask(this.options.task, this.vault, this.deps.words) : this.options.task;
     for (let step = 1; step <= this.options.maxSteps; step++) {
       const end = await this.step(step);
@@ -299,6 +303,18 @@ class TaskRun {
       if (label.length > 0) {
         event.targetLabel = label;
       }
+    }
+  }
+
+  // The owner's saved values are masked on every screen and in the task. If they cannot be loaded the task runs on
+  // the rules alone and the phone gets the reason (owner_secrets_unavailable | owner_secrets_failed), so it never
+  // looks as if nothing was saved.
+  private async loadOwnerSecrets(): Promise<void> {
+    const loaded = await this.deps.secrets.load();
+    if (loaded.kind === 'ok') {
+      this.vault.setOwnerSecrets(loaded.secrets);
+    } else {
+      this.progress(0, 'observe', 'owner_secrets_' + loaded.kind);
     }
   }
 
