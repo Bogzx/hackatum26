@@ -1,0 +1,2413 @@
+{
+ "protocol": 1,
+ "sessionId": "dev-mx0fi4c9-2huj",
+ "step": 17,
+ "task": "what is 12 times 7?",
+ "blindfold": "on",
+ "screen": {
+  "app": "com.ohos.calculator",
+  "nodes": [
+   {
+    "id": 0,
+    "role": "root",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [
+     "focused"
+    ],
+    "parent": -1
+   },
+   {
+    "id": 1,
+    "role": "Navigation",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [
+     "focused"
+    ],
+    "parent": 0
+   },
+   {
+    "id": 2,
+    "role": "SelectOverlay",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 0
+   },
+   {
+    "id": 3,
+    "role": "Keyboard",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     720,
+     360,
+     720
+    ],
+    "flags": [],
+    "parent": 0
+   },
+   {
+    "id": 4,
+    "role": "NavBar",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [
+     "focused"
+    ],
+    "parent": 1
+   },
+   {
+    "id": 5,
+    "role": "NavigationContent",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     360,
+     0,
+     360,
+     0
+    ],
+    "flags": [],
+    "parent": 1
+   },
+   {
+    "id": 6,
+    "role": "Divider",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     360,
+     0,
+     360,
+     720
+    ],
+    "flags": [],
+    "parent": 1
+   },
+   {
+    "id": 7,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     720,
+     360,
+     720
+    ],
+    "flags": [],
+    "parent": 3
+   },
+   {
+    "id": 8,
+    "role": "NavBarContent",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [
+     "focused"
+    ],
+    "parent": 4
+   },
+   {
+    "id": 9,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [
+     "focused"
+    ],
+    "parent": 8
+   },
+   {
+    "id": 10,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     39
+    ],
+    "flags": [],
+    "parent": 9
+   },
+   {
+    "id": 11,
+    "role": "Stack",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     39,
+     360,
+     274
+    ],
+    "flags": [
+     "focused"
+    ],
+    "parent": 9
+   },
+   {
+    "id": 12,
+    "role": "Stack",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     274,
+     360,
+     692
+    ],
+    "flags": [],
+    "parent": 9
+   },
+   {
+    "id": 13,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     692,
+     360,
+     720
+    ],
+    "flags": [],
+    "parent": 9
+   },
+   {
+    "id": 14,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     15,
+     92,
+     16,
+     93
+    ],
+    "flags": [],
+    "parent": 11
+   },
+   {
+    "id": 15,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     47,
+     344,
+     87
+    ],
+    "flags": [],
+    "parent": 11
+   },
+   {
+    "id": 16,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     97,
+     344,
+     324
+    ],
+    "flags": [
+     "focused"
+    ],
+    "parent": 11
+   },
+   {
+    "id": 17,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     274,
+     360,
+     692
+    ],
+    "flags": [],
+    "parent": 12
+   },
+   {
+    "id": 18,
+    "role": "Button",
+    "text": "History",
+    "hint": "",
+    "bounds": [
+     16,
+     47,
+     56,
+     87
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 15
+   },
+   {
+    "id": 19,
+    "role": "Button",
+    "text": "<TEXT_6>",
+    "hint": "",
+    "bounds": [
+     304,
+     47,
+     344,
+     87
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 15
+   },
+   {
+    "id": 20,
+    "role": "Stack",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     97,
+     344,
+     183
+    ],
+    "flags": [
+     "focused"
+    ],
+    "parent": 16
+   },
+   {
+    "id": 21,
+    "role": "Stack",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     183,
+     344,
+     231
+    ],
+    "flags": [],
+    "parent": 16
+   },
+   {
+    "id": 22,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     274,
+     360,
+     692
+    ],
+    "flags": [],
+    "parent": 17
+   },
+   {
+    "id": 23,
+    "role": "Image",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     47,
+     56,
+     87
+    ],
+    "flags": [],
+    "parent": 18
+   },
+   {
+    "id": 24,
+    "role": "Image",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     304,
+     47,
+     344,
+     87
+    ],
+    "flags": [],
+    "parent": 19
+   },
+   {
+    "id": 25,
+    "role": "Text",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     344,
+     140,
+     344,
+     140
+    ],
+    "flags": [],
+    "parent": 20
+   },
+   {
+    "id": 26,
+    "role": "TextInput",
+    "text": "<NUM_11>*<NUM_1>",
+    "hint": "",
+    "bounds": [
+     16,
+     97,
+     344,
+     183
+    ],
+    "flags": [
+     "clickable",
+     "editable",
+     "scrollable",
+     "focused"
+    ],
+    "parent": 20
+   },
+   {
+    "id": 27,
+    "role": "Text",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     344,
+     207,
+     344,
+     207
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 21
+   },
+   {
+    "id": 28,
+    "role": "Grid",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     274,
+     360,
+     692
+    ],
+    "flags": [],
+    "parent": 22
+   },
+   {
+    "id": 29,
+    "role": "GridItem",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     290,
+     88,
+     354
+    ],
+    "flags": [],
+    "parent": 28
+   },
+   {
+    "id": 30,
+    "role": "GridItem",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     101,
+     290,
+     173,
+     354
+    ],
+    "flags": [],
+    "parent": 28
+   },
+   {
+    "id": 31,
+    "role": "GridItem",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     187,
+     290,
+     259,
+     354
+    ],
+    "flags": [],
+    "parent": 28
+   },
+   {
+    "id": 32,
+    "role": "GridItem",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     272,
+     290,
+     344,
+     354
+    ],
+    "flags": [],
+    "parent": 28
+   },
+   {
+    "id": 33,
+    "role": "GridItem",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     354,
+     88,
+     419
+    ],
+    "flags": [],
+    "parent": 28
+   },
+   {
+    "id": 34,
+    "role": "GridItem",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     101,
+     354,
+     173,
+     419
+    ],
+    "flags": [],
+    "parent": 28
+   },
+   {
+    "id": 35,
+    "role": "GridItem",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     187,
+     354,
+     259,
+     419
+    ],
+    "flags": [],
+    "parent": 28
+   },
+   {
+    "id": 36,
+    "role": "GridItem",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     272,
+     354,
+     344,
+     419
+    ],
+    "flags": [],
+    "parent": 28
+   },
+   {
+    "id": 37,
+    "role": "GridItem",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     419,
+     88,
+     483
+    ],
+    "flags": [],
+    "parent": 28
+   },
+   {
+    "id": 38,
+    "role": "GridItem",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     101,
+     419,
+     173,
+     483
+    ],
+    "flags": [],
+    "parent": 28
+   },
+   {
+    "id": 39,
+    "role": "GridItem",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     187,
+     419,
+     259,
+     483
+    ],
+    "flags": [],
+    "parent": 28
+   },
+   {
+    "id": 40,
+    "role": "GridItem",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     272,
+     419,
+     344,
+     483
+    ],
+    "flags": [],
+    "parent": 28
+   },
+   {
+    "id": 41,
+    "role": "GridItem",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     483,
+     88,
+     547
+    ],
+    "flags": [],
+    "parent": 28
+   },
+   {
+    "id": 42,
+    "role": "GridItem",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     101,
+     483,
+     173,
+     547
+    ],
+    "flags": [],
+    "parent": 28
+   },
+   {
+    "id": 43,
+    "role": "GridItem",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     187,
+     483,
+     259,
+     547
+    ],
+    "flags": [],
+    "parent": 28
+   },
+   {
+    "id": 44,
+    "role": "GridItem",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     272,
+     483,
+     344,
+     547
+    ],
+    "flags": [],
+    "parent": 28
+   },
+   {
+    "id": 45,
+    "role": "GridItem",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     547,
+     88,
+     612
+    ],
+    "flags": [],
+    "parent": 28
+   },
+   {
+    "id": 46,
+    "role": "GridItem",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     101,
+     547,
+     173,
+     612
+    ],
+    "flags": [],
+    "parent": 28
+   },
+   {
+    "id": 47,
+    "role": "GridItem",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     187,
+     547,
+     259,
+     612
+    ],
+    "flags": [],
+    "parent": 28
+   },
+   {
+    "id": 48,
+    "role": "GridItem",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     272,
+     547,
+     344,
+     676
+    ],
+    "flags": [],
+    "parent": 28
+   },
+   {
+    "id": 49,
+    "role": "GridItem",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     612,
+     88,
+     676
+    ],
+    "flags": [],
+    "parent": 28
+   },
+   {
+    "id": 50,
+    "role": "GridItem",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     101,
+     612,
+     173,
+     676
+    ],
+    "flags": [],
+    "parent": 28
+   },
+   {
+    "id": 51,
+    "role": "GridItem",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     187,
+     612,
+     259,
+     676
+    ],
+    "flags": [],
+    "parent": 28
+   },
+   {
+    "id": 52,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     290,
+     88,
+     354
+    ],
+    "flags": [],
+    "parent": 29
+   },
+   {
+    "id": 53,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     101,
+     290,
+     173,
+     354
+    ],
+    "flags": [],
+    "parent": 30
+   },
+   {
+    "id": 54,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     187,
+     290,
+     259,
+     354
+    ],
+    "flags": [],
+    "parent": 31
+   },
+   {
+    "id": 55,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     272,
+     290,
+     344,
+     354
+    ],
+    "flags": [],
+    "parent": 32
+   },
+   {
+    "id": 56,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     354,
+     88,
+     418
+    ],
+    "flags": [],
+    "parent": 33
+   },
+   {
+    "id": 57,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     101,
+     354,
+     173,
+     418
+    ],
+    "flags": [],
+    "parent": 34
+   },
+   {
+    "id": 58,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     187,
+     354,
+     259,
+     418
+    ],
+    "flags": [],
+    "parent": 35
+   },
+   {
+    "id": 59,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     272,
+     354,
+     344,
+     418
+    ],
+    "flags": [],
+    "parent": 36
+   },
+   {
+    "id": 60,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     419,
+     88,
+     483
+    ],
+    "flags": [],
+    "parent": 37
+   },
+   {
+    "id": 61,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     101,
+     419,
+     173,
+     483
+    ],
+    "flags": [],
+    "parent": 38
+   },
+   {
+    "id": 62,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     187,
+     419,
+     259,
+     483
+    ],
+    "flags": [],
+    "parent": 39
+   },
+   {
+    "id": 63,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     272,
+     419,
+     344,
+     483
+    ],
+    "flags": [],
+    "parent": 40
+   },
+   {
+    "id": 64,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     483,
+     88,
+     547
+    ],
+    "flags": [],
+    "parent": 41
+   },
+   {
+    "id": 65,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     101,
+     483,
+     173,
+     547
+    ],
+    "flags": [],
+    "parent": 42
+   },
+   {
+    "id": 66,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     187,
+     483,
+     259,
+     547
+    ],
+    "flags": [],
+    "parent": 43
+   },
+   {
+    "id": 67,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     272,
+     483,
+     344,
+     547
+    ],
+    "flags": [],
+    "parent": 44
+   },
+   {
+    "id": 68,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     547,
+     88,
+     611
+    ],
+    "flags": [],
+    "parent": 45
+   },
+   {
+    "id": 69,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     101,
+     547,
+     173,
+     611
+    ],
+    "flags": [],
+    "parent": 46
+   },
+   {
+    "id": 70,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     187,
+     547,
+     259,
+     611
+    ],
+    "flags": [],
+    "parent": 47
+   },
+   {
+    "id": 71,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     272,
+     547,
+     344,
+     676
+    ],
+    "flags": [],
+    "parent": 48
+   },
+   {
+    "id": 72,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     612,
+     88,
+     676
+    ],
+    "flags": [],
+    "parent": 49
+   },
+   {
+    "id": 73,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     101,
+     612,
+     173,
+     676
+    ],
+    "flags": [],
+    "parent": 50
+   },
+   {
+    "id": 74,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     187,
+     612,
+     259,
+     676
+    ],
+    "flags": [],
+    "parent": 51
+   },
+   {
+    "id": 75,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     290,
+     88,
+     354
+    ],
+    "flags": [],
+    "parent": 52
+   },
+   {
+    "id": 76,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     101,
+     290,
+     173,
+     354
+    ],
+    "flags": [],
+    "parent": 53
+   },
+   {
+    "id": 77,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     187,
+     290,
+     259,
+     354
+    ],
+    "flags": [],
+    "parent": 54
+   },
+   {
+    "id": 78,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     272,
+     290,
+     344,
+     354
+    ],
+    "flags": [],
+    "parent": 55
+   },
+   {
+    "id": 79,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     354,
+     88,
+     418
+    ],
+    "flags": [],
+    "parent": 56
+   },
+   {
+    "id": 80,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     101,
+     354,
+     173,
+     418
+    ],
+    "flags": [],
+    "parent": 57
+   },
+   {
+    "id": 81,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     187,
+     354,
+     259,
+     418
+    ],
+    "flags": [],
+    "parent": 58
+   },
+   {
+    "id": 82,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     272,
+     354,
+     344,
+     418
+    ],
+    "flags": [],
+    "parent": 59
+   },
+   {
+    "id": 83,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     419,
+     88,
+     483
+    ],
+    "flags": [],
+    "parent": 60
+   },
+   {
+    "id": 84,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     101,
+     419,
+     173,
+     483
+    ],
+    "flags": [],
+    "parent": 61
+   },
+   {
+    "id": 85,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     187,
+     419,
+     259,
+     483
+    ],
+    "flags": [],
+    "parent": 62
+   },
+   {
+    "id": 86,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     272,
+     419,
+     344,
+     483
+    ],
+    "flags": [],
+    "parent": 63
+   },
+   {
+    "id": 87,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     483,
+     88,
+     547
+    ],
+    "flags": [],
+    "parent": 64
+   },
+   {
+    "id": 88,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     101,
+     483,
+     173,
+     547
+    ],
+    "flags": [],
+    "parent": 65
+   },
+   {
+    "id": 89,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     187,
+     483,
+     259,
+     547
+    ],
+    "flags": [],
+    "parent": 66
+   },
+   {
+    "id": 90,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     272,
+     483,
+     344,
+     547
+    ],
+    "flags": [],
+    "parent": 67
+   },
+   {
+    "id": 91,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     547,
+     88,
+     611
+    ],
+    "flags": [],
+    "parent": 68
+   },
+   {
+    "id": 92,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     101,
+     547,
+     173,
+     611
+    ],
+    "flags": [],
+    "parent": 69
+   },
+   {
+    "id": 93,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     187,
+     547,
+     259,
+     611
+    ],
+    "flags": [],
+    "parent": 70
+   },
+   {
+    "id": 94,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     272,
+     547,
+     344,
+     676
+    ],
+    "flags": [],
+    "parent": 71
+   },
+   {
+    "id": 95,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     612,
+     88,
+     676
+    ],
+    "flags": [],
+    "parent": 72
+   },
+   {
+    "id": 96,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     101,
+     612,
+     173,
+     676
+    ],
+    "flags": [],
+    "parent": 73
+   },
+   {
+    "id": 97,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     187,
+     612,
+     259,
+     676
+    ],
+    "flags": [],
+    "parent": 74
+   },
+   {
+    "id": 98,
+    "role": "Button",
+    "text": "Memory clear",
+    "hint": "",
+    "bounds": [
+     17,
+     291,
+     87,
+     353
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 75
+   },
+   {
+    "id": 99,
+    "role": "Button",
+    "text": "Memory plus",
+    "hint": "",
+    "bounds": [
+     102,
+     291,
+     172,
+     353
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 76
+   },
+   {
+    "id": 100,
+    "role": "Button",
+    "text": "Memory minus",
+    "hint": "",
+    "bounds": [
+     188,
+     291,
+     258,
+     353
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 77
+   },
+   {
+    "id": 101,
+    "role": "Button",
+    "text": "Memory recall",
+    "hint": "",
+    "bounds": [
+     273,
+     291,
+     343,
+     353
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 78
+   },
+   {
+    "id": 102,
+    "role": "Button",
+    "text": "clear",
+    "hint": "",
+    "bounds": [
+     17,
+     355,
+     87,
+     417
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 79
+   },
+   {
+    "id": 103,
+    "role": "Button",
+    "text": "divide",
+    "hint": "",
+    "bounds": [
+     102,
+     355,
+     172,
+     417
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 80
+   },
+   {
+    "id": 104,
+    "role": "Button",
+    "text": "multiply",
+    "hint": "",
+    "bounds": [
+     188,
+     355,
+     258,
+     417
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 81
+   },
+   {
+    "id": 105,
+    "role": "Button",
+    "text": "Clear",
+    "hint": "",
+    "bounds": [
+     273,
+     355,
+     343,
+     417
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 82
+   },
+   {
+    "id": 106,
+    "role": "Button",
+    "text": "7",
+    "hint": "",
+    "bounds": [
+     17,
+     420,
+     87,
+     482
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 83
+   },
+   {
+    "id": 107,
+    "role": "Button",
+    "text": "8",
+    "hint": "",
+    "bounds": [
+     102,
+     420,
+     172,
+     482
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 84
+   },
+   {
+    "id": 108,
+    "role": "Button",
+    "text": "9",
+    "hint": "",
+    "bounds": [
+     188,
+     420,
+     258,
+     482
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 85
+   },
+   {
+    "id": 109,
+    "role": "Button",
+    "text": "minus",
+    "hint": "",
+    "bounds": [
+     273,
+     420,
+     343,
+     482
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 86
+   },
+   {
+    "id": 110,
+    "role": "Button",
+    "text": "4",
+    "hint": "",
+    "bounds": [
+     17,
+     484,
+     87,
+     546
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 87
+   },
+   {
+    "id": 111,
+    "role": "Button",
+    "text": "5",
+    "hint": "",
+    "bounds": [
+     102,
+     484,
+     172,
+     546
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 88
+   },
+   {
+    "id": 112,
+    "role": "Button",
+    "text": "6",
+    "hint": "",
+    "bounds": [
+     188,
+     484,
+     258,
+     546
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 89
+   },
+   {
+    "id": 113,
+    "role": "Button",
+    "text": "plus",
+    "hint": "",
+    "bounds": [
+     273,
+     484,
+     343,
+     546
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 90
+   },
+   {
+    "id": 114,
+    "role": "Button",
+    "text": "1",
+    "hint": "",
+    "bounds": [
+     17,
+     548,
+     87,
+     610
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 91
+   },
+   {
+    "id": 115,
+    "role": "Button",
+    "text": "2",
+    "hint": "",
+    "bounds": [
+     102,
+     548,
+     172,
+     610
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 92
+   },
+   {
+    "id": 116,
+    "role": "Button",
+    "text": "3",
+    "hint": "",
+    "bounds": [
+     188,
+     548,
+     258,
+     610
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 93
+   },
+   {
+    "id": 117,
+    "role": "Button",
+    "text": "equals",
+    "hint": "",
+    "bounds": [
+     273,
+     548,
+     343,
+     675
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 94
+   },
+   {
+    "id": 118,
+    "role": "Button",
+    "text": "percent",
+    "hint": "",
+    "bounds": [
+     17,
+     613,
+     87,
+     675
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 95
+   },
+   {
+    "id": 119,
+    "role": "Button",
+    "text": "0",
+    "hint": "",
+    "bounds": [
+     102,
+     613,
+     172,
+     675
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 96
+   },
+   {
+    "id": 120,
+    "role": "Button",
+    "text": "point",
+    "hint": "",
+    "bounds": [
+     188,
+     613,
+     258,
+     675
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 97
+   },
+   {
+    "id": 121,
+    "role": "Text",
+    "text": "<TEXT_7>",
+    "hint": "",
+    "bounds": [
+     35,
+     309,
+     69,
+     335
+    ],
+    "flags": [],
+    "parent": 98
+   },
+   {
+    "id": 122,
+    "role": "Text",
+    "text": "M+",
+    "hint": "",
+    "bounds": [
+     121,
+     309,
+     153,
+     335
+    ],
+    "flags": [],
+    "parent": 99
+   },
+   {
+    "id": 123,
+    "role": "Text",
+    "text": "M-",
+    "hint": "",
+    "bounds": [
+     208,
+     309,
+     238,
+     335
+    ],
+    "flags": [],
+    "parent": 100
+   },
+   {
+    "id": 124,
+    "role": "Text",
+    "text": "MR",
+    "hint": "",
+    "bounds": [
+     291,
+     309,
+     325,
+     335
+    ],
+    "flags": [],
+    "parent": 101
+   },
+   {
+    "id": 125,
+    "role": "Image",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     27,
+     361,
+     77,
+     411
+    ],
+    "flags": [],
+    "parent": 102
+   },
+   {
+    "id": 126,
+    "role": "Image",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     112,
+     361,
+     162,
+     411
+    ],
+    "flags": [],
+    "parent": 103
+   },
+   {
+    "id": 127,
+    "role": "Image",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     198,
+     361,
+     248,
+     411
+    ],
+    "flags": [],
+    "parent": 104
+   },
+   {
+    "id": 128,
+    "role": "Image",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     283,
+     361,
+     333,
+     411
+    ],
+    "flags": [],
+    "parent": 105
+   },
+   {
+    "id": 129,
+    "role": "Text",
+    "text": "<NUM_1>",
+    "hint": "",
+    "bounds": [
+     43,
+     432,
+     62,
+     470
+    ],
+    "flags": [],
+    "parent": 106
+   },
+   {
+    "id": 130,
+    "role": "Text",
+    "text": "<NUM_2>",
+    "hint": "",
+    "bounds": [
+     128,
+     432,
+     147,
+     470
+    ],
+    "flags": [],
+    "parent": 107
+   },
+   {
+    "id": 131,
+    "role": "Text",
+    "text": "<NUM_3>",
+    "hint": "",
+    "bounds": [
+     214,
+     432,
+     233,
+     470
+    ],
+    "flags": [],
+    "parent": 108
+   },
+   {
+    "id": 132,
+    "role": "Image",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     283,
+     426,
+     333,
+     476
+    ],
+    "flags": [],
+    "parent": 109
+   },
+   {
+    "id": 133,
+    "role": "Text",
+    "text": "<NUM_4>",
+    "hint": "",
+    "bounds": [
+     43,
+     496,
+     62,
+     534
+    ],
+    "flags": [],
+    "parent": 110
+   },
+   {
+    "id": 134,
+    "role": "Text",
+    "text": "<NUM_5>",
+    "hint": "",
+    "bounds": [
+     128,
+     496,
+     147,
+     534
+    ],
+    "flags": [],
+    "parent": 111
+   },
+   {
+    "id": 135,
+    "role": "Text",
+    "text": "<NUM_6>",
+    "hint": "",
+    "bounds": [
+     214,
+     496,
+     233,
+     534
+    ],
+    "flags": [],
+    "parent": 112
+   },
+   {
+    "id": 136,
+    "role": "Image",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     283,
+     490,
+     333,
+     540
+    ],
+    "flags": [],
+    "parent": 113
+   },
+   {
+    "id": 137,
+    "role": "Text",
+    "text": "<NUM_7>",
+    "hint": "",
+    "bounds": [
+     43,
+     560,
+     62,
+     598
+    ],
+    "flags": [],
+    "parent": 114
+   },
+   {
+    "id": 138,
+    "role": "Text",
+    "text": "<NUM_8>",
+    "hint": "",
+    "bounds": [
+     128,
+     560,
+     147,
+     598
+    ],
+    "flags": [],
+    "parent": 115
+   },
+   {
+    "id": 139,
+    "role": "Text",
+    "text": "<NUM_9>",
+    "hint": "",
+    "bounds": [
+     214,
+     560,
+     233,
+     598
+    ],
+    "flags": [],
+    "parent": 116
+   },
+   {
+    "id": 140,
+    "role": "Image",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     283,
+     586,
+     333,
+     636
+    ],
+    "flags": [],
+    "parent": 117
+   },
+   {
+    "id": 141,
+    "role": "Text",
+    "text": "%",
+    "hint": "",
+    "bounds": [
+     39,
+     625,
+     65,
+     663
+    ],
+    "flags": [],
+    "parent": 118
+   },
+   {
+    "id": 142,
+    "role": "Text",
+    "text": "<NUM_10>",
+    "hint": "",
+    "bounds": [
+     128,
+     625,
+     147,
+     663
+    ],
+    "flags": [],
+    "parent": 119
+   },
+   {
+    "id": 143,
+    "role": "Text",
+    "text": ".",
+    "hint": "",
+    "bounds": [
+     220,
+     631,
+     226,
+     657
+    ],
+    "flags": [],
+    "parent": 120
+   }
+  ]
+ },
+ "apps": [
+  {
+   "app": "org.blindfold.fixture.shop",
+   "label": "Demo Shop"
+  },
+  {
+   "app": "org.blindfold.fixture.bank",
+   "label": "Demo Bank"
+  },
+  {
+   "app": "org.blindfold.fixture.chat",
+   "label": "Demo Chat"
+  },
+  {
+   "app": "org.blindfold.helper",
+   "label": "Blindfold setup"
+  },
+  {
+   "app": "com.ohos.contacts",
+   "label": "Contacts"
+  },
+  {
+   "app": "org.oniroproject.oniro_appstore",
+   "label": "Oniro App Store"
+  },
+  {
+   "app": "ohos.samples.distributedmusicplayer",
+   "label": "music"
+  },
+  {
+   "app": "dev.patrickgold.florisboard",
+   "label": "FlorisBoard"
+  },
+  {
+   "app": "com.ohos.note",
+   "label": "Notepad"
+  },
+  {
+   "app": "com.ohos.calculator",
+   "label": "Calculator"
+  },
+  {
+   "app": "com.huawei.ohos.superbrightflashlight",
+   "label": "Flashlight"
+  },
+  {
+   "app": "com.ohos.filemanager",
+   "label": "Files Service"
+  },
+  {
+   "app": "com.ohos.photos",
+   "label": "Gallery"
+  },
+  {
+   "app": "com.ohos.settings",
+   "label": "Settings"
+  },
+  {
+   "app": "com.ohos.camera",
+   "label": "Camera"
+  },
+  {
+   "app": "com.ohos.mms",
+   "label": "Messaging"
+  }
+ ],
+ "history": [
+  {
+   "step": 1,
+   "action": {
+    "type": "tap",
+    "target": 56
+   },
+   "outcome": "ok",
+   "note": "Task: compute 12×7. Open Calculator app from home screen."
+  },
+  {
+   "step": 2,
+   "action": {
+    "type": "type",
+    "target": 23,
+    "text": "12*7"
+   },
+   "outcome": "ok",
+   "note": "Calculator is open. Need to compute 12×7. The digit buttons are blindfolded as handles, so I can't reliably map them. Better to type the expression into the TextInput field directly."
+  },
+  {
+   "step": 3,
+   "action": {
+    "type": "tap",
+    "target": 114
+   },
+   "outcome": "ok",
+   "note": "The expression field shows \"<NUM_11>*<NUM_1>\" which is 12*7 already typed. I just need to press equals to get the result."
+  },
+  {
+   "step": 4,
+   "action": {
+    "type": "wait",
+    "ms": 1000
+   },
+   "outcome": "ok",
+   "note": "The expression 12*7 is typed and equals was pressed. The screen still shows the input field with the expression; the result may not be visible yet. Let me wait briefly or check the result area. The Text node #24 is empty. Perhaps the result appears in the input field. Let me tap equals again? No, don't repeat. Let me wait and re-read."
+  },
+  {
+   "step": 5,
+   "action": {
+    "type": "tap",
+    "target": 114
+   },
+   "outcome": "ok",
+   "note": "The expression field still shows <NUM_11>*<NUM_1> and no result appeared after equals. Maybe the equals tap didn't register. The result node #24 is empty. Let me tap equals again — but rule says don't repeat refused steps; this wasn't refused, it just may not have registered. Alternatively the result may show in the input field. Let me tap equals once more."
+  },
+  {
+   "step": 6,
+   "action": {
+    "type": "wait",
+    "ms": 1500
+   },
+   "outcome": "ok",
+   "note": "The expression field shows <NUM_11>*<NUM_1> (12*7) and equals was tapped twice with no visible result. The result may appear in the input field itself. Let me wait and re-read the screen to see if the result updated."
+  },
+  {
+   "step": 7,
+   "action": {
+    "type": "tap",
+    "target": 114
+   },
+   "outcome": "ok",
+   "note": "The expression field still shows <NUM_11>*<NUM_1> with no result after equals taps. The equals button may need a different approach. Let me tap the equals button again since previous taps may not have registered, or check if result appears elsewhere. Actually, let me try tapping equals once more and then wait."
+  },
+  {
+   "step": 8,
+   "action": {
+    "type": "tap",
+    "target": 15
+   },
+   "outcome": "ok",
+   "note": "Equals taps aren't producing a visible result. The expression field shows <NUM_11>*<NUM_1>. Maybe the field needs focus/enter. Let me try tapping the input field then pressing equals, or check history. Actually the result may be in the input field but blindfolded. Let me tap the input field to see if it reveals result, or try the History button to see past computations."
+  },
+  {
+   "step": 9,
+   "action": {
+    "type": "tap",
+    "target": 7
+   },
+   "outcome": "ok",
+   "note": "History is empty and equals taps produced no visible result. The expression field showed <NUM_11>*<NUM_1>. I should go back to the calculator and try pressing equals via the keyboard enter or re-check the result area. Let me go back to the calculator screen."
+  },
+  {
+   "step": 10,
+   "action": {
+    "type": "tap",
+    "target": 23
+   },
+   "outcome": "ok",
+   "note": "The expression 12*7 is in the field but equals taps show no result. The result may be blindfolded in the field itself. Let me tap the input field to focus it and check, or try pressing equals via keyboard. Actually, the field shows the expression still, so equals isn't computing. Let me tap the input field and then tap equals once more after focusing."
+  },
+  {
+   "step": 11,
+   "action": {
+    "type": "tap",
+    "target": 125
+   },
+   "outcome": "ok",
+   "note": "The expression field shows <NUM_11>*<NUM_1> (12*7) but equals taps haven't produced a visible result. A SelectOverlay is open with Paste/Select all options, suggesting the field is in text-selection mode. Let me dismiss the overlay by tapping elsewhere, then tap equals."
+  },
+  {
+   "step": 12,
+   "action": {
+    "type": "tap",
+    "target": 117
+   },
+   "outcome": "ok",
+   "note": "The expression field shows <NUM_11>*<NUM_1> (12*7). Equals taps haven't shown a result, and a SelectOverlay is open. Dismiss the overlay by tapping the equals button area, then check the field for the result."
+  },
+  {
+   "step": 13,
+   "action": {
+    "type": "tap",
+    "target": 117
+   },
+   "outcome": "ok",
+   "note": "The expression field shows <NUM_11>*<NUM_1> (12*7) but equals taps produce no visible result. The result may be blindfolded in the field. Let me tap the equals button once more and then read the field; if still unchanged, the result is likely shown but blindfolded. Actually, better: clear and retype using the digit buttons is unreliable. Let me tap equals and wait."
+  },
+  {
+   "step": 14,
+   "action": {
+    "type": "tap",
+    "target": 117
+   },
+   "outcome": "ok",
+   "note": "Equals taps aren't producing a visible result. The field shows <NUM_11>*<NUM_1>. Maybe the equals button needs a proper tap; but repeated taps failed. Let me try tapping the equals button #117 once more after dismissing overlay — actually overlay may still be open. Let me tap equals and then wait. Alternatively, the result may be blindfolded. Let me try pressing equals via the button and then read."
+  },
+  {
+   "step": 15,
+   "action": {
+    "type": "tap",
+    "target": 105
+   },
+   "outcome": "ok",
+   "note": "Equals taps aren't updating the field. The field shows <NUM_11>*<NUM_1> which is 12*7. Maybe the result appears but blindfolded as a new handle. Let me clear the field and retype, then press equals once. Actually simpler: tap Clear (#105) then type expression and tap equals."
+  },
+  {
+   "step": 16,
+   "action": {
+    "type": "tap",
+    "target": 105
+   },
+   "outcome": "ok",
+   "note": "The equals button taps aren't producing a visible result. The field shows <NUM_11>*<NUM_1>. Rather than keep tapping equals, I should clear and retype the expression, then press equals once. Tap Clear (#105) first."
+  }
+ ],
+ "handles": [
+  {
+   "handle": "<TEXT_1>",
+   "type": "TEXT",
+   "originApp": "com.ohos.sceneboard"
+  },
+  {
+   "handle": "<TEXT_2>",
+   "type": "TEXT",
+   "originApp": "com.ohos.sceneboard"
+  },
+  {
+   "handle": "<TEXT_3>",
+   "type": "TEXT",
+   "originApp": "com.ohos.sceneboard"
+  },
+  {
+   "handle": "<TEXT_4>",
+   "type": "TEXT",
+   "originApp": "com.ohos.sceneboard"
+  },
+  {
+   "handle": "<TEXT_5>",
+   "type": "TEXT",
+   "originApp": "com.ohos.sceneboard"
+  },
+  {
+   "handle": "<TEXT_6>",
+   "type": "TEXT",
+   "originApp": "com.ohos.calculator"
+  },
+  {
+   "handle": "<TEXT_7>",
+   "type": "TEXT",
+   "originApp": "com.ohos.calculator"
+  },
+  {
+   "handle": "<NUM_1>",
+   "type": "NUM",
+   "originApp": "com.ohos.calculator"
+  },
+  {
+   "handle": "<NUM_2>",
+   "type": "NUM",
+   "originApp": "com.ohos.calculator"
+  },
+  {
+   "handle": "<NUM_3>",
+   "type": "NUM",
+   "originApp": "com.ohos.calculator"
+  },
+  {
+   "handle": "<NUM_4>",
+   "type": "NUM",
+   "originApp": "com.ohos.calculator"
+  },
+  {
+   "handle": "<NUM_5>",
+   "type": "NUM",
+   "originApp": "com.ohos.calculator"
+  },
+  {
+   "handle": "<NUM_6>",
+   "type": "NUM",
+   "originApp": "com.ohos.calculator"
+  },
+  {
+   "handle": "<NUM_7>",
+   "type": "NUM",
+   "originApp": "com.ohos.calculator"
+  },
+  {
+   "handle": "<NUM_8>",
+   "type": "NUM",
+   "originApp": "com.ohos.calculator"
+  },
+  {
+   "handle": "<NUM_9>",
+   "type": "NUM",
+   "originApp": "com.ohos.calculator"
+  },
+  {
+   "handle": "<NUM_10>",
+   "type": "NUM",
+   "originApp": "com.ohos.calculator"
+  },
+  {
+   "handle": "<NUM_11>",
+   "type": "NUM",
+   "originApp": "com.ohos.calculator"
+  },
+  {
+   "handle": "<TEXT_8>",
+   "type": "TEXT",
+   "originApp": "com.ohos.calculator"
+  }
+ ]
+}

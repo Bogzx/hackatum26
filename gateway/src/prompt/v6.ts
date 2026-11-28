@@ -1,8 +1,8 @@
-// Planner prompt, version 5. A change to any text here is a new version (the reply cache keys on it).
+// Planner prompt, version 6. A change to any text here is a new version (the reply cache keys on it).
 import { MAX_WAIT_MS, NO_PARENT, type PlanRequest, type Screen, type WireNode } from '../../../core/src/wire';
 import type { ChatMessage } from '../ports';
 
-export const PROMPT_VERSION = 'plan-v5';
+export const PROMPT_VERSION = 'plan-v6';
 export const MAX_STEPS = 30;
 
 export const SYSTEM_PROMPT = `You are the planner of a general-purpose phone agent. The agent can use any app on the phone through its accessibility tree. Each turn you get the user's task, the current screen, the installed apps, the steps taken so far and the handles, and you choose the next single action.
@@ -45,7 +45,8 @@ RULES
 - If the screen did not change after an action, try something else (scroll, back, another element) instead of repeating it.
 - Stop before anything irreversible (sending money, sending a message to someone new, deleting, buying): fill in what is needed, then reply done and say what is ready for the owner to confirm. Only the owner confirms.
 - Ask the user only when the task is ambiguous and the screen cannot answer it.
-- When the task is finished, reply done. If you are stuck, reply fail with the reason. You have at most ${MAX_STEPS} steps.`;
+- When the task is finished, reply done. The done summary states only what the screen showed: a result, value or state on the screen, never a result you worked out yourself. If the app never showed the result the task asks for, the task is not finished.
+- If you are stuck, reply fail with the reason. You have at most ${MAX_STEPS} steps.`;
 
 function nodeLine(node: WireNode, texts: string[], depth: number): string {
   let line = `${'  '.repeat(depth)}#${node.id} ${node.role}`;

@@ -5,7 +5,7 @@ import { parseJson, scopeOf, validateAction, type ActionScope } from '../../../c
 import { REJECTED_SESSION } from '../adapters/recorder';
 import { cacheKey } from '../adapters/replyCache';
 import type { ChatMessage, CostLedger, LlmCall, LlmClient, LlmResult, PlanScript, Recorder, ReplyCache } from '../ports';
-import { planMessages, PROMPT_VERSION, repairMessages } from '../prompt/v5';
+import { planMessages, PROMPT_VERSION, repairMessages } from '../prompt/v6';
 import { checkPlanRequest } from './request';
 
 export const MAX_TOKENS = 512;

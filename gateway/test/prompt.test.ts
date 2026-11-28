@@ -91,7 +91,21 @@ const TASK_HANDLE_AT_THE_THREAD = JSON.parse(
   readFileSync(resolve(import.meta.dirname, 'samples', 'rent-thread.json'), 'utf8'),
 ) as PlanRequest;
 
+// Live coverage run, step 17 of "what is 12 times 7?": the display still shows only the typed expression after 16
+// steps, and the model replied done with "12 times 7 is 84", a result no screen had shown.
+const CALCULATOR_NO_RESULT = JSON.parse(
+  readFileSync(resolve(import.meta.dirname, 'samples', 'calculator-no-result.json'), 'utf8'),
+) as PlanRequest;
+
 describe('planner prompt', () => {
+  it('tells the model that done states only what the screen showed, so it never reports a result the app did not show', async () => {
+    const { system, user } = await promptFor(CALCULATOR_NO_RESULT);
+    expect(user).toContain('"<NUM_11>*<NUM_1>"');
+    expect(user).not.toMatch(/"84"/);
+    expect(system).toMatch(/summary states only what the screen showed/);
+    expect(system).toMatch(/never a result you worked out yourself/);
+  });
+
   it('tells the model that one value can be several handles in a row, so it types a full name and not only its first part', async () => {
     const { system, user } = await promptFor(NAME_AS_TWO_HANDLES);
     expect(user).toContain('to <TEXT_1> <TEXT_9>, IBAN');
