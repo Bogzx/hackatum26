@@ -9,7 +9,6 @@ import {
   ApprovalRequest,
   AskMessage,
   ProgressEvent,
-  ProgressMessage,
   RefusalMessage,
   RefusalNotice,
   UserAnswer,
@@ -17,6 +16,7 @@ import {
   UserCancelled,
   UserChannel,
 } from 'blindfold_core';
+import { PhoneProgressMessage } from '../bus/Messages';
 
 // No reply from the phone in this time counts as cancel (ask) or deny (approve).
 const REPLY_TIMEOUT_MS = 120000;
@@ -159,7 +159,7 @@ export class BusUserChannel implements UserChannel {
   }
 
   progress(event: ProgressEvent): void {
-    const msg: ProgressMessage = { kind: 'progress', step: event.step, stage: event.stage, note: event.note };
+    const msg: PhoneProgressMessage = { kind: 'progress', step: event.step, stage: event.stage, note: event.note };
     if (event.record !== undefined) {
       msg.record = event.record;
     }
@@ -174,6 +174,9 @@ export class BusUserChannel implements UserChannel {
     }
     if (event.displayText !== undefined) {
       msg.displayText = event.displayText;
+    }
+    if (event.hidden !== undefined) {
+      msg.hidden = event.hidden;
     }
     this.send(msg);
   }

@@ -2,7 +2,7 @@ import { AgentControl, GatewayProbe, Unsubscribe } from '../control/AgentControl
 import {
   AgentCommand, AgentEvent, AnswerCommand, ApprovalMessage, ApproveCommand, AskMessage, Blindfold, CancelCommand,
   OpenAppAction, PhoneFinishedMessage, ProgressMessage, RefusalMessage, RefusalNotice, StartCommand, StepRecord,
-  TypeAction, HiddenCounts
+  TypeAction, HiddenCounts, HiddenValue, PhoneProgressMessage
 } from '../control/Protocol';
 import { HttpGatewayProbe } from '../control/HttpGatewayProbe';
 import { Strings } from '../strings';
@@ -77,6 +77,7 @@ export class AgentSession {
   @Trace detailsMissing: boolean = false; // this task runs without the owner's saved values
   @Trace hidden: HiddenCounts | undefined = undefined; // of the last finished task
   @Trace typedBack: TypedBack[] = []; // of this task
+  @Trace hiddenValues: HiddenValue[] = []; // of the last finished task; real values, shown only on the House Rules screen
   private watcher: () => void = () => {
   };
   private control: AgentControl | undefined = undefined;
@@ -172,6 +173,7 @@ export class AgentSession {
     this.detailsMissing = false;
     this.hidden = undefined;
     this.typedBack = [];
+    this.hiddenValues = [];
     this.blocked = 0;
     this.byYou = 0;
     this.ownBlocks = [];
@@ -237,6 +239,14 @@ export class AgentSession {
   }
 
   handle(event: AgentEvent): void {
+    // The list rides on the finished progress message, which can arrive after the finished event.
+    if (event.kind === 'progress') {
+      const hidden = (event as PhoneProgressMessage).hidden;
+      if (hidden !== undefined) {
+        this.hiddenValues = hidden;
+        this.watcher();
+      }
+    }
     if (event.kind === 'finished') {
       if (this.phase !== 'finished') {
         const finished = event as PhoneFinishedMessage;

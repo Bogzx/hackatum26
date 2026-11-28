@@ -11,4 +11,5 @@ export {
   AgentCommand, AgentEvent, AnswerCommand, ApprovalMessage, ApproveCommand, AskMessage, CancelCommand,
   FinishedMessage, ProgressMessage, RefusalMessage, StartCommand
 } from 'blindfold_core';
-export { HiddenCounts, PhoneFinishedMessage } from '../../bus/Messages';
+export { HiddenValue } from 'blindfold_core';
+export { HiddenCounts, PhoneFinishedMessage, PhoneProgressMessage } from '../../bus/Messages';
