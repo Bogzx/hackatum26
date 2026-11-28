@@ -15,11 +15,13 @@ import { DebugCommand, DebugReply } from '../../../main/ets/bus/Messages';
 const HELPER = 'org.blindfold.helper';
 const CHAT = 'org.blindfold.fixture.chat';
 const CHAT_LABEL = 'Demo Chat';
+const BANK = 'org.blindfold.fixture.bank';
 const AGENT = 'org.blindfold.agent';
 // Nothing listens on this host port, so the gateway is unreachable.
 const DEAD_GATEWAY = 'http://10.0.2.2:9';
 const TASK_MS = 40000;
-const REPLY_MS = 4000;
+// A touch that first waits for the soft keyboard to slide away takes about 4 s.
+const REPLY_MS = 10000;
 
 function sleep(ms: number): Promise<void> {
   return new Promise<void>((resolve) => {
@@ -115,6 +117,10 @@ function hasEditable(screen: RawScreen): boolean {
   return screen.nodes.some((n: RawNode) => n.flags.indexOf('editable') >= 0);
 }
 
+function editableByText(screen: RawScreen, text: string): RawNode | undefined {
+  return screen.nodes.find((n: RawNode) => n.text === text && n.flags.indexOf('editable') >= 0);
+}
+
 function shows(text: string): Ready {
   return (screen: RawScreen) => byText(screen, text) !== undefined;
 }
@@ -155,6 +161,35 @@ function clickableAncestor(screen: RawScreen, node: RawNode): RawNode | undefine
     cur = nodeById(screen, n.parent);
   }
   return undefined;
+}
+
+async function openTransferForm(): Promise<void> {
+  await startApp(BANK);
+  const home = await observeApp(BANK, shows('New transfer'));
+  expect(home !== undefined).assertTrue();
+  const transfer: DeviceAction = { type: 'tap', target: (byText(home as RawScreen, 'New transfer') as RawNode).id };
+  expect((await perform(transfer))?.kind).assertEqual('ok');
+}
+
+// An empty field shows its label as text; set_text puts the value in.
+async function typeField(label: string, value: string): Promise<void> {
+  const form = await observeApp(BANK, (screen: RawScreen) => editableByText(screen, label) !== undefined);
+  expect(form !== undefined).assertTrue();
+  const target = (editableByText(form as RawScreen, label) as RawNode).id;
+  const typed: DeviceAction = { type: 'set_text', target: target, value: value };
+  expect((await perform(typed))?.kind).assertEqual('ok');
+}
+
+async function tapReviewOpensIt(): Promise<boolean> {
+  const filled = await observeApp(BANK, shows('Review'));
+  if (filled === undefined) {
+    return false;
+  }
+  const review: DeviceAction = { type: 'tap', target: (byText(filled as RawScreen, 'Review') as RawNode).id };
+  if ((await perform(review))?.kind !== 'ok') {
+    return false;
+  }
+  return (await observeApp(BANK, shows('Confirm transfer'))) !== undefined;
 }
 
 export default function agentTest() {
@@ -263,6 +298,31 @@ export default function agentTest() {
       expect(backed !== undefined && backed.kind === 'ok').assertTrue();
       const again = await observeApp(CHAT, (screen: RawScreen) => !hasEditable(screen));
       expect(again !== undefined && byText(again as RawScreen, 'Landlord') !== undefined).assertTrue();
+    })
+
+    // The bank's Review button sits where the soft keyboard appears. Typing must not bring the keyboard up (the agent
+    // types with setText), or the tap on Review lands on the keyboard.
+    it('typing_the_transfer_then_tapping_review_opens_the_review', 0, async () => {
+      await openTransferForm();
+      await typeField('Recipient name', 'Maria Nowak');
+      await typeField('IBAN', 'DE89 3704 0044 0532 0130 00');
+      await typeField('Amount (EUR)', '850.00');
+      expect(await tapReviewOpensIt()).assertTrue();
+    })
+
+    // A tap on a text field brings the keyboard up, as for a person. The next tap on a button under it must still
+    // reach the button.
+    it('a_button_under_the_keyboard_is_tapped_after_a_tap_on_a_field_and_opens_the_review', 0, async () => {
+      await openTransferForm();
+      await typeField('Recipient name', 'Maria Nowak');
+      await typeField('IBAN', 'DE89 3704 0044 0532 0130 00');
+      const form = await observeApp(BANK, (screen: RawScreen) => editableByText(screen, 'Amount (EUR)') !== undefined);
+      expect(form !== undefined).assertTrue();
+      const amount = editableByText(form as RawScreen, 'Amount (EUR)') as RawNode;
+      const field: DeviceAction = { type: 'tap', target: amount.id };
+      expect((await perform(field))?.kind).assertEqual('ok');
+      await typeField('Amount (EUR)', '850.00');
+      expect(await tapReviewOpensIt()).assertTrue();
     })
   })
 }
