@@ -96,17 +96,21 @@ export interface Clock {
   sleep(ms: number): Promise<void>;
 }
 
-// A word of screen text the rules and the word filter would let through, with the context it appeared in. Raw
-// text: the detector runs on the device. `id` matches the verdict to the candidate. Words judged personal are
-// masked; adjacent ones become one value.
+// A word of screen text the rules and the word filter would let through, with the context it appeared in
+// (pii-encode-v2, ml/model/ENCODING.md; built by screenCandidates in pii-encode.ts). Raw text: the detector runs
+// on the device. `id` matches the verdict to the candidate.
 export interface PiiCandidate {
   id: number;
   text: string; // the word
   nodeText: string; // the whole text of its node
-  start: number; // where the word starts in nodeText
+  start: number; // where the word starts in nodeText (UTF-16)
   role: string; // the node's role
-  label: string; // the field label the node belongs to ('' when it has none)
-  neighbours: string[]; // raw texts of the nodes around it, in reading order
+  label: string; // an input node's field label (fieldLabel), '' for any other node
+  neighbours: string[]; // texts of the 2 text nodes before and the 2 after, without ancestors and descendants
+  flags: string[]; // the node's own flags
+  parentRole: string; // '' for a root
+  parentFlags: string[]; // [] for a root
+  fieldKind: string; // an input node's classifyField, '' for any other node
 }
 
 // Decides per span whether it is personal data. It may only make masking stricter: the rules mask first.

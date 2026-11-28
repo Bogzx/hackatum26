@@ -1,6 +1,6 @@
 // IBAN: two letters, two check digits, a country-specific length, mod-97 check (ISO 13616).
 
-import { matchAll, Span, span } from './span';
+import { isLetter, matchAll, Span, span } from './span';
 
 // Quoted keys: ArkTS accepts a Record literal only with string-literal keys.
 const LENGTHS: Record<string, number> = {
@@ -85,7 +85,57 @@ export function findIbans(text: string): Span[] {
     }
     if (count === len && !isAlnumUpper(text.toUpperCase().charCodeAt(end)) && isValidIban(text.substring(start, end))) {
       out.push(span(start, end, 'IBAN', text));
+      continue;
+    }
+    const shaped = shapeEnd(text, start, len);
+    if (shaped > start) {
+      out.push(span(start, shaped, 'IBAN', text));
     }
   }
   return out;
+}
+
+// The end of an IBAN with a typo (bad checksum, a character missing or extra) starting at `start`, or `start` if
+// the text there is not IBAN-shaped: an upper-case known country prefix, then upper-case letters and digits,
+// compact or in groups of up to 4 split by single spaces, ending at the group where the country length is
+// reached or at the last group, and 15 to 34 characters long. Privacy-safe: such a value goes only into IBAN
+// fields; the bank app still checks the checksum.
+function shapeEnd(text: string, start: number, len: number): number {
+  if (!isUpperLetter(text.charCodeAt(start)) || !isUpperLetter(text.charCodeAt(start + 1))) {
+    return start;
+  }
+  let end = groupEnd(text, start);
+  let count = end - start;
+  if (count < 2 || letterAt(text, end)) {
+    return start;
+  }
+  if (count === 4) {
+    while (count < len && text.charAt(end) === ' ') {
+      const next = groupEnd(text, end + 1);
+      const size = next - end - 1;
+      if (size === 0 || size > 4 || letterAt(text, next)) {
+        break;
+      }
+      count += size;
+      end = next;
+    }
+  }
+  return count >= 15 && count <= 34 ? end : start;
+}
+
+// The end of the run of upper-case letters and digits starting at i.
+function groupEnd(text: string, i: number): number {
+  let j = i;
+  while (j < text.length && isAlnumUpper(text.charCodeAt(j))) {
+    j++;
+  }
+  return j;
+}
+
+function letterAt(text: string, i: number): boolean {
+  return i < text.length && isLetter(text.charCodeAt(i));
+}
+
+function isUpperLetter(c: number): boolean {
+  return c >= 65 && c <= 90;
 }
