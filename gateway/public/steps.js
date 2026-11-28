@@ -516,7 +516,34 @@ export function handleTypes(records) {
  * @param {unknown[]} records a session's records as `/api/sessions/<id>` returns them
  */
 export function refusedSteps(records) {
-  const refused = new Set();
+  return historySteps(records, (entry) => entry?.outcome === 'refused').length;
+}
+
+/**
+ * Whether a history entry is a step the owner approved on the phone: core reports an approved type as outcome ok
+ * with the note "approved: the user approved typing <handles> into a <kind> field | <thought>".
+ * @param {any} entry one entry of a request's history
+ */
+export function approvedOnPhone(entry) {
+  return entry?.outcome === 'ok' && str(entry.note).startsWith('approved: ');
+}
+
+/**
+ * The steps of a session the owner approved on the phone, in order.
+ * @param {unknown[]} records a session's records as `/api/sessions/<id>` returns them
+ * @returns {number[]}
+ */
+export function approvedSteps(records) {
+  return historySteps(records, approvedOnPhone);
+}
+
+/**
+ * The step numbers of the history entries that pass `test`, from every request of a session, in order.
+ * @param {unknown[]} records @param {(entry: any) => boolean} test
+ * @returns {number[]}
+ */
+function historySteps(records, test) {
+  const steps = new Set();
   for (const record of records) {
     const { kind, received } = /** @type {{ kind?: unknown, received?: unknown }} */ (record ?? {});
     if (kind !== 'request') continue;
@@ -527,10 +554,10 @@ export function refusedSteps(records) {
       continue;
     }
     for (const entry of Array.isArray(history) ? history : []) {
-      if (entry?.outcome === 'refused' && typeof entry.step === 'number') refused.add(entry.step);
+      if (test(entry) && typeof entry.step === 'number') steps.add(entry.step);
     }
   }
-  return refused.size;
+  return [...steps].sort((a, b) => a - b);
 }
 
 /**
