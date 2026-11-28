@@ -143,7 +143,7 @@ function caseOf(word: string): number {
 }
 
 // The end of the word starting at i. Invisible characters between letters belong to the word.
-function wordEnd(text: string, i: number): number {
+export function wordEnd(text: string, i: number): number {
   let j = i;
   while (j < text.length) {
     if (isLetter(text.charCodeAt(j))) {
@@ -171,7 +171,8 @@ function ownToken(word: string, vault: Vault, words: CommonWords, origin: Origin
   return isTask ? vault.handleForTaskWord(word, origin) : vault.taskWordHandle(word);
 }
 
-function visible(word: string): string {
+// The word without its invisible characters, as the allow-list compares it.
+export function visible(word: string): string {
   let out = '';
   for (let i = 0; i < word.length; i++) {
     if (!isInvisible(word.charCodeAt(i))) {
