@@ -5,6 +5,8 @@ import { defaultWords, maskScreen, maskTask, maskText } from '../src/masker';
 import { RawNode, RawScreen } from '../src/result';
 import { Origin, Vault } from '../src/vault';
 import calculatorDump from './fixtures/calculator-expression.json';
+import filesDialogDump from './fixtures/files-notification-dialog.json';
+import connectivityDump from './fixtures/settings-connectivity.json';
 import { Dump, loadDump } from './support/dump';
 
 const words = defaultWords();
@@ -152,5 +154,27 @@ describe('a calculator screen', () => {
     const out = maskScreen(raw, vault, words).nodes.map((n) => n.text);
     expect(out.join(' ')).not.toContain('850');
     expect(out.join(' ')).not.toContain('425');
+  });
+});
+
+describe('stock app chrome', () => {
+  const texts = (d: unknown) => maskScreen(loadDump(d as Dump).screen, new Vault(), words).nodes.map((n) => n.text);
+
+  it('the rows of a stock Settings page stay readable, so the planner can find the one to tap', () => {
+    const out = texts(connectivityDump);
+    for (const row of ['Airplane mode', 'SIM management', 'Personal hotspot', 'Manage data usage']) {
+      expect(out).toContain(row);
+    }
+  });
+
+  it('a stock permission dialog stays readable, so the planner knows what it is allowing', () => {
+    expect(texts(filesDialogDump)).toContain('These may include lock screen notifications, banners, badges, sounds, ' +
+      'and vibrations. You can change this in Settings.');
+  });
+
+  it('surnames the stock apps also use as words stay masked in a message', () => {
+    for (const name of ['Mark', 'Green', 'White', 'Lane']) {
+      expect(maskText('ask ' + name + ' about the keys', new Vault(), words, origin)).not.toContain(name);
+    }
   });
 });

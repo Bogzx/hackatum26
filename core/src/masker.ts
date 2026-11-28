@@ -8,6 +8,7 @@
 import { WORDS_DE } from './data/words_de';
 import { WORDS_EN } from './data/words_en';
 import { WORDS_PL } from './data/words_pl';
+import { WORDS_PLATFORM } from './data/words_platform';
 import { WORDS_UI } from './data/words_ui';
 import { classifyField, freeTextTag, FreeTextTag, isInputNode } from './fieldkind';
 import { RawNode, RawScreen } from './result';
@@ -42,10 +43,10 @@ export class CommonWords {
 
 let defaults: CommonWords | undefined = undefined;
 
-// The bundled EN + DE + PL + UI allow-list, built once on first use.
+// The bundled EN + DE + PL + UI + platform allow-list, built once on first use.
 export function defaultWords(): CommonWords {
   if (defaults === undefined) {
-    defaults = new CommonWords([WORDS_EN, WORDS_DE, WORDS_PL, WORDS_UI]);
+    defaults = new CommonWords([WORDS_EN, WORDS_DE, WORDS_PL, WORDS_UI, WORDS_PLATFORM]);
   }
   return defaults;
 }
