@@ -28,10 +28,19 @@ describe('IBAN rule (mod-97 and country length) on real formats', () => {
     expect(found('Konto: PL61109010140000071219812874.')).toEqual(['IBAN:PL61109010140000071219812874']);
   });
 
-  it('an IBAN with a bad checksum is still masked, as digit runs', () => {
-    const types = findSpans('DE89 3704 0044 0532 0130 01').map((s) => s.type);
-    expect(types.indexOf('IBAN')).toBe(-1);
-    expect(types.length).toBeGreaterThan(0);
+  it('an IBAN with a typo (bad checksum or a digit missing) is still one IBAN, so no field but an IBAN field takes it', () => {
+    expect(found('send to DE89 3704 0044 0532 0130 01 please')).toEqual(['IBAN:DE89 3704 0044 0532 0130 01']);
+    expect(found('send to DE89 3704 0044 0532 0130 0 Thanks')).toEqual(['IBAN:DE89 3704 0044 0532 0130 0']);
+    expect(found('Konto PL61109010140000071219812875.')).toEqual(['IBAN:PL61109010140000071219812875']);
+    expect(found('IBAN: DE89 3704 0044 0532 0130 01')).toEqual(['IBAN:DE89 3704 0044 0532 0130 01']);
+    expect(found('PL61109010140000071219812875')).toEqual(['IBAN:PL61109010140000071219812875']);
+    expect(found('DE89 3704 0044 0532 0130 01 ABCD')).toEqual(['IBAN:DE89 3704 0044 0532 0130 01']);
+  });
+
+  it('an IBAN-shaped code with a lower-case or unknown country prefix is not taken for an IBAN', () => {
+    expect(found('de89 3704 0044 0532 0130 01').map((t) => t.split(':')[0])).not.toContain('IBAN');
+    expect(found('XX89 3704 0044 0532 0130 01').map((t) => t.split(':')[0])).not.toContain('IBAN');
+    expect(found('XX89 3704 0044 0532 0130 01').length).toBeGreaterThan(0);
   });
 });
 

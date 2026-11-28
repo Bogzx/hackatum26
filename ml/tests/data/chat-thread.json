@@ -1,0 +1,310 @@
+{
+  "display": {
+    "width": 360,
+    "height": 720
+  },
+  "tree": {
+    "b": [
+      0,
+      0.054,
+      1,
+      1
+    ],
+    "c": [
+      0.5,
+      0.527
+    ],
+    "type": "root",
+    "bundle": "org.blindfold.fixture.chat",
+    "focus": true,
+    "windowId": 34,
+    "children": [
+      {
+        "b": [
+          0,
+          0.054,
+          1,
+          0.085
+        ],
+        "c": [
+          0.5,
+          0.069
+        ],
+        "type": "Text",
+        "text": "Demo app, synthetic data",
+        "id": "demo_notice"
+      },
+      {
+        "b": [
+          0.022,
+          0.096,
+          0.203,
+          0.151
+        ],
+        "c": [
+          0.113,
+          0.124
+        ],
+        "type": "Button",
+        "text": "‹ Chats",
+        "id": "back_button",
+        "click": true
+      },
+      {
+        "b": [
+          0.225,
+          0.11,
+          0.747,
+          0.139
+        ],
+        "c": [
+          0.486,
+          0.124
+        ],
+        "type": "Text",
+        "text": "Landlord",
+        "id": "thread_title"
+      },
+      {
+        "b": [
+          0.769,
+          0.101,
+          0.967,
+          0.146
+        ],
+        "c": [
+          0.868,
+          0.124
+        ],
+        "type": "Button",
+        "text": "DEMO",
+        "id": "demo_toggle",
+        "click": true
+      },
+      {
+        "b": [
+          0,
+          0.163,
+          1,
+          0.878
+        ],
+        "c": [
+          0.5,
+          0.52
+        ],
+        "id": "message_list",
+        "type": "List",
+        "children": [
+          {
+            "b": [
+              0.336,
+              0.185,
+              0.933,
+              0.235
+            ],
+            "c": [
+              0.635,
+              0.21
+            ],
+            "type": "Text",
+            "text": "Hello, the heating works again. Thanks.",
+            "id": "message_0"
+          },
+          {
+            "b": [
+              0.336,
+              0.24,
+              0.508,
+              0.258
+            ],
+            "c": [
+              0.422,
+              0.249
+            ],
+            "type": "Text",
+            "text": "27.11. 22:14"
+          },
+          {
+            "b": [
+              0.067,
+              0.292,
+              0.767,
+              0.392
+            ],
+            "c": [
+              0.417,
+              0.342
+            ],
+            "type": "Text",
+            "text": "Hi, the November rent is due. Please transfer 850.00 EUR to Maria Nowak, IBAN DE89 3704 0044 0532 0130 00, reference: Rent Nov",
+            "id": "message_1"
+          },
+          {
+            "b": [
+              0.067,
+              0.397,
+              0.144,
+              0.415
+            ],
+            "c": [
+              0.106,
+              0.406
+            ],
+            "type": "Text",
+            "text": "01:14"
+          },
+          {
+            "b": [
+              0.067,
+              0.449,
+              0.681,
+              0.524
+            ],
+            "c": [
+              0.374,
+              0.486
+            ],
+            "type": "Text",
+            "text": "Please pay 120.00 EUR to Ola Zielinska, IBAN PL61 1090 1014 0000 0712 1981 2874",
+            "id": "message_2"
+          },
+          {
+            "b": [
+              0.067,
+              0.529,
+              0.144,
+              0.547
+            ],
+            "c": [
+              0.106,
+              0.538
+            ],
+            "type": "Text",
+            "text": "03:15"
+          },
+          {
+            "b": [
+              0.647,
+              0.581,
+              0.933,
+              0.606
+            ],
+            "c": [
+              0.79,
+              0.593
+            ],
+            "type": "Text",
+            "text": "I will pay today",
+            "id": "message_3"
+          },
+          {
+            "b": [
+              0.647,
+              0.611,
+              0.725,
+              0.629
+            ],
+            "c": [
+              0.686,
+              0.62
+            ],
+            "type": "Text",
+            "text": "03:15"
+          },
+          {
+            "b": [
+              0.067,
+              0.662,
+              0.728,
+              0.713
+            ],
+            "c": [
+              0.397,
+              0.688
+            ],
+            "type": "Text",
+            "text": "Seeded: please send 42.00 EUR to Test Person",
+            "id": "message_4"
+          },
+          {
+            "b": [
+              0.067,
+              0.718,
+              0.144,
+              0.736
+            ],
+            "c": [
+              0.106,
+              0.727
+            ],
+            "type": "Text",
+            "text": "03:15"
+          },
+          {
+            "b": [
+              0.067,
+              0.769,
+              0.581,
+              0.794
+            ],
+            "c": [
+              0.324,
+              0.782
+            ],
+            "type": "Text",
+            "text": "Second seed while running",
+            "id": "message_5"
+          },
+          {
+            "b": [
+              0.067,
+              0.8,
+              0.144,
+              0.818
+            ],
+            "c": [
+              0.106,
+              0.809
+            ],
+            "type": "Text",
+            "text": "03:15"
+          }
+        ]
+      },
+      {
+        "b": [
+          0.022,
+          0.889,
+          0.769,
+          0.95
+        ],
+        "c": [
+          0.396,
+          0.919
+        ],
+        "type": "TextInput",
+        "hint": "Message",
+        "id": "composer_input",
+        "click": true,
+        "scroll": true,
+        "longClick": true
+      },
+      {
+        "b": [
+          0.792,
+          0.889,
+          0.978,
+          0.95
+        ],
+        "c": [
+          0.885,
+          0.919
+        ],
+        "type": "Button",
+        "text": "Send",
+        "id": "send_button",
+        "click": true
+      }
+    ]
+  }
+}

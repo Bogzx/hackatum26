@@ -1,5 +1,6 @@
 import agentTest from './Agent.test';
 import busAgentControlTest from './BusAgentControl.test';
+import cropTest from './Crop.test';
 import detailsTest from './Details.test';
 import emptyFieldTest from './EmptyField.test';
 import httpPlannerTest from './HttpPlanner.test';
@@ -20,6 +21,7 @@ export default function testsuite() {
   settledReadTest();
   userChannelForegroundTest();
   touchGuardTest();
+  cropTest();
   launcherTapTest();
   ownerSecretsTest();
   wantCommandTest();

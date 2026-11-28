@@ -1,0 +1,16 @@
+# Top-level deps for the baseline runners; requirements.txt is the pinned lock from `uv pip compile`.
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch==2.9.1
+transformers
+accelerate
+gliner
+gliner2
+onnxruntime
+tokenizers
+presidio-analyzer
+spacy
+en_core_web_lg @ https://github.com/explosion/spacy-models/releases/download/en_core_web_lg-3.8.0/en_core_web_lg-3.8.0-py3-none-any.whl
+en_core_web_trf @ https://github.com/explosion/spacy-models/releases/download/en_core_web_trf-3.8.0/en_core_web_trf-3.8.0-py3-none-any.whl
+pytest
+cupy-cuda12x
+privacyguard @ git+https://github.com/betterzian/PrivacyGuard@61219ad45bdd329b86a16c8e5bcde421473f920e

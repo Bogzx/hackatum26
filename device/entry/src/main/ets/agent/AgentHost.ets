@@ -23,6 +23,7 @@ import { BusUserChannel } from './BusUserChannel';
 import { compose } from './composition';
 import { Foreground } from './Foreground';
 import { LauncherAppCatalog } from './LauncherAppCatalog';
+import { captureDebug } from '../vision/VisionDebug';
 
 const DOMAIN = 0xB1F0;
 const TAG = 'BFHOST';
@@ -161,6 +162,8 @@ export class AgentHost {
           return JSON.stringify(new DebugError('perform needs an action'));
         }
         return JSON.stringify(await d.performer.perform(cmd.action));
+      case 'capture':
+        return captureDebug(this.ctx, d.screen);
       case 'plan_smoke': {
         // A synthetic request with an empty screen: checks the HTTP path without sending any screen text.
         const screen: Screen = { app: 'smoke', nodes: [] };
