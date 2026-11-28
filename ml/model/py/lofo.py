@@ -3,7 +3,7 @@ family does on it (numpy only; train.py and the pod's summaries use it).
 
 Usage: python lofo.py --data <dir> train dev
 Writes <dir>/families.json (index -> family; pair_* screens are the family "pairs") and <dir>/<split>.family.bin
-(uint8 per row of <split>.meta.jsonl).
+(uint8 per row of <split>.meta.jsonl). Real stock screens added as negatives (template real_*) are the family "real".
 """
 
 from __future__ import annotations
@@ -15,18 +15,21 @@ from pathlib import Path
 import numpy as np
 
 PAIRS = "pairs"
+REAL = "real"
 FPRS = [0.001, 0.005, 0.01]
 
 
 def family_names() -> list[str]:
     from templates import families
 
-    return sorted(families()) + [PAIRS]
+    return sorted(families()) + [PAIRS, REAL]
 
 
 def family_of(template: str, by_template: dict[str, str]) -> str:
     if template.startswith("pair_"):
         return PAIRS
+    if template.startswith("real_"):
+        return REAL
     return by_template[template]
 
 
