@@ -29,6 +29,16 @@ function topLeft(node) {
  * @param {unknown} id
  */
 function textsUnder(nodes, id) {
+  return textNodesUnder(nodes, id).map((n) => str(n.text));
+}
+
+/**
+ * The nodes with text below `id`, in reading order.
+ * @param {WireNode[]} nodes
+ * @param {unknown} id
+ * @returns {WireNode[]}
+ */
+function textNodesUnder(nodes, id) {
   const found = [];
   const queue = [id];
   const seen = new Set(queue);
@@ -43,7 +53,20 @@ function textsUnder(nodes, id) {
   }
   const order = found.map((n) => ({ n, at: topLeft(n) }));
   order.sort((a, b) => a.at[0] - b.at[0] || a.at[1] - b.at[1]);
-  return order.map((o) => str(o.n.text));
+  return order.map((o) => o.n);
+}
+
+/**
+ * Whether `label` sits under `icon`, as an app tile's name does; a title beside an icon in a bar does not. Without
+ * bounds to compare, it counts as under.
+ * @param {WireNode} icon
+ * @param {WireNode} label
+ */
+function under(icon, label) {
+  const i = icon.bounds;
+  const l = label.bounds;
+  if (!Array.isArray(i) || i.length !== 4 || !Array.isArray(l) || l.length !== 4) return true;
+  return l[1] >= i[3] - 2;
 }
 
 const HANDLES = /<[A-Z]+_\d+>/g;
@@ -111,8 +134,9 @@ export function nodeLabel(nodes, node) {
   if (inside) return inside;
   const parent = nodes.find((n) => n.id === node.parent);
   if (parent) {
-    const beside = [str(parent.text), ...textsUnder(nodes, parent.id)].filter(Boolean);
-    if (beside.length === 1 && beside[0]) return beside[0];
+    const beside = [...(str(parent.text) ? [parent] : []), ...textNodesUnder(nodes, parent.id)];
+    const only = beside.length === 1 ? beside[0] : undefined;
+    if (only && (only === parent || under(node, only))) return str(only.text);
   }
   return str(node.role);
 }
