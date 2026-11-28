@@ -32,14 +32,17 @@ Replace this file, don't append to it. Keep it under 150 lines. History lives in
    nothing leaks.
 4. (Stretch) A task on a stock app, such as Settings, through the same loop.
 
-Also open: LICENSE file (MIT); signed HAPs for a release; the recorded demo ([DEMO.md](DEMO.md)); the TODOs in
+Also open: LICENSE file: the owner decides the licence. Signed HAPs for a release, the recorded demo
+([DEMO.md](DEMO.md)) and the TODOs in
 README, AI_WORKFLOW.md and AI-INTEGRATION.md (README final pass about 08:00).
 
 ## Needs a human
 
 - Team registration closes Saturday 2026-11-28 10:00 CET (11:00 EET), per
   [the research notes](research/huawei-winning-guide.md). Confirm it is done.
-- Confirm the submission deadline and channel, and what to declare as pre-event work ([KNOWN.md](KNOWN.md)).
+- Submission: Sunday 2026-11-29 10:00 CET (11:00 EET) per the hackaTUM agenda
+  ([research note](research/huawei-winning-guide.md)).
+- Confirm that deadline and the submission channel, and what to declare as pre-event work ([KNOWN.md](KNOWN.md)).
 - Record the demo video.
 
 ## Owners
