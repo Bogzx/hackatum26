@@ -4,6 +4,7 @@ import { util } from '@kit.ArkTS';
 import { defaultWords, ObserveResult, RawNode, RawScreen, SCREEN_TARGET } from 'blindfold_core';
 import { AGENT_BUNDLE } from '../../../main/ets/bus/Bus';
 import { DriverLookupSource, Found, lookupScreen } from '../uitest/DriverLookupSource';
+import { LayoutRead } from '../uitest/LayoutScreen';
 import { UiTestActionPerformer } from '../uitest/UiTestActionPerformer';
 import { UiTestScreenReader } from '../uitest/UiTestScreenReader';
 
@@ -94,6 +95,50 @@ function autoToggle(s: RawScreen): RawNode {
   return t as RawNode;
 }
 
+// The item just below the selected hour, in the hour column (the leftmost).
+function hourBelow(s: RawScreen, picker: RawNode): RawNode {
+  const hour = first(s, (n: RawNode) => n.parent === picker.id && n.flags.indexOf('selected') >= 0) as RawNode;
+  const next = first(s, (n: RawNode) => n.parent === picker.id && n.bounds[0] === hour.bounds[0] &&
+    n.bounds[1] === hour.bounds[3]);
+  expect(next !== undefined).assertTrue();
+  return next as RawNode;
+}
+
+// Settings' time picker open on a lookup reader that has the source as its probe, as the runner has it; `body` gets
+// the read with the picker and returns the screen it leaves (the dialog is then cancelled and "Set automatically"
+// put back as it was).
+async function onTimePicker(body: (s: RawScreen, reader: UiTestScreenReader, performer: UiTestActionPerformer,
+  lookup: DriverLookupSource) => Promise<RawScreen>): Promise<void> {
+  const driver = Driver.create();
+  const lookup = new DriverLookupSource(driver, AGENT_BUNDLE, defaultWords());
+  const reader = new UiTestScreenReader(lookup, lookup);
+  const performer = new UiTestActionPerformer(driver, reader);
+  let s = await openDateTime(reader, performer);
+  const wasAuto = autoToggle(s).flags.indexOf('checked') >= 0;
+  try {
+    if (wasAuto) {
+      expect((await performer.perform({ type: 'tap', target: autoToggle(s).id })).kind).assertEqual('ok');
+      await sleep(1000);
+      s = await observe(reader);
+    }
+    const row = first(s, (n: RawNode) => n.text === 'Time') as RawNode;
+    expect((await performer.perform({ type: 'tap', target: row.id })).kind).assertEqual('ok');
+    await sleep(1500);
+    s = await observe(reader);
+    expect(first(s, (n: RawNode) => n.role === 'TimePicker') !== undefined).assertTrue();
+    s = await body(s, reader, performer, lookup);
+    const cancel = first(s, (n: RawNode) => n.text === 'Cancel') as RawNode;
+    expect((await performer.perform({ type: 'tap', target: cancel.id })).kind).assertEqual('ok');
+    await sleep(1000);
+  } finally {
+    if (wasAuto) {
+      s = await observe(reader);
+      await performer.perform({ type: 'tap', target: autoToggle(s).id });
+    }
+    await shell('aa force-stop ' + SETTINGS);
+  }
+}
+
 export default function uiTestPickersTest() {
   describe('UiTestPickers', () => {
     // The Mate's Calendar time dialog: the planner sees the date picker and the time picker with their values, and
@@ -125,47 +170,36 @@ export default function uiTestPickersTest() {
     // On a live TimePicker the value read is the phone's (hour and minute columns give the picker's text), and a
     // tap on another hour selects it: the next read shows the new hour selected and the picker's value changed.
     it('a_tap_on_a_picker_item_selects_it_in_the_next_lookup_read', 0, async () => {
-      const driver = Driver.create();
-      const reader = new UiTestScreenReader(new DriverLookupSource(driver, AGENT_BUNDLE, defaultWords()));
-      const performer = new UiTestActionPerformer(driver, reader);
-      let s = await openDateTime(reader, performer);
-      const wasAuto = autoToggle(s).flags.indexOf('checked') >= 0;
-      try {
-        if (wasAuto) {
-          expect((await performer.perform({ type: 'tap', target: autoToggle(s).id })).kind).assertEqual('ok');
-          await sleep(1000);
-          s = await observe(reader);
-        }
-        const row = first(s, (n: RawNode) => n.text === 'Time') as RawNode;
-        expect((await performer.perform({ type: 'tap', target: row.id })).kind).assertEqual('ok');
-        await sleep(1500);
-        s = await observe(reader);
+      await onTimePicker(async (s: RawScreen, reader: UiTestScreenReader, performer: UiTestActionPerformer) => {
         const picker = first(s, (n: RawNode) => n.role === 'TimePicker') as RawNode;
-        expect(picker !== undefined).assertTrue();
         const before = selectedUnder(s, picker);
         expect(before.length).assertEqual(2);
         expect(before.join(':')).assertEqual(picker.text);
-        // The item just below the selected hour, in the hour column (the leftmost).
-        const hour = first(s, (n: RawNode) => n.parent === picker.id && n.flags.indexOf('selected') >= 0) as RawNode;
-        const next = first(s, (n: RawNode) => n.parent === picker.id && n.bounds[0] === hour.bounds[0] &&
-          n.bounds[1] === hour.bounds[3]) as RawNode;
-        expect(next !== undefined).assertTrue();
+        const next = hourBelow(s, picker);
         expect((await performer.perform({ type: 'tap', target: next.id })).kind).assertEqual('ok');
         await sleep(1000);
-        s = await observe(reader);
-        const after = first(s, (n: RawNode) => n.role === 'TimePicker') as RawNode;
-        expect(selectedUnder(s, after)[0]).assertEqual(next.text);
+        const now = await observe(reader);
+        const after = first(now, (n: RawNode) => n.role === 'TimePicker') as RawNode;
+        expect(selectedUnder(now, after)[0]).assertEqual(next.text);
         expect(after.text).assertEqual(next.text + ':' + before[1]);
-        const cancel = first(s, (n: RawNode) => n.text === 'Cancel') as RawNode;
-        expect((await performer.perform({ type: 'tap', target: cancel.id })).kind).assertEqual('ok');
+        return now;
+      });
+    });
+
+    // The runner settles a step with the probe instead of a second full read. Turning a picker changes its value
+    // and no count, so the probe must tell: else the planner gets the time it had before the turn (golden 8).
+    it('the_probe_matches_a_picker_at_rest_and_notices_it_turned', 0, async () => {
+      await onTimePicker(async (s: RawScreen, reader: UiTestScreenReader, performer: UiTestActionPerformer,
+        lookup: DriverLookupSource) => {
+        const read = await lookup.read() as LayoutRead;
+        expect(read.fingerprint !== '').assertTrue();
+        expect(await lookup.fingerprint()).assertEqual(read.fingerprint);
+        const next = hourBelow(s, first(s, (n: RawNode) => n.role === 'TimePicker') as RawNode);
+        expect((await performer.perform({ type: 'tap', target: next.id })).kind).assertEqual('ok');
         await sleep(1000);
-      } finally {
-        if (wasAuto) {
-          s = await observe(reader);
-          await performer.perform({ type: 'tap', target: autoToggle(s).id });
-        }
-        await shell('aa force-stop ' + SETTINGS);
-      }
+        expect(await lookup.fingerprint() === read.fingerprint).assertFalse();
+        return observe(reader);
+      });
     });
   });
 }
