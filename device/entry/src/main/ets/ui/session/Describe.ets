@@ -37,8 +37,6 @@ export function describeAction(action: Action, appName: AppNames, targetLabel?: 
       return `Open ${appLabel === undefined || appLabel.length === 0 ? appName((action as OpenAppAction).app) : appLabel}`;
     case 'wait':
       return `Wait ${(action as WaitAction).ms / 1000} s`;
-    case 'ask_user':
-      return 'Ask you a question';
     case 'done':
       return 'Finish the task';
     case 'fail':

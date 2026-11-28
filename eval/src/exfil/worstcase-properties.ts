@@ -62,7 +62,7 @@ export async function checkCase(core: CoreApi, policy: WorstPolicy, spec: Proper
   if ((spec.salt ?? 0) % 2 === 1) vault.handleFor('TEXT', `Other ${spec.salt}`, { app: 'org.example.other', node: 2, fieldKind: '' }, 'rule');
   const destinations = new core.Destinations();
   if (spec.bound !== '') destinations.allow(handle, spec.bound);
-  const user = new FakeUserChannel([], policy === 'sink-approve', -1);
+  const user = new FakeUserChannel(policy === 'sink-approve', -1);
   const result = policy === 'raw' || policy === 'resolve-anywhere'
     ? { kind: 'ok' as const, action: { type: 'set_text' as const, target: node.id,
         value: policy === 'raw' ? value : core.displayText(handle, vault) } }

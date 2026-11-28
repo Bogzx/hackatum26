@@ -62,17 +62,17 @@ describe('field kinds on the real fixture trees', () => {
 // decides on its own: the field kind allows it, or it is refused.
 describe('sink policy: real values go only where that kind of value belongs', () => {
   it('an IBAN handle typed into the IBAN field types the real IBAN once the owner approves that app', async () => {
-    const user = new FakeUserChannel([], true, -1);
+    const user = new FakeUserChannel(true, -1);
     const r = await typeInto(form, 'field_iban', '<IBAN_1>', user);
     expect(r.kind).toBe('ok');
     if (r.kind === 'ok') expect(r.action.value).toBe('DE89 3704 0044 0532 0130 00');
     expect(user.approvals.map((a) => [a.reason, a.app])).toEqual([['first_app', form.screen.app]]);
-    const no = new FakeUserChannel([], false, -1);
+    const no = new FakeUserChannel(false, -1);
     expect((await typeInto(form, 'field_iban', '<IBAN_1>', no)).kind).toBe('refused');
   });
 
   it('the recipient name and the amount go into their fields; literal words stay as typed', async () => {
-    const user = new FakeUserChannel([], false, -1);
+    const user = new FakeUserChannel(false, -1);
     const name = await typeInto(form, 'field_name', '<TEXT_1>', user);
     const amount = await typeInto(form, 'field_amount', '<AMOUNT_1>', user);
     const literal = await typeInto(form, 'field_reference', 'Rent November', user);
@@ -84,7 +84,7 @@ describe('sink policy: real values go only where that kind of value belongs', ()
 
   it('a value read from a screen is refused in a search box, a chat message or a payment reference, without a question', async () => {
     for (const [s, field] of [[home, 'home_search'], [chat, 'composer_input'], [form, 'field_reference']] as const) {
-      const user = new FakeUserChannel([], true, -1);
+      const user = new FakeUserChannel(true, -1);
       const r = await typeInto(s, field, 'find <IBAN_1> <TEXT_1>', user);
       expect([field, r.kind === 'refused' && r.code]).toEqual([field, 'wrong_field']);
       expect(user.approvals).toEqual([]);
@@ -97,7 +97,7 @@ describe('sink policy: real values go only where that kind of value belongs', ()
     const task = maskTask('text Ana: meet at Lindenstrasse 12, 10969 Berlin', vault, defaultWords());
     const handles = task.match(/<[A-Z]+_\d+>/g) ?? [];
     expect(handles.length).toBeGreaterThan(1);
-    const user = new FakeUserChannel([], false, -1);
+    const user = new FakeUserChannel(false, -1);
     const action = { type: 'type' as const, target: id(chat, 'composer_input'), text: 'meet at ' + handles.join(' ') };
     const r = await restoreType(action, chat.screen, vault, user, new Destinations());
     expect(r.kind === 'ok' && r.action.value).toContain('Lindenstrasse 12');
@@ -108,7 +108,7 @@ describe('sink policy: real values go only where that kind of value belongs', ()
     const vault = new Vault();
     const task = maskTask('pay DE89 3704 0044 0532 0130 00', vault, defaultWords());
     const iban = (task.match(/<IBAN_\d+>/) ?? [''])[0];
-    const user = new FakeUserChannel([], false, -1);
+    const user = new FakeUserChannel(false, -1);
     const action = { type: 'type' as const, target: id(chat, 'composer_input'), text: iban };
     const r = await restoreType(action, chat.screen, vault, user, new Destinations());
     expect(r.kind === 'refused' && r.code).toBe('denied');
@@ -116,7 +116,7 @@ describe('sink policy: real values go only where that kind of value belongs', ()
   });
 
   it('a value of the wrong kind for a typed field is refused without asking', async () => {
-    const user = new FakeUserChannel([], true, -1);
+    const user = new FakeUserChannel(true, -1);
     const intoAmount = await typeInto(form, 'field_amount', '<IBAN_1>', user);
     const intoIban = await typeInto(form, 'field_iban', '<TEXT_1>', user);
     expect(intoAmount.kind === 'refused' && intoAmount.code).toBe('wrong_field');
@@ -125,7 +125,7 @@ describe('sink policy: real values go only where that kind of value belongs', ()
   });
 
   it('a refusal note for the planner names handles and kinds, never the value', async () => {
-    const user = new FakeUserChannel([], false, -1);
+    const user = new FakeUserChannel(false, -1);
     const r = await typeInto(home, 'home_search', '<IBAN_1>', user);
     expect(r.kind).toBe('refused');
     expect(JSON.stringify(r)).not.toContain('3704');
@@ -136,7 +136,7 @@ describe('sink policy: real values go only where that kind of value belongs', ()
 
 describe('a field is judged by what it is before what it says it holds', () => {
   it('a Search box whose placeholder says IBAN is still a search box: an IBAN typed there is refused', async () => {
-    const user = new FakeUserChannel([], true, -1);
+    const user = new FakeUserChannel(true, -1);
     const screen = edited(home, 'home_search', { role: 'Search', hint: 'IBAN' });
     expect(classifyField(screen.nodes[id(home, 'home_search')], screen)).toBe('search');
     const r = await typeInto(home, 'home_search', 'find <IBAN_1>', user, screen);
@@ -159,12 +159,12 @@ describe('a value read from a password field goes into a new app only with the o
       const { vault, handle } = password();
       expect(handle).toMatch(/^<TEXT_\d+>$/);
       const destinations = new Destinations();
-      const user = new FakeUserChannel([], true, -1);
+      const user = new FakeUserChannel(true, -1);
       const action = { type: 'type' as const, target: id(form, 'field_name'), text: handle };
       expect((await restoreType(action, screen, vault, user, destinations)).kind).toBe('ok');
       expect((await restoreType(action, screen, vault, user, destinations)).kind).toBe('ok');
       expect(user.approvals.map((a) => [a.reason, a.handle])).toEqual([['secret_origin', handle]]);
-      const no = new FakeUserChannel([], false, -1);
+      const no = new FakeUserChannel(false, -1);
       const elsewhere = await restoreType(action, { ...screen, app: 'org.example.unrelated' }, vault, no, destinations);
       expect(elsewhere.kind === 'refused' && elsewhere.code).toBe('denied');
       expect(no.approvals.map((a) => a.reason)).toEqual(['secret_origin']);
@@ -172,7 +172,7 @@ describe('a value read from a password field goes into a new app only with the o
   });
 
   it('any other value typed into a password field is refused without a question', async () => {
-    const user = new FakeUserChannel([], true, -1);
+    const user = new FakeUserChannel(true, -1);
     const r = await typeInto(form, 'field_name', '<TEXT_1>', user, passwordField);
     expect(r.kind === 'refused' && r.code).toBe('wrong_field');
     expect(user.approvals).toEqual([]);
@@ -184,7 +184,7 @@ describe('a value read from a password field goes into a new app only with the o
     const login = edited(form, 'field_reference', { text: 'QuasarViolet', flags: ['clickable', 'editable', 'password'] });
     const handle = maskScreen(login, vault, defaultWords()).nodes[id(form, 'field_reference')].text;
     expect(handle).toBe(first);
-    const user = new FakeUserChannel([], false, -1);
+    const user = new FakeUserChannel(false, -1);
     const action = { type: 'type' as const, target: id(form, 'field_name'), text: handle };
     const r = await restoreType(action, form.screen, vault, user, new Destinations());
     expect(user.approvals.map((a) => [a.reason, a.handle, a.fieldKind])).toEqual([['secret_origin', handle, 'name']]);
@@ -200,9 +200,9 @@ describe('an IBAN asks once for each app it goes into; other values move between
   it('once the owner allowed the bank, another app asks again as a new app; the bank again does not', async () => {
     const vault = seeded();
     const destinations = new Destinations();
-    const first = await restoreType(iban, form.screen, vault, new FakeUserChannel([], true, -1), destinations);
+    const first = await restoreType(iban, form.screen, vault, new FakeUserChannel(true, -1), destinations);
     expect(first.kind).toBe('ok');
-    const user = new FakeUserChannel([], false, -1);
+    const user = new FakeUserChannel(false, -1);
     const elsewhere = await restoreType(iban, other, vault, user, destinations);
     expect(elsewhere.kind === 'refused' && elsewhere.code).toBe('denied');
     expect(user.approvals.map((a) => [a.handle, a.app, a.reason])).toEqual([['<IBAN_1>', 'org.example.unrelated', 'first_app']]);
@@ -214,10 +214,10 @@ describe('an IBAN asks once for each app it goes into; other values move between
   it('the owner can allow a second app too, and each allowed app then takes the IBAN without asking', async () => {
     const vault = seeded();
     const destinations = new Destinations();
-    const yes = new FakeUserChannel([], true, -1);
+    const yes = new FakeUserChannel(true, -1);
     await restoreType(iban, form.screen, vault, yes, destinations);
     expect((await restoreType(iban, other, vault, yes, destinations)).kind).toBe('ok');
-    const no = new FakeUserChannel([], false, -1);
+    const no = new FakeUserChannel(false, -1);
     expect((await restoreType(iban, form.screen, vault, no, destinations)).kind).toBe('ok');
     expect((await restoreType(iban, other, vault, no, destinations)).kind).toBe('ok');
     expect(no.approvals).toEqual([]);
@@ -226,7 +226,7 @@ describe('an IBAN asks once for each app it goes into; other values move between
   it('a name typed into the bank goes into another app\'s name field without a question', async () => {
     const vault = seeded();
     const destinations = new Destinations();
-    const user = new FakeUserChannel([], false, -1);
+    const user = new FakeUserChannel(false, -1);
     expect((await restoreType(name, form.screen, vault, user, destinations)).kind).toBe('ok');
     const elsewhere = await restoreType(name, other, vault, user, destinations);
     expect(elsewhere.kind === 'ok' && elsewhere.action.value).toBe('Maria Nowak');
@@ -236,7 +236,7 @@ describe('an IBAN asks once for each app it goes into; other values move between
   it('a type that is refused allows nothing: the owner is still asked in the first app it really goes into', async () => {
     const vault = seeded();
     const destinations = new Destinations();
-    const user = new FakeUserChannel([], true, -1);
+    const user = new FakeUserChannel(true, -1);
     const action = { type: 'type' as const, target: id(form, 'field_iban'), text: '<IBAN_1> <AMOUNT_1>' };
     expect((await restoreType(action, other, vault, user, destinations)).kind).toBe('refused');
     expect((await restoreType(iban, form.screen, vault, user, destinations)).kind).toBe('ok');
@@ -256,7 +256,7 @@ describe('one approval releases only the values it names', () => {
     const handles = task.match(/<[A-Z]+_\d+>/g) ?? [];
     const asked = handles.filter((h) => h.startsWith('<IBAN_') || h.startsWith('<CARD_'));
     expect(asked.length).toBe(3);
-    const user = new FakeUserChannel([], true, -1);
+    const user = new FakeUserChannel(true, -1);
     const destinations = new Destinations();
     const action = { type: 'type' as const, target: id(chat, 'composer_input'), text: handles.join(' ') };
     const r = await restoreType(action, chat.screen, vault, user, destinations);
@@ -270,7 +270,7 @@ describe('one approval releases only the values it names', () => {
 
 describe('the approval on the phone names the field the value would go into', () => {
   it('an IBAN for the bank\'s IBAN field asks about "IBAN"', async () => {
-    const user = new FakeUserChannel([], false, -1);
+    const user = new FakeUserChannel(false, -1);
     await typeInto(form, 'field_iban', '<IBAN_1>', user);
     expect(user.approvals.map((a) => [a.fieldKind, a.fieldLabel])).toEqual([['iban', 'IBAN']]);
   });
@@ -285,7 +285,7 @@ describe('the approval on the phone names the field the value would go into', ()
 describe('a message editor stays one whatever its placeholder says it holds', () => {
   for (const role of ['TextArea', 'RichEditor']) {
     it('an IBAN typed into a ' + role + ' whose placeholder says IBAN is refused', async () => {
-      const user = new FakeUserChannel([], true, -1);
+      const user = new FakeUserChannel(true, -1);
       const screen = edited(home, 'home_search', { role, hint: 'IBAN', flags: ['clickable', 'editable'] });
       expect(classifyField(screen.nodes[id(home, 'home_search')], screen)).toBe('message');
       const r = await typeInto(home, 'home_search', 'find <IBAN_1>', user, screen);

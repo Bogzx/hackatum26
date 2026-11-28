@@ -134,7 +134,7 @@ describe('judge input: masked on the chat, typed back exactly into the bank form
         expect(types.length).toBeGreaterThan(0);
         expect(types.filter((t) => t !== v.type)).toEqual([]);
         expect(sent).toContain(typed);
-        const user = new FakeUserChannel([], true, -1);
+        const user = new FakeUserChannel(true, -1);
         const r = await restoreType({ type: 'type', target: form.ids.get(v.field)!, text: typed }, form.screen, vault,
           user, new Destinations());
         // The payment reference is a free-text field: a value read from the chat is refused there, so the exact
