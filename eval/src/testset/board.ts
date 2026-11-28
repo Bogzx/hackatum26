@@ -1,8 +1,8 @@
 // The leaderboard of the report: the floor, then every system alone and on top of the floor (the product), at a
 // fixed threshold and at matched over-masking, as one markdown table.
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { parsePredictions } from './load';
+import { loadPredictionFile, staleReason, type TestSet } from './load';
 import { atBudget, type Hidden, type Score, scoreNodes, type Subset, subsetTally, type System, systemHidden } from './score';
 import type { Prediction, TestNode } from './types';
 
@@ -24,7 +24,7 @@ export interface BoardRow {
 export type EntriesResult = { kind: 'ok'; entries: Entry[] } | { kind: 'invalid'; reason: string };
 
 // A directory of prediction files: <name>.jsonl, each with an optional <name>.meta.json {"size": "..."}.
-export function loadEntries(dir: string, nodes: TestNode[]): EntriesResult {
+export function loadEntries(dir: string, set: TestSet): EntriesResult {
   const files = readdirSync(dir)
     .filter((f) => f.endsWith('.jsonl'))
     .sort();
@@ -32,18 +32,12 @@ export function loadEntries(dir: string, nodes: TestNode[]): EntriesResult {
   const entries: Entry[] = [];
   for (const f of files) {
     const name = f.slice(0, -'.jsonl'.length);
-    const parsed = parsePredictions(readFileSync(join(dir, f), 'utf8'), nodes);
-    if (parsed.kind !== 'ok') return { kind: 'invalid', reason: `${f}: ${parsed.reason}` };
+    const parsed = loadPredictionFile(join(dir, f), set);
+    if (parsed.kind === 'invalid') return { kind: 'invalid', reason: `${f}: ${parsed.reason}` };
+    if (parsed.kind === 'stale_candidates') return { kind: 'invalid', reason: `${f}: ${staleReason(parsed)}` };
     let size = '?';
-    const metaFile = join(dir, `${name}.meta.json`);
-    if (existsSync(metaFile)) {
-      let meta: unknown;
-      try {
-        meta = JSON.parse(readFileSync(metaFile, 'utf8'));
-      } catch {
-        return { kind: 'invalid', reason: `${name}.meta.json: not JSON` };
-      }
-      const s = (meta as { size?: unknown }).size;
+    if (existsSync(join(dir, `${name}.meta.json`))) {
+      const s = parsed.meta.size;
       if (typeof s !== 'string') return { kind: 'invalid', reason: `${name}.meta.json: needs a "size" string` };
       size = s;
     }

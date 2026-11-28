@@ -35,7 +35,7 @@ if (dir === undefined) fail('usage: npm run testset:board -- <dir> [--threshold 
 const set = loadTestSet();
 const floor = runFloor(set);
 if (floor.kind !== 'ok') fail(`the floor's output could not be aligned on: ${floor.ids.join(', ')}`);
-const loaded = loadEntries(dir, set.nodes);
+const loaded = loadEntries(dir, set);
 if (loaded.kind !== 'ok') fail(loaded.reason);
 const budget = budgetArg ?? scoreNodes(set.nodes, floor.hidden).harmlessHidden;
 const rows = leaderboard(set.nodes, floor.hidden, loaded.entries, threshold, budget);
