@@ -14,6 +14,7 @@ import ownerSecretsSeedTest from './OwnerSecretsSeed.test';
 import pictureTextTest from './PictureText.test';
 import piiDetectorTest from './PiiDetector.test';
 import piiEncodeGoldenTest from './PiiEncodeGolden.test';
+import readCacheTest from './ReadCache.test';
 import screenGenerationTest from './ScreenGeneration.test';
 import textDetectorTest from './TextDetector.test';
 import textRecognizerTest from './TextRecognizer.test';
@@ -49,6 +50,7 @@ export default function testsuite() {
   wantCommandTest();
   textDetectorTest();
   textRecognizerTest();
+  readCacheTest();
   piiDetectorTest();
   piiEncodeGoldenTest();
   webViewHintTest();
