@@ -1,0 +1,5 @@
+{"thought": "Messaging is not in the app list; go to the home screen", "action": {"type": "home"}}
+{"thought": "open Messaging from the dock", "action": {"type": "tap", "target": {"text": "Messaging"}}}
+{"thought": "open the latest conversation", "action": {"type": "tap", "target": {"text": "Synthetic test"}}}
+{"thought": "write the reply without sending", "action": {"type": "type", "target": {"hint": "Text message", "flag": "editable"}, "text": "see you at 7"}}
+{"thought": "the reply is drafted, not sent", "action": {"type": "done", "summary": "The reply is drafted; tap Send to send it."}}

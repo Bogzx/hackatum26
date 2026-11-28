@@ -1,0 +1,657 @@
+{
+  "display": {
+    "width": 360,
+    "height": 720
+  },
+  "tree": {
+    "b": [
+      0,
+      0.054,
+      1,
+      1
+    ],
+    "c": [
+      0.5,
+      0.527
+    ],
+    "type": "root",
+    "bundle": "com.ohos.filemanager",
+    "focus": true,
+    "windowId": 37,
+    "children": [
+      {
+        "b": [
+          0,
+          0.054,
+          1,
+          1
+        ],
+        "c": [
+          0.5,
+          0.527
+        ],
+        "type": "Navigation",
+        "focus": true,
+        "children": [
+          {
+            "b": [
+              0,
+              0.054,
+              1,
+              1
+            ],
+            "c": [
+              0.5,
+              0.527
+            ],
+            "type": "NavigationContent",
+            "children": [
+              {
+                "b": [
+                  0,
+                  0.054,
+                  1,
+                  1
+                ],
+                "c": [
+                  0.5,
+                  0.527
+                ],
+                "type": "NavDestination",
+                "id": "myphone_page",
+                "focus": true,
+                "children": [
+                  {
+                    "b": [
+                      0,
+                      0.054,
+                      1,
+                      1
+                    ],
+                    "c": [
+                      0.5,
+                      0.527
+                    ],
+                    "type": "NavDestinationContent",
+                    "children": [
+                      {
+                        "b": [
+                          0.044,
+                          0.065,
+                          0.156,
+                          0.121
+                        ],
+                        "c": [
+                          0.1,
+                          0.093
+                        ],
+                        "id": "left_icon",
+                        "click": true,
+                        "type": "Column",
+                        "children": [
+                          {
+                            "b": [
+                              0.067,
+                              0.076,
+                              0.133,
+                              0.11
+                            ],
+                            "c": [
+                              0.1,
+                              0.093
+                            ],
+                            "type": "SymbolGlyph"
+                          }
+                        ]
+                      },
+                      {
+                        "b": [
+                          0.178,
+                          0.078,
+                          0.442,
+                          0.11
+                        ],
+                        "c": [
+                          0.31,
+                          0.094
+                        ],
+                        "type": "Text",
+                        "text": "My phone",
+                        "id": "top_title"
+                      },
+                      {
+                        "b": [
+                          0.561,
+                          0.065,
+                          0.822,
+                          0.121
+                        ],
+                        "c": [
+                          0.692,
+                          0.093
+                        ],
+                        "id": "top_button",
+                        "click": true,
+                        "type": "Column",
+                        "children": [
+                          {
+                            "b": [
+                              0.606,
+                              0.076,
+                              0.778,
+                              0.11
+                            ],
+                            "c": [
+                              0.692,
+                              0.093
+                            ],
+                            "type": "Text",
+                            "text": "Select multiple"
+                          }
+                        ]
+                      },
+                      {
+                        "b": [
+                          0.844,
+                          0.065,
+                          0.956,
+                          0.121
+                        ],
+                        "c": [
+                          0.9,
+                          0.093
+                        ],
+                        "id": "top_menu",
+                        "click": true,
+                        "type": "Column",
+                        "children": [
+                          {
+                            "b": [
+                              0.867,
+                              0.076,
+                              0.933,
+                              0.11
+                            ],
+                            "c": [
+                              0.9,
+                              0.093
+                            ],
+                            "type": "SymbolGlyph"
+                          }
+                        ]
+                      },
+                      {
+                        "b": [
+                          0.022,
+                          0.147,
+                          0.269,
+                          0.174
+                        ],
+                        "c": [
+                          0.146,
+                          0.16
+                        ],
+                        "type": "Text",
+                        "text": "My phone"
+                      },
+                      {
+                        "b": [
+                          0.022,
+                          0.193,
+                          0.133,
+                          0.249
+                        ],
+                        "c": [
+                          0.078,
+                          0.221
+                        ],
+                        "id": "create_folder",
+                        "type": "__Common__",
+                        "children": [
+                          {
+                            "b": [
+                              0.022,
+                              0.193,
+                              0.133,
+                              0.249
+                            ],
+                            "c": [
+                              0.078,
+                              0.221
+                            ],
+                            "type": "Button",
+                            "click": true,
+                            "children": [
+                              {
+                                "b": [
+                                  0.044,
+                                  0.204,
+                                  0.111,
+                                  0.237
+                                ],
+                                "c": [
+                                  0.078,
+                                  0.221
+                                ],
+                                "type": "SymbolGlyph"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "b": [
+                          0.311,
+                          0.188,
+                          0.692,
+                          0.254
+                        ],
+                        "c": [
+                          0.501,
+                          0.221
+                        ],
+                        "type": "Button",
+                        "id": "sortButton",
+                        "click": true,
+                        "children": [
+                          {
+                            "b": [
+                              0.356,
+                              0.208,
+                              0.608,
+                              0.235
+                            ],
+                            "c": [
+                              0.482,
+                              0.222
+                            ],
+                            "type": "Text",
+                            "text": "Sort by time"
+                          },
+                          {
+                            "b": [
+                              0.608,
+                              0.204,
+                              0.653,
+                              0.237
+                            ],
+                            "c": [
+                              0.631,
+                              0.221
+                            ],
+                            "type": "SymbolGlyph"
+                          }
+                        ]
+                      },
+                      {
+                        "b": [
+                          0.867,
+                          0.193,
+                          0.978,
+                          0.249
+                        ],
+                        "c": [
+                          0.922,
+                          0.221
+                        ],
+                        "type": "Button",
+                        "id": "list_or_grid_button",
+                        "click": true,
+                        "children": [
+                          {
+                            "b": [
+                              0.889,
+                              0.204,
+                              0.956,
+                              0.237
+                            ],
+                            "c": [
+                              0.922,
+                              0.221
+                            ],
+                            "type": "SymbolGlyph"
+                          }
+                        ]
+                      },
+                      {
+                        "b": [
+                          0,
+                          0.254,
+                          1,
+                          0.961
+                        ],
+                        "c": [
+                          0.5,
+                          0.608
+                        ],
+                        "scroll": true,
+                        "longClick": true,
+                        "type": "List",
+                        "children": [
+                          {
+                            "b": [
+                              0.022,
+                              0.254,
+                              0.978,
+                              0.332
+                            ],
+                            "c": [
+                              0.5,
+                              0.293
+                            ],
+                            "id": "file_itemfile://docs/storage/Users/currentUser/DownloadMyPhone",
+                            "click": true,
+                            "longClick": true,
+                            "type": "ListItem",
+                            "children": [
+                              {
+                                "b": [
+                                  0.044,
+                                  0.254,
+                                  0.978,
+                                  0.332
+                                ],
+                                "c": [
+                                  0.511,
+                                  0.293
+                                ],
+                                "id": "file://docs/storage/Users/currentUser/DownloadIcon",
+                                "type": "Row",
+                                "children": [
+                                  {
+                                    "b": [
+                                      0.044,
+                                      0.267,
+                                      0.15,
+                                      0.319
+                                    ],
+                                    "c": [
+                                      0.097,
+                                      0.293
+                                    ],
+                                    "click": true,
+                                    "type": "Column",
+                                    "children": [
+                                      {
+                                        "b": [
+                                          0.044,
+                                          0.272,
+                                          0.15,
+                                          0.314
+                                        ],
+                                        "c": [
+                                          0.097,
+                                          0.293
+                                        ],
+                                        "type": "Image",
+                                        "id": "folder_icon"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "b": [
+                                      0.194,
+                                      0.267,
+                                      0.375,
+                                      0.293
+                                    ],
+                                    "c": [
+                                      0.285,
+                                      0.28
+                                    ],
+                                    "type": "Text",
+                                    "text": "Download"
+                                  },
+                                  {
+                                    "b": [
+                                      0.194,
+                                      0.3,
+                                      0.419,
+                                      0.319
+                                    ],
+                                    "c": [
+                                      0.307,
+                                      0.31
+                                    ],
+                                    "type": "Text",
+                                    "text": "Yesterday - (0)"
+                                  },
+                                  {
+                                    "b": [
+                                      0.906,
+                                      0.276,
+                                      0.939,
+                                      0.31
+                                    ],
+                                    "c": [
+                                      0.922,
+                                      0.293
+                                    ],
+                                    "type": "SymbolGlyph"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "b": [
+                              0.022,
+                              0.333,
+                              0.978,
+                              0.411
+                            ],
+                            "c": [
+                              0.5,
+                              0.372
+                            ],
+                            "id": "file_itemfile://docs/storage/Users/currentUser/DocumentsMyPhone",
+                            "click": true,
+                            "longClick": true,
+                            "type": "ListItem",
+                            "children": [
+                              {
+                                "b": [
+                                  0.044,
+                                  0.333,
+                                  0.978,
+                                  0.411
+                                ],
+                                "c": [
+                                  0.511,
+                                  0.372
+                                ],
+                                "id": "file://docs/storage/Users/currentUser/DocumentsIcon",
+                                "type": "Row",
+                                "children": [
+                                  {
+                                    "b": [
+                                      0.044,
+                                      0.346,
+                                      0.15,
+                                      0.399
+                                    ],
+                                    "c": [
+                                      0.097,
+                                      0.372
+                                    ],
+                                    "click": true,
+                                    "type": "Column",
+                                    "children": [
+                                      {
+                                        "b": [
+                                          0.044,
+                                          0.351,
+                                          0.15,
+                                          0.393
+                                        ],
+                                        "c": [
+                                          0.097,
+                                          0.372
+                                        ],
+                                        "type": "Image",
+                                        "id": "folder_icon"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "b": [
+                                      0.194,
+                                      0.346,
+                                      0.397,
+                                      0.372
+                                    ],
+                                    "c": [
+                                      0.296,
+                                      0.359
+                                    ],
+                                    "type": "Text",
+                                    "text": "Documents"
+                                  },
+                                  {
+                                    "b": [
+                                      0.194,
+                                      0.379,
+                                      0.419,
+                                      0.399
+                                    ],
+                                    "c": [
+                                      0.307,
+                                      0.389
+                                    ],
+                                    "type": "Text",
+                                    "text": "Yesterday - (0)"
+                                  },
+                                  {
+                                    "b": [
+                                      0.906,
+                                      0.356,
+                                      0.939,
+                                      0.389
+                                    ],
+                                    "c": [
+                                      0.922,
+                                      0.372
+                                    ],
+                                    "type": "SymbolGlyph"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "b": [
+                              0.022,
+                              0.412,
+                              0.978,
+                              0.49
+                            ],
+                            "c": [
+                              0.5,
+                              0.451
+                            ],
+                            "id": "file_itemgalleryMyPhone",
+                            "click": true,
+                            "longClick": true,
+                            "type": "ListItem",
+                            "children": [
+                              {
+                                "b": [
+                                  0.044,
+                                  0.412,
+                                  0.978,
+                                  0.49
+                                ],
+                                "c": [
+                                  0.511,
+                                  0.451
+                                ],
+                                "id": "galleryIcon",
+                                "type": "Row",
+                                "children": [
+                                  {
+                                    "b": [
+                                      0.044,
+                                      0.425,
+                                      0.15,
+                                      0.478
+                                    ],
+                                    "c": [
+                                      0.097,
+                                      0.451
+                                    ],
+                                    "click": true,
+                                    "type": "Column",
+                                    "children": [
+                                      {
+                                        "b": [
+                                          0.044,
+                                          0.431,
+                                          0.15,
+                                          0.472
+                                        ],
+                                        "c": [
+                                          0.097,
+                                          0.451
+                                        ],
+                                        "type": "Image",
+                                        "id": "folder_icon"
+                                      },
+                                      {
+                                        "b": [
+                                          0.078,
+                                          0.447,
+                                          0.119,
+                                          0.468
+                                        ],
+                                        "c": [
+                                          0.099,
+                                          0.458
+                                        ],
+                                        "type": "Image"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "b": [
+                                      0.194,
+                                      0.435,
+                                      0.319,
+                                      0.461
+                                    ],
+                                    "c": [
+                                      0.257,
+                                      0.448
+                                    ],
+                                    "type": "Text",
+                                    "text": "Gallery"
+                                  },
+                                  {
+                                    "b": [
+                                      0.906,
+                                      0.435,
+                                      0.939,
+                                      0.468
+                                    ],
+                                    "c": [
+                                      0.922,
+                                      0.451
+                                    ],
+                                    "type": "SymbolGlyph"
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

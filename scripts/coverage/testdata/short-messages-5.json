@@ -1,0 +1,460 @@
+{
+  "display": {
+    "width": 360,
+    "height": 720
+  },
+  "tree": {
+    "b": [
+      0,
+      0.054,
+      1,
+      1
+    ],
+    "c": [
+      0.5,
+      0.527
+    ],
+    "type": "root",
+    "bundle": "com.ohos.mms",
+    "focus": true,
+    "windowId": 32,
+    "children": [
+      {
+        "b": [
+          0,
+          0.054,
+          1,
+          1
+        ],
+        "c": [
+          0.5,
+          0.527
+        ],
+        "type": "Navigation",
+        "focus": true,
+        "children": [
+          {
+            "b": [
+              0,
+              0.054,
+              1,
+              1
+            ],
+            "c": [
+              0.5,
+              0.527
+            ],
+            "type": "NavBar",
+            "focus": true,
+            "children": [
+              {
+                "b": [
+                  0,
+                  0.054,
+                  1,
+                  1
+                ],
+                "c": [
+                  0.5,
+                  0.527
+                ],
+                "type": "NavBarContent",
+                "children": [
+                  {
+                    "b": [
+                      0,
+                      0.054,
+                      1,
+                      1
+                    ],
+                    "c": [
+                      0.5,
+                      0.527
+                    ],
+                    "type": "Navigation",
+                    "children": [
+                      {
+                        "b": [
+                          0,
+                          0.054,
+                          1,
+                          1
+                        ],
+                        "c": [
+                          0.5,
+                          0.527
+                        ],
+                        "type": "NavBar",
+                        "children": [
+                          {
+                            "b": [
+                              0,
+                              0.054,
+                              1,
+                              0.21
+                            ],
+                            "c": [
+                              0.5,
+                              0.132
+                            ],
+                            "type": "TitleBar",
+                            "text": "Messaging",
+                            "children": [
+                              {
+                                "b": [
+                                  0.089,
+                                  0.147,
+                                  0.514,
+                                  0.196
+                                ],
+                                "c": [
+                                  0.301,
+                                  0.172
+                                ],
+                                "type": "Text",
+                                "text": "Messaging",
+                                "id": "__NavigationField__Text__MainTitle__"
+                              },
+                              {
+                                "b": [
+                                  0.667,
+                                  0.065,
+                                  0.778,
+                                  0.121
+                                ],
+                                "c": [
+                                  0.722,
+                                  0.093
+                                ],
+                                "type": "Button",
+                                "click": true,
+                                "children": [
+                                  {
+                                    "b": [
+                                      0.689,
+                                      0.076,
+                                      0.756,
+                                      0.11
+                                    ],
+                                    "c": [
+                                      0.722,
+                                      0.093
+                                    ],
+                                    "type": "SymbolGlyph",
+                                    "id": "newBuildButton"
+                                  }
+                                ]
+                              },
+                              {
+                                "b": [
+                                  0.778,
+                                  0.054,
+                                  0.844,
+                                  0.132
+                                ],
+                                "c": [
+                                  0.811,
+                                  0.093
+                                ],
+                                "type": "Blank"
+                              },
+                              {
+                                "b": [
+                                  0.844,
+                                  0.065,
+                                  0.956,
+                                  0.121
+                                ],
+                                "c": [
+                                  0.9,
+                                  0.093
+                                ],
+                                "type": "Button",
+                                "click": true,
+                                "children": [
+                                  {
+                                    "b": [
+                                      0.867,
+                                      0.076,
+                                      0.933,
+                                      0.11
+                                    ],
+                                    "c": [
+                                      0.9,
+                                      0.093
+                                    ],
+                                    "type": "SymbolGlyph",
+                                    "id": "settingMoreButton"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "b": [
+                              0,
+                              0.21,
+                              1,
+                              1
+                            ],
+                            "c": [
+                              0.5,
+                              0.605
+                            ],
+                            "type": "NavBarContent",
+                            "children": [
+                              {
+                                "b": [
+                                  0,
+                                  0.21,
+                                  1,
+                                  0.961
+                                ],
+                                "c": [
+                                  0.5,
+                                  0.585
+                                ],
+                                "scroll": true,
+                                "type": "List",
+                                "children": [
+                                  {
+                                    "b": [
+                                      0.033,
+                                      0.221,
+                                      0.967,
+                                      0.276
+                                    ],
+                                    "c": [
+                                      0.5,
+                                      0.249
+                                    ],
+                                    "type": "Search",
+                                    "id": "conversation_list_search",
+                                    "click": true,
+                                    "children": [
+                                      {
+                                        "b": [
+                                          0.133,
+                                          0.221,
+                                          0.878,
+                                          0.276
+                                        ],
+                                        "c": [
+                                          0.506,
+                                          0.249
+                                        ],
+                                        "type": "SearchField",
+                                        "hint": "Search",
+                                        "id": "__SearchField__conversation_list_search",
+                                        "click": true,
+                                        "scroll": true,
+                                        "longClick": true
+                                      },
+                                      {
+                                        "b": [
+                                          0.067,
+                                          0.237,
+                                          0.111,
+                                          0.26
+                                        ],
+                                        "c": [
+                                          0.089,
+                                          0.249
+                                        ],
+                                        "type": "SymbolGlyph",
+                                        "id": "__SearchField__Image__conversation_list_search",
+                                        "click": true
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "b": [
+                                      0,
+                                      0.29,
+                                      1,
+                                      0.4
+                                    ],
+                                    "c": [
+                                      0.5,
+                                      0.345
+                                    ],
+                                    "click": true,
+                                    "longClick": true,
+                                    "type": "Row",
+                                    "children": [
+                                      {
+                                        "b": [
+                                          0,
+                                          0.29,
+                                          1,
+                                          0.4
+                                        ],
+                                        "c": [
+                                          0.5,
+                                          0.345
+                                        ],
+                                        "text": "0, Ana Kovač, Just now, Synthetic test: my IBAN is DE89 3704 0044 0532 0130 00, see you at Lindenstrasse 12",
+                                        "id": "Conversation0",
+                                        "click": true,
+                                        "longClick": true,
+                                        "type": "RelativeContainer",
+                                        "children": [
+                                          {
+                                            "b": [
+                                              0.044,
+                                              0.318,
+                                              0.156,
+                                              0.374
+                                            ],
+                                            "c": [
+                                              0.1,
+                                              0.346
+                                            ],
+                                            "type": "Badge",
+                                            "text": "0",
+                                            "id": "contact_avatar",
+                                            "click": true,
+                                            "children": [
+                                              {
+                                                "b": [
+                                                  0.044,
+                                                  0.318,
+                                                  0.156,
+                                                  0.374
+                                                ],
+                                                "c": [
+                                                  0.1,
+                                                  0.346
+                                                ],
+                                                "id": "contact_avatar",
+                                                "type": "RelativeContainer",
+                                                "children": [
+                                                  {
+                                                    "b": [
+                                                      0.044,
+                                                      0.318,
+                                                      0.156,
+                                                      0.374
+                                                    ],
+                                                    "c": [
+                                                      0.1,
+                                                      0.346
+                                                    ],
+                                                    "id": "contact_avatar_first",
+                                                    "click": true,
+                                                    "type": "__Common__",
+                                                    "children": [
+                                                      {
+                                                        "b": [
+                                                          0.044,
+                                                          0.318,
+                                                          0.156,
+                                                          0.374
+                                                        ],
+                                                        "c": [
+                                                          0.1,
+                                                          0.346
+                                                        ],
+                                                        "type": "Text",
+                                                        "text": "A"
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "b": [
+                                              0.2,
+                                              0.303,
+                                              0.797,
+                                              0.333
+                                            ],
+                                            "c": [
+                                              0.499,
+                                              0.318
+                                            ],
+                                            "id": "name",
+                                            "type": "Row",
+                                            "children": [
+                                              {
+                                                "b": [
+                                                  0.2,
+                                                  0.303,
+                                                  0.419,
+                                                  0.333
+                                                ],
+                                                "c": [
+                                                  0.31,
+                                                  0.318
+                                                ],
+                                                "type": "Text",
+                                                "text": "Ana Kovač"
+                                              },
+                                              {
+                                                "b": [
+                                                  0.419,
+                                                  0.303,
+                                                  0.797,
+                                                  0.333
+                                                ],
+                                                "c": [
+                                                  0.608,
+                                                  0.318
+                                                ],
+                                                "type": "Blank"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "b": [
+                                              0.819,
+                                              0.303,
+                                              0.956,
+                                              0.325
+                                            ],
+                                            "c": [
+                                              0.887,
+                                              0.314
+                                            ],
+                                            "type": "Text",
+                                            "text": "Just now",
+                                            "id": "time"
+                                          },
+                                          {
+                                            "b": [
+                                              0.2,
+                                              0.333,
+                                              0.956,
+                                              0.4
+                                            ],
+                                            "c": [
+                                              0.578,
+                                              0.367
+                                            ],
+                                            "type": "Text",
+                                            "text": "Synthetic test: my IBAN is DE89 3704 0044 0532 0130 00, see you at Lindenstrasse 12",
+                                            "id": "message_details_content"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

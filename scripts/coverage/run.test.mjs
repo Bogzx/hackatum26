@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { parseLayout } from '../e2e/golden.mjs';
 import { firstStartDialog, homeAbility, missingTexts, privateCounts, selectTasks, stepsOf } from './run.mjs';
 
 const data = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -80,6 +81,35 @@ test('every scripted plan ends with done, so a scripted run fails only where a s
   for (const task of TASKS) {
     const lines = data(`./plans/${task.plan}`).trim().split('\n');
     assert.equal(JSON.parse(lines.at(-1)).action.type, 'done', `${task.id}: plan ${task.plan} does not end with done`);
+  }
+});
+
+// The screen one step short of each everyday task, dumped on the emulator: the notes list, the contacts list, the
+// conversation list, the Settings main list, Files > My phone. A model that stops there has not done the task.
+test('an everyday task stopped one screen short fails its check', () => {
+  const short = {
+    'notes-shopping-list': 'short-note-1.json',
+    'contacts-open': 'short-contacts-5.json',
+    'messages-draft-reply': 'short-messages-5.json',
+    'settings-bluetooth': 'short-settings-1.json',
+    'settings-storage': 'short-settings-1.json',
+    'files-find': 'short-files-2.json',
+  };
+  for (const [id, dump] of Object.entries(short)) {
+    const task = TASKS.find((t) => t.id === id);
+    assert.ok(task, `no task ${id}`);
+    const nodes = parseLayout(data(`./testdata/${dump}`));
+    assert.ok(nodes.length > 0, `${dump} has no nodes`);
+    assert.notDeepEqual(missingTexts(nodes, task.expect.texts), [], `${id} passes on ${dump}`);
+  }
+});
+
+test('every file a task puts on the phone first is in the suite', () => {
+  for (const task of TASKS) {
+    for (const file of task.files ?? []) {
+      assert.ok(existsSync(new URL(`./${file.from}`, import.meta.url)), `${task.id}: no file ${file.from}`);
+      assert.match(file.to, /^\/storage\//, `${task.id}: ${file.to} is not on the phone's storage`);
+    }
   }
 });
 
