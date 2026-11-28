@@ -47,7 +47,7 @@ and names the row next to each.
 | Label distance for the field kind | 120 px | `core/src/fieldkind.ts` `LABEL_RANGE` | write side |
 | Sink verdicts per field kind and value type | table 1 | at `e89b9a9`: `core/src/sink.ts` `sinkVerdict`; `verdictFor` in `core/src/restore.ts` (the four rules that turn allow into ask: password origin, other app, image IBAN with a failed checksum, first app of an IBAN or card, `OWNER_FIRST_APP`). Main has since added owner details (`DETAIL`), which the paper does not describe | write side |
 | Word list: the cut per language; name cut; place cut | the 5,000 most frequent words (EN, DE, PL) before filtering; 1,000 Wikidata humans; 50,000 inhabitants | `core/data/README.md`; `core/data/generate.py` `TOP_N`, `NAME_MIN`, `PLACE_MIN` | read side |
-| Word list: what the phone ships (at `c5c711a`) | English 7,646 (4,577 words + 3,069 inflections), German 4,677, Polish 4,866, interface words 435, words of the stock apps' strings 2,507 | the header comment of each `core/src/data/words_*.ts` | read side |
+| Word list: what the phone ships (at `5fd5a84`) | English 7,646 (4,577 words + 3,069 inflections), German 4,677, Polish 4,866, interface words 444, words of the stock apps' strings 2,507 | the header comment of each `core/src/data/words_*.ts` at the floor freeze `5fd5a84`; `paper/repro/check.py` counts them. At `c5c711a` the interface list had 435 words and the other four counts were the same | read side |
 | Stock apps whose interface words are on the list | 33 | `core/data/README.md` (`words_platform.ts`) | read side |
 | Reviewer: candidates per screen, ids per candidate | 48; 64 | `core/src/pii-encode.ts` `MAX_CANDIDATES`; `ml/model/ENCODING.md` | read side |
 
@@ -106,7 +106,7 @@ and names the row next to each.
 | Nodes / screens / apps / private values / harmless words | 234 / 33 / 13 / 76 / 571 | `eval/realdev/README.md`; `cd eval && npm run realdev:score` | method |
 | Scored nodes with / without a private value | 56 / 178 | `eval/src/keys/RESULTS.md` (all 234 labels) | `shortcuts` |
 | Development-set floor before clock times were readable (`c5c711a`) | 4/76 leaked, 3/7 common-word names, 63/571 harmless words hidden | ran `cd eval && npm ci && npm run realdev:score` on 2026-11-28 18:50 EET at `c5c711a` in the paper worktree. The same at `e89b9a9` (audit), `53e311a` and `3d751e5` (the two result files below, which record 4/76 and 63/571). Older floors hid more: 91/571 at `a927a06` (`eval/realdev/README.md`) | `shortcuts` |
-| Floor on the development set at `9c821a1` | 22/76 leaked, 3/7 common-word names, 63/571 harmless words hidden | ran `cd eval && npm run realdev:score -- --leaks` on 2026-11-28 19:42 EET at `9c821a1`; `paper/repro/check.py` re-measures it. Clock times are readable since `82f3b4e` (pull request #337) and the set still labels them DATE: the leak list has 18 DATE values that hold a clock time (13 a time alone, 5 with a day and month) and the 4 values that leaked before (3 names, 1 sensitive phrase) | `shortcuts` |
+| Floor on the development set at `5fd5a84` | 21/76 leaked, 2/7 common-word names, 51/571 harmless words hidden | ran `cd eval && npm run realdev:score -- --leaks` on 2026-11-29 at the floor freeze `5fd5a84`; `paper/repro/check.py` re-measures it. Clock times are readable since `82f3b4e` (pull request #337) and the set still labels them DATE: the leak list has 18 DATE values that hold a clock time (13 a time alone, 5 with a day and month, so 3/63 without the clock-only values) and 3 others (the names `Penny Lord` and `Sky Bishop`, the phrase `custody hearing`). Earlier, at `9c821a1` (same command, 2026-11-28 19:42 EET): 22/76, 3/7, 63/571, the 18 clock times and the 4 values that leaked before (3 names, 1 sensitive phrase); the paper cites that count for `9c821a1` | `shortcuts` |
 
 ## Development set: the baselines (table 5, section 6.5)
 
@@ -146,9 +146,9 @@ These rows do not depend on the floor. Re-run by the writer from the committed f
 |---|---|---|---|
 | Nodes with a developer key: harmless / private | 63 of 178 (35.4%) / 29 of 56 (51.8%) | `eval/src/keys/RESULTS.md` (floor at `53e311a`); re-ran `cd eval && npx tsx src/keys/main.ts` at `c5c711a` on 2026-11-28: the same counts | `shortcuts` |
 | Key policies at the result file's commit (`53e311a`): exempting keyed text; hiding all text without a key | 43/76 leaked, 51/571 hidden (floor: 4/76, 63/571); 3/76 leaked, 341/571 hidden | same file, policies `exempt-keyed` and `add-unkeyed`; same re-run at `c5c711a` | `shortcuts` |
-| Exempting keyed text from the floor at `9c821a1` | 57/76 leaked, 51/571 hidden (floor: 22/76, 63/571) | `paper/repro/check.py` at `9c821a1` on 2026-11-28 (it runs `analyze` of `eval/src/keys/analyze.ts`, as `npx tsx src/keys/main.ts` does) | `shortcuts` |
-| Hiding all text without a key, on top of the floor at `9c821a1` | 7/76 leaked, 341/571 hidden | same run of `paper/repro/check.py` | `shortcuts` |
-| Leave-one-app-out choice | the unchanged floor in all 13 folds | `eval/src/keys/RESULTS.md`; the same at `9c821a1` (`paper/repro/check.py`) | `shortcuts` |
+| Exempting keyed text from the floor at `5fd5a84` | 56/76 leaked, 43/571 hidden (floor: 21/76, 51/571) | `paper/repro/check.py` at the floor freeze `5fd5a84` on 2026-11-29 (it runs `analyze` of `eval/src/keys/analyze.ts`, as `npx tsx src/keys/main.ts` does). At `9c821a1` on 2026-11-28: 57/76, 51/571 (floor: 22/76, 63/571) | `shortcuts` |
+| Hiding all text without a key, on top of the floor at `5fd5a84` | 7/76 leaked, 337/571 hidden | same run of `paper/repro/check.py`. At `9c821a1`: 7/76, 341/571 | `shortcuts` |
+| Leave-one-app-out choice | the unchanged floor in all 13 folds | `eval/src/keys/RESULTS.md`; the same at `5fd5a84` (`paper/repro/check.py`) | `shortcuts` |
 | Candidates on the development set: all / harmless / private | 444 / 435 / 9 | `eval/src/recur/RESULTS.md` (floor at `3d751e5`; on main since `d41d3ed`, pull request #323). Copied, not re-run | `shortcuts` |
 | Harmless candidates that recur as the same text and role in the app's other screens (whole pool); private ones | 14.7%; 0 of 9 | same file, section 1 | `shortcuts` |
 | One run on unedited dumps, chat list then thread: private words recurring with the same text and role | 12 of 12 (one thread), 7 of 7 (another) | same file, section 4 | `shortcuts` |
@@ -430,6 +430,7 @@ and no bake-off input bundle is committed. The per-point rows of the sweep are i
 | Generated pairs are saturated | devpairs-v2 node pairs 97.7 for the trees and for D1 R1c, 97.1 for the D1 held-out reference; ceiling 98.0 | `ml/bakeoff/LEADERBOARD.md` rows and "Reading it" | `small` |
 | Unfactorized model on the frozen sets, repeated in `tab-small-frozen` | 12 of 179 and 7 of 26 at the floor's budget (rules at `a765ea7`); 55.3 on node pairs; run `v8-d1-4x128-sd-s2` | the R1b gate rows above; `eval/gates/r1b.md` | `tab-small-frozen`, `small` |
 | Size ratios in the closing sentence | 75 (7.46 MB / 99.9 KB = 74.7) and 80 | arithmetic on the rows above | `small` |
+| Small student `base-xs`, labels only (bake-off leaderboard) | 172,978 parameters, 712,552 bytes (712.6 KB); realdev 1/63, 1/76, 0/7 at 105/571; devhard 76.0 (957/1260); held-out AUC 0.9497 (same recipe and seed trained without the five families); realdev over three seeds 1, 2, 1 of 63; the judge's pair preferences did not help | `ml/bakeoff/LEADERBOARD.md` row "distill base-xs" and its note; `ml/bakeoff/distill/RESULTS.md` "Answer" and "Results", row `base xs` | `small`, `tab-small` |
 | Trees: pre-registration candidate | `s100pc`, seed 0, `model.bfgb` sha256 `5d7ca2a4...d6fb`; to be rebuilt at the floor freeze | `ml/bakeoff/trees/RESULTS.md` "Pre-registration candidate (not yet frozen)" | `small` |
 ## Factorized model on the frozen sets (E6, `e6`)
 
@@ -462,11 +463,30 @@ their sha256. The checker never opens the frozen sets, so these rows are read, n
 | Unfactorized model next to E6: at the floor's budget and at its own threshold | at the floor's 59 hidden: 12/179 (the floor); at 0.6233: 6/179 with 83 hidden, 24 more than the floor; rules at `a765ea7`; node pairs alone 55.3 [53.8, 56.8] | the R1b gate rows above (`eval/gates/r1b.md`) | `e6`, `tab-model` |
 | Abstract variants behind `small-outcome` (hidden while it is "pending"): the reviewers' sizes | boosted trees 99.9 KB (`.bfgb`); two-layer transformer at 4 bits 92,632 bytes (92.6 KB); the model they are compared with on development data 7.4 MB (7.46 MB onnx, 7,405,740 bytes BFW1); the byte-level model's size and every frozen-set number are TBD in the text | `ml/bakeoff/LEADERBOARD.md` rows "trees s100pc" and "D1 held-out reference"; `ml/model/py/size/results/pareto.csv` rows `s32-nokd.q4`, `d1.fp32` | abstract (`holds`, `fails` variants only) |
 
+
+### E6 ablations and comparisons (development data, `tab-e6-abl`)
+
+From `ml/model/E6.md` "Ablations and comparisons (ho-train, held-out families; seed 0 each)" (on main since
+`a241ae9`, pull request #487). Development data only; every run trained without comms, media, orders, travel,
+wallet (ho-train) and is not the pre-registered run. **Not from a clone**: the runs are on a rented machine.
+
+| Number | Value | Source | In the paper |
+|---|---|---|---|
+| E6 as designed (`e6-full-v1-s0`): g parameters; held-out AUC prior + g / g; devpairs all; devhard leaked excl. clock at the floor's budget | 204,289; 0.902 / 0.874; 97.9 [97.3, 98.5]; 303/1260 | `ml/model/E6.md`, that table, row `e6-full-v1-s0` | `e6`, `tab-e6-abl`, `theory` text ("0.902") |
+| Ablations, same columns | lambda 0: 0.911 / 0.886; 97.7 [97.1, 98.3]; 308. mu 0: 0.886 / 0.857; 98.0 [97.4, 98.6]; 308. beta 0: 0.861 / 0.861; 97.8 [97.2, 98.4]; 307 | same table, rows `e6-lam0-v1-s0`, `e6-mu0-v1-s0`, `e6-beta0-s0` | `e6`, `tab-e6-abl` |
+| Prior table v2 as two inputs (name, firm), same columns | 0.908 / 0.877; 97.9 [97.4, 98.5]; 304 | same table, row `e6-full-v2c-s0`; "v2 two inputs (name, firm)" in the prior table above it | `tab-e6-abl` |
+| Word identity on at E6's size, no prior | 204,289; 0.920 / 0.920; 97.4 [96.7, 98.2]; 308 | same table, row `e6-wordid-s0` | `e6`, `tab-e6-abl`, theory section |
+| D1 replica on the same data | 1,586,817 parameters ("1.59 million"); 0.956 / 0.956; 96.4 [95.5, 97.4]; 302 | same table, row `d1rep-s0` | `e6`, `tab-e6-abl` |
+| Prior table v1 alone | 0.720; devpairs 50.0 [50.0, 50.0] (all and node); 266/1260 | same table, row `prior-v1` | `e6`, `tab-e6-abl`, `tab-model` (prior only, dev pairs) |
+| Floor alone on devhard, this scorer | 308/1260 excl. clock times at 1,020 of 11,420 harmless words | `ml/model/E6.md`, text above that table | `tab-e6-abl` caption, `e6` |
+| Derived: what the terms add; devhard | prior 0.041 (0.902 - 0.861); invariance term 0.016 (0.902 - 0.886); word-blind rows 97.7 to 98.0 on devpairs; best trained row removes 6 of 308 (302); prior alone removes 42 (266) | arithmetic on the rows above; the same statements in `ml/model/E6.md` "What the rows say" | `e6` |
+| Seeds | one per row; seed-to-seed spread not measured | `ml/model/E6.md` "What the rows say", first line | `e6`, `tab-e6-abl`, limits, conclusion |
+
 ## Not measured (say so in the text)
 
 - The restore policy against a language model that is given injected instructions: not measured. The bounded
   worst-case search is in "Worst-case restore" above.
-- The factorized model (E6): its ablations, further seeds, a score at the floor's own budget, and any run on the
+- The factorized model (E6): further seeds of it and of its ablations, a score at the floor's own budget, and any run on the
   emulator or a phone.
 - The small reviewers (`small`) on the frozen sets, and on a phone or the emulator: not measured.
 - E9 on devhard and at a fixed false-positive rate; the byte-level model; D1 trained on the trees' rows: not

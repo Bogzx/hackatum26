@@ -343,8 +343,9 @@ $ op("logit") p_theta (w, c) = beta thin pi(w) + g_theta (c). $ <eq-model>
 
 @eq-model is the model class of this paper. The independence behind it is an assumption, and it is false in
 detail: names of businesses sit in transaction rows more often than given names do. Whether the sum is good
-enough is an empirical question. #tbd[how much is lost against a model that sees the word and the context
-together: the "word identity on" ablation]
+enough is an empirical question. On development data, the same network with the word's identity in its input
+scores 0.920 on template families it never trained on, where the factorized one scores 0.902, one seed each
+(@tab-e6-abl).
 
 == The same string on two screens
 
@@ -506,7 +507,7 @@ GLiNER models, DistilBERT-NER and the judge they are the number of parameters ti
 
 #block(fill: rgb("#fff6d6"), inset: 6pt, radius: 2pt, width: 100%, text(size: 9pt)[
   *Status of this section.* The design below was fixed before any result existed. One configuration was then
-  trained and scored once on the frozen sets (@e6). Its ablations are not run, and everything else not yet
+  trained and scored once on the frozen sets (@e6). Its ablations are one seed each on development data, and everything else not yet
   built or measured is marked TBD.
 ])
 
@@ -605,7 +606,8 @@ experiment does not establish the mechanism behind the earlier model's errors.
 @theory-loss is the objective as the trainer implements it.
 
 The scored run used $lambda = mu = 1$ and $m = 1$, the trainer's defaults, and learned $beta$ from a start of
-0.5 to 0.393. #tbd[the ablations $lambda = 0$, $mu = 0$, $beta = 0$ and "word identity on", three seeds each]
+0.5 to 0.393. The ablations $lambda = 0$, $mu = 0$, $beta = 0$ and "word identity on" were each trained once
+and scored on development data (@tab-e6-abl).
 
 = Results <results>
 
@@ -850,10 +852,7 @@ purpose, so the count that matters leaves out the dates that are only a clock ti
     [context network alone], [0.84 MB], [97.7], [56.4 [55.0, 57.9]], [n/a], [n/a],
     [floor + factorized], [], [n/a], [64.1 [62.1, 66.1]], [6], [74],
     table.hline(stroke: 0.4pt),
-    [prior only ($g = 0$)], [TBD], [TBD#super[b]], [TBD#super[b]], [TBD], [TBD],
-    [no pair term ($lambda = 0$)], [TBD], [TBD], [n/a], [n/a], [n/a],
-    [no invariance term ($mu = 0$)], [TBD], [TBD], [n/a], [n/a], [n/a],
-    [no prior ($beta = 0$)], [TBD], [TBD], [n/a], [n/a], [n/a],
+    [prior only ($g = 0$)], [TBD], [50.0 [50.0, 50.0]], [TBD#super[b]], [TBD], [TBD],
     table.hline(stroke: 0.4pt),
     [unfactorized, alone], [7.4 MB], [n/a], [55.3 [53.8, 56.8]], [n/a], [n/a],
     [newmean-pii nano], [2.6 MB], [n/a], [84.2 [81.3, 87.3]], [n/a], [n/a],
@@ -864,12 +863,12 @@ purpose, so the count that matters leaves out the dates that are only a clock ti
     pairs, accuracy in percent with 95% bootstrap intervals: "dev" on generated development pairs, "frozen" on
     the 545 node pairs of the pairs set. Leaked counts the test set's 160 values that are not only a clock
     time, and hidden its 584 harmless words; floor plus model is at the lowest threshold that hides at most 17
-    words more than the floor. Ablations are scored on development data only and are not run: every TBD cell
-    is unmeasured. The last three rows repeat @unfact and @tab-pairs; their leak counts were taken under other
+    words more than the floor. The ablations are scored on development data only and are in @tab-e6-abl. Every
+    TBD cell is unmeasured. The last three rows repeat @unfact and @tab-pairs; their leak counts were taken under other
     rules and are in those sections; the tagger and the judge read the whole screen. "Context network alone" is
     the model with $pi = 0$. #super[a] The network's file alone, without the prior table. #super[b] An ideal
     deterministic prior-only scorer ties on identical strings with identical candidate coverage. The
-    candidate-filtered prior-only row has not been measured here.],
+    candidate-filtered prior-only row has not been measured on the frozen pairs.],
 ) <tab-model>
 
 *On top of the floor.* At that commit the floor leaks 11 of the 160 values and hides 57 of the 584 harmless
@@ -902,7 +901,47 @@ pairs correctly. The pairs our generator writes did not predict the pairs set.
 *What the result covers.* One candidate, one seed, one scoring. The test set has 160 values in this view, so
 one value is 0.6 points and the gain is five values. The network is a ninth of the unfactorized model's file
 and scores about the same on the frozen pairs; whether that is the factorization or the newer training data,
-these two runs cannot say. #tbd[the ablations of @tab-model and further seeds]
+these two runs cannot say. The seed-to-seed spread of the scored model is not measured.
+
+#figure(
+  table(
+    columns: (1fr, auto, auto, auto, auto, auto),
+    align: (left, right, right, right, right, right),
+    stroke: none,
+    inset: (x: 4pt, y: 3.2pt),
+    table.hline(stroke: 0.7pt),
+    table.header([*Run*], [*Parameters*], [*AUC, unseen*], [*$g$ alone*], [*Pairs, dev*], [*Devhard (1,260)*]),
+    table.hline(stroke: 0.4pt),
+    [factorized], [204,289], [0.902], [0.874], [97.9 [97.3, 98.5]], [303],
+    [no pair term ($lambda = 0$)], [204,289], [0.911], [0.886], [97.7 [97.1, 98.3]], [308],
+    [no invariance term ($mu = 0$)], [204,289], [0.886], [0.857], [98.0 [97.4, 98.6]], [308],
+    [no prior ($beta = 0$)], [204,289], [0.861], [0.861], [97.8 [97.2, 98.4]], [307],
+    [second prior table, name and firm as two inputs], [204,289], [0.908], [0.877], [97.9 [97.4, 98.5]], [304],
+    table.hline(stroke: 0.4pt),
+    [word identity on, no prior], [204,289], [0.920], [0.920], [97.4 [96.7, 98.2]], [308],
+    [unfactorized shape, same data], [1,586,817], [0.956], [0.956], [96.4 [95.5, 97.4]], [302],
+    [prior table alone], [0], [0.720], [n/a], [50.0 [50.0, 50.0]], [266],
+    table.hline(stroke: 0.7pt),
+  ),
+  caption: [Ablations and comparisons of the factorized model, development data only, seed 0 each. Every run
+    was trained without five template families (comms, media, orders, travel, wallet), so these are not the
+    scored run of @tab-model, which trained on all of them. Parameters are the network's. AUC is on the
+    generated screens of the five unseen families, for the full score and for the network alone. Pairs are
+    all the generated development pairs, accuracy in percent with 95% intervals. The last column counts
+    devhard's values leaked by floor plus model at the floor's own over-masking, without the values that are
+    only a clock time; the floor alone leaks 308.],
+) <tab-e6-abl>
+
+*Ablations, on development data.* @tab-e6-abl has one seed per row, so a difference of about 0.01 AUC may be
+noise. The prior carries weight: without it the AUC on the unseen families is 0.861 and with it 0.902.
+Without the invariance term it is 0.886. The pair term does not help there (0.911 without it), and it does not
+move the generated pairs either: every word-blind row is between 97.7% and 98.0%, with overlapping intervals.
+Leaving the word out of the input costs transfer. The same network with the word's identity in its input and
+no prior scores 0.920, and the unfactorized shape trained on the same data, with 1.59 million parameters,
+scores 0.956. What the factorized model has over that larger model is on the generated pairs, 97.9% [97.3,
+98.5] against 96.4% [95.5, 97.4], and the intervals touch. On devhard, on top of the floor at the floor's own
+over-masking, no trained row removes more than 6 of the floor's 308 leaks, and the prior table without a
+network removes 42.
 
 How small a model that sees the word can be made is the subject of @small.
 
@@ -1167,6 +1206,7 @@ for or against the factorization of @factor.
     [nothing (the floor alone)], [rules], [4], [4], [3], [n/a], [72.4], [n/a],
     [transformer 4×128#super[a]], [7.46 MB], [2], [2], [1], [0.9571], [73.0], [8.3],
     [boosted trees], [99.9 KB], [0], [0], [0], [0.9685], [87.2], [11.0],
+    [transformer 2×48, labels only#super[c]], [712.6 KB], [1], [1], [0], [0.9497], [76.0], [TBD],
     [byte-level model], [TBD], [TBD], [TBD], [TBD], [TBD], [TBD], [TBD],
     table.hline(stroke: 0.4pt),
     table.cell(colspan: 8)[_scored in the compression sweep_],
@@ -1186,7 +1226,10 @@ for or against the factorization of @factor.
     seed 0; the other seeds are #tbd[leaks over three seeds of the trees and of the two small transformers].
     Every TBD cell is unmeasured.
     #super[a] The bake-off's reference, trained without the five held-out families.
-    #super[b] The sweep's teacher.],
+    #super[b] The sweep's teacher.
+    #super[c] A student of 172,978 parameters from an experiment that added the judge's preferences between
+    pairs to the loss. They did not help, and this row is trained on labels alone. Its AUC is from the same
+    recipe and seed trained without the five families.],
 ) <tab-small>
 
 #slot("smallrev", [At about 100 KB, boosted trees leak no more values on the development set than a 7.46 MB
@@ -1208,6 +1251,9 @@ seeds. On devhard they catch 87.2% of the values against 73.0%, where the floor 
 4-bit transformer of 92.6 KB gives up 0.010 of held-out AUC against its teacher in the sweep's one seed. That
 seed leaks none of the 63 and its distilled twin one, where the teacher leaks one; the other seeds are
 #tbd[their leaks of 63].
+A third small model is a transformer of 172,978 parameters in a 712.6 KB file, trained on labels alone. It
+leaks 1, 2 and 1 of the 63 values over three seeds and catches 76.0% of devhard in the seed of the table. It
+comes from an experiment that added the judge's preferences between pairs to the loss, which did not help.
 #tbd[a third small reviewer, a byte-level model: its row and its text, once its results are on main]
 
 Devhard is the set of names made of ordinary words, the hole in the word list that the reviewer exists for.
@@ -1353,7 +1399,7 @@ The statistical pieces of the model and the benchmarks of personal data on scree
 *The model missed its target.* The factorized model was scored once and missed both parts of the target
 fixed before training: its network alone is 0.84 MB against 0.26 MB, and it ranks 56.6% of the node pairs
 correctly against 84% (@e6). On top of the floor it removed five of the floor's 11 leaks by hiding 17 more
-harmless words. That is one candidate and one seed, and its ablations are not run. It also does not run on
+harmless words. That is one candidate and one seed, and its ablations are one seed each on development data. It also does not run on
 the phone yet: the app builds the input of the unfactorized model. The other trained model that was scored on
 the test set, the unfactorized one, missed its bar: at the floor's budget it added nothing to the rules
 (@results).
@@ -1434,8 +1480,8 @@ exactly. The other result is on development data. There, 100 KB of boosted trees
   #tbd[their one scoring on the frozen sets]
 ]
 
-Still open are #if small-outcome == "pending" [that scoring, ] the ablations and further seeds of the
-factorized model, a score for it at the floor's own budget, the adapter that lets the phone build the
+Still open are #if small-outcome == "pending" [that scoring, ] further seeds of the factorized model and of its
+ablations, a score for it at the floor's own budget, the adapter that lets the phone build the
 word-blind input, and a run on a physical phone. The sets are small and were labelled by one person (@limits).
 
 #bibliography("refs.bib", style: "ieee")
@@ -1530,8 +1576,8 @@ nothing about is hidden. The list is generated, not written by hand. It starts f
 people in Wikidata, every name of a settlement with at least 50,000 inhabitants, and a hand-written list of
 sensitive terms (health, religion, politics and similar). It then adds regular English inflections of allowed
 words, a short list of interface and banking words ("recipient", "invoice"), and the words of the interface
-strings of the 33 stock apps on the emulator, each through the same filters. At `c5c711a`, after the filters, the lists held 7,646 English words (4,577 plus 3,069
-inflections), 4,677 German and 4,866 Polish, with 435 interface words and 2,507 words from stock-app
+strings of the 33 stock apps on the emulator, each through the same filters. At the frozen rules (`5fd5a84`), after the filters, the lists hold 7,646 English words (4,577 plus 3,069
+inflections), 4,677 German and 4,866 Polish, with 444 interface words and 2,507 words from stock-app
 strings. Words of the task are treated the same way: an unknown word in the task gets its own placeholder and keeps it wherever a screen shows it, so
 "Maria" in the task and "Maria Nowak" in a chat share one.
 
@@ -1742,7 +1788,8 @@ Before training anything, we measured offline two cheap structural signals that 
 separate an app's own text from the user's. Both were measured on the development set, where the floor at the
 commit of the measurement leaks 4 of 76 values and hides 63 of 571 harmless words. Later rules show clock times
 on purpose, so that an agent can set an alarm or a time picker, while the set still labels them private. At
-commit `9c821a1` the floor therefore leaks 22 of 76: the same 4, and 18 times of messages and notes.
+commit `9c821a1` the floor therefore leaked 22 of 76: the same 4, and 18 times of messages and notes. At the
+frozen rules (`5fd5a84`) it leaks 21 of 76, one name fewer, and hides 51 of the 571 harmless words.
 
 *Developer keys.* Developers give some components an identifier in code. We recovered these keys offline from
 raw dumps; the current reviewer input does not retain them for ordinary text nodes. If keyed text were the app's own, it could be shown without a model. It is not. A key is more common
@@ -1751,7 +1798,8 @@ slots that data is bound to carry keys too: a contact's display name, the body o
 delivery address. Showing all keyed text raises the leaks from 4 to 43 of 76. The opposite rule, hiding every
 text without a key on top of the floor, catches one more value and hides 341 harmless words instead of 63.
 Choosing between the rules on twelve apps and testing on the thirteenth picks the unchanged floor every time.
-With clock times readable the three counts are 22, 57 and 7 of 76, and the choice is the same.
+At the frozen rules, with clock times readable, the three counts are 21, 56 and 7 of 76, and the choice is
+the same.
 
 *Recurrence across screens.* Text that comes back on several screens of one app could be taken for chrome.
 Among the 444 candidates the floor passes on the development set, 14.7% of the 435 harmless ones recur with
