@@ -68,6 +68,17 @@ function keyOf(m: PhotoImportModel, label: string): string {
 
 export default function photoImportTest() {
   describe('PhotoImport', () => {
+    // Each screen connects the picker with its own context when it starts; the one connected last is used.
+    it('the_picker_connected_last_is_the_one_an_import_uses', 0, async () => {
+      const store = new FakeOwnerSecrets();
+      const cancelled: PhotoPickCancelled = { kind: 'cancelled' };
+      const m = new PhotoImportModel();
+      m.connect(new ScriptedSource(cancelled, lines(SPECIMEN)), new StoreDetailSaver(store));
+      m.connect(new ScriptedSource(picked(), lines(SPECIMEN)), new StoreDetailSaver(store));
+      await m.start();
+      expect(m.phase).assertEqual('review');
+    });
+
     it('a_photo_with_labels_opens_the_review_and_nothing_is_saved_before_save', 0, async () => {
       const store = new FakeOwnerSecrets();
       const m = await model(new ScriptedSource(picked(), lines(SPECIMEN)), store);

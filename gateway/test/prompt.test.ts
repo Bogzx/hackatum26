@@ -117,6 +117,13 @@ const CONTACTS_DUPLICATES = JSON.parse(
   readFileSync(resolve(import.meta.dirname, 'samples', 'contacts-duplicates-ask.json'), 'utf8'),
 ) as PlanRequest;
 
+// Mate run 3, "make the text bigger": the Settings list scrolled under the see-through title bar, so the tap on
+// "Display & brightness" hit the bar and the screen stayed the same; the model tapped the row again. Cut from
+// core's agent on vision's recorded Mate read (core/test/fixtures/mate/settings-main-scrolled.json).
+const MATE_TAP_UNCHANGED = JSON.parse(
+  readFileSync(resolve(import.meta.dirname, 'samples', 'mate-settings-tap-unchanged.json'), 'utf8'),
+) as PlanRequest;
+
 describe('planner prompt', () => {
   it('offers the model no question to the owner, so a task that lacks something ends with fail and a reason instead of a popup', async () => {
     const { system, user } = await promptFor(CONTACTS_DUPLICATES);
@@ -131,6 +138,13 @@ describe('planner prompt', () => {
     expect(user).toMatch(/^6\. \{"type":"type","target":18,.*\} -> not_found/m);
     expect(system).toMatch(/outcome other than ok \(refused, not_found, invalid, failed\) did not happen/);
     expect(system).toMatch(/never send the same action again/);
+  });
+
+  it('tells the model a tap that left the screen as it was is not repeated, so on a covered row it scrolls or searches', async () => {
+    const { system, user } = await promptFor(MATE_TAP_UNCHANGED);
+    expect(user).toMatch(/^2\. \{"type":"tap","target":1\} -> unchanged/m);
+    expect(system).toMatch(/unchanged: the device did it, but the screen stayed the same/);
+    expect(system).toMatch(/Never tap it again/);
   });
 
   it('tells the model a handle cannot be entered key by key, so on a keypad-only screen it replies fail instead of looping', async () => {

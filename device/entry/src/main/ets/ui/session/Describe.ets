@@ -1,5 +1,5 @@
 import {
-  Action, ApprovalValue, HiddenCounts, OpenAppAction, RefusalNotice, LongPressAction, ScrollAction, StepOutcome, TapAction, TaskDone,
+  Action, ApprovalValue, HiddenCounts, HiddenValue, OpenAppAction, RefusalNotice, LongPressAction, ScrollAction, StepOutcome, TapAction, TaskDone,
   TaskFailCause, TaskFailed, TaskPlannerError, TaskResult, TypeAction, WaitAction
 } from '../control/Protocol';
 import { Strings } from '../strings';
@@ -176,6 +176,15 @@ export function sentence(words: string): string {
   return words.length === 0 ? '' : words.charAt(0).toUpperCase() + words.slice(1);
 }
 
+// Why a value was kept out of a field, in plain words. A wrong field is said from the kinds; a refusal for another
+// reason (not approved, a misread IBAN) keeps core's sentence, which has the real value for this screen.
+export function refusalReason(notice: RefusalNotice): string {
+  if (notice.code === 'wrong_field') {
+    return `${sentence(valueName(notice.valueType))} does not go into ${fieldName(notice.fieldKind)}.`;
+  }
+  return sentence(notice.displayReason ?? notice.reason);
+}
+
 export function refusalTitle(notice: RefusalNotice): string {
   const value = valueName(notice.valueType);
   return `Blocked: ${value} into ${fieldName(notice.fieldKind)}`;
@@ -324,4 +333,31 @@ function describeEnd(result: TaskResult): ResultView {
         failedAdvice(failed.cause));
     }
   }
+}
+
+// The hidden values for the vault list: what identifies the owner first (IBAN, card, phone, email, address), then
+// text (names and the like), then the numbers, amounts and dates that are masked too but mean least. Stable: the
+// order the task hid them in stays within a group.
+function hiddenRank(type: string): number {
+  switch (type) {
+    case 'IBAN':
+    case 'CARD':
+    case 'PHONE':
+    case 'EMAIL':
+    case 'ADDRESS':
+    case 'NAME':
+    case 'DETAIL':
+      return 0;
+    case 'TEXT':
+      return 1;
+    default:
+      return 2;
+  }
+}
+
+export function orderedHidden(values: HiddenValue[]): HiddenValue[] {
+  return values.map((v: HiddenValue, i: number) => [v, i] as [HiddenValue, number])
+    .sort((a: [HiddenValue, number], b: [HiddenValue, number]) =>
+      hiddenRank(a[0].type) - hiddenRank(b[0].type) || a[1] - b[1])
+    .map((p: [HiddenValue, number]) => p[0]);
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@ohos/hypium';
 import { StartCommand } from 'blindfold_core';
+import { HiddenValue, RefusalNotice } from '../../../main/ets/ui/control/Protocol';
 import {
   PhoneFinishedMessage, PhoneProgressMessage, ProgressMessage, RefusalMessage
 } from '../../../main/ets/ui/control/Protocol';
@@ -9,6 +10,7 @@ import { AgentCommand } from '../../../main/ets/ui/control/Protocol';
 import { HouseModel } from '../../../main/ets/ui/house/HouseModel';
 import { RefusalView, statusView, StatusView } from '../../../main/ets/ui/house/HouseStatus';
 import { PostOutcome, StatusNotifier } from '../../../main/ets/ui/house/StatusNotifier';
+import { orderedHidden, refusalReason } from '../../../main/ets/ui/session/Describe';
 import { AgentSession } from '../../../main/ets/ui/session/AgentSession';
 import { FakeOwnerSecrets } from '../../../main/ets/vault/FakeOwnerSecrets';
 
@@ -176,6 +178,40 @@ export default function houseTest() {
       expect(view.next).assertFalse();
       expect(view.body.indexOf('off') >= 0).assertTrue();
       expect(view.switchLabel).assertEqual('Turn on');
+    });
+
+    // The Mate's list opened on amounts, dates and numbers while the IBAN, phone and names sat further down.
+    it('the_hidden_list_puts_what_identifies_the_owner_before_amounts_dates_and_numbers', 0, () => {
+      const list: HiddenValue[] = [
+        { handle: '<NUM_1>', type: 'NUM', value: '100', originApp: 'chat' },
+        { handle: '<DATE_1>', type: 'DATE', value: 'Nov 28', originApp: 'chat' },
+        { handle: '<TEXT_1>', type: 'TEXT', value: 'Rent Nov', originApp: 'chat' },
+        { handle: '<AMOUNT_1>', type: 'AMOUNT', value: '850.00 EUR', originApp: 'chat' },
+        { handle: '<IBAN_1>', type: 'IBAN', value: 'DE89 3704 0044 0532 0130 00', originApp: 'chat' },
+        { handle: '<NAME_1>', type: 'NAME', value: 'Maria Nowak', originApp: 'chat' },
+        { handle: '<TEXT_2>', type: 'TEXT', value: 'JW', originApp: 'chat' }
+      ];
+      const ordered = orderedHidden(list);
+      expect(ordered.map((v: HiddenValue) => v.handle).join(','))
+        .assertEqual('<IBAN_1>,<NAME_1>,<TEXT_1>,<TEXT_2>,<NUM_1>,<DATE_1>,<AMOUNT_1>');
+    });
+
+    // "Rent Nov is a TEXT value and this is a message field" is the policy's log line, not words for the owner.
+    it('says_a_wrong_field_in_plain_words_and_keeps_core_s_sentence_for_other_reasons', 0, () => {
+      const wrong: RefusalNotice = {
+        handle: '<TEXT_14>', valueType: 'TEXT', fieldKind: 'message', app: 'bank', code: 'wrong_field',
+        reason: '<TEXT_14> is a TEXT value and this is a message field',
+        displayReason: 'Rent Nov is a TEXT value and this is a message field'
+      };
+      const plain = refusalReason(wrong);
+      expect(plain.indexOf('TEXT')).assertEqual(-1);
+      expect(plain.indexOf('message field') >= 0).assertTrue();
+      const misread: RefusalNotice = {
+        handle: '<IBAN_1>', valueType: 'IBAN', fieldKind: 'account', app: 'bank', code: 'misread',
+        reason: '<IBAN_1> was read from a picture and fails the IBAN checksum',
+        displayReason: 'DE89 was read from a picture and fails the IBAN checksum'
+      };
+      expect(refusalReason(misread).indexOf('checksum') >= 0).assertTrue();
     });
 
     it('a_finished_task_puts_its_hidden_count_in_the_notification', 0, async () => {

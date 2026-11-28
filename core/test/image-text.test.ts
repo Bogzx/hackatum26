@@ -114,6 +114,7 @@ describe('a value read from a picture is typed only under the field policy', () 
     const form = w.screens.get('bank-form')!;
     expect(w.reader.typedValue('bank-form', form.ids.get('field_iban')!)).not.toBe(MISREAD_IBAN);
     expect(w.user.refusals.map((x) => x.valueType)).toEqual(['IBAN']);
+    expect(w.user.refusals.map((x) => x.code)).toEqual(['misread']);
     expect(r.history.filter((x) => x.outcome === 'refused').map((x) => x.note.split(':')[0])).toEqual(['misread']);
   });
 });

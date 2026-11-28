@@ -277,6 +277,7 @@ function refuseAndShow(user: UserChannel, vault: Vault, entry: VaultEntry, field
     app: app,
     reason: reason,
     displayReason: displayText(reason, vault),
+    code: code,
   };
   user.showRefusal(notice);
   return refused(code, entry.handle, field, reason);

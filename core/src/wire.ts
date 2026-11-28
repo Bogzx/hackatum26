@@ -7,7 +7,8 @@ export type Blindfold = 'on' | 'off';
 
 export type Direction = 'up' | 'down' | 'left' | 'right';
 
-export type StepOutcome = 'ok' | 'refused' | 'not_found' | 'invalid' | 'failed';
+// `unchanged`: a tap the device performed, after which the next screen read was the same as the one it acted on.
+export type StepOutcome = 'ok' | 'refused' | 'not_found' | 'invalid' | 'failed' | 'unchanged';
 
 export type PlanErrorCode = 'bad_request' | 'llm_timeout' | 'llm_failed' | 'invalid_plan' | 'spend_cap';
 
