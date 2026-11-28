@@ -781,3 +781,472 @@ def grammar_detail(g: Gen) -> Screen:
 @template("grammar_dialog")
 def grammar_dialog(g: Gen) -> Screen:
     return Grammar(g).screen(None, (1, 2), p_dialog=1.0)
+
+
+# ---- v2: stock OpenHarmony layouts ----------------------------------------------------------------------------
+# Screens shaped like the stock apps' dumps: Navigation > NavDestination > TitleBar (its text is the title) and a
+# content List of ListItemGroups of clickable Rows, the status bar (WindowScene, clock "14, :, 00", battery) after
+# the app, tab bars of Columns that carry their label, and the soft keyboard. Rows come in the stock kinds: title +
+# summary, switch, chevron with a value on the right, labelled value, and records (a contact, a paired device, a
+# saved network). The chrome is the stock apps' own (`chrome.STOCK`, with the real strings in `chrome.REAL`); the
+# personal values sit where the stock apps put them (an account card, a device name, a contact row, a contact's
+# page title), and the same name word shows up harmless in a ringtone, theme or plan slot on the same screen.
+
+DEVICE_FRAMES = {"en": ["{}'s phone", "{}'s Oniro", "{}'s tablet", "{}'s headphones", "{}'s watch", "{}'s laptop",
+                        "{}'s car", "{}'s speaker"],
+                 "de": ["Handy von {}", "Tablet von {}", "Kopfhörer von {}", "Laptop von {}", "Auto von {}"],
+                 "pl": ["Telefon – {}", "Tablet – {}", "Słuchawki – {}", "Laptop – {}", "Samochód – {}"]}
+NETWORK_FRAMES = {"en": ["{} Home", "{}-WLAN", "{}'s Hotspot", "{}_5G", "{} Family"],
+                  "de": ["{} Zuhause", "WLAN-{}", "Hotspot von {}", "{}_5G", "Familie {}"],
+                  "pl": ["Dom {}", "WLAN-{}", "Hotspot – {}", "{}_5G", "Rodzina {}"]}
+GENERIC_NETWORKS = ["Home-5G", "Office", "Guest", "Cafe Free WiFi", "Oniro-Test", "Library WLAN", "Train WiFi",
+                    "Hotel Guest", "Lab Network", "Airport Free WiFi", "Meeting Room", "Printer-Direct", "IoT",
+                    "Garden", "Kitchen AP", "Upstairs", "Gast", "Büro", "Biuro", "Dom-5G"]
+GENERIC_DEVICES = {"en": ["Headphones", "Car kit", "Speaker", "Smart watch", "Keyboard", "Mouse", "Fitness band",
+                          "Earbuds", "TV", "Laptop", "Tablet", "Soundbar", "Game controller"],
+                   "de": ["Kopfhörer", "Freisprecheinrichtung", "Lautsprecher", "Smartwatch", "Tastatur", "Maus",
+                          "Fernseher", "Laptop", "Tablet"],
+                   "pl": ["Słuchawki", "Zestaw samochodowy", "Głośnik", "Zegarek", "Klawiatura", "Mysz",
+                          "Telewizor", "Laptop", "Tablet"]}
+PERSONAL_LABELS = {  # stock row titles whose value is the owner's or a contact's data
+    "name": {"en": ["Name", "Owner", "Emergency contact", "Account", "Signed in as", "Nickname", "My card"],
+             "de": ["Name", "Inhaber", "Notfallkontakt", "Konto", "Angemeldet als", "Meine Karte"],
+             "pl": ["Imię i nazwisko", "Właściciel", "Kontakt alarmowy", "Konto", "Zalogowano jako", "Moja wizytówka"]},
+    "phone": {"en": ["Phone number", "Mobile", "My number", "SIM 1", "Work"], "de": ["Telefonnummer", "Mobil",
+                                                                                 "Meine Nummer", "SIM 1"],
+              "pl": ["Numer telefonu", "Komórka", "Mój numer", "SIM 1"]},
+    "email": {"en": ["Email", "Account email", "Work email"], "de": ["E-Mail", "Konto-E-Mail"],
+              "pl": ["E-mail", "E-mail konta"]},
+    "address": {"en": ["Address", "Home", "Home address"], "de": ["Adresse", "Privatadresse"],
+                "pl": ["Adres", "Adres domowy"]},
+    "org": {"en": ["Company", "Work"], "de": ["Firma", "Arbeit"], "pl": ["Firma", "Praca"]},
+    "date": {"en": ["Birthday", "Anniversary"], "de": ["Geburtstag", "Jahrestag"], "pl": ["Urodziny", "Rocznica"]},
+    "device": {"en": ["Device name", "Bluetooth name", "Hotspot name"], "de": ["Gerätename", "Bluetooth-Name"],
+               "pl": ["Nazwa urządzenia", "Nazwa Bluetooth"]},
+}
+ACCOUNT_SUB = {"en": ["Account, cloud & more", "Account & security", "Sign-in, payments & more"],
+               "de": ["Konto, Cloud & mehr", "Konto & Sicherheit"],
+               "pl": ["Konto, chmura i więcej", "Konto i bezpieczeństwo"]}
+PHONE_KIND = {"en": ["Mobile", "Work", "Home", "Other"], "de": ["Mobil", "Arbeit", "Privat", "Andere"],
+              "pl": ["Komórka", "Praca", "Dom", "Inne"]}
+PHONE_WHERE = {"en": ["Unknown", "Germany", "Poland", "United Kingdom", "Netherlands"],
+               "de": ["Unbekannt", "Deutschland", "Polen", "Österreich"], "pl": ["Nieznany", "Polska", "Niemcy"]}
+CALL_KIND = {"en": ["Outgoing", "Incoming", "Missed"], "de": ["Ausgehend", "Eingehend", "Verpasst"],
+             "pl": ["Wychodzące", "Przychodzące", "Nieodebrane"]}
+DIALOG_PERSONAL = {  # a confirm dialog about one contact: the frame is chrome, the name is the value
+    "en": ["Delete {}?", "Call {}?", "Block {}?", "Share {}'s contact?", "Remove {} from favorites?", "Send to {}?"],
+    "de": ["{} löschen?", "{} anrufen?", "{} blockieren?", "{} aus Favoriten entfernen?", "An {} senden?"],
+    "pl": ["Usunąć {}?", "Zadzwonić: {}?", "Zablokować {}?", "Usunąć {} z ulubionych?", "Wysłać do: {}?"]}
+PERMISSION = {"en": ("Allow {} to access your {}?", ["contacts", "photos and videos", "location", "camera",
+                                                     "microphone", "files", "calendar", "call logs"]),
+              "de": ("{} Zugriff auf {} erlauben?", ["deine Kontakte", "Fotos und Videos", "deinen Standort",
+                                                     "die Kamera", "das Mikrofon", "deine Dateien"]),
+              "pl": ("Zezwolić aplikacji {} na dostęp do: {}?", ["kontakty", "zdjęcia i filmy", "lokalizacja",
+                                                                 "aparat", "mikrofon", "pliki"])}
+SIZE_UNITS = ["KB", "MB"]
+STORE_BUTTONS = {"en": ["Get", "Update", "Open", "Installed"],
+                 "de": ["Laden", "Aktualisieren", "Öffnen", "Installiert"],
+                 "pl": ["Pobierz", "Aktualizuj", "Otwórz", "Zainstalowano"]}
+PEOPLE_TITLES = {"en": ["Contacts", "Phone", "Favorites", "Call log", "Groups", "Recent"],
+                 "de": ["Kontakte", "Telefon", "Favoriten", "Anrufliste", "Gruppen"],
+                 "pl": ["Kontakty", "Telefon", "Ulubione", "Rejestr połączeń", "Grupy"]}
+KEY_ROWS = {"en": ["qwertyuiop", "asdfghjkl", "zxcvbnm"], "de": ["qwertzuiopü", "asdfghjklöä", "yxcvbnm"],
+            "pl": ["qwertyuiop", "asdfghjkl", "zxcvbnm"]}
+KEY_ALTS = ["1234567890", "~!@#%'&*?", "(-_/;:)"]
+
+
+def titled(role: str, t: Text, kids: list[N], lay: str = "col", flags=(), pad: int = 0, gap: int = 8) -> N:
+    """A container that carries its label as text (TitleBar, a tab's Column), as the stock dumps show."""
+    n = box(role, kids, lay, flags=flags, pad=pad, gap=gap)
+    n.t = t
+    return n
+
+
+class Stock(Grammar):
+    """Stock-style rows and pages on top of the grammar's meanings (labels by slot meaning, as everywhere)."""
+
+    def st(self, kind: str) -> str:
+        return C.stock(self.g, kind)
+
+    # ---- rows -------------------------------------------------------------------------------------------------
+    def row(self, title: Text, summary: Text | None = None, value: Text | None = None, trail: str = "",
+            icon: bool | None = None) -> N:
+        r = self.r
+        kids: list[N] = []
+        if icon if icon is not None else r.random() < 0.3:
+            kids.append(leaf("Image", "", h=48, w=48))
+        t = leaf("Text", title, h=32)
+        if summary is not None and summary.s:
+            kids.append(box(r.choice(["Column", "Column", "Flex"]), [t, leaf("Text", summary, h=text_h(summary, 30))],
+                            gap=2))
+        else:
+            kids.append(t)
+        if value is not None and value.s:
+            kids.append(leaf("Text", value, h=24, w=r.choice([160, 200, 240])))
+        if trail == "toggle":
+            kids.append(leaf("Toggle", "", ["clickable", "checkable"] + (["checked"] if r.random() < 0.5 else []),
+                             h=40, w=72))
+        elif trail == "radio":
+            kids.append(leaf("Radio", "", ["clickable", "checkable"] + (["checked"] if r.random() < 0.3 else []),
+                             h=40, w=40))
+        elif trail == "chevron" or (trail == "" and r.random() < 0.5):
+            kids.append(leaf(r.choice(["Image", "SymbolGlyph"]), "", h=24, w=24))
+        elif trail == "button":
+            kids.append(leaf("Button", self.st("button"), ["clickable"], h=40, w=140))
+        elif trail == "store":
+            kids.append(leaf("Button", self.r.choice(STORE_BUTTONS[self.lang]), ["clickable"], h=40, w=120))
+        elif trail == "icon":  # call or message: an icon button with no text
+            kids.append(leaf("Button", "", ["clickable"], h=40, w=40))
+        return box("Row", kids, "row", flags=["clickable"], pad=r.choice([8, 12]), gap=12)
+
+    def setting_row(self) -> N:
+        """A harmless settings row: switch, chevron with its value, title + summary, or a name-like value."""
+        r = self.r
+        k = r.random()
+        if k < 0.3:
+            s = text(self.st("line")) if r.random() < 0.3 else None
+            return self.row(text(self.st("row")), s, trail="toggle")
+        if k < 0.6:
+            return self.row(text(self.st("row")), value=text(self.st("value")), trail="chevron")
+        if k < 0.75:  # "Ringtone" / "Chime", "Plan" / "Gold": a name-like word in a harmless slot
+            if r.random() < 0.5:
+                lab, w = C.nameish(self.g)
+                v = text(w)
+            else:
+                lab, v = self.label("homograph"), text(self.homograph())
+            return self.row(text(lab), *((None, v) if r.random() < 0.6 else (v, None)))
+        if k < 0.9:
+            return self.row(text(self.st("row")), text(self.st("value") if r.random() < 0.8 else self.st("line")))
+        return self.row(text(self.st("row")), trail=r.choice(["chevron", "radio", ""]))
+
+    def personal_row(self) -> N:
+        """A labelled value of the owner or a contact: label as title and the value right or below, or the value
+        as title and its label below ("+49 …" / "Mobile - Unknown"), as a contact's page shows it."""
+        r = self.r
+        m = r.choice(["name", "name", "phone", "phone", "email", "address", "org", "date", "device"])
+        lab = text(self.L(PERSONAL_LABELS[m]))
+        if m == "device":
+            v = self.device(personal=True)
+        else:
+            v = self.framed_value(r.choice(["name", "given"]) if m == "name" else m)
+        k = r.random()
+        if m == "phone" and k < 0.5:
+            sub = f"{self.L(PHONE_KIND)} - {self.L(PHONE_WHERE)}"
+            return self.row(v, text(sub), trail=r.choice(["", "icon"]))
+        if k < 0.45:
+            return self.row(lab, value=v, trail="chevron")
+        if k < 0.85:
+            return self.row(lab, v)
+        return self.row(v, lab)
+
+    def person_row(self) -> N:
+        """A contact or call-log row: the name (or an unknown number) as title, chrome or a value below."""
+        r = self.r
+        nm = self.value("name" if r.random() < 0.6 else "given")
+        k = r.random()
+        if k < 0.25:
+            sub = text(("PHONE", self.g.phone()))
+        elif k < 0.45:
+            sub = text(f"{self.L(CALL_KIND)} · {r.randint(1, 59)} min")
+        elif k < 0.6:
+            sub = text(self.g.rel())
+        elif k < 0.7:
+            sub = text(("ORG", self.g.org()))
+        elif k < 0.8:
+            sub = text(self.L(PHONE_KIND))
+        else:
+            sub = None
+        if r.random() < 0.15:  # an unsaved caller: the number is the title
+            nm, sub = text(("PHONE", self.g.phone())), text(self.L(CALL_KIND))
+        right = self.value("time") if r.random() < 0.25 else text(C.pick(self.g, "time")) if r.random() < 0.2 else None
+        kids_icon = r.random() < 0.4
+        row = self.row(nm, sub, right, trail=r.choice(["", "", "icon"]), icon=kids_icon)
+        if not kids_icon and r.random() < 0.4:  # the avatar's initials
+            ini = "".join(w[0] for w in nm.s.split()[:2] if w[:1].isalpha()).upper()
+            if ini:
+                row.kids.insert(0, leaf("Text", ini, h=48, w=48))
+        return row
+
+    def device(self, personal: bool) -> Text:
+        if not personal:
+            if self.r.random() < 0.4:
+                return text(f"{self.r.choice(C.NAMEISH['model'])} {self.r.randint(2, 14)}")
+            return text(self.L(GENERIC_DEVICES))
+        self.framed = True
+        nm = self.given()
+        self.framed = False
+        a, b = self.L(DEVICE_FRAMES).split("{}")
+        return text(a, ("NAME", nm), b)
+
+    def device_row(self) -> N:
+        personal = self.r.random() < 0.45
+        st = self.st("value") if self.r.random() < 0.3 else C.pick(self.g, "status")
+        return self.row(self.device(personal), text(st) if self.r.random() < 0.7 else None, icon=True,
+                        trail=self.r.choice(["", "chevron"]))
+
+    def network_row(self) -> N:
+        r = self.r
+        if r.random() < 0.45:
+            self.framed = True
+            nm = self.given() if r.random() < 0.5 else self.g.surname()
+            self.framed = False
+            a, b = self.L(NETWORK_FRAMES).split("{}")
+            ssid = text(a, ("NAME", nm), b)
+        else:
+            w = r.choice(GENERIC_NETWORKS)
+            ssid = text(w if self.g.clean(w) else "Guest")
+        sub = text(self.st("value")) if r.random() < 0.7 else None
+        return self.row(ssid, sub, icon=True, trail=r.choice(["", "chevron"]))
+
+    def app_row(self) -> N:
+        r = self.r
+        size = f"{r.randint(1, 999)}{'' if r.random() < 0.6 else '.' + str(r.randint(1, 9))} {r.choice(SIZE_UNITS)}"
+        sub = text(f"{self.st('category')}  ·  {size}" if r.random() < 0.7 else size)
+        row = self.row(text(self.st("app")), sub, icon=True, trail="store")
+        if r.random() < 0.4:
+            row.kids[1].kids.append(leaf("Text", self.st("app") if r.random() < 0.5 else self.st("category"), h=24))
+        return row
+
+    def group(self, maker, n: tuple[int, int] = (2, 5), header: bool | None = None) -> list[N]:
+        rows = [maker() for _ in range(self.r.randint(*n))]
+        out = [leaf("Text", text(self.st("section")), h=28)] if (header if header is not None
+                                                               else self.r.random() < 0.5) else []
+        return out + [box("ListItemGroup", rows, gap=2)]
+
+    # ---- page parts --------------------------------------------------------------------------------------------
+    def title_bar(self, title: Text, back: bool = True, actions: int | None = None) -> N:
+        r = self.r
+        kids = [leaf("BackButton", "", ["clickable"], h=40, w=40)] if back else []
+        kids.append(leaf("Text", title, h=28))
+        for _ in range(actions if actions is not None else r.choice([0, 0, 1, 2])):
+            kids.append(leaf("Button", "", ["clickable"], h=40, w=40, hint=r.choice(["", self.st("button")])))
+        return titled("TitleBar", title, kids, "row", pad=8, gap=8)
+
+    def search(self, n_items: int | None = None) -> N:
+        hint = self.st("hint")
+        if n_items is not None and self.lang == "en" and self.r.random() < 0.5:
+            hint = f"Search {n_items} contacts"
+        return box("Search", [leaf("SearchField", "", ["clickable", "scrollable"], hint=hint, h=40)],
+                   flags=["clickable", "editable"])
+
+    def tab_bar(self, labels: list[str] | None = None) -> N:
+        r = self.r
+        labels = labels or list(dict.fromkeys(self.st("tab") for _ in range(r.randint(3, 4))))
+        tabs = []
+        for i, lab in enumerate(labels):
+            kids = [leaf("Image", "", h=24, w=24), leaf("Text", lab, h=20)]
+            if r.random() < 0.15:
+                kids.append(leaf("Badge", str(r.randint(0, 9)), h=16, w=16))
+            tabs.append(titled("Column", text(lab), kids, flags=["clickable"] + (["selected"] if i == 0 else [])))
+        return box(r.choice(["Tabs", "TabBar", "Row"]), tabs, "row", gap=0)
+
+    def keyboard(self) -> N:
+        rows = []
+        for keys, alts in zip(KEY_ROWS[self.lang], KEY_ALTS):
+            ks = [box("Stack", [leaf("Text", a, h=16, w=16), leaf("Text", k, h=28)], flags=["clickable"])
+                  for k, a in zip(keys, alts + " " * len(keys))]
+            for st in ks:
+                if st.kids[0].t.s == " ":
+                    st.kids.pop(0)
+            rows.append(box("Row", ks, "row", gap=4))
+        rows.append(box("Row", [leaf("Text", s, ["clickable"], h=40) for s in ("?123", ",", "space", ".")], "row"))
+        return box("Column", rows, gap=6, pad=8)
+
+    def status_bar(self) -> N:
+        r = self.r
+        hh, mm = f"{r.randint(0, 23):02d}", f"{r.randint(0, 59):02d}"
+        clock = titled("Flex", text(f"{hh}, :, {mm}"), [box("TextClock", [leaf("Text", hh, h=18)], w=36),
+                                                          leaf("Text", ":", h=16, w=8),
+                                                          box("TextClock", [leaf("Text", mm, h=18)], w=36)], "row",
+                       gap=0)
+        clock.w = 80
+        battery = box("Row", [leaf("Text", str(r.randint(5, 100)), h=16)], "row", w=56)
+        return box("WindowScene", [box("Stack", [clock, box("RelativeContainer", []), battery], "row", gap=8)],
+                   "row", pad=16)
+
+    def page(self, title: Text, content: list[N], back: bool = True, search: N | None = None,
+             tabs: N | None = None, overlay: N | None = None, keyboard: bool = False) -> Screen:
+        inner: list[N] = ([search] if search else []) + [box("List", content, flags=["scrollable"], gap=8, pad=16)]
+        dest = box("NavDestination", [self.title_bar(title, back), box("NavDestinationContent", inner, gap=8)])
+        root = box("Navigation", [box("NavigationContent", [dest])])
+        layout(root, 0, 80, WIDTH)
+        bottom: list[N] = []
+        clip = HEIGHT
+        if keyboard:
+            kb = self.keyboard()
+            layout(kb, 0, HEIGHT - 420, WIDTH)
+            bottom.append(kb)
+            clip = HEIGHT - 420
+        elif tabs is not None:
+            layout(tabs, 0, HEIGHT - 112, WIDTH)
+            bottom.append(tabs)
+            clip = HEIGHT - 112
+        if overlay is not None:
+            layout(overlay, 48, self.r.randint(420, 760), WIDTH - 96)
+            bottom.append(overlay)
+        sb = self.status_bar()
+        layout(sb, 0, 0, WIDTH)
+        nodes, values = flatten([root], clip, bottom + [sb])
+        s = Screen(APP)
+        s.nodes, s.values = nodes, values
+        return s
+
+    def dialog_box(self) -> N:
+        r = self.r
+        k = r.random()
+        if k < 0.45:  # a permission dialog: app and resource are chrome
+            frame, what = PERMISSION[self.lang]
+            app = self.st("app")
+            kids = [leaf("Text", frame.format(app, r.choice(what)), h=56),
+                    leaf("Text", self.st("line"), h=40)]
+        elif k < 0.8:  # a confirm dialog about a contact
+            self.framed = True
+            nm = self.given() if r.random() < 0.4 else self.full_name()
+            self.framed = False
+            a, b = self.L(DIALOG_PERSONAL).split("{}")
+            kids = [leaf("Text", text(a, ("NAME", nm), b), h=56)]
+            if r.random() < 0.5:
+                kids.append(leaf("Text", self.st("line"), h=40))
+        else:
+            kids = [leaf("Text", self.st("line"), h=56)]
+        kids.append(box("Row", [leaf("Button", self.st("button"), ["clickable"], h=48) for _ in range(2)], "row"))
+        return box(r.choice(["Dialog", "Column"]), kids, pad=24, gap=12)
+
+    def title_text(self, personal: float = 0.0) -> Text:
+        if self.r.random() < personal:
+            return self.value("name" if self.r.random() < 0.6 else "given")
+        return text(self.st("title"))
+
+
+def _mix(st: Stock, makers: list, weights: list[float]) -> N:
+    return st.r.choices(makers, weights)[0]()
+
+
+@template("grammar_stock_settings")
+def grammar_stock_settings(g: Gen) -> Screen:
+    st, r = Stock(g), g.r
+    content: list[N] = []
+    if r.random() < 0.4:  # the account card at the top of Settings: the owner's name
+        content.append(box("ListItemGroup", [st.row(st.value("name" if r.random() < 0.7 else "given"),
+                                                    text(st.L(ACCOUNT_SUB)), icon=True, trail="chevron")]))
+    for _ in range(r.randint(1, 3)):
+        content += st.group(lambda: _mix(st, [st.setting_row, st.personal_row, st.device_row],
+                                         [0.65, 0.25, 0.1]))
+    if r.random() < 0.3:  # a segmented mode picker ("Sound / Vibrate / Silent") and a slider
+        content.append(leaf("Text", st.st("section"), h=28))
+        content.append(box("Row", [box("Flex", [leaf("Text", st.st("value"), h=24)],
+                                       flags=["clickable"] + (["selected"] if i == 0 else [])) for i in range(3)],
+                           "row"))
+        content.append(leaf("Slider", f"{r.randint(0, 15)}.000000", ["clickable", "scrollable"], h=40))
+    return st.page(st.title_text(), content, back=r.random() < 0.8,
+                   search=st.search() if r.random() < 0.2 else None)
+
+
+@template("grammar_stock_devices")
+def grammar_stock_devices(g: Gen) -> Screen:
+    st, r = Stock(g), g.r
+    maker = st.network_row if r.random() < 0.5 else st.device_row
+    content: list[N] = [box("ListItemGroup", [st.row(text(st.st("title")), trail="toggle")])]
+    if r.random() < 0.4:
+        content.append(box("ListItemGroup", [st.personal_row()]))
+    for _ in range(r.randint(1, 2)):
+        content += st.group(maker, (1, 5), header=True)
+    if r.random() < 0.5:
+        content.append(leaf("Text", st.st("line"), h=72))
+    return st.page(st.title_text(), content)
+
+
+@template("grammar_stock_people")
+def grammar_stock_people(g: Gen) -> Screen:
+    st, r = Stock(g), g.r
+    content: list[N] = []
+    n = 0
+    if r.random() < 0.12:  # empty state
+        content.append(leaf("Image", "", h=120, w=120))
+        content.append(leaf("Text", st.st("line"), h=32))
+    else:
+        if r.random() < 0.3:
+            content.append(box("ListItemGroup", [st.setting_row() for _ in range(r.randint(1, 2))]))
+        letters = sorted(r.sample("ABCDEFGHIJKLMNOPRSTW", r.randint(1, 3)))
+        for ch in letters:
+            rows = [st.person_row() for _ in range(r.randint(1, 4))]
+            n += len(rows)
+            content += [leaf("Text", ch, h=28), box("ListItemGroup", rows, gap=2)]
+    title = text(st.L(PEOPLE_TITLES))
+    tabs = st.tab_bar() if r.random() < 0.7 else None
+    s = st.page(title, content, back=False, search=st.search(n) if r.random() < 0.7 else None, tabs=tabs)
+    return s
+
+
+@template("grammar_stock_detail")
+def grammar_stock_detail(g: Gen) -> Screen:
+    st, r = Stock(g), g.r
+    personal = r.random() < 0.65
+    title = st.title_text(1.0 if personal else 0.0)
+    content: list[N] = []
+    if personal and r.random() < 0.5:
+        ini = "".join(w[0] for w in title.s.split()[:2] if w[:1].isalpha()).upper()
+        content.append(leaf("Text", ini or "#", h=96, w=96))
+        content.append(leaf("Text", title, h=36))
+    content.append(box("ListItemGroup", [st.personal_row() if personal else st.setting_row()
+                                         for _ in range(r.randint(1, 3))]))
+    content.append(box("ListItemGroup", [st.setting_row() for _ in range(r.randint(1, 3))]))
+    if r.random() < 0.5:
+        buttons = [leaf("Button", st.st("button"), ["clickable"], h=48) for _ in range(r.randint(2, 3))]
+        content.append(box("Row", buttons, "row"))
+    return st.page(title, content)
+
+
+@template("grammar_stock_form")
+def grammar_stock_form(g: Gen) -> Screen:
+    st, r = Stock(g), g.r
+    fields: list[N] = []
+    ms = r.sample(["name", "given", "phone", "email", "address", "org", "date"], r.randint(2, 4))
+    if "name" in ms and "given" in ms:
+        ms.remove("given")
+    for i, m in enumerate(ms):
+        lab = st.L(PERSONAL_LABELS["name" if m == "given" else m])
+        filled = r.random() < 0.5
+        v = st.framed_value(m) if filled else Text()
+        flags = ["clickable", "editable"] + (["focused"] if i == 0 else [])
+        fields.append(box("ListItemGroup", [leaf("TextInput", v, flags, hint=lab, h=48),
+                                            leaf("Button", "", ["clickable"], h=48, w=24)], "row"))
+    if r.random() < 0.6:
+        fields.insert(0, leaf("Text", st.st("row"), h=24))
+    fields.append(box("Button", [leaf("Text", st.st("button"), h=24)], flags=["clickable"]))
+    title = text(st.st("title"))
+    return st.page(title, fields, back=True, keyboard=r.random() < 0.5)
+
+
+@template("grammar_stock_dialog")
+def grammar_stock_dialog(g: Gen) -> Screen:
+    st, r = Stock(g), g.r
+    maker = r.choice([st.setting_row, st.person_row, st.device_row])
+    content = st.group(maker, (2, 5))
+    return st.page(st.title_text(), content, overlay=st.dialog_box())
+
+
+@template("grammar_stock_store")
+def grammar_stock_store(g: Gen) -> Screen:
+    st, r = Stock(g), g.r
+    content: list[N] = []
+    if r.random() < 0.5:
+        content.append(leaf("Text", st.st("line"), h=28))
+    if r.random() < 0.6:  # the app detail block: size, version, API level, downloads
+        kv = []
+        for lab in r.sample(["Size", "Version", "API level", "Downloads"], r.randint(2, 4)):
+            val = {"Size": f"{r.randint(1, 999)} {r.choice(SIZE_UNITS)}",
+                   "Version": f"{r.randint(1, 4)}.{r.randint(0, 9)}.{r.randint(0, 9)}",
+                   "API level": f"{r.randint(9, 23)}+", "Downloads": str(r.randint(1, 999))}[lab]
+            kv.append(box("Column", [leaf("Text", val, h=24), leaf("Text", lab if g.lang == "en" else st.st("row"),
+                                                                    h=20)]))
+        content.append(box("Row", kv, "row"))
+        if r.random() < 0.5:
+            content.append(leaf("Text", f"Built by CI from commit {r.getrandbits(28):07x}.", h=24))
+    content += [leaf("Text", st.st("section"), h=28), box("ListItemGroup", [st.app_row()
+                                                                            for _ in range(r.randint(2, 5))])]
+    if r.random() < 0.25:  # the Library tab's account row: the owner's name
+        content.insert(0, box("ListItemGroup", [st.personal_row()]))
+    tabs = st.tab_bar() if r.random() < 0.6 else None
+    return st.page(text(st.st("app") if r.random() < 0.5 else st.st("title")), content, back=r.random() < 0.4,
+                   search=st.search() if r.random() < 0.5 else None, tabs=tabs)
