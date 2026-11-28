@@ -8,6 +8,7 @@ import launchDialogTest from './LaunchDialog.test';
 import launcherTapTest from './LauncherTap.test';
 import ownerSecretsTest from './OwnerSecrets.test';
 import piiDetectorTest from './PiiDetector.test';
+import piiEncodeGoldenTest from './PiiEncodeGolden.test';
 import screenGenerationTest from './ScreenGeneration.test';
 import scrollEffectTest from './ScrollEffect.test';
 import settledReadTest from './SettledRead.test';
@@ -32,4 +33,5 @@ export default function testsuite() {
   ownerSecretsTest();
   wantCommandTest();
   piiDetectorTest();
+  piiEncodeGoldenTest();
 }

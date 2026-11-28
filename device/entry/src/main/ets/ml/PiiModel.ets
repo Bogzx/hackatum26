@@ -1,28 +1,15 @@
-import { PiiCandidate } from 'blindfold_core';
+import { EncodeResult, PiiCandidate } from 'blindfold_core';
 
 // The contract between the phone and a PII model file (.agents report "Model interface proposal v1"): one input
 // of int32 [1, seqLen] token ids, one output of float32 [1, 2] = softmax(not personal, personal).
 
 // Turns one candidate into token ids (core's pii-encode). `name` must equal the manifest's `encoder`, so a model
-// trained on other ids is refused instead of scoring garbage.
+// trained on other ids is refused instead of scoring garbage. A `no_word` result is scored "not personal".
 export interface CandidateEncoder {
   readonly name: string;
   readonly seqLen: number;
-  encode(candidate: PiiCandidate, vocab: number): CandidateIds;
+  encode(candidate: PiiCandidate, vocab: number): EncodeResult;
 }
-
-export interface CandidateIdsOk {
-  kind: 'ok';
-  ids: number[]; // exactly seqLen, PAD = 0
-}
-
-// The candidate's `start` is not a word of its node text: core's bug, scored as "not personal".
-export interface CandidateNoWord {
-  kind: 'no_word';
-  message: string;
-}
-
-export type CandidateIds = CandidateIdsOk | CandidateNoWord;
 
 // pii.json next to pii.ms.
 export interface PiiManifest {
