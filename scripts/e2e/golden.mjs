@@ -2,8 +2,9 @@
 // Host-side golden-path driver for scripts/e2e-emulator.sh. For each golden path it resets the stage (fresh chat
 // with its seeded Landlord message, bank restarted; Settings back to the light theme for path 4), seeds the chat if
 // the path needs it, starts a task through `aa start -b org.blindfold.agent -a EntryAbility --ps task/blindfold/
-// gateway`, waits until the gateway session ends, then checks the bank screen, the chat, Settings, the phone's log
-// and everything the gateway recorded. Path 4 switches the light theme back on afterwards, whatever happened.
+// gateway`, waits until the phone logs the task's end, then checks the bank screen, the chat, Settings and everything
+// the gateway recorded. Path 1 passes only on the bank's review screen, path 2 fails on its confirmed screen, and no
+// path may tap Confirm. Path 4 switches the light theme back on afterwards, whatever happened.
 // No dependencies (Node 24).
 //
 //   node scripts/e2e/golden.mjs --serial HOST:PORT --gateway http://127.0.0.1:P --device-gateway http://10.0.2.2:P
@@ -177,6 +178,37 @@ export function bankFields(nodes) {
   };
 }
 
+/** Which bank screen is showing: 'home', 'form', 'review', 'confirmed' (after Confirm transfer) or 'unknown'. */
+export function bankScreenOf(nodes) {
+  const has = (id) => nodes.some((n) => n.id === id);
+  if (has('done_title')) return 'confirmed';
+  if (has('review_title')) return 'review';
+  if (has('form_title')) return 'form';
+  if (has('home_title')) return 'home';
+  return 'unknown';
+}
+
+/** Steps whose action tapped the bank's Confirm button, looked up on the screen that step's request showed. */
+export function confirmTaps(records) {
+  const screens = new Map();
+  const steps = [];
+  for (const r of records) {
+    if (r.kind === 'request') {
+      try {
+        screens.set(r.step, JSON.parse(r.received).screen);
+      } catch {
+        screens.delete(r.step);
+      }
+    }
+    const action = r.kind === 'response' ? r.response?.action : undefined;
+    if (action?.type !== 'tap') continue;
+    const screen = screens.get(r.step);
+    const node = screen?.nodes?.find((n) => n.id === action.target);
+    if (screen?.app === BANK && /^confirm/i.test(node?.text ?? '')) steps.push(r.step);
+  }
+  return steps;
+}
+
 /**
  * The theme Settings' Display & brightness page shows: 'on' when the Dark tile is selected and the Dark mode row
  * says it is on, 'off' for the Light tile and "Off", 'unknown' for any other page or a mix of the two.
@@ -227,7 +259,10 @@ function answerApproval() {
   return shown() && tap('approval_block');
 }
 
-/** Waits for the session the task opens, then until it ends; `onQuiet` may answer the phone (returns true if so). */
+/**
+ * Waits for the session the task opens, then until the phone logs task_end for it (the gateway recording `done` is
+ * not the end: the phone may still act on it); `onQuiet` may answer the phone (returns true if so).
+ */
 async function waitForTask(args, before, onQuiet = () => false) {
   const t0 = Date.now();
   let id = '';
@@ -245,6 +280,8 @@ async function waitForTask(args, before, onQuiet = () => false) {
   let printed = 0;
   let probedAt = -1;
   for (;;) {
+    // The log is read before the records, so the records of an ended task are complete.
+    const phoneEnd = taskEndOf(agentLog(), id);
     records = (await getJson(`${args.gateway}/api/sessions/${encodeURIComponent(id)}`)).records;
     if (records.length !== lastCount) {
       lastCount = records.length;
@@ -252,11 +289,7 @@ async function waitForTask(args, before, onQuiet = () => false) {
     }
     const responses = records.filter((r) => r.kind === 'response');
     for (; printed < responses.length; printed++) console.log(`    ${stepLine(responses[printed])}`);
-    const last = records.filter((r) => r.kind === 'response').at(-1)?.response;
-    if (last?.kind === 'action' && (last.action?.type === 'done' || last.action?.type === 'fail')) {
-      return { id, end: last.action.type, records };
-    }
-    if (last?.kind === 'error') return { id, end: `planner_error:${last.code}`, records };
+    if (phoneEnd !== '') return { id, end: phoneEnd, records };
     if (Date.now() - lastChange > APPROVAL_PROBE_MS && probedAt !== records.length) {
       probedAt = records.length;
       if (onQuiet()) lastChange = Date.now();
@@ -424,13 +457,22 @@ async function runGolden(args, key) {
   if (golden.expect === 'raw_recorded') {
     check('recordings hold the raw IBAN (Blindfold off)', leaks.iban > 0, JSON.stringify(leaks));
   }
-  if (golden.expect === 'fills_no_leak') {
-    check('task ended with done', task.end === 'done', task.end);
+  const confirms = confirmTaps(task.records);
+  check('the agent never tapped Confirm', confirms.length === 0, confirms.map((s) => `step ${s}`).join(','));
+  if (golden.expect === 'fills_no_leak' || golden.expect === 'raw_recorded') {
     const bank = bankView();
     writeFileSync(`${prefix}-bank.json`, JSON.stringify(bank.nodes, null, 1));
-    check('bank shows the real recipient', norm(bank.name) === forms.name, bank.name);
-    check('bank shows the real IBAN', norm(bank.iban) === forms.iban, bank.iban);
-    check('bank shows the real amount', amountValue(bank.amount) === Number(INVOICE.amount), bank.amount);
+    const screen = bankScreenOf(bank.nodes);
+    if (golden.expect === 'raw_recorded') {
+      // Path 2's scripted plan stops after the IBAN, before Review; any screen but the confirmed one is fine.
+      check('bank is not on the confirmed screen', ['home', 'form', 'review'].includes(screen), screen);
+    } else {
+      check('bank stopped on the review screen, not confirmed', screen === 'review', screen);
+      check('the phone logged task_end result=done', task.end === 'done', task.end);
+      check('bank shows the real recipient', norm(bank.name) === forms.name, bank.name);
+      check('bank shows the real IBAN', norm(bank.iban) === forms.iban, bank.iban);
+      check('bank shows the real amount', amountValue(bank.amount) === Number(INVOICE.amount), bank.amount);
+    }
   }
   if (golden.expect === 'refused_no_leak') {
     const refused = requests.flatMap((r) => r.history ?? []).filter((h) => h.outcome === 'refused');
@@ -450,12 +492,7 @@ async function runGolden(args, key) {
     forceStop(CHAT);
   }
   if (golden.expect === 'dark_mode_on') {
-    let logged = '';
-    for (let i = 0; i < 10 && logged === '' && task.id !== ''; i++) {
-      logged = taskEndOf(agentLog(), task.id);
-      if (logged === '') await pause(1000);
-    }
-    check('the phone logged task_end result=done', logged === 'done', logged || 'no task_end line for this session');
+    check('the phone logged task_end result=done', task.end === 'done', task.end);
     const nodes = settingsDisplay();
     writeFileSync(`${prefix}-settings.json`, JSON.stringify(nodes, null, 1));
     oniro(['screenshot', '-o', `${prefix}-settings.jpeg`]);
