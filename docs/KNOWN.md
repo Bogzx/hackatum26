@@ -118,8 +118,12 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
   refused without a question in a search, message, password or unknown field; a value the owner wrote into the task
   goes there as the task says. An IBAN read from a photo whose checksum fails is refused.
 - The panel shows only the newest session. Earlier sessions are recorded in the gateway's data but are not on screen, so a
-  judge cannot compare two runs side by side in the panel (the side-by-side view and the search box went with the #390
-  rewrite). Find (Ctrl+F) searches the blocks of that session and each block's collapsed full request.
+  judge cannot compare two runs side by side in the panel (the side-by-side view and the search box are gone). The panel
+  is a live twin of the phone: one phone screen at true layout with placeholders as tags, a ring on the action, a
+  caption of what the agent did, step dots and a Live button; the raw request and every request's text are collapsed,
+  and Find (Ctrl+F) still finds every placeholder.
+- The twin draws the screen data the cloud gets, which has no colours, images or status bar, so it shows layout and text
+  only and does not look like the real screen.
 - Saved details, such as a name read from an ID photo, get one question per app, before the first one goes in. Core is
   still changing how a detail's label is matched to a field, so which field counts as the detail's own is not final.
   Measured in a host simulation on Demo Check-in, not yet on a phone.

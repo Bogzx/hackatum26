@@ -160,3 +160,38 @@ describe('the run status in the header', () => {
     expect(twinSession([], 0)).toEqual({ kind: 'none' });
   });
 });
+
+describe('what the page keeps of every request', () => {
+  const sessions = ['plumber-contacts-on.jsonl', 'mate-plumber-contacts-on.jsonl', 'pay-invoice-approved-on.jsonl', 'injection-refused.jsonl'];
+
+  it("carries every placeholder of every request in the step's full text, so the browser's Find reaches each one", () => {
+    for (const name of sessions) {
+      const received = records(name).filter((r) => r.kind === 'request').map((r) => String(r.received));
+      const t = twin(name);
+      expect(t.steps).toHaveLength(received.length);
+      received.forEach((text, i) => {
+        for (const tag of new Set(text.match(/<[A-Z]+_\d+>/g))) expect(t.steps[i]!.full).toContain(tag);
+      });
+    }
+  });
+
+  it("never shows the planner's thought in a caption, from its reply or from the step notes the phone sends back", () => {
+    for (const name of sessions) {
+      const recs = records(name);
+      const thoughts = recs.flatMap((r) => {
+        if (r.kind === 'response') {
+          const thought = (r.response as { thought?: unknown } | undefined)?.thought;
+          return typeof thought === 'string' && thought ? [thought] : [];
+        }
+        if (r.kind !== 'request') return [];
+        const history = (JSON.parse(String(r.received)).history ?? []) as Array<{ note?: string }>;
+        return history.flatMap((h) => (h.note?.includes(' | ') ? [h.note.slice(h.note.indexOf(' | ') + 3)] : []));
+      });
+      expect(thoughts.length).toBeGreaterThan(0);
+      for (const step of twin(name).steps) {
+        const caption = words(step.caption.parts);
+        for (const thought of thoughts) expect(caption).not.toContain(thought.slice(0, 30));
+      }
+    }
+  });
+});

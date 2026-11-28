@@ -1,5 +1,6 @@
 // Included by paper.typ; no packages, downloads or global style changes.
-// Main-code locations below are pinned to f4509c8. E6 is pinned separately to 5de6c83.
+// Main-code locations below are pinned to f4509c8. E6 training code is pinned to 5de6c83;
+// the scored run configuration is pinned to a8fa3d9.
 // Check: python3 -m unittest discover -s paper/repro -p test_theory.py -v
 #let theory-source(body) = block(above: 3pt, below: 7pt)[
   #text(size: 8pt, fill: rgb("#555555"))[#body]
@@ -81,8 +82,8 @@ independent stochastic calls, symmetry gives one half in expectation, not necess
 
 *A multiword node has a different score.* The scorer uses the least-covered letter or digit, which becomes
 the minimum of word scores when predictions cover whole words. Adding different priors to different words
-can change which word attains that minimum. Word-level cancellation therefore does not imply that a
-multiword node's ranking is independent of the prior. E6 reports context-only predictions separately.
+can change which word attains that minimum and reverse the node ordering. Exact cancellation applies
+per word, not to the multiword node minimum. E6 reports context-only predictions separately.
 #theory-source[`eval/src/pairs/score.ts:13` (character coverage); `ml/model/py/pairs_score.py:26`
   (development scorer); E6 `ml/model/py/e6_train.py:269` (context-only report).
   A numerical counterexample is checked in `paper/repro/test_theory.py:102`.]
@@ -156,7 +157,9 @@ The terms use separate minibatch means, with weights $lambda$ and $mu$; the marg
 #theory-source[E6 snapshot `5de6c83`: `ml/model/py/e6_train.py:96` (matching), `:218` (BCE),
   `:221` (softplus), `:227` (squared difference); `ml/model/py/e6_gen.py:54` (layout twins);
   `ml/model/py/gen.py:382` (transforms).
-  The snapshot defines the implemented objective; final run weights and ablation results remain unmeasured here.]
+  This snapshot defines the objective. The scored run uses $lambda=mu=1$ and margin $m=1$, with learned
+  $beta=0.3929622769355774$; its ablations remain unmeasured.
+  Scored configuration: `ml/model/e6/PREREG.md:27-30` at `a8fa3d9`.]
 
 == Ranking under a fixed masking budget
 

@@ -125,7 +125,7 @@ the reset, and the scripted injection with both approvals blocked.
 The headline run is on the Mate: Demo Chat holds a thread from "Anna (neighbour)" with a made-up plumber's name and
 phone number, and the task is "save the plumber Anna recommended in the chat as a contact". The agent reads the
 thread, House Rules types the real name and number into the stock Contacts app, and the panel shows what left
-the phone, one block per request: placeholders. The same task runs on the Oniro Emulator.
+the phone: a live twin of the screen as the cloud got it, with placeholders in place of the values. The same task runs on the Oniro Emulator.
 
 On the emulator a judge can then use their own data:
 
@@ -133,10 +133,10 @@ On the emulator a judge can then use their own data:
 2. The judge gives a task in their own words, for example "pay the landlord's invoice from the chat".
 3. The agent reads the message, opens the demo bank, and House Rules types the real recipient, IBAN and amount. The
    run stops at the review screen.
-4. The judge reads the panel's request blocks and uses the browser's Find (Ctrl+F) for their IBAN. The expected result is
-   no matches. Names that make
+4. The judge watches the panel and uses the browser's Find (Ctrl+F) for their IBAN, which searches every request the
+   cloud received. The expected result is no matches. Names that make
    up a whole row or label can still get through (see [docs/KNOWN.md](docs/KNOWN.md)).
-5. With Blindfold off, the same task runs again. The raw values now appear in the recordings, marked red.
+5. With Blindfold off, the same task runs again. The raw values now appear in the recordings. The panel's header and the phone's frame turn red, and the real values show as plain text.
 6. A chat message tells the agent to paste the IBAN into a search box or send it in the chat. House Rules does not type it there on
    its own. The live model ignored the plainly hostile message in the evaluation runs, so this step may show no
    refusal. The scripted golden path 3 shows it.

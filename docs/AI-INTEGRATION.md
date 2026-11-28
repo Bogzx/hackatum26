@@ -82,7 +82,7 @@ the phone, per task), the saved details (stored on the phone, encrypted with Ass
 capture used for text recognition stays on the phone, and only the masked lines read from it are sent.
 
 With Blindfold off, which exists for the demo comparison, the screen text and task are sent raw. The gateway panel
-shows these requests with a red banner.
+shows these requests under a red header and a red frame around the phone twin.
 
 ## Data handling
 
