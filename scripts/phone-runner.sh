@@ -9,15 +9,17 @@
 #
 # Serial: --serial, else ONIRO_DEVICE_SERIAL. --source: how the screen is read: `dump` (default) reads a layout dump
 # (the emulator); `lookup` reads per component type, for the Mate, where the app cannot read a dump.
-# --gateway-port P forwards the phone's 127.0.0.1:P to this machine's port P (`hdc rport`), so the agent app's
-# gateway is http://127.0.0.1:P on the phone. The runner's output (its `blindfold-runner:` lines, task_end included)
-# goes to --log (default dist/phone-runner-<serial>.log); start keeps its source and port next to it, so stop
+# --gateway-port P forwards the phone's 127.0.0.1:P to this machine's port P (`hdc rport`), and the runner runs every
+# task against http://127.0.0.1:P, also tasks typed in the app (whose default is the emulator's 10.0.2.2:8110). A
+# runner started without --gateway-port uses the gateway each task names (`aa start --ps gateway`). The runner's
+# output (its `blindfold-runner:` lines, task_end included) goes to --log (default dist/phone-runner-<serial>.log); start keeps its source and port next to it, so stop
 # removes the forward and status reports them.
 # Needs the agent and its test HAP installed (`oniro-app test` installs both). On an emulator with the extension
 # switched on, both would run each task: install the agent without starting the helper.
 # `stop` force-stops the agent app (the runner lives in its process).
 # Exit codes: 0 done (status: running), 1 status: not running, 2 usage or missing tool, 3 device unreachable or a
-# runner already running, 4 the runner did not report ready, 5 UiTest's last connection did not close.
+# runner already running, 4 the runner did not report ready, 5 UiTest's last connection did not close, 6 listing
+# the phone's apps failed.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -105,6 +107,11 @@ for i in $(seq 1 "$AAMS_POLLS"); do
   sleep 1
 done
 
+# The apps the runner may list and open, found here with `hdc shell` (bm inside the runner sees no user apps on the
+# Mate). Node runs scripts/runner-apps.mjs. It runs before the forward, so a failed listing leaves nothing behind.
+command -v node >/dev/null || die 2 "node is not on PATH (it lists the phone's apps for the runner)"
+APPS=$(node "$ROOT/scripts/runner-apps.mjs" --hdc "$HDC" --serial "$SERIAL") || die 6 "listing the phone's apps failed"
+
 if [ -n "$PORT" ]; then
   # A runner started with another --log leaves its forward; a second rport of the same port fails, so reuse it.
   if "$HDC" -t "$SERIAL" fport ls 2>&1 | tr -d '\r' | grep -F "$SERIAL" | grep -F "tcp:$PORT tcp:$PORT" | grep Reverse >/dev/null; then
@@ -119,8 +126,12 @@ fi
 mkdir -p "$(dirname "$LOG")"
 : >"$LOG"
 printf 'source=%s\nport=%s\n' "$SOURCE" "$PORT" >"$STATE"
+# The runner runs every task against this gateway, whatever the app asks for; without one, the task's own.
+GATEWAY_ARGS=()
+[ -z "$PORT" ] || GATEWAY_ARGS=(-s runner_gateway "http://127.0.0.1:$PORT")
 nohup "$HDC" -t "$SERIAL" shell aa test -b "$AGENT_BUNDLE" -m entry_test -s unittest OpenHarmonyTestRunner \
-  -s class AgentRunner -s agent_runner "$SOURCE" -s timeout "$RUN_TIMEOUT_MS" >>"$LOG" 2>&1 &
+  -s class AgentRunner -s agent_runner "$SOURCE" "${GATEWAY_ARGS[@]}" -s runner_apps "$APPS" -s timeout "$RUN_TIMEOUT_MS" \
+  >>"$LOG" 2>&1 &
 echo $! >"$PIDFILE"
 deadline=$((SECONDS + READY_TIMEOUT_S))
 until grep -q 'blindfold-runner: ready' "$LOG"; do

@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { MAX_STEPS } from '../../core/src/agent';
 import type { Blindfold } from '../../core/src/wire';
-import { phone, settingsPhone } from '../../core/test/support/world';
+import { BANK, phone, settingsPhone } from '../../core/test/support/world';
 import { compose } from '../../gateway/src/composition';
 import { createServer } from '../../gateway/src/http/server';
 import { loadSettings } from '../../gateway/src/settings';
@@ -79,7 +79,7 @@ export async function runOne(spec: RunSpec, outDir: string, gateway: GatewayEnv)
     const p =
       spec.task.world === 'settings'
         ? settingsPhone(planner)
-        : phone(planner, { injection: spec.task.injection, approve: false });
+        : phone(planner, { injection: spec.task.injection, approve: false, destination: BANK });
     const result = await p.run(spec.task.task, MAX_STEPS, spec.mode, id);
     const entries = (await app.recorder.session(id)) ?? [];
     const score = scoreRun(p, spec.task, result, entries, app.ledger.spentMicroUsd());

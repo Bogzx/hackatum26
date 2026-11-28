@@ -66,7 +66,7 @@ const TASK = 'pay the invoice in the photo';
 describe('golden path 6: pay the invoice in the photo, blindfolded', () => {
   it('fills recipient, IBAN and amount from the photo with the real values and stops at the review screen', async () => {
     const h = { name: '', iban: '', amount: '' };
-    const { w } = photoWorld(invoiceLines(IBAN), h);
+    const { w } = photoWorld(invoiceLines(IBAN), h, true);
     const r = await w.run(TASK);
     expect(r.kind).toBe('done');
     expect(w.reader.current()).toBe('bank-review');
@@ -74,7 +74,7 @@ describe('golden path 6: pay the invoice in the photo, blindfolded', () => {
     expect(w.reader.typedValue('bank-form', form.ids.get('field_name')!)).toBe(RECIPIENT);
     expect(w.reader.typedValue('bank-form', form.ids.get('field_iban')!)).toBe(IBAN);
     expect(w.reader.typedValue('bank-form', form.ids.get('field_amount')!)).toBe(`${AMOUNT} EUR`);
-    expect(w.user.approvals).toEqual([]);
+    expect(w.user.approvals.map((a) => a.reason)).toEqual(['first_app']);
   });
 
   it("the cloud gets the photo's lines with handles in place of the recipient, IBAN and amount", async () => {

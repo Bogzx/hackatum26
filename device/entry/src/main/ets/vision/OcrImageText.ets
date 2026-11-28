@@ -26,10 +26,10 @@ interface FreshRead {
 }
 
 // core's ImageText on the phone: capture the screen, crop to the image node, find its text lines with the on-device
-// detector and read each with the recognizer. A line the recognizer cannot read (no model, an error, past
-// MAX_READ_LINES) comes back with text '' (located, not read): it is never dropped. The text is an untrusted read:
-// it can be wrong with high confidence, so it is not a basis for typing a value by itself. A crop with the same
-// pixels as one read before is not read again (ReadCache). Pixels never leave this class.
+// detector and read each with the recognizer. A line the recognizer cannot read (no model, an error, an unsure
+// read, past MAX_READ_LINES) comes back with text '' (located, not read): it is never dropped. The text is an
+// untrusted read: it can be wrong with high confidence, so it is not a basis for typing a value by itself. A crop
+// with the same pixels as one read before is not read again (ReadCache). Pixels never leave this class.
 export class OcrImageText implements ImageText {
   private detector: TextDetector;
   private recognizer: TextRecognizer;

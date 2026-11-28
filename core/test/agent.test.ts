@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_THOUGHT_NOTE } from '../src/agent';
+import { AgentDeps, MAX_THOUGHT_NOTE, runTask } from '../src/agent';
+import { NoImageText, NoOwnerSecrets, NoPiiDetector } from '../src/defaults';
+import { FakeAppCatalog, FakeClock, FakePlanner, FakeUserChannel } from '../src/fakes/others';
+import { FakeScreenReader } from '../src/fakes/screen';
+import { defaultWords } from '../src/masker';
 import { displayLabel } from '../src/fieldkind';
 import { RawScreen } from '../src/result';
 import { PlanRequest } from '../src/wire';
 import chatList from './fixtures/chat-list.json';
+import filesDialog from './fixtures/files-notification-dialog.json';
 import { Dump, loadDump } from './support/dump';
 import { act, BANK, byHint, byText, CHAT, clickableAncestor, err, invoiceHandles, world } from './support/world';
 
@@ -182,7 +187,7 @@ describe('runTask stops for the right reason', () => {
           thought: 'search first',
         }),
         (req) => act({ type: 'tap', target: byText(req, 'New transfer').id }),
-        (req) => act({ type: 'type', target: byHint(req, 'IBAN').id, text: iban }),
+        (req) => act({ type: 'type', target: byHint(req, 'Amount (EUR)').id, text: '850' }),
         done,
       ],
       { approve: true },
@@ -298,5 +303,21 @@ describe("the phone's step log names what each step touched, and those names sta
       ['tap', '', ''],
       ['done', '', ''],
     ]);
+  });
+});
+
+describe('installed apps', () => {
+  it('the names of the installed apps stay readable in the task and on screen, so the planner finds the app to use', async () => {
+    const reader = new FakeScreenReader(new Map([['dialog', loadDump(filesDialog as Dump).screen]]), 'dialog', []);
+    const apps = new FakeAppCatalog([{ app: 'com.ohos.filemanager', label: 'Files Service' }], new Map(), reader);
+    const planner = new FakePlanner([done]);
+    const deps: AgentDeps = {
+      screen: reader, performer: reader, apps, planner, user: new FakeUserChannel([], false, -1), clock: new FakeClock(0),
+      words: defaultWords(), detector: new NoPiiDetector(), imageText: new NoImageText(), secrets: new NoOwnerSecrets(),
+    };
+    await runTask(deps, { sessionId: 's-apps', task: 'let Files Service send notifications', blindfold: 'on', maxSteps: 2 });
+    const sent = JSON.parse(planner.sent[0]) as PlanRequest;
+    expect(sent.task).toBe('let Files Service send notifications');
+    expect(sent.screen.nodes.map((n) => n.text)).toContain('Allow Files Service to send you notifications?');
   });
 });

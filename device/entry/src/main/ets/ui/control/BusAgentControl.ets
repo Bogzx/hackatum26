@@ -1,7 +1,8 @@
 import { commonEventManager } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { EVENT_TO_EXT, EVENT_TO_UI, publish, subscribe } from '../../bus/Bus';
-import { AgentControl, AgentListener, Unsubscribe } from './AgentControl';
+import { RunnerGatewayMessage } from '../../bus/Messages';
+import { AgentControl, AgentListener, GatewayListener, Unsubscribe } from './AgentControl';
 import { AgentCommand, AgentEvent } from './Protocol';
 
 const DOMAIN = 0xB1F0;
@@ -12,6 +13,7 @@ const EVENT_KINDS: string[] = ['progress', 'ask', 'approval', 'refusal', 'finish
 // The real agent: core's control.ts messages over the bus to and from the accessibility extension.
 export class BusAgentControl implements AgentControl {
   private listeners: AgentListener[] = [];
+  private gatewayListeners: GatewayListener[] = [];
   private ready: Promise<boolean>;
   // Held for as long as the control lives: a subscriber nothing refers to is collected and stops receiving.
   private subscriber: commonEventManager.CommonEventSubscriber | undefined = undefined;
@@ -20,6 +22,10 @@ export class BusAgentControl implements AgentControl {
     this.ready = subscribe(EVENT_TO_UI, (data: string) => this.receive(data))
       .then((subscriber: commonEventManager.CommonEventSubscriber) => {
         this.subscriber = subscriber;
+        // A runner that started before the screen answers with its gateway.
+        publish(EVENT_TO_EXT, JSON.stringify({ kind: 'hello' })).catch((e: Error) => {
+          hilog.error(DOMAIN, TAG, 'hello failed %{public}s', JSON.stringify(e));
+        });
         return true;
       }).catch((e: Error) => {
         hilog.error(DOMAIN, TAG, 'subscribe failed %{public}s', JSON.stringify(e));
@@ -49,6 +55,13 @@ export class BusAgentControl implements AgentControl {
     };
   }
 
+  onGateway(listener: GatewayListener): Unsubscribe {
+    this.gatewayListeners.push(listener);
+    return () => {
+      this.gatewayListeners = this.gatewayListeners.filter((l: GatewayListener) => l !== listener);
+    };
+  }
+
   // A normal app cannot read other apps' labels, so the screen names them by bundle.
   appLabel(app: string): string {
     return app;
@@ -62,7 +75,17 @@ export class BusAgentControl implements AgentControl {
       hilog.error(DOMAIN, TAG, 'event is not JSON');
       return;
     }
-    if (event === null || typeof event !== 'object' || !EVENT_KINDS.includes(event.kind)) {
+    if (event === null || typeof event !== 'object') {
+      return;
+    }
+    if ((event as Object as RunnerGatewayMessage).kind === 'runner_gateway') {
+      const gateway = (event as Object as RunnerGatewayMessage).gateway;
+      if (typeof gateway === 'string' && gateway !== '') {
+        this.gatewayListeners.forEach((l: GatewayListener) => l(gateway));
+      }
+      return;
+    }
+    if (!EVENT_KINDS.includes(event.kind)) {
       return;
     }
     hilog.info(DOMAIN, TAG, 'event %{public}s', event.kind);

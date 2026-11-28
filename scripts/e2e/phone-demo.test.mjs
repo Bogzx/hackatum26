@@ -2,7 +2,7 @@
 // real samples (bm dump, screenlock dump) and a stub gateway health route.
 //   node --test scripts/e2e/*.test.mjs
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -122,4 +122,41 @@ test('a spent cap fails with exit 17, so a live demo does not start with no budg
   const run = await sandbox({ envKey: true, health: { planner: 'deepseek', spentMicroUsd: 5_000_000, capMicroUsd: 5_000_000 } });
   const r = await run();
   assert.equal(r.status, 17, r.out);
+});
+
+// deploy in a bare copy of the script: no build tools, so a deploy that gets past its checks stops at the build (3).
+function deploy(args, envContent) {
+  const root = mkdtempSync(join(tmpdir(), 'phone-demo-deploy-'));
+  cleanups.push(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'scripts'));
+  copyFileSync(new URL('../phone-demo.sh', import.meta.url), join(root, 'scripts/phone-demo.sh'));
+  const envFile = join(root, 'demo.env');
+  if (envContent !== undefined) writeFileSync(envFile, envContent);
+  const extra = envContent !== undefined ? ['--env-file', envFile] : [];
+  const r = spawnSync('bash', [join(root, 'scripts/phone-demo.sh'), 'deploy', '--serial', SERIAL, ...extra, ...args],
+    { encoding: 'utf8', env: { ...process.env, HOME: root } });
+  return { status: r.status, out: `${r.stdout}${r.stderr}` };
+}
+
+test('deploy runs DeepSeek by default, so a judge\'s own task works, and stops before building without a key file', () => {
+  const r = deploy([]);
+  assert.equal(r.status, 2, r.out);
+  assert.match(r.out, /--env-file/);
+  assert.ok(!r.out.includes('build-haps'), r.out);
+});
+
+test('deploy with a key file that has no DEEPSEEK_API_KEY stops before building', () => {
+  const r = deploy([], 'SPEND_CAP_USD=1\n');
+  assert.equal(r.status, 2, r.out);
+});
+
+test('deploy with the key goes on to the build and never prints the key', () => {
+  const r = deploy([], `DEEPSEEK_API_KEY=${KEY}\n`);
+  assert.equal(r.status, 3, r.out);
+  assert.ok(!r.out.includes(KEY), 'the key value was printed');
+});
+
+test('deploy --planner script needs no key', () => {
+  const r = deploy(['--planner', 'script']);
+  assert.equal(r.status, 3, r.out);
 });

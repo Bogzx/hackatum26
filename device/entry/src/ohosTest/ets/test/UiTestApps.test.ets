@@ -2,7 +2,7 @@ import { describe, it, expect } from '@ohos/hypium';
 import { abilityDelegatorRegistry, Driver } from '@kit.TestKit';
 import { util } from '@kit.ArkTS';
 import { AppEntry, AppListOk } from 'blindfold_core';
-import { UiTestAppCatalog } from '../runner/UiTestAppCatalog';
+import { appsFromParam, UiTestAppCatalog } from '../runner/UiTestAppCatalog';
 
 // The UiTest runner's app list and launch, on `bm dump` output cut from the emulator (resources/rawfile/runner):
 // Contacts (two home-screen abilities), Demo Bank, the contacts data provider (no home-screen ability) and the
@@ -94,6 +94,28 @@ export default function uiTestAppsTest() {
       const r = await catalog(new FakePhone([''], false)).list();
       const labels = (r as AppListOk).apps.map((a: AppEntry) => a.label);
       expect(JSON.stringify(labels)).assertEqual(JSON.stringify([CONTACTS, BANK]));
+    })
+
+    // On the Mate bm in the runner sees no user apps (user -2): the runner works from the list phone-runner.sh found
+    // with `hdc shell` (scripts/runner-apps.mjs, recorded on the emulator).
+    it('the_runner_lists_and_opens_the_apps_the_host_found_without_asking_bm', 0, async () => {
+      const known = appsFromParam((await rawText('runner-apps.b64')).trim());
+      expect(known !== undefined).assertTrue();
+      const phone = new FakePhone([CONTACTS]);
+      const c = new UiTestAppCatalog((cmd: string) => phone.shell(cmd), () => phone.front(), async () => {}, AGENT, known);
+      const r = await c.list();
+      const apps = (r as AppListOk).apps;
+      expect(apps.find((a: AppEntry) => a.app === 'org.blindfold.fixture.chat')?.label).assertEqual('Demo Chat');
+      expect(apps.find((a: AppEntry) => a.app === AGENT)).assertUndefined();
+      expect((await c.open(CONTACTS)).kind).assertEqual('ok');
+      expect(JSON.stringify(phone.starts()))
+        .assertEqual(JSON.stringify(['aa start -b com.ohos.contacts -a com.ohos.contacts.MainAbility']));
+      expect(phone.commands.filter((cmd: string) => cmd.startsWith('bm ')).length).assertEqual(0);
+    })
+
+    it('a_host_list_that_does_not_parse_leaves_the_catalog_on_bm', 0, () => {
+      expect(appsFromParam('')).assertUndefined();
+      expect(appsFromParam('not base64 at all!')).assertUndefined();
     })
 
     // open_app on Contacts opens Contacts (its main ability), not its dialer, and reports ok once it is in front.

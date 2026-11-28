@@ -164,6 +164,20 @@ describe('versions and single counts', () => {
     }
   });
 
+  it('a percentage or an age rating alone on screen stays readable like a lone number: "100%", "23+"', () => {
+    const shown = ['100%', '7%', '23+'];
+    const out = maskScreen(screen(shown.map((t): [string, string, string, string[]] => ['Text', t, '', []])), new Vault(), words);
+    expect(out.nodes.slice(1).map((n) => n.text)).toEqual(shown);
+  });
+
+  it('a percentage over 100, a decimal one, or one typed into a field stays masked', () => {
+    const out = maskScreen(screen([['Text', '250%', '', []], ['Text', '0.8%', '', []], ['TextInput', '30%', '', ['editable']],
+      ['Text', '123+', '', []]]), new Vault(), words);
+    for (const [i, digits] of [[1, '250'], [2, '8'], [3, '30'], [4, '123']] as [number, string][]) {
+      expect(out.nodes[i].text).not.toContain(digits);
+    }
+  });
+
   it('one of a thing stays readable like several: "After 1 minute", "1 contact"', () => {
     const out = maskScreen(screen([['Text', 'After 1 minute', '', []], ['Text', '1 contact', '', []]]), new Vault(), words);
     expect(out.nodes.slice(1).map((n) => n.text)).toEqual(['After 1 minute', '1 contact']);
@@ -288,6 +302,18 @@ describe('stock app chrome', () => {
       'and vibrations. You can change this in Settings.');
   });
 
+  it('stock screen words outside the frequency lists stay readable: a calculator key, a web view, camera help, About', () => {
+    for (const t of ['MC', 'resource:/RAWFILE/editor.html', 'Allow location access so Camera can geotag your photos',
+      'Model number: ohos', 'Eclipse', 'HW', 'Simplified']) {
+      expect(maskText(t, new Vault(), words, origin)).toBe(t);
+    }
+  });
+
+  it('a request to lend or borrow money keeps its verb, and the amount stays masked', () => {
+    const out = maskText('Can you lend me 640.00 EUR? I could borrow it elsewhere, but lending is easier', new Vault(), words, origin);
+    expect(out).toMatch(/^Can you lend me <AMOUNT_\d+>\? I could borrow it elsewhere, but lending is easier$/);
+  });
+
   it('the Chinese labels a stock app shows untranslated stay readable, so a new note can be told from the others', () => {
     const out = texts(newNoteDump);
     expect(out).toContain('标题');
@@ -317,6 +343,31 @@ describe('stock app chrome', () => {
       ['version 12345678', '5678'], ['my PIN, version 1234', '1234'], ['Version 192.168.4.20', '168'], ['android 12.34.56', '34']]) {
       expect(maskText(t, new Vault(), words, origin)).not.toContain(digits);
     }
+  });
+
+  it("an installed app's name stays readable wherever it shows, so the planner can tap the app it was told to use", () => {
+    const apps = words.withLabels(['Files Service', 'Oniro App Store', 'FlorisBoard']);
+    const out = maskScreen(loadDump(filesDialogDump as Dump).screen, new Vault(), apps).nodes.map((n) => n.text);
+    expect(out).toContain('Allow Files Service to send you notifications?');
+    for (const t of ['Oniro App Store', 'Update FlorisBoard']) {
+      expect(maskText(t, new Vault(), apps, origin)).toBe(t);
+    }
+  });
+
+  it('an app named like a person does not unmask that person: its name stays masked in a message', () => {
+    const apps = words.withLabels(['Anna Weber', 'Sky Bishop', 'Penny Lord', 'Charles Schwab', 'Demo Bank']);
+    const said: [string, string][] = [['Call Anna Weber tomorrow', 'Weber'], ['see you and Penny Lord at the hearing', 'Lord'],
+      ['ask Sky Bishop about the keys', 'Bishop'], ['papers from Charles Schwab', 'Schwab']];
+    const out = maskScreen(screen(said.map(([t]): [string, string, string, string[]] => ['Text', t, '', []])), new Vault(), apps);
+    said.forEach(([, name], i) => expect(out.nodes[i + 1].text).not.toContain(name));
+    expect(maskText('Open Demo Bank', new Vault(), apps, origin)).toBe('Open Demo Bank');
+  });
+
+  it('an app name unmasks only itself: not its words elsewhere, and not a person an app happens to be named after', () => {
+    const apps = words.withLabels(['Oniro App Store', 'Mark']);
+    expect(maskText('Device name: Oniro Emulator', new Vault(), apps, origin)).not.toContain('Oniro');
+    expect(maskText('ask Mark about the keys', new Vault(), apps, origin)).not.toContain('Mark');
+    expect(maskText('Oniro App Stores', new Vault(), apps, origin)).not.toContain('Oniro');
   });
 
   it('surnames the stock apps also use as words stay masked in a message', () => {

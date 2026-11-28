@@ -1560,8 +1560,8 @@ def recipient_picker(g: Gen) -> Screen:
 def notification_shade(g: Gen) -> Screen:
     s = Screen("train.systemui")
     c = Cast(g)
-    s.add("Text", text(("DATE", g.time())), w=200, h=48, advance=False)
-    s.add("Text", text(("DATE", g.date())), x=480, w=208, h=48)
+    s.add("Text", g.time(), w=200, h=48, advance=False)  # the phone's clock and today's date
+    s.add("Text", g.date(), x=480, w=208, h=48)
     if g.r.random() < 0.65:
         tiles = some(g, TILES, 4, 8)
         grid = s.add("Grid", "", h=0, advance=False)

@@ -7,6 +7,7 @@
 
 import { WORDS_DE } from './data/words_de';
 import { WORDS_EN } from './data/words_en';
+import { WORDS_NAMES } from './data/words_names';
 import { WORDS_PL } from './data/words_pl';
 import { WORDS_PLATFORM } from './data/words_platform';
 import { WORDS_UI } from './data/words_ui';
@@ -21,6 +22,8 @@ import { HandleSource, Screen, WireNode } from './wire';
 
 export class CommonWords {
   private words: Set<string> = new Set<string>();
+  private names: Set<string> = new Set<string>();
+  private labels: string[] = [];
 
   constructor(lists: string[]) {
     for (const list of lists) {
@@ -39,6 +42,42 @@ export class CommonWords {
   size(): number {
     return this.words.size;
   }
+
+  // `names` (space-separated, lower case): words many people carry as a name; an app label made only of them, or
+  // of them and unknown capitalised words, could be a person's ("Anna Weber") and is not used.
+  withNames(names: string): CommonWords {
+    const out = new CommonWords([]);
+    out.words = this.words;
+    out.labels = this.labels;
+    for (const n of names.split(' ')) {
+      if (n.length > 0) {
+        out.names.add(n);
+      }
+    }
+    return out;
+  }
+
+  // The same words plus the names of the installed apps, which stay readable where one shows whole (the app list
+  // goes to the planner anyway). A name of one capitalised word is left out: it can be a person's ("Mark"), and so
+  // is a label that reads like a person's name.
+  withLabels(labels: string[]): CommonWords {
+    const out = new CommonWords([]);
+    out.words = this.words;
+    out.names = this.names;
+    out.labels = labels.filter((l: string) => l.length >= 2 && l === l.trim() && (l.indexOf(' ') >= 0 || !isTitleCase(l)) &&
+      !this.isPersonLike(l)).sort((a: string, b: string) => b.length - a.length);
+    return out;
+  }
+
+  private isPersonLike(label: string): boolean {
+    const parts = label.split(' ').filter((w: string) => w.length > 0);
+    return parts.filter((w: string) => this.names.has(w.toLowerCase()) || (isTitleCase(w) && !this.has(w)))
+      .length === parts.length;
+  }
+
+  appLabels(): string[] {
+    return this.labels;
+  }
 }
 
 let defaults: CommonWords | undefined = undefined;
@@ -46,7 +85,7 @@ let defaults: CommonWords | undefined = undefined;
 // The bundled EN + DE + PL + UI + platform allow-list, built once on first use.
 export function defaultWords(): CommonWords {
   if (defaults === undefined) {
-    defaults = new CommonWords([WORDS_EN, WORDS_DE, WORDS_PL, WORDS_UI, WORDS_PLATFORM]);
+    defaults = new CommonWords([WORDS_EN, WORDS_DE, WORDS_PL, WORDS_UI, WORDS_PLATFORM]).withNames(WORDS_NAMES);
   }
   return defaults;
 }
@@ -70,7 +109,7 @@ export function maskTask(text: string, vault: Vault, words: CommonWords): string
 function maskSpans(text: string, vault: Vault, words: CommonWords, origin: Origin, isTask: boolean,
   tag: FreeTextTag, prose: boolean, personal: number[]): string {
   const found: Span[] = findSpans(text);
-  const kept: Span[] = quantities(text, found);
+  const kept: Span[] = withSpans(quantities(text, found), labelSpans(text, found, words));
   const ruled: Span[] = found.filter((s: Span) => !(isTask ? isSmallNumber(s, text) : isCount(s, text, words)) &&
     kept.filter((k: Span) => s.start < k.end && k.start < s.end).length === 0);
   const owned: Span[] = ownerSpans(text, vault.ownerSecrets());
@@ -489,6 +528,25 @@ function isCount(s: Span, text: string, words: CommonWords): boolean {
 // numbers (the end of a phone number or an IBAN before "GB" stays masked).
 const SIZE_UNITS: string[] = ['KB', 'kB', 'MB', 'GB', 'TB'];
 
+// Where an installed app's name shows as whole words, in its own letter case, and no typed value (IBAN, email,
+// phone, ...) overlaps it.
+function labelSpans(text: string, found: Span[], words: CommonWords): Span[] {
+  const out: Span[] = [];
+  for (const label of words.appLabels()) {
+    let from = text.indexOf(label);
+    while (from >= 0) {
+      const end = from + label.length;
+      const whole = (from === 0 || !isWordCharAt(text, from - 1)) && !isWordCharAt(text, end);
+      const typed = found.filter((s: Span) => s.start < end && from < s.end && s.type !== 'NUM' && s.type !== 'TEXT');
+      if (whole && typed.length === 0 && out.filter((s: Span) => from < s.end && s.start < end).length === 0) {
+        out.push(span(from, end, 'TEXT', text));
+      }
+      from = text.indexOf(label, from + 1);
+    }
+  }
+  return out;
+}
+
 function quantities(text: string, found: Span[]): Span[] {
   const out: Span[] = [];
   let i = 0;
@@ -650,9 +708,17 @@ function isAsciiDigits(value: string): boolean {
 
 // A node whose whole text is one or two digits and that is not a field: a keypad key, a quantity, a badge, a
 // slider value. What was typed into a field stays masked (a code, a house number).
+// So is a lone percentage up to 100 ("100%", the flashlight's level) and a lone rating of one or two digits and a
+// plus ("23+").
 function isLoneNumber(text: string): boolean {
   const t = text.trim();
-  return t.length <= MAX_SMALL_DIGITS && isAsciiDigits(t);
+  const last = t.charAt(t.length - 1);
+  if (t.length > 1 && last === '%') {
+    const n = t.substring(0, t.length - 1);
+    return n.length <= 3 && isAsciiDigits(n) && parseInt(n, 10) <= 100;
+  }
+  const digits = last === '+' ? t.substring(0, t.length - 1) : t;
+  return digits.length > 0 && digits.length <= MAX_SMALL_DIGITS && isAsciiDigits(digits);
 }
 
 // A slider's text is its position ("101.655586" for brightness, "7.000000" for volume): a setting, not a value.

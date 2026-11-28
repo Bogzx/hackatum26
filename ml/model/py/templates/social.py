@@ -673,7 +673,7 @@ def classifieds_results(g: Gen) -> Screen:
         if g.r.random() < 0.2:
             title = c.harmless(ITEMS)  # a product or brand line named like a person or firm
         s.add("Text", title, card, w=460, h=36, advance=False)
-        s.add("Text", text(("AMOUNT", g.amount())), card, x=500, w=188, h=36)
+        s.add("Text", g.amount(), card, x=500, w=188, h=36)  # an ad's public price
         s.add("Text", pick(g, CONDITIONS), card, w=300, h=28, advance=False)
         s.add("Text", g.r.choice(L.CITIES), card, x=360, w=180, h=28, advance=False)
         s.add("Text", when(g), card, x=548, w=140, h=28)
@@ -712,7 +712,7 @@ def classifieds_listing(g: Gen) -> Screen:
     g.header(s, pick(g, CATEGORIES))
     s.add("Image", "", h=240)
     s.add("Text", pick(g, ITEMS), h=48)
-    s.add("Text", text(("AMOUNT", g.amount())), h=48)
+    s.add("Text", g.amount(), h=48)  # the ad's public price
     buttons(g, s, some(g, CONDITIONS, 1, 3), h=40)
     s.add("Text", g.message(), h=96)
     if g.r.random() < 0.6:
@@ -757,7 +757,7 @@ def classifieds_listing(g: Gen) -> Screen:
         h=32,
     )
     for _ in range(g.r.randint(1, 3)):
-        item(g, s, 0, c.harmless(ITEMS), [pick(g, CONDITIONS)], text(("AMOUNT", g.amount())))
+        item(g, s, 0, c.harmless(ITEMS), [pick(g, CONDITIONS)], text(g.amount()))
     return s
 
 

@@ -1,0 +1,895 @@
+// The word and where it sits. Draft; build with paper/build.sh.
+// Rule: a number appears here only if paper/NUMBERS.md has a row for it.
+// Rule: a result that is not measured yet is written with #tbd[...], never as a number.
+
+#set document(title: "The word and where it sits: a factorized on-device detector for contextual personal data on phone screens")
+#set page(paper: "a4", margin: (x: 2.4cm, y: 2.4cm), numbering: "1")
+#set text(font: "New Computer Modern", size: 10.5pt, lang: "en")
+#set par(justify: true, leading: 0.62em)
+#set heading(numbering: "1.1")
+#set math.equation(numbering: "(1)")
+#show heading: it => block(above: 1.3em, below: 0.7em, it)
+#show link: set text(fill: rgb("#1a4f8b"))
+#show figure.caption: set text(size: 9.5pt)
+#show table: set text(size: 9.5pt)
+#show table.cell: set par(justify: false)
+
+#let todo(body) = block(
+  fill: rgb("#fff6d6"), inset: 6pt, radius: 2pt, width: 100%,
+  text(size: 9pt)[*Not written yet.* #body],
+)
+// A result that has not been measured. Nothing marked this way is a claim.
+#let tbd(body) = highlight(fill: rgb("#ffe08a"))[*TBD* (#body)]
+
+#align(center)[
+  #set par(justify: false)
+  #text(size: 16pt, weight: "bold")[
+    The word and where it sits: \ a factorized on-device detector for contextual personal data on phone screens
+  ]
+  #v(0.5em)
+  #text(size: 10pt)[Draft technical report, 2026-11-28. Working title. Results marked TBD are not measured yet;
+    limits are in @limits.]
+]
+
+#v(0.8em)
+
+#block(inset: (x: 1.2cm))[
+  *Abstract.*
+  A phone agent that plans in the cloud sends the screen to a model. We hide private text on the phone before
+  it is sent, with a default-deny rule: patterns catch values that have a form, and every other word is hidden
+  unless it is on a list of common words. What this floor still lets through are common words that are private
+  where they sit: "Rose Hall" as a contact, "Corner Market" as the other side of a payment. On a frozen test
+  set of 179 synthetic private values on real OpenHarmony screens the floor leaks 12, all of this kind. We model
+  the decision that is left as a sum of two terms in log-odds: a prior for the word, computed offline from
+  public name and word frequencies, and a context score from a small network that sees the masked screen around
+  the word but not the word itself. The sum is Bayes' rule when word and context are independent given the
+  label. It has a consequence that can be tested: for one string on two screens the word term cancels, so the
+  ranking depends on the context term alone, and a detector that reads only the string scores exactly 50%. We
+  built a benchmark of 650 such pairs on real screens. Every detector we ran on the string alone scores exactly 50.0%; an
+  8-billion-parameter language model given the whole screen scores 94.1%, and a 2.6 MB tagger 84.2%. Yet held
+  to the floor's own amount of over-masking, the language model catches none of the 12 leaks: it ranks contexts
+  well and scores single words badly. #tbd[the factorized model: its size, its accuracy on the pairs and its
+  leaks at the floor's over-masking. The target, fixed before training, is at most 0.26 MB at 84% or more on
+  node pairs.]
+]
+
+#v(0.6em)
+
+= Introduction
+
+Phone agents that drive ordinary apps for a user are planned by large models in the cloud. To plan, the model
+receives what is on the screen: contacts, messages, account numbers, balances. Recent systems reduce this
+exposure with a round trip: a component on the phone replaces each private value with a typed placeholder, the
+cloud plans on placeholders, and the phone substitutes the real value when the plan types it into a field
+@abi @privacyguard. These systems detect private values and mask what they detect, so what the detector misses
+is sent.
+
+We built such a system for OpenHarmony with the default inverted. Typed rules find values that have a form
+(IBANs, cards, phone numbers, dates, amounts), and every other word is hidden unless it is on a list of common
+words built without names. A miss then costs readability, not privacy. The list has a known hole: a private
+string made only of ordinary words passes it. On our frozen test set of 179 synthetic private values on real
+OpenHarmony screens, the rules leak 12, all of them free text, while hiding 78 of 584 harmless words.
+
+The hole has a shape. "Corner Market" is private as the counterparty of a bank transaction and harmless as
+the title of a shop's own app. No reading of the string settles it; the screen does. The two obvious tools both
+fall short in our measurements. A detector that reads the string cannot tell the two screens apart, whatever
+its size. A large language model given the whole screen can: it ranks the private occurrence above the
+harmless one in 94.1% of our pairs. But it weighs 16 GB, and when it is held to the amount of over-masking the
+rules already cause, it catches none of the 12 leaks, because its confident answers also land on harmless
+words.
+
+This paper separates the two questions that are mixed in that decision. How likely is this word to be a name
+at all, and what does this place on the screen say? We write the log-odds that an occurrence of a word $w$ in a
+context $c$ is personal as
+
+$ op("logit") p(w, c) = beta thin pi(w) + g_theta (c), $
+
+where $pi(w)$ is a prior for the word that needs no screen, and $g_theta$ is a small network that reads the
+context and never the word (@factor). Two things follow. For the same string on two screens the prior cancels,
+which explains why every text-only detector lands on exactly 50% on our pairs and tells us what that benchmark
+measures: $g$ alone. And the network no longer has to store words, which is where most of the parameters of a
+small text model go, so it can be much smaller.
+
+Our contributions:
+
++ *A formulation.* The prior-plus-context factorization for contextual personal data on a UI tree, its
+  derivation from Bayes' rule under one stated assumption, and the pair identity that follows from it (@factor).
++ *A benchmark built on that identity.* 650 pairs of one string on two real OpenHarmony screens, with labels
+  that follow from the slot the string was written into, next to a hand-labelled test set scored at matched
+  over-masking; and ten existing detectors run on both (@method, @results).
++ *A model.* A table of word priors from public counts, a context network that is blind to the candidate word,
+  and a three-term objective aimed at the failure of an earlier model of ours, shortcuts through layout
+  (@model). #tbd[its results: size, pairs accuracy, leaks at matched over-masking, ablations]
++ *The system around it.* The default-deny floor, a composition in which the model can only add masking, a
+  policy for typing values back, and the cost of running a detector on the phone (@setting, @phone).
+
+The pieces of the model are known. Adding a prior in log-odds is logit adjustment @logitadjust; training one
+model on what a fixed one leaves unexplained is residual fitting @drift @easyway; pairs that differ in one
+controlled way are contrast sets @contrastsets; penalising a change of output under a change that should not
+matter is an invariance penalty @cfinvariance. Placeholders and on-phone restore exist @abi @privacyguard, and
+so does sensitivity scoring over an accessibility tree @minim. What we claim is the decomposition for this
+problem, the identity that ties it to a benchmark, and the measurements.
+
+= Setting <setting>
+
+A phone agent of the kind we study has three parts: a component on the phone that can read the screen and act
+on it, a planner in the cloud that receives a description of the screen and answers with one action, and the
+apps the user already has. The phone component is ours; the planner is a general language model behind an API;
+the apps are unchanged.
+
+*Who is trusted.* The phone's operating system, our component and the phone's owner are trusted. The planner
+is not, in two ways. Its operator receives every request, so anything in a request counts as disclosed. And
+its output can be steered by text it reads: a chat message, a note or a web page can carry instructions, and a
+planner that follows them acts for whoever wrote the text. We therefore treat every action that comes back as
+untrusted input. Anyone who can put text on the screen (the sender of a message, the author of a page) is a
+possible attacker of this second kind.
+
+*What the system should guarantee.* First, a private value on the screen does not appear in any request to the
+planner. Second, a value the phone holds back is typed only into a field that takes that kind of value, or
+after the owner has seen the value and the field and agreed.
+
+*What is out of scope.* The app that receives a typed value receives it legitimately; what that app does with
+it is outside the system. The words the masker lets through, the names of installed apps, the bundle name of
+the app in front and the layout of the screen are sent as they are, and can say what a screen is about. No
+pixels are sent. A request holds the accessibility tree and, when the owner switches it on, text the phone
+reads from pictures, masked the same way; we did not evaluate that path. Text the planner
+writes itself is typed as written: the write-side rule covers values the planner never saw, not values that
+leaked on the read side. Taps and scrolls are checked for validity, not for intent, so a planner can still
+press a button the user did not ask for. A compromised operating system or a second accessibility service is
+not considered.
+
+== The agent <system>
+
+The system is an agent app for Oniro, an open-source operating system built on OpenHarmony. One component holds screen
+access: an accessibility extension inside the agent app. It reads the tree of the window in front (role, text,
+hint, bounds, flags and parent of each node, at most 400 nodes), and it performs taps, scrolls and text entry
+through the same service. The planner runs behind a gateway on another machine and sees each app only through
+what this component sends. The code that decides what is sent and what is typed is platform-free TypeScript
+that the phone compiles in; the same code runs in the host tests and in the evaluation.
+
+#let stage(body, fill: white) = box(
+  fill: fill, stroke: 0.6pt + rgb("#555555"), radius: 2pt, inset: (x: 4pt, y: 6pt), width: 100%,
+  {
+    set par(justify: false, leading: 0.5em)
+    set text(size: 8.5pt, hyphenate: false)
+    align(center, body)
+  },
+)
+#let onphone = rgb("#e6eef7")
+#let incloud = rgb("#f4ead9")
+#let arr(sym) = align(center + horizon, text(size: 11pt, sym))
+
+#figure(
+  grid(
+    columns: (1fr, 16pt, 1.2fr, 16pt, 1.2fr, 16pt, 0.8fr),
+    row-gutter: 10pt,
+    align: horizon,
+    stage(fill: onphone)[*Screen* \ accessibility tree, raw text],
+    arr[→],
+    stage(fill: onphone)[*Mask* \ typed rules, word list, model],
+    arr[→],
+    stage[*Request* \ structure, harmless words, placeholders],
+    arr[→],
+    grid.cell(rowspan: 2, stage(fill: incloud)[*Planner* \ in the cloud]),
+    stage(fill: onphone)[*Field in an app* \ real value typed],
+    arr[←],
+    stage(fill: onphone)[*Restore* \ per value: allow, ask the owner, refuse],
+    arr[←],
+    stage[*Action* \ target node, text with placeholders],
+    arr[←],
+  ),
+  caption: [One step of the agent. Shaded boxes run on the phone. The top row is the read boundary: what the
+    planner is sent. The bottom row is the write boundary: where a value the planner never saw is typed. The
+    table from placeholders to values stays in the phone's memory and is read only by the restore step.],
+) <fig-loop>
+
+One step of the loop (@fig-loop) is: read the screen; mask it; send the masked screen, the task, the list of
+installed apps, the history of earlier steps and the list of placeholders to the planner; check the action that
+comes back against the screen that was sent (the target must be a node on it, every placeholder must be one the
+request listed); for a typing action, decide per value whether it may go into the target field; act; and record
+the step. The history that later requests carry holds the planner's own notes, which were written from masked
+input, and refusal codes that name placeholders and kinds, never values. A task ends when the planner says it
+is done or gives up, after 30 steps, or after three invalid actions in a row.
+
+A placeholder has a type and a number, for example `<IBAN_1>` or `<TEXT_4>`. The table that maps it to the real
+value (the vault) lives in memory for one task. Each request lists the placeholders with their type and the app
+they were first seen in. The same value always gets the same placeholder, on later screens and in the task
+text, so the planner can carry a value from one app to another without reading it.
+
+== The floor: default-deny masking <read>
+
+The masker decides, for every piece of text on a screen, whether the planner may read it. It has two layers of
+rules, which we call the floor, and an optional model on top. Each layer can only hide more than the one
+before.
+
+*Typed rules.* Patterns with checks find values that have a form: IBANs (country length and the mod-97 check),
+card numbers (Luhn), email addresses, links, phone numbers, dates and times, amounts with a currency, codes and
+runs of digits. Each match becomes a placeholder of its type. Small numbers that are a quantity, a badge or a
+count stay readable, and so do one- and two-digit numbers the user wrote in the task. The whole text of a
+password field becomes one placeholder.
+
+*The word list.* Every other word is shown only if it is on a list of common words, and a run of words that
+are not on it becomes one `<TEXT_n>` placeholder. This is the default-deny step: a word the system knows
+nothing about is hidden. The list is generated, not written by hand. It starts from the 5,000 most frequent words of English, German and Polish @wordfreq, and drops every word that is the given or family name of at least 1,000
+people in Wikidata, every name of a settlement with at least 50,000 inhabitants, and a hand-written list of
+sensitive terms (health, religion, politics and similar). It then adds regular English inflections of allowed
+words, a short list of interface and banking words ("recipient", "invoice"), and the words of the interface
+strings of the 33 stock apps on the emulator, each through the same filters. Words of the task are treated the
+same way: an unknown word in the task gets its own placeholder and keeps it wherever a screen shows it, so
+"Maria" in the task and "Maria Nowak" in a chat share one.
+
+Two additions close part of the hole a word list leaves. In running text, a run of two or more capitalised
+words is hidden even when every word in it is common ("Test Person", "Corner Market"). And a value that was
+hidden once stays hidden wherever it appears later in the task.
+
+*What is left.* What remains are single common words and labels that are private where they sit. A model on
+the phone looks at exactly these: each common word the floor lets through is one _candidate_, at most 48 per
+screen. Its answer is combined with the rules by union: a word it flags is hidden, and nothing the rules hid is
+shown again. A build without a model masks with the floor alone. The rest of this paper is about that model.
+
+== Typing values back <write>
+
+When the planner asks to type text that contains placeholders, the phone decides for each one whether its value
+may go into the target field. The decision uses three things the planner cannot change: the type of the value,
+where it was first seen, and the kind of the target field, which the phone reads from the unmasked screen (a
+password flag, the control's role, keywords in its hint, the nearest label).
+
+#figure(
+  table(
+    columns: (auto, auto, auto),
+    align: left,
+    stroke: none,
+    inset: (x: 6pt, y: 3.5pt),
+    table.hline(stroke: 0.7pt),
+    table.header([*Kind of the target field*], [*Typed without asking*], [*Any other value*]),
+    table.hline(stroke: 0.4pt),
+    [IBAN], [IBAN], [refused],
+    [name], [untyped text, name], [refused],
+    [address], [untyped text, address, number], [refused],
+    [amount], [amount, number], [refused],
+    [email], [email], [refused],
+    [phone], [phone], [refused],
+    [date], [date], [refused],
+    [message, search, password, unknown], [nothing], [the owner is asked],
+    table.hline(stroke: 0.7pt),
+  ),
+  caption: [The sink policy: what happens to a held-back value by the kind of field it is sent to. No field
+    kind takes a card number or a link on its own, so those always need the owner.],
+) <tab-sink>
+
+@tab-sink gives the verdict. Three rules can turn "typed without asking" into "asked", never the reverse: a
+value that was read from a password field, a value that has already been typed into one app and is now sent to
+another, and an IBAN read from a picture whose checksum fails.
+
+This part of the system is not the subject of the paper, and we make no measured claim for it. A vault that
+types values for a remote planner is an autofill service with an untrusted caller, and autofill has a history
+of typing secrets into the wrong place @silver2014password @gangwal2023autospill. Injected content that makes
+an agent type the user's data into a field an attacker can read is known for agents that hold raw values
+@liao2024eia. Of the placeholder systems we read, one resolves a placeholder wherever the planner puts it
+@abi and one states that authorising the destination is outside its scope @privacyguard. Deciding in code,
+from labels on the data, whether a value may flow to a sink is not new either @debenedetti2025defeating
+@costa2025securing @zverev2026spides @zhao2026aohp. What differs here, to our knowledge, is the granularity
+and the setting: the target is the kind of a field, inferred on the phone from the accessibility tree without
+annotations, and checked at the moment a placeholder is restored.
+
+Its limits are plain. Free-text fields are "ask", not "refuse", so there the protection is a consent prompt
+and the owner's answer. The kind of a field comes from text on the screen, which an attacker may control: a
+field labelled "IBAN" in the wrong app takes an IBAN without a question if it is the first place the value
+goes. An untyped `<TEXT_n>` goes into any name or address field. We did not test the policy against injected
+instructions. The only evidence is benign: in at least 11 of 19 recorded runs of one payment task, the planner
+first tried to write the invoice's details into a chat message, the phone asked, the evaluation's simulated
+owner (who always says no) declined, and nothing was typed.
+
+= Two terms: the word and its context <factor>
+
+A _candidate_ is a common word $w$ that the floor would show, at one place on one screen. Let $y = 1$ mean that
+this occurrence is personal: part of the name of a person or business the user deals with. Two kinds of
+evidence bear on $y$. One is the word. "Rose" names a person far more often than "the" does, and that is true
+before any screen is looked at. The other is the context $c$: the role of the node, the label of the field,
+the texts next to it, the title of the screen.
+
+== From Bayes' rule to a sum
+
+Suppose that, once we know whether an occurrence is personal, the word tells us nothing more about the context
+it sits in: $w$ and $c$ are independent given $y$. Then $P(y | w, c)$ is proportional to
+$P(y) P(w | y) P(c | y)$, and in log-odds the two kinds of evidence add:
+
+$ op("logit") P(y = 1 | w, c) = underbrace(op("logit") P(y = 1 | w), pi(w))
+  + underbrace(op("logit") P(y = 1 | c) - op("logit") P(y = 1), g(c)). $ <eq-bayes>
+
+The first term, $pi(w)$, is the log-odds that an occurrence of this word is a name. The second, $g(c)$, is how
+far the context moves the odds from the base rate; it is the log-likelihood ratio of the context.
+
+Nobody has $P(y | w)$ for phone screens. What is public are counts: how many people carry a word as a name, and
+how often the word occurs in ordinary text. We estimate $pi$ from those. The counts come from another
+population than the words on a phone, so their scale and their zero are off. A single learned factor $beta$
+corrects the scale, and the context term absorbs the offset:
+
+$ op("logit") p_theta (w, c) = beta thin pi(w) + g_theta (c). $ <eq-model>
+
+@eq-model is the model class of this paper. The independence behind it is an assumption, and it is false in
+detail: names of businesses sit in transaction rows more often than given names do. Whether the sum is good
+enough is an empirical question. #tbd[how much is lost against a model that sees the word and the context
+together: the "word identity on" ablation]
+
+== The same string on two screens
+
+Take one word on two screens, a context $c^+$ where it is personal and a context $c^-$ where it is not.
+Subtracting @eq-model from itself, the prior cancels:
+
+$ op("logit") p_theta (w, c^+) - op("logit") p_theta (w, c^-) = g_theta (c^+) - g_theta (c^-). $ <eq-pair>
+
+Three things follow from this one line.
+
+*A text-only detector scores exactly one half.* A detector that reads only the string has no $c$, so both
+sides of a pair get the same score, and a tie counts as half. This holds for any function of the string,
+however large the model behind it. It is what we measured: every detector we ran on the string alone, from
+four families, scores 50.0% with an interval of zero width (@results).
+
+*Pairs measure the context term and nothing else.* For a model of the form of @eq-model, whether a pair is
+ranked correctly depends on $g_theta$ alone. No change to the word prior, be it a better name list or a larger
+vocabulary, can move a pairwise score. In the other direction, pairs say nothing about $pi$. The two frozen
+sets of @method therefore measure different things: the pairs set measures $g$, and the leak count on the test
+set, at a fixed amount of over-masking, measures the sum.
+
+*The identity is per word.* A string of two words ("Penny Gold") is two candidates, and our scorer gives the
+string the lower of the two scores. Which word is the lower one can differ between the two screens, so for
+strings of several words the cancellation is exact for each word and only approximate for the string. The
+statement about text-only detectors is not affected.
+
+== A threshold for every word
+
+The phone hides a candidate when its score passes a threshold $tau$. By @eq-model that is
+
+$ "hide" w "in" c quad <==> quad g_theta (c) > tau - beta thin pi(w). $ <eq-rule>
+
+Each word gets its own threshold on the context evidence. A word that is usually a name needs little support
+from the screen, and a word that almost never is one needs a great deal. The floor is the limiting case of the
+same rule with a prior that takes two values: a word off the common-word list is always hidden and a word on
+it never is, whatever the screen says. The model replaces the second half of that with a graded prior and lets
+the context speak.
+
+The threshold itself is set by what over-masking the product accepts. Choosing, among all thresholds that hide
+at most a budget of harmless words, the one that leaks least is the Neyman-Pearson criterion @npclass with
+the false-alarm limit counted in harmless words. It is the same rule we use to compare systems, where we call
+it matched over-masking (@method).
+
+= Measuring the two terms <method>
+
+A masker fails in two ways: it lets a private value through, or it hides a harmless word the planner needed.
+Either number can be made zero by giving up the other, so we report both, and we compare systems at the same
+amount of over-masking. We built two frozen sets: a test set that counts leaks, and a pairs set that holds the
+string fixed and varies the screen, as @eq-pair asks. A separate development set serves every choice that
+needed data. All private values in all three are synthetic.
+
+== The test set
+
+*Screens.* 55 screens from 10 apps, cut from accessibility dumps of the Oniro emulator: our two demo apps (a
+chat and a bank) and eight stock apps (Contacts with the dialer, Messaging, Notepad, Settings, the launcher,
+Gallery, Files and the App Store). Each screen keeps the whole tree as the phone's screen reader produces it.
+
+*Values.* Stock apps on a fresh emulator hold almost no personal data, so we wrote synthetic values into the
+text nodes where a user's data would be: contact names and numbers, message bodies and previews, the fields of
+a transfer form, the bank's transactions, note titles and bodies, a photo's file name, a folder name and the
+device name. An edit replaces a text everywhere on its screen, so the screen stays consistent.
+
+*What is scored.* Only leaf text nodes, because a container repeats its children's text. Keyboard keys, the
+status bar and single characters are left out, and a text that repeats in the same app with the same role is
+scored once. That leaves 308 nodes, of which 150 hold at least one private value. One person labelled every
+node by hand against written rules; the build fails on a text with no label. Private are names of people (also
+inside a device, file or folder name), phone numbers, emails, IBANs, cards, addresses, the user's amounts, the
+dates and times of the user's own messages and transactions, organisations in the user's transactions and
+messages, identifiers, secrets and sensitive phrases. Not private are the app's own interface, relationship
+labels the user chose ("Landlord"), weekday names and relative times, a city or country alone, and payment
+references.
+
+The set holds 179 private values: 54 names, 48 dates and times, 21 amounts, 17 phone numbers, 9 IBANs, 6
+organisations, 6 identifiers, 5 addresses, 4 secrets, 4 sensitive phrases, 3 emails and 2 card numbers. 79 of
+them are free text that no pattern can find, and 26 of the names are made of ordinary words ("Rose Hall",
+"Bill Mark"), the case a word list lets through. The other texts hold 584 harmless words.
+
+*Measures.* A word is a maximal run of letters or digits. A private value _leaks_ when any of its letters or
+digits stays visible; one visible character is enough, because half a name or half an IBAN can still identify
+someone. A harmless word is _hidden_ when any of its characters is hidden. We report values leaked out of 179
+and harmless words hidden out of 584.
+
+*Floor plus model.* A system under test writes, for each node, the spans it would hide, each with a score. At
+a threshold it hides every span at or above it. Scored alone, a system hides only its own spans. Scored as
+floor plus model, the hidden set is the union of the floor's and the model's, which is how the phone combines
+them.
+
+*Matched over-masking.* Comparing systems at their default thresholds rewards the one that happens to hide
+more. For a budget of $B$ harmless words, a system's matched operating point is the lowest threshold at which
+it hides at most $B$ of them, that is, the most hiding the budget allows. The budget is the floor's own count.
+For floor plus model the union already spends that budget, so the model is credited only for values it catches
+without hiding one more harmless word than the rules do. This is a strict test on purpose: it asks what a
+model adds at no cost in readability. The threshold is read off the test set itself, for every system alike,
+so a matched point says what a system could do at that budget, not what a threshold fixed in advance would do.
+
+== The pairs set
+
+Every value the floor leaks on the test set is a string whose privacy depends on where it sits. The pairs set
+measures that alone. Each pair is one string on two real screens: private on one (a contact, the other side of
+a payment, the person a note is about) and harmless on the other (a button, a ringtone, a theme, an app's name,
+an invented name in a list of ideas). The labels follow from the slot the string was written into; nobody
+judged individual pairs.
+
+The 105 strings were written by hand for this set: 30 two-word names of people made of ordinary words ("Penny
+Gold"), 30 one-word given names that are ordinary words ("Hope", "Ivy"), 20 names of small businesses ("Golden
+Bakery"), and 25 names that are ordinary words in other languages ("Lumi", "Deniz"), which no English word
+list holds; the last group is reported as the _unseen_ split. The carriers are the same emulator dumps as the
+test set's; a value replaces the text of a real node, and no screen was drawn by hand.
+
+In a _node pair_ the scored node's text is the string itself on both screens. A system that reads only that
+text gets the same input twice and returns the same score twice, so its accuracy on node pairs is exactly 50%
+whatever it has learned. Anything above 50% comes from the rest of the screen. In a _word pair_ the private
+member sits inside a longer text ("Transfer, Penny Gold"), so text alone can separate the two; word pairs are
+reported apart and are not the main measure. There are 650 pairs, 545 node pairs and 105 word pairs.
+
+Each node pair has a _range_, the closest thing on the screen that says which kind the string is: *L*, the
+field's own label, hint or role (210 pairs); *R*, the row or the neighbouring texts, such as a phone number or
+a message preview next to it (210); *S*, only the wider screen, such as its title (125). In the S pairs built
+from a note, the two screens differ in the title node alone. @fig-pairs gives one example of each.
+
+#figure(
+  kind: image,
+  table(
+    columns: (auto, 1fr, 1fr),
+    align: left,
+    stroke: none,
+    inset: (x: 6pt, y: 4pt),
+    table.hline(stroke: 0.7pt),
+    table.header([*Range*], [*Private on this screen*], [*Harmless on this screen*]),
+    table.hline(stroke: 0.4pt),
+    [L, a label], [Bank, new transfer: the field under "Recipient name" holds *Penny Gold*],
+      [Contacts, a contact's page: the row labelled "Ringtone" reads *Penny Gold*],
+    [R, the row], [Messaging, list of threads: *Hope*, then a time and the start of a message],
+      [Launcher: *Hope* is the name under an app icon, among other app names],
+    [S, the screen], [Notes: a note titled "Babysitter" whose body is *Ivy*],
+      [Notes: the same note titled "Character names"; its body is still *Ivy*],
+    table.hline(stroke: 0.7pt),
+  ),
+  caption: [How a pair is built: one string, two real screens, and the closest thing on the screen that says
+    which kind it is. The scored node's text is the bold string on both sides, so a detector that reads only
+    that text sees the same input twice. The slots and strings are the set's own; which string goes into
+    which slot is rotated, so these three combinations are illustrations.],
+) <fig-pairs>
+
+*Measure.* A system's score for a member is the lowest score it gives any letter or digit of the string.
+_Pairwise accuracy_ is the share of pairs in which the private member scores higher than the harmless one,
+with a tie counted as half. It is a ranking measure and needs no threshold. Intervals are 95% bootstrap
+intervals over pairs (1,000 resamples, fixed seed). Because it ranks, it does not say whether either member
+would be masked at a working threshold; the test set answers that.
+
+== Development data, freezing and disjointness
+
+Both sets were frozen before any model was trained or tuned, and a test pins the sha256 of each file. No value
+in them comes from a generator or a public data set, and every training file is checked against the sets'
+identifying values with a script that ignores case and separators. Thresholds, prompts and model variants were
+chosen on development data only: a second hand-labelled set of 234 nodes on 33 other real screens from 13
+apps, with 76 private values and 571 harmless words, and pairs produced by the training-data generator. Each
+baseline was run once on each frozen set.
+
+== Systems compared
+
+The floor is the two rule layers of @read with no model, scored at a stated commit because it changes when the
+rules change. Against it we ran ten existing detectors: the rule detector of PrivacyGuard @privacyguard, two
+sizes of GLiNER-PII @glinerpii (the large one is the detector used in @abi), GLiNER2 @gliner2pii, two sizes of
+the newmean-pii token classifier @newmeanpii, Presidio @presidio, DistilBERT-NER @distilbertner, a spaCy
+transformer pipeline @spacy, and a language model used as a judge (Qwen3-8B @qwen3, asked per word whether it
+is personal). Where a system can take context it was run
+with three inputs: the node's text alone (_span_), the node with its field label and neighbouring texts
+(_label_), and the distinct texts of the whole window (_screen_). Every system keeps all of its entity types;
+the scorer counts what is hidden, whatever it was called.
+
+= The model <model>
+
+#block(fill: rgb("#fff6d6"), inset: 6pt, radius: 2pt, width: 100%, text(size: 9pt)[
+  *Status of this section.* The factorized model is being trained while this draft is written. The design
+  below was fixed before any of its results existed. Everything not yet built or measured is marked TBD.
+])
+
+== What the phone computes
+
+For a candidate the phone builds a sequence of 64 integer ids. The ids are hashes of short feature strings:
+the candidate's letter shape, its position in the node's text, the node's role and flags, its parent's role,
+the kind of field, up to two words of the screen's title and the types of the values the rules found on the
+screen, then the words around the candidate in its node, the field's label, and the two text nodes before and
+the two after it. A word the floor hides enters only as its shape ("Xx"), and a typed value only as its type,
+so the model never receives a word the floor hides.
+
+In the encoding the product uses today, the candidate's own lowercased form is one of the 64 tokens. The
+factorized model takes that token out: $g_theta$ sees where the word sits and what shape it has, and the word's
+identity enters only through $pi(w)$. #tbd[which of two encodings is used: the candidate token blanked, or
+replaced by a bucket of its prior] One caveat belongs here: when the same word also appears in a neighbouring
+node or in the screen's title, the context still contains it.
+
+== The word prior
+
+$pi(w)$ is a table with one number per word of the common-word list, computed offline by a script from public
+counts of names and of ordinary word use. It never sees a screen, so it cannot memorise a layout, and it
+covers words no training screen contains. #tbd[the sources and their licences, the smoothing, the number of
+entries and the size of the table; a word with no source gets 0]
+
+== The context network
+
+$g_theta$ is a small transformer encoder over the 64 ids: an embedding of hashed ids, learned positions, a few
+layers, and a classification head on the first position. The product's earlier, unfactorized model has this shape
+with a vocabulary of 8,192 ids, 4 layers and width 128. It has 1.85 million parameters, of which 1.05 million
+are the embedding table, and its file is 7.4 MB in 32-bit floats. Most of that table exists to tell words
+apart. With the word's identity moved into the prior, the network needs ids only for roles, shapes, types and
+the common words of labels and neighbours. #tbd[the configuration trained, its parameter count and its file
+size; the target for prior and network together is at most 0.26 MB]
+
+== The objective
+
+The network is trained on generated screens whose labels follow from the template that produced them, with
+three terms:
+
+$ cal(L)(theta, beta) = & bb(E) [ op("BCE")( sigma(beta thin pi(w) + g_theta (c)), y ) ] \
+  & + lambda thin bb(E)_("pairs") [ op("softplus")( m - (g_theta (c^+) - g_theta (c^-)) ) ] \
+  & + mu thin bb(E)_(c, thin t in T) [ ( g_theta (c) - g_theta (t(c)) )^2 ]. $ <eq-loss>
+
+The first term fits the sum of @eq-model to the labels. Because $pi$ is fixed, $g_theta$ learns what the prior
+leaves unexplained, as in residual fitting @drift @easyway; unlike there, the fixed part stays in the model
+at test time, because a word's prior is evidence and not an artefact of the data.
+
+The second term is @eq-pair turned into a loss. The generator emits the same string in a private slot and in a
+harmless slot, and the term asks the context score to be higher by a margin $m$ in the private one. It makes
+$g_theta$ sensitive to what a slot means. These training pairs are generated; the pairs set of @method is
+never trained on.
+
+The third term makes $g_theta$ insensitive to where a slot is. $T$ is a set of changes to a screen that keep
+every label; the generator's layout noise already makes three of them: container roles renamed, wrapper
+containers inserted between a container and its children, and small badges added to rows. #tbd[the final set
+$T$] The term penalises any change of the context score under such a change. It is aimed at a failure of the
+unfactorized model, which learned the layouts of its training templates (@results; the numbers behind that
+statement are not in the repository yet).
+
+#tbd[the values of $lambda$, $mu$ and $m$, chosen on development data; the ablations $lambda = 0$, $mu = 0$,
+$beta = 0$ and "word identity on", three seeds each]
+
+= Results <results>
+
+All baseline numbers in this section were measured with the rules at commit `a6ca133` of the repository. Each
+baseline's predictions were produced once on the frozen sets, and the same scorer scored every system.
+
+== The floor
+
+At the freeze the floor leaked 22 of the 179 values and hid 81 of the 584 harmless words. Three changes to the
+rules brought it to 12 leaked and 78 hidden: runs of capitalised common words in running text are masked and
+stay masked; words and small numbers of the task stay readable; and small numbers that are a quantity or a
+count stay readable. Every one of the 12 remaining leaks is free text: 7 names, 3 sensitive phrases, 1
+identifier and 1 address, and 7 of the 26 common-word names leak. No IBAN, card, phone number, email, date or
+amount leaks. The files of the set did not change after the freeze, but the rules did, and their author could
+see which values the scorer reported as leaked. The floor's row therefore describes today's rules on this set;
+it is not a held-out estimate.
+
+== What a detector adds to the floor
+
+#figure(
+  table(
+    columns: (1fr, auto, auto, auto),
+    align: (left, right, right, right),
+    stroke: none,
+    inset: (x: 6pt, y: 3.2pt),
+    table.hline(stroke: 0.7pt),
+    table.header([*Floor plus*], [*Size*], [*Leaked (179)*], [*Common-word names (26)*]),
+    table.hline(stroke: 0.4pt),
+    [nothing (the floor alone)], [rules], [12], [7],
+    [GLiNER2, label context], [1.23 GB], [6], [3],
+    [GLiNER-PII large, label context], [1.76 GB], [8], [4],
+    [GLiNER-PII large, span], [1.76 GB], [8], [4],
+    [GLiNER2, whole screen], [1.23 GB], [8], [6],
+    [GLiNER2, span], [1.23 GB], [9], [5],
+    [newmean-pii nano, span], [2.6 MB], [9], [5],
+    [newmean-pii nano, whole screen], [2.6 MB], [10], [7],
+    [newmean-pii large, span], [20.7 MB], [10], [6],
+    [GLiNER-PII edge, label context], [180.7 MB], [11], [6],
+    [Qwen3-8B judge, any context], [16.38 GB], [12], [7],
+    [hand context rules (R0)], [rules], [12], [7],
+    [other systems#super[a]], [0.3 to 501 MB], [12], [7],
+    table.hline(stroke: 0.7pt),
+  ),
+  caption: [Test set, floor plus model at matched over-masking: each system at the lowest threshold that hides
+    no more than the floor's 78 of 584 harmless words. Every leak in the table is a free-text value.
+    #super[a] Presidio, the spaCy pipeline, the PrivacyGuard rule detector, DistilBERT-NER, GLiNER-PII edge
+    (span, whole screen) and newmean-pii large (whole screen).],
+) <tab-matched>
+
+@tab-matched holds each system to the floor's own over-masking. The best one halves the floor's leaks, from 12
+to 6, with a 1.23 GB model. A 2.6 MB tagger catches 3 of the 12. The rest, the 8-billion-parameter judge among them,
+add nothing: their confident spans also fall on harmless words, so every threshold that
+catches one of the 12 goes over the budget. One leak is 0.6 points on this set, and differences of one or two
+values between rows are within what another choice of screens would move.
+
+The budget matters. At a fixed threshold of 0.5 the judge with the whole screen, on top of the floor, leaks 0
+of 179, and hides 237 of 584 harmless words, three times what the floor hides. GLiNER2 on the node text leaks
+3 and hides 100. A set of five hand-written context rules with a name list (R0) gives every hit the same
+score, so it has one operating point: on top of the floor it leaks 5 of 179 and none of the 26 common-word
+names, and hides 104 harmless words. @tab-r0 compares the strongest detectors at that larger budget.
+
+#figure(
+  table(
+    columns: (1fr, auto, auto, auto, auto),
+    align: (left, right, right, right, right),
+    stroke: none,
+    inset: (x: 6pt, y: 3.2pt),
+    table.hline(stroke: 0.7pt),
+    table.header([*Floor plus*], [*Size*], [*Leaked (179)*], [*Names (26)*], [*Hidden (584)*]),
+    table.hline(stroke: 0.4pt),
+    [hand context rules (R0)], [rules], [5], [0], [104],
+    [GLiNER-PII large, whole screen], [1.76 GB], [3], [0], [99],
+    [GLiNER-PII large, span], [1.76 GB], [3], [0], [104],
+    [GLiNER2, whole screen], [1.23 GB], [3], [1], [103],
+    [GLiNER2, span], [1.23 GB], [3], [1], [104],
+    table.hline(stroke: 0.7pt),
+  ),
+  caption: [Test set, floor plus model with a budget of 104 harmless words (26 more than the floor), the one
+    operating point the hand rules have. Names are the common-word names; hidden counts harmless words.],
+) <tab-r0>
+
+== Does a detector use the screen?
+
+#figure(
+  table(
+    columns: (1fr, auto, auto, auto, auto, auto, auto, auto),
+    align: (left, right, right, right, right, right, right, right),
+    stroke: none,
+    inset: (x: 4.5pt, y: 3.2pt),
+    table.hline(stroke: 0.7pt),
+    table.header([*System, input*], [*Size*], [*Node pairs (545)*], [*L*], [*R*], [*S*], [*Unseen*], [*Word pairs*]),
+    table.hline(stroke: 0.4pt),
+    [Qwen3-8B judge, screen], [16.38 GB], [94.1 [92.3, 96.0]], [93.3], [99.5], [86.4], [92.8], [88.6],
+    [newmean-pii nano, screen], [2.6 MB], [84.2 [81.3, 87.3]], [81.9], [99.0], [63.2], [83.2], [4.8],
+    [Qwen3-8B judge, label], [16.38 GB], [84.1 [81.4, 86.6]], [84.3], [100.0], [57.2], [85.2], [84.8],
+    [newmean-pii large, screen], [20.7 MB], [78.7 [75.4, 82.2]], [95.7], [97.6], [18.4], [74.4], [83.8],
+    [GLiNER-PII large, screen], [1.76 GB], [71.7 [68.2, 75.2]], [79.0], [79.5], [46.0], [73.2], [79.5],
+    [GLiNER2, screen], [1.23 GB], [65.3 [61.5, 69.1]], [73.1], [68.8], [46.4], [69.2], [29.5],
+    [DistilBERT-NER, screen], [260.8 MB], [60.5 [57.6, 63.6]], [51.0], [76.7], [49.2], [56.4], [66.2],
+    [Presidio, screen], [445.1 MB], [56.0 [54.3, 57.5]], [54.5], [60.5], [50.8], [54.8], [55.7],
+    [PrivacyGuard rules, screen], [0.3 MB], [52.5 [51.7, 53.5]], [56.9], [49.5], [50.0], [50.0], [50.0],
+    [hand context rules (R0)], [rules], [51.6 [50.9, 52.3]], [53.3], [50.7], [50.0], [50.0], [50.5],
+    [the floor], [rules], [49.8 [49.5, 50.0]], [49.5], [50.0], [50.0], [50.0], [65.2],
+    [four systems, span#super[b]], [], [50.0 [50.0, 50.0]], [50.0], [50.0], [50.0], [50.0], [30.5 to 85.7],
+    table.hline(stroke: 0.7pt),
+  ),
+  caption: [Pairs set, pairwise accuracy in percent, each system alone. Node pairs with the 95% bootstrap
+    interval; L, R, S and unseen are node pairs only (210, 210, 125 and 125 pairs); 105 word pairs.
+    #super[b] GLiNER-PII, GLiNER2, newmean-pii and the PrivacyGuard rules on the node text alone.],
+) <tab-pairs>
+
+@tab-pairs is the pairs set. The four systems that read only the node's text land on exactly 50.0 on node
+pairs, with an interval of zero width, as the construction says they must; we read that as a check that the
+set and the scorer are right. The floor sits at 49.8: with few exceptions it hides both members of a pair or neither.
+
+Given the whole screen, the 8-billion-parameter judge ranks 94.1% of node pairs correctly, and its score drops
+to 84.1 when it is given only the label and the neighbouring texts, with most of the loss in the S pairs
+(86.4 to 57.2). The smallest model in the comparison, a 2.6 MB tagger given the screen's texts as one input, is
+second at 84.2. It is as good as the judge where the neighbouring row decides (99.0 on R), weaker where only
+the wider screen does (63.2 on S), and it fails the word pairs (4.8), where it ranks the bare string above the
+same string inside a payment line. Its larger sibling is better on L (95.7) and far below chance on S
+(18.4). The detectors with the best leak counts in @tab-matched, GLiNER-PII large and GLiNER2, are in the
+middle here (71.7 and 65.3), and below 50 on S.
+
+Read together, the two tables separate two abilities. Ranking the same string higher where it is private is
+one; scoring it high enough there, and low enough everywhere else, to act on at a fixed over-masking budget is
+another. The judge has the first and, at the floor's budget, not the second. A pairwise score also does not say
+whether either member is masked at a threshold: counted that way at 0.5, the best system (newmean-pii large on
+the whole screen) gets 49.9% of pairs fully right.
+
+== Where, not which word
+
+The two tables say that the language model knows where personal data sits and cannot be used to say which word
+is personal. #tbd[the judge scored word by word against labels that are known by construction, by kind of
+token (field label, value, neighbouring word, app chrome), on the development set] This is the reason the
+context score needs a word prior next to it and a threshold per word (@eq-rule).
+
+== Layout shortcuts in the unfactorized model
+
+#tbd[the earlier model, which sees the word: its accuracy on the layouts it was trained on against layouts
+held out, with and without the structural tokens; what it flags on real screens; and how held-out accuracy
+changes with the number of template families at equal training volume]
+
+== The factorized model
+
+#figure(
+  table(
+    columns: (1fr, auto, auto, auto, auto),
+    align: (left, right, right, right, right),
+    stroke: none,
+    inset: (x: 6pt, y: 3.2pt),
+    table.hline(stroke: 0.7pt),
+    table.header([*Model*], [*Size*], [*Pairs, dev*], [*Pairs, frozen*], [*Leaked (179)*]),
+    table.hline(stroke: 0.4pt),
+    [prior only ($g = 0$)], [TBD], [50 by @eq-pair], [50 by @eq-pair], [TBD],
+    [prior + small context net], [TBD], [TBD], [TBD], [TBD],
+    [prior + large context net], [TBD], [TBD], [TBD], [TBD],
+    [without the pair term ($lambda = 0$)], [TBD], [TBD], [n/a], [n/a],
+    [without the invariance term ($mu = 0$)], [TBD], [TBD], [n/a], [n/a],
+    [without the prior ($beta = 0$)], [TBD], [TBD], [n/a], [n/a],
+    [word identity on (unfactorized)], [7.4 MB], [TBD], [TBD], [TBD],
+    table.hline(stroke: 0.4pt),
+    [newmean-pii nano, screen], [2.6 MB], [n/a], [84.2], [10],
+    [Qwen3-8B judge, screen], [16.38 GB], [n/a], [94.1], [12],
+    table.hline(stroke: 0.7pt),
+  ),
+  caption: [The factorized model. Every cell marked TBD is unmeasured; this table is a plan, not a result.
+    Pairs are node pairs, accuracy in percent; leaks are floor plus model at matched over-masking. The large
+    context net has the size of the unfactorized model. Ablations are scored on development data only. One candidate, written down before it is scored, is scored
+    once on the frozen sets. The last two rows repeat @tab-pairs and @tab-matched for reference.],
+) <tab-model>
+
+#tbd[the text for @tab-model. If the model misses its target, this section says so.]
+
+== How small it can get
+
+#tbd[the size frontier: file size against node-pair accuracy and against leaks at matched over-masking, for
+the unfactorized and the factorized model, under quantisation of the embedding and the layers, a smaller
+hashed vocabulary and width, pruning, and a small student distilled from the larger model; and whether the
+smallest good point runs as plain TypeScript with no inference runtime, with its outputs checked against the
+trained model and its time per screen]
+
+== What the cloud can still infer
+
+Counting values that leak as text says how much a masker hides. It does not say what a reader of the masked
+screen can still work out from what is left. #tbd[a local language model in the role of the attacker, given
+each system's masked view of the development screens and asked, per hidden value, for the value itself, for
+an attribute of it, and whether two placeholders on different screens are the same entity; scored against
+chance, for the floor, floor plus model, and the detector-only baselines. If default-deny does not leave
+less to infer from than detector-only masking, this section will say so.]
+
+== What these numbers cover
+
+Some of the template families the generator draws training screens from are modelled on the stock apps of the
+platform (Contacts, Settings, Files, the App Store). The test set and the development set contain screens of
+the same apps. A number measured on those sets after these families entered training is therefore a same-app
+number: other screens of apps whose layouts the model has seen in template form. That is the case the product
+meets on this platform, and it is not evidence about apps the model has never seen. The unseen-layout evidence
+is separate: template families held out of training entirely, and a leave-one-app-out run in which one stock
+app's family is removed and the development set's screens of that app are scored. #tbd[both results]
+
+= On the phone <phone>
+
+#figure(
+  table(
+    columns: (1fr, auto),
+    align: (left, right),
+    stroke: none,
+    inset: (x: 6pt, y: 3.2pt),
+    table.hline(stroke: 0.7pt),
+    table.header([*Measured in the accessibility extension*], [*Value*]),
+    table.hline(stroke: 0.4pt),
+    [Model file, 32-bit floats], [7,439,536 bytes],
+    [Load: read, build and one warm-up run], [16 ms],
+    [Inference per candidate, 2 threads], [8.9 to 9.5 ms],
+    [Per screen with 14 / 26 / 48 candidates], [125 / 230 to 248 / 431 to 476 ms],
+    [of which building the ids], [2 to 47 ms],
+    [One inference with 1 / 2 / 4 threads, median], [17 / 9 to 10 / 9 ms],
+    [Process memory: idle / model loaded], [29.2 / 83.0 MB],
+    table.hline(stroke: 0.7pt),
+  ),
+  caption: [Cost of the unfactorized 4-layer, width-128 model on the Oniro emulator (x86-64 under KVM, 2
+    virtual CPUs, MindSpore Lite from the system image, debug build). These are emulator numbers on a desktop
+    CPU, not phone numbers.],
+) <tab-phone>
+
+@tab-phone is what a detector of this kind costs today. The model measured is the earlier, unfactorized one;
+the timings depend on its shape and not on its weights. A screen with the maximum of 48 candidates takes
+under half a second, almost all of it inference, one candidate at a time. The same model in the process of
+the on-device test runner takes about twice as long per candidate (19 to 21 ms); we ruled out a second copy
+of the model, a different library, CPU speed and every runtime setting we could change, and did not find the
+cause. Nothing was measured on a physical phone.
+
+#tbd[the factorized model on the emulator: file size, time per candidate and memory, and whether at its size
+it runs as plain code without an inference runtime]
+
+= Related work <related>
+
+*Placeholders for GUI agents.* Available-but-Invisible replaces detected values across the prompt, the UI tree
+and the screenshot and restores them in a local proxy @abi. PrivacyGuard sanitises on the phone with rules and
+field context and resolves references locally @privacyguard. CAPED and MaskClaw decide per element what an
+agent may see @caped @maskclaw, and PAAC applies typed proxy tokens to text agents @yuan2026paac. All of them
+mask what a detector finds. Our floor inverts the default, and the question this paper studies is what is left
+once it has.
+
+*Detecting personal data in short text.* General PII taggers such as GLiNER2-PII @gliner2pii and small
+on-device taggers @ondevicener label spans from the text they are given. For a string whose privacy depends on
+its place, @eq-pair says how far that can go. Closer to our setting, Minim scores the sensitivity of elements
+of an accessibility tree with a graph network @minim, and cascades in which a second model reviews proposed
+redactions report that a small reviewer is much weaker than a large language model on ambiguous names
+@redactkeep. ReCoPII is a framework for building data sets for contextual PII masking @recopii. We differ in splitting the word from its
+context, in the benchmark that isolates the context, and in the size we aim for.
+
+*The statistical pieces.* Adding a class prior in logit space is the idea of logit adjustment @logitadjust.
+Training a model on the residual of a fixed, simpler one was proposed to stop models from leaning on known
+dataset biases @drift @easyway; our use keeps the fixed part at test time. Contrast sets evaluate a model on
+minimally different inputs with different labels @contrastsets; our pairs are contrast sets made by
+construction on real screens, with the string held fixed. The invariance term follows work on counterfactual
+invariance @cfinvariance, and the threshold rule is Neyman-Pearson classification @npclass.
+
+*Benchmarks of personal data on screens.* GUIGuard-Bench annotates screenshots of real agent trajectories on
+Android and PC with privacy regions, categories, risk levels and whether a value is needed for the task
+@guiguard, and reports that models often see that a screenshot holds private information and struggle to
+locate and classify it. WebPII is a synthetic benchmark of annotated e-commerce screenshots for visual PII
+detection @webpii. Both work on pixels and label what is private on a screen. Our pairs set works on the
+accessibility tree and asks a narrower question: with the string held fixed, does a detector's score follow
+the screen.
+
+= Limits <limits>
+
+*The model's results are not in.* The factorized model is unmeasured in this draft. Its design, its target and
+the table it will fill were written first; if it misses the target the paper will say so.
+
+*One assumption carries the formula.* The sum of a word term and a context term is exact only if word and
+context are independent given the label. Where they interact, the sum is an approximation, and the per-word
+form of the pair identity is only approximate for strings of several words.
+
+*The sets are small.* The test set has 179 private values; one leak is 0.6 points, and the counts that
+separate the best systems differ by two. The test set's counts carry no interval. The pairs set's intervals
+cover the choice of pairs, not the choice of slots: its S pairs come from one note screen and, for businesses,
+the contact list, and it has few harmless slots decided by a row.
+
+*One labeller, one team.* One person labelled the test set and the development set against written rules,
+with no second annotator, so there is no agreement figure. The same team wrote the rules being tested. The
+pairs' labels follow from their slots, but which range a slot belongs to is a judgement made per slot.
+
+*Synthetic values on real screens.* The trees are real; every private value was written by us and placed
+where we thought a user's data would be. The screens come from ten apps on a fresh emulator with little
+history. Long chat threads, full contact lists and third-party apps are not covered.
+
+*The floor row is not held out.* The rules changed after the freeze, and their author saw which values the
+scorer reported as leaked. The floor's numbers describe the rules at one commit on this set.
+
+*Matched points are read off the test set.* The threshold that meets the budget is found on the same set that
+is scored. This is the same for every system and still favours none over another, but it is not a threshold
+anyone could have fixed in advance. Each baseline was run once per set.
+
+*Hidden words are a proxy.* We count harmless words hidden, not what hiding them costs the agent. The only
+task-level measurement in the repository is older than the rules scored here: on five payment tasks on a
+simulated phone, three runs each, the agent succeeded in 14 of 15 runs with masking on and 13 of 15 with it
+off, with one planner model.
+
+*What passes still says something.* Common words, app names and the layout are sent in clear, and they can
+reveal what a screen is about even when every value on it is hidden.
+
+*One platform, one emulator.* Everything was measured on the Oniro emulator. Nothing was measured on a
+physical phone. The word lists cover English, German and Polish; the pairs set's unseen split adds names from
+a few other languages, and nothing else was tested. There was no user study.
+
+*Same apps.* Training templates modelled on the platform's stock apps mean that results on our real-screen
+sets are same-app results (@results).
+
+*The restore policy is untested under attack.* @write describes it and its known holes; we did not run
+injected instructions against it.
+
+= Reproducing <repro>
+
+The sets, the scorer and the rules are in the repository at #link("https://github.com/Bogzx/hackatum26").
+From a clean clone with Node 24, the floor's rows need nothing else:
+
+```
+cd eval && npm ci
+npm run testset:score -- --types free-text     # the floor on the test set
+npm run pairs:score                            # the floor on the pairs set
+```
+
+Any other row is scored from that system's prediction files, one JSON line per scored node with the spans it
+would hide and their scores:
+
+```
+npm run testset:board -- <predictions> --types free-text       # table 2
+npm run testset:board -- <predictions> --budget 104            # table 3
+npm run pairs:score -- --dir <predictions on eval/pairs>       # table 4
+```
+
+Scoring makes no model calls and needs no GPU or network. Producing the baselines' prediction files does need
+a GPU (we used one RTX 4090); the pinned environment and the command for each system are in `ml/README.md`.
+The frozen files are `eval/testset/nodes.jsonl` (sha256 `56c5c57f…dec6c`) and `eval/pairs/nodes.jsonl`
+(`da2d13f5…bf912`); the full hashes are in `docs/EVAL.md` and a test fails if either file changes.
+`paper/NUMBERS.md` lists, for every number in this paper, the file or command it comes from.
+
+#todo[The baselines' prediction files are not in the repository yet, so tables 2 to 4 cannot be re-scored from
+a clone today. Either they are committed (they are small JSONL files) or this section says where they are.]
+
+#bibliography("refs.bib", style: "ieee")

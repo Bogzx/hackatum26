@@ -7,7 +7,7 @@ import { DriverLookupSource } from '../uitest/DriverLookupSource';
 import { DumpLayoutSource } from '../uitest/DumpLayoutSource';
 import { UiTestActionPerformer } from '../uitest/UiTestActionPerformer';
 import { ScreenSource, UiTestScreenReader } from '../uitest/UiTestScreenReader';
-import { FrontApp, Shell, UiTestAppCatalog, Wait } from './UiTestAppCatalog';
+import { FrontApp, Launchable, Shell, UiTestAppCatalog, Wait } from './UiTestAppCatalog';
 import { UiTestForeground } from './UiTestForeground';
 
 // Shell commands from the test process wait at most this long.
@@ -35,7 +35,7 @@ export class UiTestDevice implements Device {
   private front: FrontApp;
   private words: CommonWords | undefined = undefined;
 
-  constructor(ownBundle: string, source: SourceKind) {
+  constructor(ownBundle: string, source: SourceKind, apps?: Launchable[]) {
     this.driver = Driver.create();
     this.ownBundle = ownBundle;
     this.source = source;
@@ -47,7 +47,7 @@ export class UiTestDevice implements Device {
         return '';
       }
     };
-    this.apps = new UiTestAppCatalog(shell, this.front, wait, ownBundle);
+    this.apps = new UiTestAppCatalog(shell, this.front, wait, ownBundle, apps);
   }
 
   // The entry module's context: the PII and text models are in its resources, not the test module's.

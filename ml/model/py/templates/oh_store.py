@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from gen import Gen, Screen, Text, text
 from templates import chrome, template
+from templates.german import possessive
 
 APP = "train.store"
 CLICK = ["clickable"]
@@ -474,6 +475,12 @@ def setting_rows(g: Gen, s: Screen, parent: int, rows: list[tuple[str, str | Tex
         s.end_row(100)
 
 
+def owned(g: Gen, who: str, rest: str) -> Text:
+    """A labelled name and what follows it."""
+    who, rest = possessive(g, who, rest)
+    return text(("NAME", who), rest)
+
+
 @template("oh_store_account")
 def account(g: Gen) -> Screen:
     s, body = page(g, one(g, "Account|My account|Profile", "Konto|Mein Konto|Profil", "Konto|Moje konto|Profil"))
@@ -488,7 +495,7 @@ def account(g: Gen) -> Screen:
         (L(g, "Payment method", "Zahlungsart", "Metoda płatności"),
          text(L(g, "Card ending ", "Karte mit Endung ", "Karta zakończona "), ("ID", str(g.r.randint(1000, 9999))))),
         (L(g, "Device name", "Gerätename", "Nazwa urządzenia"),
-         text(("NAME", g.given()), L(g, "'s phone", "s Handy", " – telefon"))),
+         owned(g, g.given(), L(g, "'s phone", "s Handy", " – telefon"))),
         (L(g, "Family sharing", "Familienfreigabe", "Udostępnianie rodzinie"), text(("NAME", g.name()))),
         (L(g, "Account balance", "Guthaben", "Saldo konta"), text(("AMOUNT", g.amount()))),
     ]

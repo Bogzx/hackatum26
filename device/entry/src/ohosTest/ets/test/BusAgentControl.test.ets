@@ -7,7 +7,7 @@ import { HiddenTally } from '../../../main/ets/agent/HiddenTally';
 import { PhoneFinishedMessage } from '../../../main/ets/bus/Messages';
 import { EVENT_TO_UI, publish, subscribe, unsubscribe } from '../../../main/ets/bus/Bus';
 import { BusAgentControl } from '../../../main/ets/ui/control/BusAgentControl';
-import { AgentControl, AgentListener, Unsubscribe } from '../../../main/ets/ui/control/AgentControl';
+import { AgentControl, AgentListener, GatewayListener, Unsubscribe } from '../../../main/ets/ui/control/AgentControl';
 import { FakeGatewayProbe } from '../../../main/ets/ui/control/FakeAgentControl';
 import { AgentSession } from '../../../main/ets/ui/session/AgentSession';
 import { approvalTitle, hiddenLine, intoField } from '../../../main/ets/ui/session/Describe';
@@ -53,6 +53,11 @@ class QuietControl implements AgentControl {
   }
 
   subscribe(listener: AgentListener): Unsubscribe {
+    return () => {
+    };
+  }
+
+  onGateway(listener: GatewayListener): Unsubscribe {
     return () => {
     };
   }

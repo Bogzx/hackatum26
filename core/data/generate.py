@@ -44,6 +44,8 @@ INFLECT_N = 30000
 INFLECT_NAME_MIN = 100
 SUFFIXES = ['s', 'es', 'ed', 'ing', 'er', 'est', 'ly']
 NAME_MIN = 1000
+# An installed app's label made only of words this many people carry as a name stays masked (core masker).
+LABEL_NAME_MIN = 50
 # Function words that are also (rare-ish) names; the planner needs them, and they say nothing about a person.
 KEEP = {'else', 'can', 'just', 'even', 'are', 'he', 'an', 'de', 'des', 'da', 'bin', 'art', 'job', 'ago', 'will',
         'may', 'grant', 'constant', 'hope', 'chance', 'edit', 'beat', 'junior', 'gene', 'see', 'by', 'son',
@@ -358,6 +360,11 @@ def build():
                 and not any(w.startswith(p) for p in prefixes)]
     readable = allowed | set(extra) | set(ui) | set(platform)
     chinese = sorted({run for run, en in chinese_runs() if english_readable(en, readable)} - set(platform))
+    counts = read_tsv(COUNTS)
+    label_names = sorted(w for w, n in counts.items() if n >= LABEL_NAME_MIN)
+    header = ('%d words that at least %d Wikidata people carry as a given or family name (core/data/name_counts.tsv, '
+              'CC0); an app label made only of names stays masked.' % (len(label_names), LABEL_NAME_MIN))
+    write('names', label_names, header)
     write('platform', platform + chinese, '%d words of the English UI strings of OpenHarmony stock apps (core/data/'
           'platform-words.txt); names, place names and sensitive terms removed. %d Chinese runs of their strings '
           '(core/data/platform-zh.tsv) whose English string is readable word for word.' % (len(platform), len(chinese)))

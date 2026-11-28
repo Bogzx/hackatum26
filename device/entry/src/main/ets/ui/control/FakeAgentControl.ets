@@ -1,4 +1,4 @@
-import { AgentControl, AgentListener, GatewayProbe, Unsubscribe } from './AgentControl';
+import { AgentControl, AgentListener, GatewayListener, GatewayProbe, Unsubscribe } from './AgentControl';
 import {
   Action, AgentCommand, AgentEvent, ApprovalMessage, ApproveCommand, AskMessage, FinishedMessage, OpenAppAction,
   ProgressMessage, RefusalMessage, StepOutcome, TapAction, TaskCancelled, TaskDone, TaskPlannerError, TaskResult,
@@ -31,6 +31,11 @@ export class FakeAgentControl implements AgentControl {
     this.listeners.push(listener);
     return () => {
       this.listeners = this.listeners.filter((l: AgentListener) => l !== listener);
+    };
+  }
+
+  onGateway(listener: GatewayListener): Unsubscribe {
+    return () => {
     };
   }
 
@@ -91,7 +96,7 @@ export class FakeAgentControl implements AgentControl {
           kind: 'approval',
           requestId: 'r1',
           request: {
-            handle: '<IBAN_1>', valueType: 'IBAN', value: 'DE89 3704 0044 0532 0130 00', fieldKind: 'message',
+            reason: 'free_field', handle: '<IBAN_1>', valueType: 'IBAN', value: 'DE89 3704 0044 0532 0130 00', fieldKind: 'message',
             app: CHAT, fieldLabel: 'Message'
           }
         };

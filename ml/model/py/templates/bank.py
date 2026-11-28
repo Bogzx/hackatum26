@@ -18,7 +18,7 @@ def transactions(g: Gen) -> Screen:
         k = g.r.random()
         who = text(("ORG", g.org())) if k < 0.5 else text(("NAME", g.name())) if k < 0.8 else text(g.ref())
         s.add("Text", who, row, h=40, w=420, advance=False)
-        s.add("Text", text(("AMOUNT", g.r.choice(["-", "+", ""]) + g.amount())), row, x=480, w=200,
+        s.add("Text", text(g.r.choice(["-", "+", ""]), ("AMOUNT", g.amount())), row, x=480, w=200,
               h=40, advance=False)
         s.y += 44
         sub = text(g.ref()) if g.r.random() < 0.6 else text(("DATE", g.date()))

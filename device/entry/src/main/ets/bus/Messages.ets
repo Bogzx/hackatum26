@@ -19,7 +19,18 @@ export interface DebugReply {
   payload: string; // JSON of the result
 }
 
-export type BusCommand = AgentCommand | DebugCommand;
+// The screen asks which gateway the agent uses (sent once it listens). Only the UiTest runner answers, with
+// RunnerGatewayMessage: it runs every task against the gateway it was started with.
+export interface HelloCommand {
+  kind: 'hello';
+}
+
+export interface RunnerGatewayMessage {
+  kind: 'runner_gateway';
+  gateway: string;
+}
+
+export type BusCommand = AgentCommand | DebugCommand | HelloCommand;
 
 // How many of the task's placeholders hide a value that the on-device model, or the reading of a photo, caught
 // first. Counts only.

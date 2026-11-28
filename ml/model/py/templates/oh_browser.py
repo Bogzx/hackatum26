@@ -543,7 +543,8 @@ def username(g: Gen) -> Text:
     if k < 0.65:
         return text(("PHONE", g.phone()))
     if k < 0.9:
-        return text(("NAME", slug(g, g.name()).replace("+", ".")), g.r.choice(["", "", str(g.r.randint(1, 99))]))
+        user = slug(g, g.name()).replace("+", ".")
+        return text(("NAME", user + g.r.choice(["", "", str(g.r.randint(1, 99))])))  # the whole user name is one word
     return text(g.r.choice(["admin", "guest", "root", "tester"]))
 
 
@@ -721,7 +722,7 @@ def browser_autofill(g: Gen) -> Screen:
     lst = s.add("List", "", c, flags=["scrollable"], h=0, advance=False)
     s.add("Text", w(g, "Addresses|Contact info", "Adressen|Kontaktdaten", "Adresy|Dane kontaktowe"), lst, h=36)
     for _ in range(g.r.randint(1, 3)):
-        sub = text(("ADDRESS", g.address()), ", ", g.r.choice(L.CITIES))
+        sub = text(("ADDRESS", f"{g.address()}, {g.r.choice(L.CITIES)}"))
         if g.r.random() < 0.25:
             sub = text(("EMAIL", g.email()))
         link_row(g, s, lst, text(("NAME", g.name())), sub, "›")

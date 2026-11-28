@@ -14,6 +14,7 @@ from __future__ import annotations
 import lexicon as L
 from gen import Gen, Screen, Text, text
 from templates import template
+from templates.german import possessive
 
 CLICK = ["clickable"]
 FIELD = ["clickable", "editable"]
@@ -232,9 +233,11 @@ def now_playing(g: Gen) -> Screen:
     tabs(s, pick(g, ["Shuffle|Previous|Pause|Next|Repeat"], ["Zufall|Zurück|Pause|Weiter|Wiederholen"],
                  ["Losowo|Wstecz|Pauza|Dalej|Powtórz"]).split("|"), h=64)
     if g.r.random() < 0.5:
-        s.add("Text", text(pick(g, ["Listening on ", "Connected to "], ["Wiedergabe auf ", "Verbunden mit "],
-                                ["Odtwarzanie: ", "Połączono: "]), ("NAME", g.given()),
-                           pick(g, ["'s speaker", "'s car"], ["s Lautsprecher", "s Auto"], [" – głośnik", " – auto"])), h=32)
+        lead = pick(g, ["Listening on ", "Connected to "], ["Wiedergabe auf ", "Verbunden mit "],
+                    ["Odtwarzanie: ", "Połączono: "])
+        owner, device = possessive(
+            g, g.given(), pick(g, ["'s speaker", "'s car"], ["s Lautsprecher", "s Auto"], [" – głośnik", " – auto"]))
+        s.add("Text", text(lead, ("NAME", owner), device), h=32)
     else:
         s.add("Text", pick(g, ["Kitchen Speaker", "Living Room", "This Phone"], ["Küche", "Wohnzimmer", "Dieses Handy"],
                            ["Kuchnia", "Salon", "Ten telefon"]), h=32)

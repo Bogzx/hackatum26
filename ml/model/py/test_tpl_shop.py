@@ -33,7 +33,8 @@ def build(name: str, n: int, lang: str, seed: int = 7) -> list[dict]:
 @pytest.mark.parametrize("name", NAMES)
 def test_template_builds_in_each_language_and_no_held_out_word_is_a_positive(name, lang):
     screens = build(name, 50, lang)
-    assert any(s["values"] for s in screens)
+    if name != "shop_catalogue":  # public products and prices: a catalogue holds nobody's data
+        assert any(s["values"] for s in screens)
     for s in screens:
         for v in s["values"]:
             piece = s["raw"]["nodes"][v["node"]]["text"][v["start"]:v["end"]]
