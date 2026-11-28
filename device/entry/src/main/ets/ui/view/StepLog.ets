@@ -53,9 +53,11 @@ export struct ResultCard {
         .borderRadius(Theme.radius)
         .backgroundColor(toneSurface((this.session.result as ResultView).tone))
         .border({ width: 1, color: toneInk((this.session.result as ResultView).tone) })
-        .margin({ left: 12, right: 12, top: 8 })
+        .margin({ top: 8 })
       }
-    }.width('100%')
+    }
+    .width('100%')
+    .padding({ left: 12, right: 12 })
   }
 }
 
