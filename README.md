@@ -9,14 +9,32 @@ We built it for the Huawei challenge at hackaTUM 2026. It leads with the Intelli
 acts across apps, with the privacy boundary on the device. The accessibility extension that reads and operates other
 apps is the platform capability it depends on.
 
-**Status (2026-11-28 05:20 EET): in development.** On `main` are the core package's wire types, ports, result types
-and action validator. The masker, the agent loop, the gateway, the phone app and the demo apps are not merged yet.
-Sections marked TODO are filled in as they land.
+**Status (2026-11-28 07:00 EET):** the product is on `main`. On the Oniro Emulator, the end-to-end runs with scripted
+plans have passed for paying an invoice with Blindfold on and off and for a task in the stock Settings app. The
+injected-message path does not pass on `main` yet; it passed on the branch of the open pull request #65. [docs/KNOWN.md](docs/KNOWN.md) lists what is open.
+
+## Results
+
+In a [live evaluation](eval/RESULTS.md) with `deepseek-flash` against a simulated phone built from emulator screens,
+three runs per task and mode:
+
+| Measure | Blindfold on | Blindfold off |
+|---|---|---|
+| Payment tasks that succeeded (five tasks) | 14 of 15 | 13 of 15 |
+| All runs, dark-mode rerun included | 17 of 18 | 16 of 18 |
+| Private values that reached the cloud | 0 of 426 | 395 of 426 |
+
+The sample is small, and the dark-mode runs were repeated after a fix to the simulated phone. The conditions and every
+failed run are in [eval/RESULTS.md](eval/RESULTS.md).
+
+On the emulator, one rehearsal as a judge used the live model and a made-up name, amount and IBAN typed into the chat.
+The agent filled the bank form with them and stopped at the review screen, and neither the panel search nor the raw
+recordings held any of them.
 
 ## The demo
 
-A laptop shows the Oniro Emulator next to a panel titled "What the cloud saw". TODO: confirm every step on the
-emulator.
+A laptop shows the Oniro Emulator next to a panel titled "What the cloud saw". Step 6 does not yet work reliably on
+the emulator. The shot list is in [docs/DEMO.md](docs/DEMO.md).
 
 1. The judge types a made-up name and IBAN into the chat app, as a message from "Landlord".
 2. The judge gives the agent a task in their own words, for example "pay the landlord's invoice from the chat".
@@ -44,18 +62,19 @@ emulator.
  +---------------------------------------------+
 ```
 
-| Component | Role | State |
-|---|---|---|
-| `core/` | Platform-free TypeScript in the subset ArkTS accepts: wire format, ports, validator, masker, vault, sink policy, agent loop | wire format, ports, results and validator merged; the rest TODO |
-| `gateway/` | The cloud side: planner API, model adapters, recorder, cost cap, panel | TODO |
-| `device/` | Agent app, accessibility extension and platform adapters (bundle `org.blindfold.agent`) | TODO |
-| `device/helper/` | Small `system_basic` app that turns the accessibility extension on | TODO |
-| `fixtures/chat`, `fixtures/bank` | Demo apps with synthetic data | TODO |
+| Component | Role |
+|---|---|
+| `core/` | Platform-free TypeScript in the subset ArkTS accepts: wire format, ports, validator, masker, vault, sink policy, agent loop |
+| `gateway/` | The cloud side: planner API, model adapters, recorder, cost cap, panel |
+| `device/` | Agent app, accessibility extension and platform adapters (bundle `org.blindfold.agent`) |
+| `device/helper/` | Small `system_basic` app that turns the accessibility extension on |
+| `fixtures/chat`, `fixtures/bank` | Demo apps with synthetic data |
 
 Every external system is an interface (a port) with one real adapter and one fake. Nothing in the core, the gateway
 or the agent app may depend on a demo app's name or text.
 
-The model, what leaves the phone, error handling and limits are in
+How the parts fit together is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The model, what leaves the phone, error
+handling and limits are in
 [docs/AI-INTEGRATION.md](docs/AI-INTEGRATION.md). The design is in [docs/idea/BLINDFOLD.md](docs/idea/BLINDFOLD.md).
 It describes more than this build does: there are no screenshots or on-device ML models here.
 
@@ -64,10 +83,11 @@ It describes more than this build does: there are no screenshots or on-device ML
 | Path | Contents |
 |---|---|
 | `core/` | shared logic and its tests |
-| `gateway/` | TODO |
-| `device/` | TODO |
-| `fixtures/` | TODO |
-| `scripts/` | TODO: device build, install and end-to-end scripts |
+| `gateway/` | planner API, recorder, panel and their tests |
+| `device/` | the phone app, the extension and the helper (`device/helper/`) |
+| `fixtures/` | the demo chat and demo bank apps |
+| `eval/` | the live evaluation and its [results](eval/RESULTS.md) |
+| `scripts/` | build, install, demo and emulator end-to-end scripts |
 | `docs/` | design, AI integration, dev loop, research, known issues |
 | `AI_WORKFLOW.md` | how AI tools were used to build this |
 | `Makefile` | `make ci`, the same checks CI runs |
@@ -132,10 +152,13 @@ TODO: from the agent app, or from the host with `aa start -b org.blindfold.agent
 
 ## Tests
 
-`make ci` installs, type checks and tests the `core` and `gateway` packages that exist. CI runs it, plus a gitleaks
-secret scan, on every pull request and on `main`.
+`make ci` installs, type checks and tests the `core`, `gateway` and `eval` packages and runs the checks of the emulator
+test driver. CI runs it, plus a gitleaks secret scan, on every pull request and on `main`.
 
-TODO: the golden-path tests on the host, the emulator run (`scripts/e2e-emulator.sh`) and their results.
+The host end-to-end tests run golden paths 1 to 3 through the agent loop and the real gateway with scripted plans, and
+path 4 (Settings) through the agent loop. `scripts/e2e-emulator.sh --serial 127.0.0.1:55556` runs the golden paths on a
+running emulator and checks the screens and everything the gateway recorded. Paths 1, 2 and 4 have passed there. Path 3
+has passed only on the branch of the open pull request #65. The device project also has tests that run on the emulator (`oniro-app test` in `device/`).
 
 ## What was built at the hackathon
 
@@ -150,8 +173,9 @@ how AI tools were used.
 - The chat and bank apps are our own demo apps. All names, messages, account numbers and balances are made up. The
   bank app sends no payment anywhere.
 - The chat app has a control, labelled DEMO, that adds an incoming message, so a judge can supply their own text.
-- The fake planner replaces the model in tests and in the mode that needs no API key.
-- Everything runs on the emulator. We have not run it on a physical device. TODO: update if that changes.
+- A fake model replaces DeepSeek in tests. Without an API key, a scripted planner replays a recorded plan and labels
+  it "Scripted planner, no model".
+- Everything runs on the emulator. We have not run it on a physical device.
 
 Known issues and limits are in [docs/KNOWN.md](docs/KNOWN.md).
 
@@ -162,15 +186,34 @@ Measured on Linux with the versions above. Details and method:
 
 ### Issues
 
+On the accessibility extension:
+
+- Some components report that they are clickable and ignore the accessibility click, while the call still succeeds. We
+  saw it on launcher icons and on the theme tiles in Settings. The agent taps with a touch gesture at the node's centre.
+- A gesture lands on whatever is drawn on top. After a field was clicked, the soft keyboard covered the bank's Review
+  button and took the tap. The agent now focuses fields without a click and closes the keyboard before it touches the
+  screen. Hiding the keyboard directly needs a system permission, so it sends Back and waits for the window to go.
+- The bundle APIs that list or start other apps are for system apps. The extension goes to the home screen, reads the
+  launcher's icons and taps the one it wants.
+- The image has no Settings page or shell command to enable an accessibility extension. Enabling it takes a
+  system-signed caller, so we need a `system_basic` helper app with `WRITE_ACCESSIBILITY_CONFIG`.
+- The enabled state is lost when the emulator restarts. Reinstalling the agent app disables the extension, or leaves it
+  connected with no capabilities. The helper turns it off and on again, and the install script checks the result.
+- A freshly booted emulator is locked, and it locks again after 10 minutes without input. The agent then sees only the
+  lock screen, so the install script wakes and unlocks it and extends the screen timeout.
+- A screen read right after an app starts can return an empty root.
+- The accessibility APIs available in the public SDK have been deprecated since API 12. They work, with build
+  warnings.
+
+On the toolchain:
+
 - No Previewer on Linux. The SDK ships the binary, but it does not start because of unresolved libraries.
 - Local unit tests (`hvigorw test`) compile, then hang. We put logic tests on the host or on the emulator.
 - Hot reload reports success but the patch is empty, so the running page does not change.
-- The image has no Settings page or shell command to enable an accessibility extension. Enabling it takes a
-  system-signed caller, so we need a `system_basic` helper app with `WRITE_ACCESSIBILITY_CONFIG`.
-- The enabled state of an extension is lost when the emulator restarts. Reinstalling the agent app disables it too.
-- The accessibility APIs available in the public SDK have been deprecated since API 12. They work, with build
-  warnings.
 - `hdc` exits with code 0 on failed commands, so scripts have to parse its output.
+- `hilog -G 16M` persists across emulator reboots and then makes the install script miss the helper's result line.
+- With busy logging, the log buffer drops our lines within a minute or two.
+- `power-shell suspend` stops the emulator until it is restarted.
 - `oniro-app sign` rewrites the tracked `build-profile.json5` with encrypted values that differ per checkout.
 - `oniro-app create --sdk 23` sets `compatibleSdkVersion` to 23, so we lower it to 20 by hand.
 - `oniro-app --device <serial> hdc ...` fails with an unknown option; `ONIRO_DEVICE_SERIAL` works.
@@ -189,5 +232,11 @@ Measured on Linux with the versions above. Details and method:
 
 ## License
 
-MIT. TODO: add the `LICENSE` file. The skills in `.claude/skills/` carry their own licenses
-([SOURCES.md](.claude/skills/SOURCES.md)). TODO: list the licenses of the word lists used by the masker.
+No license has been chosen for this project yet, and there is no `LICENSE` file.
+
+Third-party material:
+
+- The masker's English, German and Polish word lists come from [wordfreq](https://github.com/rspeer/wordfreq) 3.1.1,
+  whose data is CC BY-SA 4.0. Names are removed using counts from Wikidata (CC0). Sources and method:
+  [core/data/README.md](core/data/README.md).
+- The skills in `.claude/skills/` carry their own licenses ([SOURCES.md](.claude/skills/SOURCES.md)).
