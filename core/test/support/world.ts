@@ -73,6 +73,8 @@ export interface PhoneOptions {
   // Another installed app whose start screen is a form with an IBAN field (the bank's form tree under another
   // bundle), as a phishing app or page an injected message sends the agent to would show.
   portal?: boolean;
+  // The app the owner means for the task: its first-app question is approved even with approve false.
+  destination?: string;
   // The Landlord thread with the invoice photo (Demo Chat's `--ps photo invoice`) instead of the text messages.
   photo?: boolean;
 }
@@ -343,7 +345,7 @@ function boot(
     new Map(apps.map(([a, start]) => [a.app, start])),
     reader,
   );
-  const user = new FakeUserChannel(opts.answers ?? [], opts.approve ?? false, opts.cancelAfter ?? -1);
+  const user = new FakeUserChannel(opts.answers ?? [], opts.approve ?? false, opts.cancelAfter ?? -1, opts.destination ?? '');
   const clock = new FakeClock(Date.UTC(2026, 10, 28, 5, 0, 0));
   const deps: AgentDeps = {
     screen: reader,

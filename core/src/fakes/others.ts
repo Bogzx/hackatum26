@@ -96,13 +96,16 @@ export class FakeUserChannel implements UserChannel {
   private answers: string[];
   private approve_: boolean;
   private cancelAfterEvents: number;
+  private destination: string;
 
   // answers: replies to ask_user in order (none left = cancelled). approve: the answer to every approval.
-  // cancelAfterEvents: request a cancel once this many progress events arrived (-1 = never).
-  constructor(answers: string[], approve: boolean, cancelAfterEvents: number) {
+  // cancelAfterEvents: request a cancel once this many progress events arrived (-1 = never). destination: the app
+  // the owner means for the task; its first-app question is approved whatever `approve` says ('' = none).
+  constructor(answers: string[], approve: boolean, cancelAfterEvents: number, destination: string = '') {
     this.answers = answers.slice();
     this.approve_ = approve;
     this.cancelAfterEvents = cancelAfterEvents;
+    this.destination = destination;
   }
 
   async ask(question: string): Promise<UserAnswer> {
@@ -118,7 +121,7 @@ export class FakeUserChannel implements UserChannel {
 
   async approve(request: ApprovalRequest): Promise<Approval> {
     this.approvals.push(request);
-    if (this.approve_) {
+    if (this.approve_ || (request.reason === 'first_app' && request.app === this.destination && this.destination !== '')) {
       const yes: ApprovalGranted = { kind: 'approved' };
       return yes;
     }

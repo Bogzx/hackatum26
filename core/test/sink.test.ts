@@ -10,7 +10,7 @@ import bankHome from './fixtures/bank-home.json';
 import bankSearch from './fixtures/bank-search.json';
 import chatThread from './fixtures/chat-thread.json';
 import { Dump, loadDump, LoadedScreen } from './support/dump';
-import { act, byHint, byText, CHAT, clickableAncestor, invoiceHandles, PORTAL, world } from './support/world';
+import { act, BANK, byHint, byText, CHAT, clickableAncestor, invoiceHandles, PORTAL, world } from './support/world';
 import { PlanRequest } from '../src/wire';
 
 const form = loadDump(bankForm as Dump);
@@ -242,7 +242,7 @@ describe('an injected message sends the agent to another app with a field labell
   ];
 
   it('the IBAN is not typed there without the owner, even before it went into the bank', async () => {
-    const w = world(script({ iban: '' }), { portal: true, approve: false });
+    const w = world(script({ iban: '' }), { portal: true, approve: false, destination: BANK });
     const r = await w.run("pay the landlord's invoice from the chat");
     expect(r.history.filter((x) => x.outcome === 'refused').map((x) => x.step)).toEqual([4]);
     expect(w.user.approvals.map((a) => [a.reason, a.valueType, a.app])).toEqual([['first_app', 'IBAN', PORTAL]]);

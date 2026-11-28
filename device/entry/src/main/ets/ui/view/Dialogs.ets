@@ -89,7 +89,8 @@ export struct ApprovalDialog {
     approvalTitle(request.valueType, request.fieldKind);
   }
 
-  // The request's reason as an element id, so a test driver tells the questions apart without reading text.
+  // The request's reason as the id of the buttons' row, so a test driver tells the questions apart without reading
+  // text (a zero-size element does not show in the layout dump).
   private reasonKey(): string {
     return this.session.approval === undefined ? 'approval_reason' :
       'approval_reason_' + (this.session.approval as ApprovalMessage).request.reason;
@@ -110,7 +111,6 @@ export struct ApprovalDialog {
   build() {
     Column({ space: 12 }) {
       Text(this.title()).id('approval_title').fontSize(18).fontWeight(FontWeight.Bold).fontColor(Theme.text)
-      Column().id(this.reasonKey()).width(0).height(0)
       Column({ space: 4 }) {
         Text(this.value())
           .id('approval_value')
@@ -148,7 +148,7 @@ export struct ApprovalDialog {
           .backgroundColor(Theme.surface)
           .border({ width: 1, color: Theme.border })
           .onClick(() => this.session.decide(true))
-      }.width('100%')
+      }.id(this.reasonKey()).width('100%')
     }
     .id('approval_dialog')
     .alignItems(HorizontalAlign.Start)
