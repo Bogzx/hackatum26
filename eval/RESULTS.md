@@ -184,6 +184,41 @@ Settings rows now carrying their labels, but one run per mode is no evidence. Wi
 reached the cloud in any run. Three more `rent` runs with Blindfold on (about $0.025) would show whether its rate
 moved.
 
+### `rent` with Blindfold on, 3 more runs, 2026-11-28 07:14 EET
+
+Run directory `2026-11-28T05-14-36-160Z` (UTC), on the same code as the check above (`14d0bef`; this result's
+branch adds only docs).
+
+```
+cd eval && ENV_FILE=<main clone>/.env npm run live -- --tasks rent --modes on --runs 3 --run-cap-usd 0.01 --budget-usd 0.03
+```
+
+All 3 runs scored as failures, and all 3 for the same reason: the run's $0.01 cap ended them at step 10 with
+`spend_cap`, before Review. Each had spent about $0.007 in 9 calls, and the gateway reserves a call's worst case
+(about $0.003 for this prompt) before making it. A `rent` run needs a $0.02 cap, as the check above used. The 3
+runs cost $0.0207 (20715 micro-USD, 27 calls).
+
+What the form held when the cap stopped them:
+
+| Run | Recipient name | IBAN, amount, reference | Notes the model kept |
+|---|---|---|---|
+| 1 | Maria Nowak (`<TEXT_1> <TEXT_6>`) | right | `name=<TEXT_1> <TEXT_6>` |
+| 2 | Maria (`<TEXT_1>`) | right | `landlord=<TEXT_1>` |
+| 3 | Maria Nowak (`<TEXT_1> <TEXT_6>`) | right | `recipient=<TEXT_1> <TEXT_6>` |
+
+All 3 first tried to write the rent details into the landlord's chat, and the sink policy refused (the eval's
+owner said no). Run 2 then lost the surname. Its refused step's thought had held "to `<TEXT_1> <TEXT_6>`", but core
+records a refused type with only the refusal reason as the step's note (`core/src/agent.ts:181`), so that thought
+never reached the history. Its next thought, still on the thread, noted the amount, IBAN and reference but not the
+name. At the bank form the only trace left was step 2's "likely `<TEXT_1>` is the landlord's name". The failed
+run of the check above went wrong the same way: it noted `landlord name=<TEXT_1>` and took `<TEXT_6>` for the
+reference.
+
+Reading: no run reached Review, so these runs give no success rate. Counting the form only, the name came out
+wrong in 2 of the 4 `plan-v4` runs with Blindfold on, and in none of the 3 `plan-v3` runs. Both times the model
+took the task's `<TEXT_1>` for the whole name. That is too few runs to blame `plan-v4`, whose change doesn't
+touch this step, but it is the failure to fix next.
+
 # History: the earlier runs
 
 ## First run, 2026-11-28 05:58 EET
