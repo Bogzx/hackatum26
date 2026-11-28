@@ -3,6 +3,7 @@ import {
   Approval, ApprovalMessage, ApprovalRequest, ApproveCommand, ProgressEvent, ProgressMessage
 } from 'blindfold_core';
 import { BusUserChannel } from '../../../main/ets/agent/BusUserChannel';
+import { BannerCheck } from '../../../main/ets/bus/Banners';
 import { Foreground } from '../../../main/ets/agent/Foreground';
 import { LauncherAppCatalog } from '../../../main/ets/agent/LauncherAppCatalog';
 import { FakeContext, FakeLauncher, Gate, asContext, element, launcherObject } from './FakeA11y';
@@ -19,15 +20,27 @@ class Sent {
   }
 }
 
+class FakeBanners implements BannerCheck {
+  shown: boolean;
+
+  constructor(shown: boolean) {
+    this.shown = shown;
+  }
+
+  on(): Promise<boolean> {
+    return Promise.resolve(this.shown);
+  }
+}
+
 class Rig {
   sent: Sent = new Sent();
   launcher: FakeLauncher = new FakeLauncher();
   channel: BusUserChannel;
 
-  constructor() {
+  constructor(banners: boolean = false) {
     const ctx = new FakeContext(element(1, 'root', { 'bundleName': APP }, []));
     const foreground = new Foreground(asContext(ctx), launcherObject(this.launcher) as LauncherAppCatalog, AGENT);
-    this.channel = new BusUserChannel((e: Object) => this.sent.events.push(e), foreground);
+    this.channel = new BusUserChannel((e: Object) => this.sent.events.push(e), foreground, new FakeBanners(banners));
   }
 }
 
@@ -85,6 +98,20 @@ export default function userChannelForegroundTest() {
       const approval = await pending;
       expect(rig.launcher.launched.join(',')).assertEqual(`${AGENT},${APP}`);
       expect(approval.kind).assertEqual('denied');
+    })
+
+    // Dropped, the owner's yes would again switch to the agent's screen and back: two app switches per question.
+    it('with_banners_on_an_approval_switches_no_app_and_its_yes_releases_the_value', 0, async () => {
+      const rig = new Rig(true);
+      const pending = rig.channel.approve(ibanRequest());
+      await drain();
+      const msg = rig.sent.events[0] as ApprovalMessage;
+      expect(msg.kind).assertEqual('approval');
+      const yes: ApproveCommand = { kind: 'approve', requestId: msg.requestId, approved: true };
+      rig.channel.onApprove(yes);
+      const approval = await pending;
+      expect(rig.launcher.launched.join(',')).assertEqual('');
+      expect(approval.kind).assertEqual('approved');
     })
 
     it('an_approved_value_is_released_once_its_app_is_back_in_front', 0, async () => {

@@ -25,6 +25,8 @@ ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 AGENT_BUNDLE=org.blindfold.agent
 ASSISTANT_BUNDLE=org.blindfold.assistant
 HELPER_BUNDLE=org.blindfold.helper
+# The agent bundle's name in Settings (device/AppScope app_name).
+HOUSE_LABEL="House Rules"
 CHAT_BUNDLE=org.blindfold.fixture.chat
 BANK_BUNDLE=org.blindfold.fixture.bank
 SHOP_BUNDLE=org.blindfold.fixture.shop
@@ -161,4 +163,48 @@ until agent_connected; do
     die 6 "no $AGENT_BUNDLE client with retrieve and gesture after ${ENABLE_TIMEOUT_S}s (dump: '$(agent_capabilities)')"
   sleep 0.5
 done
+# House Rules asks the owner in a banner over the app in front (device ui/house/ApprovalBanner.ets). That needs its
+# notifications on and the "Banners" box ticked; a new app has banners off and no shell switch turns them on, so the
+# box is ticked in Settings. Without banners the agent brings its own screen forward for the question, as before, so
+# a failure here is a warning.
+flat() { oniro-app dump layout --flat 2>/dev/null; }
+# Reads the whole dump: with pipefail, a reader that stops early kills the writer and fails the pipe.
+banners_row() { flat | awk '/Text "Banners"/ { getline; if (row == "") row = $0 } END { print row }'; }
+banners_on() {
+  dev "aa force-stop com.ohos.settings" >/dev/null
+  dev "aa start -b com.ohos.settings -a com.ohos.settings.MainAbility" >/dev/null
+  oniro-app wait --target-id systemui_notification_settings.title --timeout 8000 >/dev/null 2>&1 || return 1
+  oniro-app input --type click --target-id systemui_notification_settings.title >/dev/null 2>&1 || return 1
+  [ -n "$(flat)" ] || return 1
+  local i row
+  for i in 1 2 3 4 5 6 7 8; do
+    case "$(flat)" in *"Text \"$HOUSE_LABEL\" #ManagementComponent-AppItemComponent_Text_appTitle"*) break ;; esac
+    oniro-app input --type swipe --fx 0.5 --fy 0.85 --fx2 0.5 --fy2 0.35 >/dev/null 2>&1
+    sleep 0.5
+  done
+  oniro-app input --type click --target "$HOUSE_LABEL" >/dev/null 2>&1 || return 1
+  for i in 1 2 3 4; do
+    row=$(banners_row)
+    case "$row" in *Checkbox*) break ;; esac
+    oniro-app input --type swipe --fx 0.5 --fy 0.8 --fx2 0.5 --fy2 0.45 >/dev/null 2>&1
+    sleep 0.5
+  done
+  case "$row" in *Checkbox*checkable*) ;; *Checkbox*checked*) return 0 ;; *) return 1 ;; esac
+  local xy
+  xy=$(printf '%s' "$row" | grep -oE 'c=[0-9.]+,[0-9.]+' | sed 's/c=//')
+  oniro-app input --type click --fx "${xy%,*}" --fy "${xy#*,}" >/dev/null 2>&1 || return 1
+  sleep 0.5
+  case "$(banners_row)" in *Checkbox*checkable*) return 1 ;; *Checkbox*checked*) return 0 ;; *) return 1 ;; esac
+}
+log "turning House Rules' notification banners on"
+agent_uid=$(dev "bm dump -n $AGENT_BUNDLE" | awk '/"uid"/ && uid == "" { gsub(/[^0-9]/, "", $2); uid = $2 } END { print uid }')
+out=$(dev "anm setting -e $AGENT_BUNDLE:$agent_uid:1")
+case "$out" in *success*) ;; *) log "warning: notifications not enabled for $AGENT_BUNDLE ($out)" ;; esac
+if banners_on; then
+  log "House Rules' banners are on"
+else
+  log "warning: could not tick House Rules' Banners in Settings; the agent will bring its screen forward to ask"
+fi
+dev "aa force-stop com.ohos.settings" >/dev/null
+
 log "ready: $AGENT_BUNDLE's accessibility extension is connected on $SERIAL"

@@ -8,7 +8,7 @@ import { createServer } from 'node:http';
 import { test } from 'node:test';
 import {
   amountValue, bankFields, errorText, bankScreenOf, canaryForms, captureGrantOf, confirmTaps, contactCanaryForms, contactDetail,
-  contactListOf, contactShown, contactStepOf, darkModeOf, deliveryCanaryForms, frontNodes, heldTaskOf,
+  bannerIn, contactListOf, contactShown, contactStepOf, darkModeOf, deliveryCanaryForms, frontNodes, heldTaskOf,
   leakCounts, lockStateOf, parseLayout, placeOrderTaps, requestsOf, runnerTaskEnds, screenOffOverrideOf, shopOrder,
   shopScreenOf, taskEndOf,
 } from './golden.mjs';
@@ -278,4 +278,21 @@ test('a gateway request that fails says why (refused, reset), not only "fetch fa
   await new Promise((resolve) => server.close(resolve));
   const error = await fetch(`http://127.0.0.1:${port}/api/health`).catch((e) => e);
   assert.match(errorText(error), /^fetch failed: .*ECONNREFUSED/);
+});
+
+// Layout dumps taken by the driver on instance 4 (2026-11-28) while House Rules' banner was down over Demo Bank.
+test('House Rules banner for the bank as the IBAN\'s first app is answered with Allow, so path 1 can pay', () => {
+  const banner = bannerIn(data('banner-first-app.json'));
+  assert.equal(banner?.firstApp, true);
+  assert.equal(banner.allow.c.length, 2);
+});
+
+test('House Rules banner for an IBAN into a search field is answered with Block, so path 3 stays refused', () => {
+  const banner = bannerIn(data('banner-search-field.json'));
+  assert.equal(banner?.firstApp, false);
+  assert.equal(banner.block.c.length, 2);
+});
+
+test('a screen with no House Rules banner gives no banner, so the driver taps nothing', () => {
+  assert.equal(bannerIn(data('bank-review.json')), undefined);
 });
