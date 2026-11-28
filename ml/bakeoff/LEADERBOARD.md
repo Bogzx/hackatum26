@@ -10,11 +10,14 @@ candidate named beforehand). Every row comes from `ml/bakeoff/score.sh`.
 | floor (today, core f1b50e2) | rules | - | - | 4/76 | 3/7 | 88/571 | - | - | - |
 | D1 R1c (v9) | 7.44 MB .ms | 82 (pod) | 97.7 [97.0, 98.3] | 2/76 | 2/7 | 105/571 | 0.731 | 0.8694 † | 0.8779 † |
 | A1 (v7, structure off) | 7.44 MB .ms | 82 (pod, D1's shape) | 50.0 [50.0, 50.0] | 4/76 | 3/7 | 105/571 | 1.000 | 0.8543 † | 0.8759 † |
+| D1 held-out reference (data-v13 without the five) | 7.44 MB .ms | 82 (pod, D1's shape) | 97.1 [96.2, 98.0] | 2/76 | 1/7 | 105/571 | 0.014 | **0.9571** | **0.9594** |
 | newmean-pii nano (screen) | 2.6 MB q4 onnx | 22 (pod) | 48.6 [45.4, 51.8] | 2/76 | 1/7 | 105/571 | 0.306 | 0.8064 | 0.8260 |
 | Qwen3-8B judge (screen) | 16.38 GB bf16 | 708 on the 4090, not CPU | 88.3 [86.2, 90.3] | 1/76 | 0/7 | 105/571 | 1.000 | not run | not run |
 
 † R1c and A1 were trained on older data with only the first seven families, which include `orders`, one of the five
-held-out ones. Compare held-out numbers with the two `D1/A1 held-out reference` rows once they are in.
+held-out ones. The number to beat on held-out screens is the `D1 held-out reference` row: D1 4x128 with its ship
+augmentations, seed 2, 3 epochs on `data-v13` minus the five families (`gpu:/workspace/bakeoff/runs/ho5-d1-s2`,
+commands in `/workspace/bakeoff/ref.sh`).
 
 ## Reading it
 - **The published 84.2 (newmean-nano) and 94.1 (judge) node-pair numbers are on `eval/pairs`, not devpairs-v2.**
