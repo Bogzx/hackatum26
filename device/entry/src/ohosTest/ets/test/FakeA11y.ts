@@ -1,0 +1,87 @@
+import { AccessibilityExtensionContext } from '@kit.AccessibilityKit';
+
+// A stand-in for the accessibility service, for tests that must control when a read completes. Elements answer
+// attribute reads with the values given; a gated element answers only once its gate is opened.
+
+export class Gate {
+  promise: Promise<void>;
+  private release: () => void = () => {};
+
+  constructor() {
+    this.promise = new Promise<void>((resolve) => {
+      this.release = resolve;
+    });
+  }
+
+  open(): void {
+    this.release();
+  }
+}
+
+export class FakeElement {
+  attrs: Record<string, Object>;
+  children: FakeElement[];
+  gate: Gate | undefined = undefined;
+  // The values written to this element with setText.
+  typed: string[] = [];
+
+  constructor(attrs: Record<string, Object>, children: FakeElement[]) {
+    this.attrs = attrs;
+    this.children = children;
+  }
+
+  attributeValue(name: string): Promise<Object> {
+    const v = name === 'children' ? this.children : this.attrs[name];
+    return this.gate === undefined ? Promise.resolve(v) : this.gate.promise.then(() => v);
+  }
+
+  performAction(name: string, args?: Record<string, string>): Promise<void> {
+    if (name === 'setText' && args !== undefined) {
+      this.typed.push(args['setText']);
+    }
+    return Promise.resolve();
+  }
+}
+
+// A visible element with a rect; `extra` adds or overrides attributes.
+export function element(componentId: number, type: string, extra: Record<string, Object>,
+  children: FakeElement[]): FakeElement {
+  const attrs: Record<string, Object> = {
+    'componentId': componentId, 'componentType': type, 'isVisible': true, 'text': '', 'accessibilityText': '',
+    'hintText': '', 'rect': { left: 0, top: componentId * 10, width: 720, height: 100 },
+  };
+  for (const k of Object.keys(extra)) {
+    attrs[k] = extra[k];
+  }
+  return new FakeElement(attrs, children);
+}
+
+export class FakeContext {
+  // The window in front.
+  root: FakeElement;
+  // When set, the next window lookup answers only once this gate is opened (and clears it).
+  rootGate: Gate | undefined = undefined;
+
+  constructor(root: FakeElement) {
+    this.root = root;
+  }
+
+  getWindowRootElement(): Promise<FakeElement> {
+    const root = this.root;
+    const gate = this.rootGate;
+    this.rootGate = undefined;
+    return gate === undefined ? Promise.resolve(root) : gate.promise.then(() => root);
+  }
+
+  getWindows(): Promise<FakeElement[]> {
+    return Promise.resolve([]);
+  }
+
+  injectGestureSync(): void {
+  }
+}
+
+export function asContext(ctx: FakeContext): AccessibilityExtensionContext {
+  return ctx as unknown as AccessibilityExtensionContext;
+}
+
