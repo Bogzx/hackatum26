@@ -12,6 +12,7 @@ import { DebugCommand, DebugReply } from '../../../main/ets/bus/Messages';
 // to turn the extension back on after the test install, and the chat fixture as a real screen.
 const HELPER = 'org.blindfold.helper';
 const CHAT = 'org.blindfold.fixture.chat';
+const CHAT_LABEL = 'Demo Chat';
 const REPLY_MS = 4000;
 
 function sleep(ms: number): Promise<void> {
@@ -145,6 +146,24 @@ export default function agentTest() {
       const landlord = byText(s, 'Landlord');
       expect(landlord !== undefined).assertTrue();
       expect(clickableAncestor(s, landlord as RawNode) !== undefined).assertTrue();
+    })
+
+    // Some components report clickable but ignore the accessibility click and only react to a touch: the launcher's
+    // icons, and the Dark/Light columns in Settings > Display & brightness. A tap must work on them too.
+    it('tap_on_a_clickable_launcher_icon_opens_the_app', 0, async () => {
+      await abilityDelegatorRegistry.getAbilityDelegator().executeShellCommand('aa force-stop ' + CHAT);
+      const home: DeviceAction = { type: 'home' };
+      expect((await perform(home))?.kind).assertEqual('ok');
+      await sleep(1000);
+      const launcher = await observe();
+      expect(launcher !== undefined && launcher.kind === 'ok').assertTrue();
+      const label = byText(launcher as RawScreen, CHAT_LABEL);
+      expect(label !== undefined).assertTrue();
+      const icon = clickableAncestor(launcher as RawScreen, label as RawNode);
+      expect(icon !== undefined).assertTrue();
+      const tap: DeviceAction = { type: 'tap', target: (icon as RawNode).id };
+      expect((await perform(tap))?.kind).assertEqual('ok');
+      expect((await observeApp(CHAT)) !== undefined).assertTrue();
     })
 
     it('tap_opens_the_tapped_conversation_and_back_returns', 0, async () => {
