@@ -320,6 +320,12 @@ export function lockStateOf(dump) {
   return value === 'true' ? 'locked' : value === 'false' ? 'unlocked' : 'unknown';
 }
 
+/** The screen-off override in ms from `hidumper -s PowerManagerService -a -a` ("OverrideTimeout=86400000ms"); 0 if none. */
+export function screenOffOverrideOf(dump) {
+  const ms = /OverrideTimeout=(\d+)ms/.exec(dump)?.[1];
+  return ms === undefined ? 0 : Number(ms);
+}
+
 /** The result the agent logged for `session` ("task_end result=done steps=4 session=..."), '' if none. */
 export function taskEndOf(log, session) {
   const ends = [...log.matchAll(/task_end result=(\S+) steps=\d+ session=(\S+)/g)].filter((m) => m[2] === session);
@@ -422,6 +428,17 @@ async function unlock() {
     await pause(1000);
   }
   dev(`power-shell timeout -o ${SCREEN_ON_MS}`);
+}
+
+/**
+ * Unlocks and keeps the screen on for the task, then reads the override back (the system drops it, e.g. on an
+ * unlock, and a screen that times out mid-task locks under the agent). Returns the override the phone reports.
+ */
+async function keepScreenOn() {
+  await unlock();
+  const read = () => screenOffOverrideOf(dev('hidumper -s PowerManagerService -a -a'));
+  if (read() !== SCREEN_ON_MS) dev(`power-shell timeout -o ${SCREEN_ON_MS}`);
+  return read();
 }
 
 /**
@@ -537,6 +554,8 @@ async function runGolden(args, key) {
     const theme = await lightMode();
     check('Settings shows the light theme before the task', theme === 'off', theme);
   }
+  const screenOn = await keepScreenOn();
+  check('screen stays on during the task (screen-off override set)', screenOn === SCREEN_ON_MS, `${screenOn} ms`);
   const lock = lockStateOf(dev('hidumper -s ScreenlockService -a -all'));
   check('screen is unlocked when the task starts', lock === 'unlocked', lock);
   const sessionsBefore = await sessionIds(args.gateway);
