@@ -16,6 +16,7 @@ timeout day vibration connectivity ringtone favorites messaging calculator notep
 transaction bill incoming outgoing debit refund refunds pending declined recurring merchant receipt receipts
 groceries grocery transit utilities dining subscription subscriptions wallet cashback contactless atm
 deposits withdrawal overdraft subtotal payees digits heating hall
+folder folders subtract minus equals multiply divide scan
 # de
 überweisung überweisungen empfänger empfängerin absender betrag beträge verwendungszweck zahlung zahlungen
 rechnung rechnungen vermieter vermieterin miete kaution konto kontonummer kontostand bestätigen bestätigung
