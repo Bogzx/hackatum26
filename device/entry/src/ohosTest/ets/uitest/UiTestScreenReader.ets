@@ -13,8 +13,16 @@ export interface ScreenSource {
   read(): Promise<LayoutResult>;
 }
 
+// A cheap check that the screen is still the one last read: a few lookups instead of a full read (1.5-4 s on the
+// Mate). Its fingerprint equals the last read's LayoutRead.fingerprint while the screen has not changed; '' when it
+// cannot tell.
+export interface ScreenProbe {
+  fingerprint(): Promise<string>;
+}
+
 // As the accessibility reader: settled once two reads this far apart are the same and no node sticks out sideways
-// (a page sliding in); a screen not settled within the budget is published as last read.
+// (a page sliding in); a screen not settled within the budget is published as last read. With a probe, the second
+// look is the probe: a matching fingerprint settles the read, a different one leads to another full read.
 const SETTLE_GAP_MS = 100;
 const SETTLE_BUDGET_MS = 1500;
 
@@ -46,10 +54,12 @@ function sideways(nodes: RawNode[]): boolean {
 
 export class UiTestScreenReader implements ScreenReader {
   private source: ScreenSource;
+  private probe: ScreenProbe | undefined;
   private last: LayoutRead | undefined = undefined;
 
-  constructor(source: ScreenSource) {
+  constructor(source: ScreenSource, probe?: ScreenProbe) {
     this.source = source;
+    this.probe = probe;
   }
 
   // The last published read, for the action performer (node ids refer to it).
@@ -64,6 +74,9 @@ export class UiTestScreenReader implements ScreenReader {
     for (let i = 0; i === 0 || Date.now() < until; i++) {
       if (i > 0) {
         await sleep(SETTLE_GAP_MS);
+        if (await this.unchanged(now as LayoutRead)) {
+          break;
+        }
       }
       const r = await this.readNow();
       if (!(r instanceof LayoutRead)) {
@@ -79,6 +92,15 @@ export class UiTestScreenReader implements ScreenReader {
     }
     this.last = now;
     return (now as LayoutRead).screen;
+  }
+
+  // The probe confirms `read` is still the screen. A page sliding in is never confirmed.
+  private async unchanged(read: LayoutRead): Promise<boolean> {
+    if (this.probe === undefined || read.fingerprint === '' || sideways(read.screen.nodes)) {
+      return false;
+    }
+    const now = await (this.probe as ScreenProbe).fingerprint();
+    return now !== '' && now === read.fingerprint;
   }
 
   // One read of the screen as it is now, not settled and not published (the performer's live check).
