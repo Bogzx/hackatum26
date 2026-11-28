@@ -2,7 +2,7 @@ import { Component, Driver, MatchPattern, On, ON, UiWindow } from '@kit.TestKit'
 import { inputMethod } from '@kit.IMEKit';
 import { CommonWords, NO_PARENT, ObserveError, RawNode, RawScreen, withKeyHints } from 'blindfold_core';
 import { isHidden, LayoutRead, LayoutResult, OWN_WINDOW } from './LayoutScreen';
-import { ScreenSource } from './UiTestScreenReader';
+import { ScreenProbe, ScreenSource } from './UiTestScreenReader';
 
 // A ScreenSource for the Mate, where the test app cannot read a layout dump by any route. One Driver lookup per
 // component type, then only the properties the planner needs: text and bounds for every node, hint and focus for
@@ -107,9 +107,54 @@ export function withInnerKeys(found: Found[], inner: Wrapper[]): Found[] {
   });
 }
 
+// The probe's fingerprint: the front app and its window, the keyboard, how many components each lookup finds, and
+// the values that change without a count changing: every picker's value (a turned wheel) and every field's text (a
+// typed text), in the window.
+function fingerprintOf(app: string, window: number[], keyboard: boolean, counts: number[], values: string[]): string {
+  return [app, window.join(','), keyboard ? 'kb' : '', counts.join(','), values.join('\u0000')].join('|');
+}
+
 function inside(b: number[], w: number[]): boolean {
   return b.length === 4 && w.length === 4 && b[2] > b[0] && b[3] > b[1] && b[0] >= w[0] && b[1] >= w[1] &&
     b[2] <= w[2] && b[3] <= w[3];
+}
+
+// Where the lookups look: the app's window where UiTest supports it (the emulator; the Mate finds nothing with
+// inWindow, and its active window spans the whole screen, so there the status bar's texts are read too), and with a
+// dialog or sheet open only inside it: the screen behind it takes no taps, and on the Mate it holds most of the
+// nodes (Contacts' list behind the new-contact sheet: 40-53). With two sheets open (Calendar's location search over
+// the event form) both are read: UiTest cannot look within one of several components of a type (a relative matcher
+// inside another's argument is refused, and isAfter counts the anchor's own children as after it).
+class LookupScope {
+  scoped: boolean;
+  app: string;
+  overlay: string; // the open overlay's type, '' for none
+
+  constructor(scoped: boolean, app: string, overlay: string) {
+    this.scoped = scoped;
+    this.app = app;
+    this.overlay = overlay;
+  }
+
+  on(on: On): On {
+    const inApp = this.scoped ? on.inWindow(this.app) : on;
+    return this.overlay === '' ? inApp : inApp.within(ON.type(this.overlay));
+  }
+}
+
+// Custom components with a developer key: the wrappers that name icon buttons.
+function keyedCommon(scope: LookupScope): On {
+  return scope.on(ON.type('__Common__').id('.+', MatchPattern.REG_EXP));
+}
+
+// Components with a developer key within buttons: the glyphs that name icon buttons.
+function keyedInButtons(scope: LookupScope): On {
+  return scope.on(ON.id('.+', MatchPattern.REG_EXP).within(ON.type('Button')));
+}
+
+// The Texts within pickers of type `t`.
+function pickerItems(scope: LookupScope, t: string): On {
+  return scope.on(ON.type('Text').within(ON.type(t)));
 }
 
 function pickerOf(f: Found, pickers: Found[]): Found | undefined {
@@ -191,7 +236,7 @@ export function lookupScreen(app: string, window: number[], found: Found[], keyb
   return new LayoutRead(screen, keys, keyboardShown);
 }
 
-export class DriverLookupSource implements ScreenSource {
+export class DriverLookupSource implements ScreenSource, ScreenProbe {
   private driver: Driver;
   private ownBundle: string;
   private words: CommonWords;
@@ -215,36 +260,27 @@ export class DriverLookupSource implements ScreenSource {
       }
       const r = await w.getBounds();
       const window = [r.left, r.top, r.right, r.bottom];
-      // Scoped to the app's window where UiTest supports it (the emulator); the Mate finds nothing with inWindow,
-      // and its active window spans the whole screen, so there the status bar's texts are read too (clock, battery).
-      const scoped = (await this.driver.findComponent(ON.inWindow(app))) !== null;
-      const inApp = (on: On): On => scoped ? on.inWindow(app) : on;
-      // With a dialog or sheet open only what is inside it is read: the screen behind it takes no taps, and on the
-      // Mate it holds most of the nodes (Contacts' list behind the new-contact sheet: 40-53). With two sheets open
-      // (Calendar's location search over the event form) both are read: UiTest cannot look within one of several
-      // components of a type (a relative matcher inside another's argument is refused, and isAfter counts the
-      // anchor's own children as after it).
-      let overlay = '';
-      for (const t of OVERLAY_TYPES) {
-        if ((await this.driver.findComponent(inApp(ON.type(t)))) !== null) {
-          overlay = t;
-          break;
-        }
-      }
-      const scope = (on: On): On => overlay === '' ? inApp(on) : inApp(on).within(ON.type(overlay));
+      const scope = await this.scopeOf(app);
       const found: Found[] = [];
+      const counts: number[] = [];
+      const values: string[] = [scope.overlay];
       for (const t of PICKER_TYPES) {
-        for (const c of (await this.driver.findComponents(scope(ON.type(t)))) ?? []) {
+        const comps: Component[] = (await this.driver.findComponents(scope.on(ON.type(t)))) ?? [];
+        counts.push(comps.length);
+        for (const c of comps) {
           const bounds = await this.boundsIn(c, window);
           if (bounds.length === 4) {
-            found.push(new Found(t, await c.getText(), '', bounds, false, ''));
+            const value = await c.getText();
+            found.push(new Found(t, value, '', bounds, false, ''));
+            values.push(value);
           }
         }
       }
       const pickers = found.slice();
       for (const t of TEXT_TYPES.concat(INPUT_TYPES)) {
         const editable = INPUT_TYPES.indexOf(t) >= 0;
-        const comps: Component[] | null = await this.driver.findComponents(scope(ON.type(t)));
+        const comps: Component[] | null = await this.driver.findComponents(scope.on(ON.type(t)));
+        counts.push((comps ?? []).length);
         for (const c of comps ?? []) {
           const b = await c.getBounds();
           const bounds = [b.left, b.top, b.right, b.bottom];
@@ -257,25 +293,34 @@ export class DriverLookupSource implements ScreenSource {
           const framed = pickerOf(new Found(t, text, '', bounds, false, ''), pickers) !== undefined;
           const key = t === 'Button' && text === '' && !framed ? await c.getId() : '';
           found.push(new Found(t, text, hint, bounds, focused, key));
+          if (editable) {
+            values.push(text);
+          }
         }
       }
-      await this.markPickerItems(scope, pickers, found);
-      await this.readControls(scope, window, found);
-      const wrapped = withWrapperKeys(found, await this.readWrappers(scope, found));
-      const named = withInnerKeys(wrapped, await this.readInnerKeys(scope, wrapped));
-      return lookupScreen(app, window, named, await this.keyboardShown(), this.words);
+      await this.markPickerItems(scope, pickers, found, counts);
+      await this.readControls(scope, window, found, counts);
+      const wrapped = withWrapperKeys(found, await this.readWrappers(scope, found, counts));
+      const named = withInnerKeys(wrapped, await this.readInnerKeys(scope, wrapped, counts));
+      const keyboard = await this.keyboardShown();
+      const read = lookupScreen(app, window, named, keyboard, this.words);
+      read.fingerprint = fingerprintOf(app, window, keyboard, counts, values);
+      return read;
     } catch (e) {
       return failure('failed', errorText(e as Object));
     }
   }
 
   // The Texts found that are within a picker on screen (same bounds as one the lookup within the picker finds).
-  private async markPickerItems(scope: (on: On) => On, pickers: Found[], found: Found[]): Promise<void> {
+  private async markPickerItems(scope: LookupScope, pickers: Found[], found: Found[], counts: number[]):
+    Promise<void> {
     for (const t of PICKER_TYPES) {
       if (!pickers.some((p: Found) => p.role === t)) {
         continue;
       }
-      for (const c of (await this.driver.findComponents(scope(ON.type('Text').within(ON.type(t))))) ?? []) {
+      const items: Component[] = (await this.driver.findComponents(pickerItems(scope, t))) ?? [];
+      counts.push(items.length);
+      for (const c of items) {
         const b = await c.getBounds();
         const bounds = [b.left, b.top, b.right, b.bottom];
         const f = found.find((x: Found) => x.role === 'Text' && !x.item && sameBounds(x.bounds, bounds));
@@ -286,21 +331,86 @@ export class DriverLookupSource implements ScreenSource {
     }
   }
 
+  // The same lookups as read(), in the same order, without the per-component properties except the bounds and text
+  // of pickers and fields: about a third of a read on the Mate. '' when it cannot tell (no window, our own window, a
+  // failed lookup).
+  async fingerprint(): Promise<string> {
+    try {
+      const w: UiWindow = await this.driver.findWindow({ active: true });
+      if (w === null || w === undefined) {
+        return '';
+      }
+      const app = await w.getBundleName();
+      if (app === this.ownBundle) {
+        return '';
+      }
+      const r = await w.getBounds();
+      const window = [r.left, r.top, r.right, r.bottom];
+      const scope = await this.scopeOf(app);
+      const within = (on: On): On => scope.on(on);
+      const counts: number[] = [];
+      const values: string[] = [scope.overlay];
+      const shown: string[] = []; // the picker types with a picker in the window
+      for (const t of PICKER_TYPES) {
+        const comps: Component[] = (await this.driver.findComponents(within(ON.type(t)))) ?? [];
+        counts.push(comps.length);
+        for (const c of comps) {
+          if ((await this.boundsIn(c, window)).length === 4) {
+            values.push(await c.getText());
+            shown.push(t);
+          }
+        }
+      }
+      for (const t of TEXT_TYPES.concat(INPUT_TYPES)) {
+        const comps: Component[] = (await this.driver.findComponents(within(ON.type(t)))) ?? [];
+        counts.push(comps.length);
+        if (INPUT_TYPES.indexOf(t) >= 0) {
+          for (const c of comps) {
+            if ((await this.boundsIn(c, window)).length === 4) {
+              values.push(await c.getText());
+            }
+          }
+        }
+      }
+      for (const t of PICKER_TYPES) {
+        if (shown.indexOf(t) >= 0) {
+          counts.push(((await this.driver.findComponents(pickerItems(scope, t))) ?? []).length);
+        }
+      }
+      counts.push(((await this.driver.findComponents(within(ON.checkable(true)))) ?? []).length);
+      counts.push(((await this.driver.findComponents(within(ON.type('Slider')))) ?? []).length);
+      counts.push(((await this.driver.findComponents(within(ON.type('Image').clickable(true)))) ?? []).length);
+      counts.push(((await this.driver.findComponents(keyedCommon(scope))) ?? []).length);
+      counts.push(((await this.driver.findComponents(keyedInButtons(scope))) ?? []).length);
+      return fingerprintOf(app, window, await this.keyboardShown(), counts, values);
+    } catch (e) {
+      return '';
+    }
+  }
+
   // Switches, check boxes and radios (any checkable type), sliders, and clickable images that have a developer key.
-  private async readControls(scope: (on: On) => On, window: number[], found: Found[]): Promise<void> {
-    for (const c of (await this.driver.findComponents(scope(ON.checkable(true)))) ?? []) {
+  private async readControls(scope: LookupScope, window: number[], found: Found[], counts: number[]):
+    Promise<void> {
+    const within = (on: On): On => scope.on(on);
+    const checkables: Component[] = (await this.driver.findComponents(within(ON.checkable(true)))) ?? [];
+    counts.push(checkables.length);
+    for (const c of checkables) {
       const bounds = await this.boundsIn(c, window);
       if (bounds.length === 4) {
         found.push(new Found(await c.getType(), '', '', bounds, false, await c.getId(), true, await c.isChecked()));
       }
     }
-    for (const c of (await this.driver.findComponents(scope(ON.type('Slider')))) ?? []) {
+    const sliders: Component[] = (await this.driver.findComponents(within(ON.type('Slider')))) ?? [];
+    counts.push(sliders.length);
+    for (const c of sliders) {
       const bounds = await this.boundsIn(c, window);
       if (bounds.length === 4) {
         found.push(new Found('Slider', await c.getText(), '', bounds, false, await c.getId()));
       }
     }
-    for (const c of (await this.driver.findComponents(scope(ON.type('Image').clickable(true)))) ?? []) {
+    const images: Component[] = (await this.driver.findComponents(within(ON.type('Image').clickable(true)))) ?? [];
+    counts.push(images.length);
+    for (const c of images) {
       const bounds = await this.boundsIn(c, window);
       const key = bounds.length === 4 ? await c.getId() : '';
       if (key !== '') {
@@ -309,16 +419,18 @@ export class DriverLookupSource implements ScreenSource {
     }
   }
 
-  // Only when an icon button without a key is on screen: the keyed custom components (__Common__), bounds first and
-  // the key only for one with an icon button's exact bounds (Calendar's form has 6 keyed, 2 of them wrappers).
-  private async readWrappers(scope: (on: On) => On, found: Found[]): Promise<Wrapper[]> {
+  // The keyed custom components (__Common__), counted for the probe; only when an icon button without a key is on
+  // screen, their bounds, and the key only for one with an icon button's exact bounds (Calendar's form has 6 keyed,
+  // 2 of them wrappers).
+  private async readWrappers(scope: LookupScope, found: Found[], counts: number[]): Promise<Wrapper[]> {
+    const keyed: Component[] = (await this.driver.findComponents(keyedCommon(scope))) ?? [];
+    counts.push(keyed.length);
     const bare = found.filter((f: Found) => f.role === 'Button' && f.text === '' && f.key === '');
     const out: Wrapper[] = [];
     if (bare.length === 0) {
       return out;
     }
-    const on = scope(ON.type('__Common__').id('.+', MatchPattern.REG_EXP));
-    for (const c of (await this.driver.findComponents(on)) ?? []) {
+    for (const c of keyed) {
       const b = await c.getBounds();
       const bounds = [b.left, b.top, b.right, b.bottom];
       if (bare.some((f: Found) => sameBounds(f.bounds, bounds))) {
@@ -328,15 +440,15 @@ export class DriverLookupSource implements ScreenSource {
     return out;
   }
 
-  // Only when an icon button is still without a key: the keyed components within buttons, bounds first and the key
-  // only for one that is the only keyed component inside an unnamed icon button.
-  private async readInnerKeys(scope: (on: On) => On, found: Found[]): Promise<Wrapper[]> {
+  // The keyed components within buttons, counted for the probe; their bounds only when an icon button is still
+  // without a key, and the key only for one that is the only keyed component inside such a button.
+  private async readInnerKeys(scope: LookupScope, found: Found[], counts: number[]): Promise<Wrapper[]> {
+    const comps: Component[] = (await this.driver.findComponents(keyedInButtons(scope))) ?? [];
+    counts.push(comps.length);
     const bare = found.filter((f: Found) => f.role === 'Button' && f.text === '' && f.key === '');
     if (bare.length === 0) {
       return [];
     }
-    const on = scope(ON.id('.+', MatchPattern.REG_EXP).within(ON.type('Button')));
-    const comps: Component[] = (await this.driver.findComponents(on)) ?? [];
     const inner: Wrapper[] = [];
     for (const c of comps) {
       const b = await c.getBounds();
@@ -349,6 +461,18 @@ export class DriverLookupSource implements ScreenSource {
       }
     }
     return inner;
+  }
+
+  // The app's window where UiTest supports it, and the open dialog or sheet (see LookupScope).
+  private async scopeOf(app: string): Promise<LookupScope> {
+    const scoped = (await this.driver.findComponent(ON.inWindow(app))) !== null;
+    const inApp = new LookupScope(scoped, app, '');
+    for (const t of OVERLAY_TYPES) {
+      if ((await this.driver.findComponent(inApp.on(ON.type(t)))) !== null) {
+        return new LookupScope(scoped, app, t);
+      }
+    }
+    return inApp;
   }
 
   // The component's bounds when it is inside the window, else [].

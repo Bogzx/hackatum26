@@ -3,11 +3,11 @@ import { abilityDelegatorRegistry, Driver } from '@kit.TestKit';
 import { fileIo } from '@kit.CoreFileKit';
 import { util } from '@kit.ArkTS';
 import { Want } from '@kit.AbilityKit';
-import { classifyField, ObserveError, RawNode, RawScreen } from 'blindfold_core';
+import { classifyField, NO_PARENT, ObserveError, RawNode, RawScreen } from 'blindfold_core';
 import { AGENT_BUNDLE } from '../../../main/ets/bus/Bus';
 import { LayoutRead, LayoutResult, layoutScreen, OWN_WINDOW } from '../uitest/LayoutScreen';
 import { DumpLayoutSource } from '../uitest/DumpLayoutSource';
-import { UiTestScreenReader } from '../uitest/UiTestScreenReader';
+import { ScreenProbe, ScreenSource, UiTestScreenReader } from '../uitest/UiTestScreenReader';
 
 // The UiTest screen reader: golden `uitest dumpLayout` files cut from the emulator (rawfile/uitest, synthetic demo
 // data and stock apps), then one live read of another app.
@@ -39,6 +39,53 @@ function sleep(ms: number): Promise<void> {
   return new Promise<void>((r) => {
     setTimeout(r, ms);
   });
+}
+
+// A screen of one text node; `sideways` puts it half outside the window (a page sliding in).
+function screenRead(text: string, fingerprint: string, sideways: boolean = false): LayoutRead {
+  const root: RawNode = { id: 0, role: 'root', text: '', hint: '', bounds: [0, 0, 360, 720], flags: [], parent: NO_PARENT };
+  const node: RawNode = {
+    id: 1, role: 'Text', text: text, hint: '', bounds: sideways ? [300, 100, 420, 140] : [10, 100, 200, 140],
+    flags: [], parent: 0
+  };
+  const screen: RawScreen = { kind: 'ok', app: CHAT, nodes: [root, node] };
+  const r = new LayoutRead(screen, ['root', 'Text|' + text + '#0'], false);
+  r.fingerprint = fingerprint;
+  return r;
+}
+
+// A window that has not drawn yet (a cold start): the root and nothing else.
+function emptyRead(fingerprint: string): LayoutRead {
+  const root: RawNode = { id: 0, role: 'root', text: '', hint: '', bounds: [0, 0, 360, 720], flags: [], parent: NO_PARENT };
+  const screen: RawScreen = { kind: 'ok', app: CHAT, nodes: [root] };
+  const r = new LayoutRead(screen, ['root'], false);
+  r.fingerprint = fingerprint;
+  return r;
+}
+
+// Full reads in order (the last one repeats), and a probe that tells the fingerprint of the screen as it is now.
+class ScriptedScreen implements ScreenSource, ScreenProbe {
+  reads: number = 0;
+  probes: number = 0;
+  private screens: LayoutRead[];
+  private now: string[];
+
+  constructor(screens: LayoutRead[], now: string[]) {
+    this.screens = screens;
+    this.now = now;
+  }
+
+  read(): Promise<LayoutResult> {
+    const r = this.screens[Math.min(this.reads, this.screens.length - 1)];
+    this.reads++;
+    return Promise.resolve(r);
+  }
+
+  fingerprint(): Promise<string> {
+    const f = this.now[Math.min(this.probes, this.now.length - 1)];
+    this.probes++;
+    return Promise.resolve(f);
+  }
 }
 
 export default function uiTestScreenTest() {
@@ -104,6 +151,46 @@ export default function uiTestScreenTest() {
       expect(r.kind).assertEqual('error');
       expect((r as ObserveError).code).assertEqual('no_window');
       expect((r as ObserveError).message).assertEqual(OWN_WINDOW);
+    });
+
+    // On the Mate a full read takes 1.5-4 s: a screen at rest is confirmed by the probe, not by a second read.
+    it('a_screen_at_rest_is_confirmed_by_the_probe_without_a_second_read', 0, async () => {
+      const src = new ScriptedScreen([screenRead('Hello', 'a')], ['a']);
+      const r = await new UiTestScreenReader(src, src).observe();
+      expect((r as RawScreen).nodes[1].text).assertEqual('Hello');
+      expect(src.reads).assertEqual(1);
+    });
+
+    // A screen that changed after it was read (a reply arriving) is read again: the planner never gets the old one.
+    it('a_screen_that_changed_after_the_read_is_read_again_not_published_stale', 0, async () => {
+      const src = new ScriptedScreen([screenRead('Loading', 'a'), screenRead('Reply', 'b')], ['b']);
+      const r = await new UiTestScreenReader(src, src).observe();
+      expect((r as RawScreen).nodes[1].text).assertEqual('Reply');
+      expect(src.reads).assertEqual(2);
+    });
+
+    // A page still sliding in is never taken as settled, whatever the probe says.
+    it('a_page_sliding_in_is_read_again_even_when_the_probe_matches', 0, async () => {
+      const src = new ScriptedScreen([screenRead('Page', 'a', true), screenRead('Page', 'b')], ['a', 'b']);
+      const r = await new UiTestScreenReader(src, src).observe();
+      expect(JSON.stringify((r as RawScreen).nodes[1].bounds)).assertEqual(JSON.stringify([10, 100, 200, 140]));
+    });
+
+    // A window still drawing reads as its root alone, and so does the probe: that is no screen to plan on, so it is
+    // read again until the app has drawn.
+    it('a_window_with_nothing_but_its_root_is_read_again_not_confirmed_by_the_probe', 0, async () => {
+      const src = new ScriptedScreen([emptyRead('e'), screenRead('Hello', 'h')], ['e', 'h']);
+      const r = await new UiTestScreenReader(src, src).observe();
+      expect((r as RawScreen).nodes.length).assertEqual(2);
+      expect((r as RawScreen).nodes[1].text).assertEqual('Hello');
+    });
+
+    // A source that cannot probe ('') settles by two equal full reads, as before.
+    it('without_a_probe_two_equal_reads_settle_the_screen', 0, async () => {
+      const src = new ScriptedScreen([screenRead('Hello', '')], ['']);
+      const r = await new UiTestScreenReader(src, src).observe();
+      expect((r as RawScreen).nodes[1].text).assertEqual('Hello');
+      expect(src.reads).assertEqual(2);
     });
 
     it('a_broken_dump_is_a_failed_read_not_an_empty_screen', 0, () => {
