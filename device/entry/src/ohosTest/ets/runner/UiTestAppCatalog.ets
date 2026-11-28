@@ -35,6 +35,12 @@ interface BmModule {
   abilityInfos?: BmAbility[];
 }
 
+// One entry of `bm dump -a -l`: a bundle and its label, resolved from its resources.
+interface BmLabel {
+  bundleName?: string;
+  label?: string;
+}
+
 interface BmApplication {
   label?: string;
 }
@@ -70,14 +76,35 @@ export function bundlesOf(dump: string): string[] {
   return names;
 }
 
+// Bundle name -> label from the output of `bm dump -a -l` (empty when bm resolves none).
+export function labelsOf(dump: string): Map<string, string> {
+  const labels = new Map<string, string>();
+  const start = dump.indexOf('[');
+  if (start < 0) {
+    return labels;
+  }
+  let entries: BmLabel[];
+  try {
+    entries = JSON.parse(dump.substring(start)) as BmLabel[];
+  } catch (e) {
+    return labels;
+  }
+  for (const e of entries) {
+    if (typeof e.bundleName === 'string' && typeof e.label === 'string' && e.label !== '' && !e.label.startsWith('$')) {
+      labels.set(e.bundleName, e.label);
+    }
+  }
+  return labels;
+}
+
 function isHome(a: BmAbility): boolean {
   return (a.skills ?? []).some((s: BmSkill) => (s.entities ?? []).indexOf(HOME_ENTITY) >= 0);
 }
 
 // The home-screen entry of `app` from the output of `bm dump -n <app>`, or undefined when it has none (a service,
 // a data provider). The entry module's main ability wins when it is a home-screen ability (Contacts' main ability
-// is Contacts, its other home-screen ability is the dialer). Labels in the dump are resource references, which the
-// test process cannot resolve: then the bundle name is the label.
+// is Contacts, its other home-screen ability is the dialer). Labels in this dump are mostly resource references;
+// launchables() takes the resolved ones from `bm dump -a -l`, and this label (else the bundle name) only without one.
 export function launchableOf(app: string, dump: string): Launchable | undefined {
   const start = dump.indexOf('{');
   if (start < 0) {
@@ -179,10 +206,11 @@ export class UiTestAppCatalog implements AppCatalog {
   private async launchables(): Promise<Launchable[]> {
     if (this.entries === undefined) {
       const found: Launchable[] = [];
+      const labels = labelsOf(await this.shell('bm dump -a -l'));
       for (const name of bundlesOf(await this.shell('bm dump -a'))) {
         const entry = launchableOf(name, await this.shell(`bm dump -n ${name}`));
         if (entry !== undefined) {
-          found.push(entry);
+          found.push(new Launchable(entry.app, entry.ability, labels.get(name) ?? entry.label));
         }
       }
       this.entries = found;
