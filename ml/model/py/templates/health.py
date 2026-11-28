@@ -404,7 +404,7 @@ def health_pharmacy_shop(g: Gen) -> Screen:
         brand = g.r.random()
         title = text(g.decoy()) if brand < 0.35 else text(w(g, "product"))
         s.add("Text", title, row, h=36, w=420, advance=False)
-        s.add("Text", text(("AMOUNT", g.amount())), row, x=480, w=200, h=36, advance=False)
+        s.add("Text", g.amount(), row, x=480, w=200, h=36, advance=False)  # a product's public price
         s.y += 42
         s.add("Text", w(g, "category"), row, h=28, w=300, advance=False)
         s.add("Button", w(g, "btn"), row, flags=["clickable"], x=520, w=160, h=40, advance=False)

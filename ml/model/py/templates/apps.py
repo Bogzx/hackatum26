@@ -8,7 +8,7 @@ from templates import template
 @template("launcher")
 def launcher(g: Gen) -> Screen:
     s = Screen("train.launcher")
-    s.add("Text", text(("DATE", g.time())), h=40)
+    s.add("Text", g.time(), h=40)  # the phone's clock
     grid = s.add("Grid", "", h=0, advance=False)
     for i, app in enumerate(g.r.sample(L.APP_NAMES + L.CHROME["en"][20:40], g.r.randint(8, 16))):
         app = g.decoy() if g.r.random() < 0.25 else g.pick([app])

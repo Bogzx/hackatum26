@@ -194,6 +194,7 @@ def rating(g: Gen) -> str:
 
 
 def money(g: Gen) -> Text:
+    """The user's money: a total, an order's amount."""
     return text(("AMOUNT", g.amount()))
 
 
@@ -270,7 +271,7 @@ def shop_catalogue(g: Gen) -> Screen:
             card_id = s.add("Column", "", grid, flags=["clickable"], x=x, w=316, h=200, advance=False)
             s.add("Text", product(g), card_id, x=x, w=316, h=36)
             s.add("Text", word(g, "badges") if g.r.random() < 0.6 else merchant(g), card_id, x=x, w=316, h=28)
-            s.add("Text", money(g), card_id, x=x, w=160, h=32, advance=False)
+            s.add("Text", g.amount(), card_id, x=x, w=160, h=32, advance=False)
             button(s, word(g, "buttons"), card_id, x=x + 172, w=144, h=48)
             if col == 0:
                 s.y = top
@@ -284,7 +285,7 @@ def shop_product(g: Gen) -> Screen:
     title(g, s, item if g.r.random() < 0.5 else word(g, "categories"))
     s.add("Image", "", h=240)
     s.add("Text", item, h=48)
-    s.add("Text", money(g), h=40, w=300, advance=False)
+    s.add("Text", g.amount(), h=40, w=300, advance=False)
     s.add("Text", word(g, "badges"), x=480, w=200, h=32)
     s.add("Text", ui["sold_by"] + merchant(g), h=32)
     button(s, word(g, "buttons"))
@@ -315,7 +316,7 @@ def shop_cart(g: Gen) -> Screen:
     for _ in range(g.r.randint(1, 4)):
         row = s.row(lst, flags=[], h=100)
         s.add("Text", product(g), row, w=420, h=36, advance=False)
-        s.add("Text", money(g), row, x=500, w=180, h=32, advance=False)
+        s.add("Text", g.amount(), row, x=500, w=180, h=32, advance=False)
         s.y += 40
         button(s, "−", row, x=32, w=56, h=48, advance=False)
         s.add("Text", str(g.r.randint(1, 6)), row, x=96, w=40, h=32, advance=False)
@@ -327,8 +328,9 @@ def shop_cart(g: Gen) -> Screen:
     if g.r.random() < 0.7:
         s.add("Text", text(ui["for"], ("NAME", g.name())), h=32)
         s.add("Text", house(g), h=32)
-    for lab in (ui["subtotal"], ui["fee"], ui["total"]):
-        pair_line(s, lab, money(g))
+    pair_line(s, ui["subtotal"], money(g))
+    pair_line(s, ui["fee"], g.amount())  # the shop's delivery price
+    pair_line(s, ui["total"], money(g))
     button(s, ui["checkout"])
     return s
 
@@ -437,7 +439,7 @@ def shop_receipt(g: Gen) -> Screen:
     s.add("Text", text(("DATE", g.date()), " ", ("DATE", g.time())), h=28)
     for _ in range(g.r.randint(2, 6)):
         qty = f"{g.r.randint(1, 4)} × " if g.r.random() < 0.5 else ""
-        pair_line(s, qty + product(g), money(g))
+        pair_line(s, qty + product(g), g.amount())
     pair_line(s, ui["tax"] + g.r.choice([" 7%", " 8%", " 19%", " 23%"]), money(g))
     pair_line(s, ui["total"], money(g))
     pair_line(s, ui["card"], card(g))
@@ -483,13 +485,13 @@ def shop_dialog(g: Gen) -> Screen:
         before, after = ui["cancel_body"]
         s.add("Text", text(before, ("ID", order_no(g)), after), h=64)
         if g.r.random() < 0.5:
-            pair_line(s, product(g), money(g))
+            pair_line(s, product(g), g.amount())
         labels = (ui["keep"], ui["cancel"])
     else:
         s.add("Text", ui["sub_q"], h=48)
         s.add("Text", text(("NAME", g.given()), ui["picker"]), h=64)
         for _ in range(2):
-            pair_line(s, product(g), money(g))
+            pair_line(s, product(g), g.amount())
         labels = (ui["decline"], ui["accept"])
     button(s, labels[0], w=300, advance=False)
     button(s, labels[1], x=380, w=300)

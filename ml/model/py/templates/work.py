@@ -304,7 +304,7 @@ def work_job_list(g: Gen) -> Screen:
         s.y += 38
         s.add("Text", w(g, "terms"), row, h=28, w=200, advance=False)
         if g.r.random() < 0.6:
-            s.add("Text", salary(g), row, x=260, w=428, h=28, advance=False)
+            s.add("Text", salary(g).s, row, x=260, w=428, h=28, advance=False)  # a job ad's public pay
         s.y += 36
         s.add("Text", text(("DATE", g.date())), row, h=28, w=200, advance=False)
         s.add("Button", w(g, "jobbtn"), row, flags=["clickable"], x=520, w=168, h=40, advance=False)
@@ -320,7 +320,7 @@ def work_job_detail(g: Gen) -> Screen:
     s.add("Text", employer(g), h=36)
     s.add("Text", f"{g.r.choice(L.CITIES)} · {w(g, 'terms')}", h=28)
     if g.r.random() < 0.6:
-        s.add("Text", salary(g), h=32)
+        s.add("Text", salary(g).s, h=32)  # a job ad's public pay
     for head in some(g, "section", 2, 3):
         s.add("Text", head, h=40)
         for b in some(g, "bullet", 1, 3):
