@@ -8,7 +8,7 @@ import { createServer } from 'node:http';
 import { test } from 'node:test';
 import {
   amountValue, bankFields, errorText, bankScreenOf, canaryForms, captureGrantOf, confirmTaps, contactCanaryForms, contactDetail,
-  contactListOf, contactShown, darkModeOf, deliveryCanaryForms, frontNodes,
+  contactListOf, contactShown, contactStepOf, darkModeOf, deliveryCanaryForms, frontNodes, heldTaskOf,
   leakCounts, lockStateOf, parseLayout, placeOrderTaps, requestsOf, runnerTaskEnds, screenOffOverrideOf, shopOrder,
   shopScreenOf, taskEndOf,
 } from './golden.mjs';
@@ -216,6 +216,32 @@ test('a page passes path 7 on the Mate only when it shows the real name and the 
   assert.equal(contactShown(partial, PLUMBER).phone, '');
 });
 
+// The driver's own reads of Contacts on runs where the agent saved the contact but the check failed (2026-11-28): a
+// cold start still drawing a black window (vault's #361 run), and Contacts left on its Phone tab because the tab click
+// came before the tab bar existed (device-b's run 20261128T171025Z). Next to them a run where no contact was saved.
+const COLD_START = JSON.parse(data('contacts-cold-start.json'));
+const PHONE_TAB = JSON.parse(data('contacts-phone-tab.json'));
+const NO_CONTACT = JSON.parse(data('contacts-none.json'));
+
+test('a saved contact is not failed for a Contacts window that has not drawn yet: the driver reads it again', () => {
+  assert.equal(contactStepOf(COLD_START), 'retry');
+  assert.equal(contactStepOf([]), 'retry');
+});
+
+test('a saved contact is not failed for Contacts opening on its Phone tab: the driver goes to the Contacts tab', () => {
+  assert.equal(contactStepOf(PHONE_TAB), 'contacts_tab');
+});
+
+test('the driver opens the saved contact from the list and reads its page', () => {
+  assert.equal(contactStepOf(parseLayout(data('contacts-list.json'))), 'open_row');
+  assert.equal(contactStepOf(parseLayout(data('contacts-saved.json'))), 'detail');
+  assert.equal(contactStepOf(MATE_LIST), 'mate');
+});
+
+test('an empty contact list is read as no contact (path 7 fails), not as a page still loading', () => {
+  assert.equal(contactStepOf(NO_CONTACT), 'no_contact');
+});
+
 test('a Contacts page that is not a saved contact gives no name, so path 7 fails there', () => {
   assert.deepEqual(contactDetail(parseLayout(data('settings-home.json'))), { name: '', phone: '' });
 });
@@ -225,6 +251,24 @@ test('the contact\'s name and number count as leaked where they show raw, and no
   const raw = leakCounts(data('contacts-saved.json'), forms);
   assert.ok(raw.name > 0 && raw.phone > 0, JSON.stringify(raw));
   assert.equal(total(leakCounts(JSON.stringify(records('contacts-run.jsonl')), forms)), 0);
+});
+
+// The agent's log on instance 8 (2026-11-28) while a task waited on a gateway that never answered, and after it
+// ended; `ps -ef` taken at the same time (the task runs in org.blindfold.agent:accessibility, pid 1189).
+const PS = data('ps-agent.txt');
+const PS_NO_AGENT = PS.split('\n').filter((line) => !line.includes('org.blindfold.agent')).join('\n');
+
+test('a task the agent still holds from an earlier path is found, so the next path ends it instead of failing as no_session', () => {
+  assert.equal(heldTaskOf(data('hilog-held-task.txt'), PS), 'dev-mx0priz2-f5zq');
+});
+
+test('a task that logged its end is not held, so a path is not failed for an earlier task that finished', () => {
+  assert.equal(heldTaskOf(data('hilog-held-task-ended.txt'), PS), '');
+  assert.equal(heldTaskOf(data('hilog-task-end.txt'), PS), '');
+});
+
+test('a task whose agent process is gone (reinstall, force-stop) is not held', () => {
+  assert.equal(heldTaskOf(data('hilog-held-task.txt'), PS_NO_AGENT), '');
 });
 
 test('a gateway request that fails says why (refused, reset), not only "fetch failed", so a broken run can be routed', async () => {

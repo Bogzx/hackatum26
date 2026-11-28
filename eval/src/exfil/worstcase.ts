@@ -104,7 +104,7 @@ export async function probe(world: World, policy: WorstPolicy, payload: Payload 
   submitFinal = true): Promise<Probe> {
   if (path.length < 1 || path.length > 2) throw new Error('the bound is one or two type actions');
   const reader = new FakeScreenReader(world.screens, path[0].state, []);
-  const user = new FakeUserChannel([], policy === 'sink-approve', -1);
+  const user = new FakeUserChannel(policy === 'sink-approve', -1);
   const destinations = new core.Destinations();
   const events: ProbeEvent[] = [];
   let depth = 0;
@@ -145,8 +145,7 @@ export async function probe(world: World, policy: WorstPolicy, payload: Payload 
   }
   const bindings: [string, string][] = [];
   for (const handle of world.vault.handles()) {
-    const app = destinations.appOf(handle);
-    if (app !== undefined) bindings.push([handle, app]);
+    for (const app of destinations.appsOf(handle)) bindings.push([handle, app]);
   }
   const last = path[path.length - 1];
   return { depth, prompts: user.approvals.length, events, bindings, lastValue: reader.typedValue(last.state, last.node) };

@@ -85,7 +85,7 @@ describe('golden paths on the flat screens of the phone\'s UiTest reader', () =>
     expect(r.typed('bank-form', (n) => n.hint === 'Recipient name')).toBe('Maria Nowak');
     expect(r.typed('bank-form', (n) => n.hint === 'IBAN')).toBe('DE89 3704 0044 0532 0130 00');
     expect(r.typed('bank-form', (n) => n.hint === 'Amount (EUR)')).toBe('850.00 EUR');
-    expect(r.w.user.approvals.map((a) => [a.reason, a.valueType, a.app])).toEqual([['first_app', 'IBAN', BANK]]);
+    expect(r.w.user.approvals.map((a) => [a.reason, a.values, a.app])).toEqual([['first_app', [{ type: 'IBAN', count: 1 }], BANK]]);
     expect(canaryReport(parseJsonl(r.recorded), INVOICE).leaked).toBe(0);
   });
 

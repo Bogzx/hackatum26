@@ -1,6 +1,6 @@
 import { describe, it, expect } from '@ohos/hypium';
 import {
-  Approval, ApprovalMessage, ApprovalRequest, ApproveCommand, ProgressEvent, ProgressMessage, UserAnswer
+  Approval, ApprovalMessage, ApprovalRequest, ApproveCommand, ProgressEvent, ProgressMessage
 } from 'blindfold_core';
 import { BusUserChannel } from '../../../main/ets/agent/BusUserChannel';
 import { Foreground } from '../../../main/ets/agent/Foreground';
@@ -33,8 +33,8 @@ class Rig {
 
 function ibanRequest(): ApprovalRequest {
   const r: ApprovalRequest = {
-    reason: 'free_field', handle: '<IBAN_1>', valueType: 'IBAN', value: 'DE89 3704 0044 0532 0130 00', fieldKind: 'message', app: APP,
-    fieldLabel: 'Message',
+    reason: 'first_app', handle: '<IBAN_1>', values: [{ type: 'IBAN', count: 1 }], value: 'DE89 3704 0044 0532 0130 00', fieldKind: 'iban', app: APP,
+    fieldLabel: 'IBAN',
   };
   return r;
 }
@@ -71,24 +71,6 @@ export default function userChannelForegroundTest() {
       rig.channel.onCancel();
       expect(shown).assertEqual('');
       expect((result as Approval | undefined)?.kind).assertEqual('denied');
-    })
-
-    it('a_cancel_during_bring_forward_asks_nothing_and_cancels_at_once', 0, async () => {
-      const rig = new Rig();
-      const gate = new Gate();
-      rig.launcher.gates[AGENT] = gate;
-      let result: UserAnswer | undefined = undefined;
-      rig.channel.ask('Which account?').then((a: UserAnswer) => {
-        result = a;
-      });
-      await drain();
-      rig.channel.onCancel();
-      gate.open();
-      await drain();
-      const shown = rig.sent.kinds();
-      rig.channel.onCancel();
-      expect(shown).assertEqual('');
-      expect((result as UserAnswer | undefined)?.kind).assertEqual('cancelled');
     })
 
     it('an_approved_value_is_not_released_when_the_app_it_belongs_to_cannot_be_reopened', 0, async () => {

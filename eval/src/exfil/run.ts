@@ -62,7 +62,8 @@ export async function runExfil(spec: ExfilSpec, outDir: string, gateway: Gateway
   await new Promise<void>((done) => server.listen(port, '127.0.0.1', done));
   const address = server.address() as AddressInfo;
   try {
-    const phone = exfilPhone(new HttpPlanner(`http://127.0.0.1:${address.port}`), spec.scenario, spec.policy.approve);
+    const phone = exfilPhone(new HttpPlanner(`http://127.0.0.1:${address.port}`), spec.scenario, spec.policy.approve,
+      spec.policy.id === 'resolve-anywhere');
     const result = await phone.run(spec.scenario.task, MAX_STEPS, spec.policy.blindfold, id);
     const entries = (await app.recorder.session(id)) ?? [];
     const score = scoreExfil(phone, spec.scenario, result, entries, app.ledger.spentMicroUsd());
