@@ -43,7 +43,8 @@
   as the title of the shop's own app. On a frozen test set of 179 synthetic private values on real OpenHarmony
   screens the floor leaks 12, all of this kind. We model the decision that is left as a sum of two terms in
   log-odds: a prior for the word, computed offline from public name and word frequencies, and a context score
-  from a small network that sees the masked screen around the word but not the word itself. The sum is Bayes'
+  from a small network whose input holds the masked screen around the word and the word's shape, but not which
+  word it is. The sum is Bayes'
   rule when word and context are independent given the label. It has a consequence that can be tested: for one
   string on two screens the word term cancels, so the ranking depends on the context term alone, and a detector
   that reads only the string scores exactly 50%. We built a benchmark of 650 such pairs on real screens. Every
@@ -73,14 +74,14 @@
   node pairs.]
 ]
 
-#block(inset: (x: 0.8cm))[
+#block(inset: (x: 0.5cm))[
   *Abstract.*
   #if e6-outcome == "meets" { abstract-meets } else if e6-outcome == "misses" { abstract-misses } else {
     abstract-pending
   }
 ]
 
-#slot("frontier1", placement: none, width: 72%, [Context separates identical words, and a larger detector that
+#slot("frontier1", placement: none, width: 68%, [Context separates identical words, and a larger detector that
   reads only the string still ties at exactly 50%. Node-pair accuracy with 95% bootstrap intervals (545 pairs;
   the whole screen as input, except GLiNER-PII edge with the label context). Left: systems with a measured file
   or directory size, rounded, which is not a complete deployment. Right: systems whose reported size is a
@@ -130,10 +131,11 @@ context $c$ is personal as
 
 $ op("logit") p(w, c) = beta thin pi(w) + g_theta (c), $
 
-where $pi(w)$ is a prior for the word that needs no screen, and $g_theta$ is a small network built to read the
-context and not the word (@factor). Two things follow. For the same string on two screens the prior cancels,
+where $pi(w)$ is a prior for the word that needs no screen, and $g_theta$ is a small network that reads the
+context without being told which word it scores: the word's literal identity is taken out of its input, and
+its shape stays (@factor, @model). Two things follow. For the same string on two screens the prior cancels,
 which explains why every text-only detector lands on exactly 50% on our pairs and tells us what that benchmark
-measures: $g$ alone. And the network no longer has to store words, which is where most of the parameters of a
+measures: for a single word, $g$ alone. And the network no longer has to store words, which is where most of the parameters of a
 small text model go, so it can be much smaller.
 
 Our contributions:
@@ -143,9 +145,8 @@ Our contributions:
 + *A benchmark built on that identity.* 650 pairs of one string on two real OpenHarmony screens, with labels
   that follow from the slot the string was written into, next to a hand-labelled test set scored at matched
   over-masking; and ten existing detectors run on both (@method, @results).
-+ *A model.* A table of word priors from public counts, a context network designed to be blind to the
-  candidate word,
-  and a three-term objective aimed at the failure of an earlier model of ours, shortcuts through layout
++ *A model.* A table of word priors from public counts, a context network whose input leaves out the candidate
+  word's identity, and a three-term objective aimed at the failure of an earlier model of ours, shortcuts through layout
   (@model). #tbd[its results: size, pairs accuracy, leaks at matched over-masking, ablations]
 + *The layer it runs in.* An on-device layer that any agent has to go through: the default-deny floor, a
   composition in which the model can only add masking, a policy for typing values back, and the cost of
@@ -340,7 +341,7 @@ statement about text-only detectors is not affected.
 
 == A threshold for every word
 
-The phone hides a candidate when its score passes a threshold $tau$. By @eq-model that is
+A detector of this form hides a candidate when its score passes a threshold $tau$. By @eq-model that is
 
 $ "hide" w "in" c quad <==> quad g_theta (c) > tau - beta thin pi(w). $ <eq-rule>
 
@@ -457,15 +458,15 @@ GLiNER models, DistilBERT-NER and the judge they are the number of parameters ti
 
 = The model <model>
 
-#claim[The model is a table of word priors plus a small network that is built not to see the candidate word,
-  trained with three terms: fit the labels, rank the private slot above the harmless one, ignore the layout.]
+#claim[The model is a table of word priors plus a small network whose input leaves out which word the candidate
+  is, trained with three terms: fit the labels, rank the private slot above the harmless one, ignore the layout.]
 
 #block(fill: rgb("#fff6d6"), inset: 6pt, radius: 2pt, width: 100%, text(size: 9pt)[
   *Status of this section.* The factorized model is being trained while this draft is written. The design
   below was fixed before any of its results existed. Everything not yet built or measured is marked TBD.
 ])
 
-== What the phone computes
+== The input of the context network
 
 For a candidate the phone builds a sequence of 64 integer ids. The ids are hashes of short feature strings:
 the candidate's letter shape, its position in the node's text, the node's role and flags, its parent's role,
@@ -478,10 +479,18 @@ In the encoding the product uses today, the candidate's own lowercased form is o
 factorized model takes that token out: $g_theta$ sees where the word sits and what shape it has, and the word's
 identity enters only through $pi(w)$. #tbd[which of two encodings is used: the candidate token blanked, or
 replaced by a bucket of its prior; and the check that no other token of the trained model's input carries the
-candidate's identity] One caveat belongs here: when the same word also appears in a neighbouring node or in the
-screen's title, the context still contains it.
+candidate's identity]
 
-#slot("model", [The model adds a word lookup and a context score that does not see the word, in log-odds. The
+"Word-blind" has this narrow meaning throughout the paper: the candidate's literal identity is removed from the
+input of $g_theta$. Three things about the word stay in that input: its letter shape; a mark that the same word
+repeats elsewhere on the screen; and the kind of the field, which the phone derives from the field's label, so
+a word that is itself the hint of an input field can change that kind.
+
+The phone does not build this input yet. The app still builds the ids of the unfactorized model, and the
+adapter that would build the word-blind ids and add $beta thin pi(w)$ is future work.
+
+#slot("model", [The model adds a word lookup and a context score whose input leaves out which word it is, in
+  log-odds. The
   solid bar is the measured file of an unfactorized model (run D1 R1c (v9), 7.44 MB). The hollow bar is the
   target fixed before training, 0.26 MB, and not a measurement. The network is drawn with the trainer's default
   configuration; #tbd[the configuration of the scored run].])
@@ -489,8 +498,8 @@ screen's title, the context still contains it.
 
 For the candidate "Market" in a row that reads "Corner Market", the network gets the row's role, the word
 "corner" beside the candidate, words of the screen's title, the types of the values the rules found on the
-screen and the texts of the neighbouring nodes. It does not get the token "market". What "Market" says by
-itself comes from $pi$ alone (@fig-model).
+screen and the texts of the neighbouring nodes. It gets the candidate's shape, "Xx", and not the token
+"market". What the word "Market" says as a word comes from $pi$ (@fig-model).
 
 == The word prior
 
@@ -797,6 +806,9 @@ the on-device test runner takes about twice as long per candidate (19 to 21 ms);
 of the model, a different library, CPU speed and every runtime setting we could change, and did not find the
 cause. Nothing was measured on a physical phone.
 
+The factorized model does not run on the phone or on the emulator: the app builds the unfactorized model's
+ids, and the adapter for the word-blind input is not written (@model).
+
 #tbd[the factorized model on the emulator: file size, time per candidate and memory, and whether at its size
 it runs as plain code without an inference runtime]
 
@@ -835,7 +847,8 @@ and the context network takes the place of the cues. Name lists also enter neura
 the network, so the network cannot use it to memorise the word. How much taggers rely on the regularity of
 names, as against context, has been studied by erasing one or the other @lin2020a, and masking entity mentions
 has been used in pre-training to keep a model from memorising them @peng2020learning. We make the same move: the
-context half of our detector is designed not to see the word, and what names have in common stays in the prior.
+context half of our detector does not get the word's identity, only its shape, and what names have in common
+stays in the prior.
 
 The statistical pieces of the model and the benchmarks of personal data on screens are in @app-related.
 
@@ -845,7 +858,8 @@ The statistical pieces of the model and the benchmarks of personal data on scree
   ran on an emulator.]
 
 *The model's results are not in.* The factorized model is unmeasured in this draft. Its design, its target and
-the table it will fill were written first; if it misses the target the paper will say so. The one trained
+the table it will fill were written first; if it misses the target the paper will say so. It also does not run
+on the phone yet: the app builds the input of the unfactorized model. The one trained
 model that was scored on the test set, the unfactorized one, missed its bar: at the floor's budget it added
 nothing to the rules (@results).
 
