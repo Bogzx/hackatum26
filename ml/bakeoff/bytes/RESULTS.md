@@ -24,7 +24,7 @@ Selection rule, written before the sweep was scored: `SELECTION.md`.
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | floor (today, rules only) | - | not measured | - | 4/63 | 4/76 | 3/7 | 88/571 | none | 4/63 | 4/76 (3/7) at 88/571 | 72.4 (912/1260) | 77.1 (1172/1520) at +0/11420 | - | - |
 | D1 held-out reference (LEADERBOARD.md) | 7.46 MB onnx | 10.8 (10.3 ‡) | 97.1 [96.2, 98.0] | 2/63 | 2/76 | 1/7 | 105/571 | 0.013653790578246117 | 2/63 | 2/76 (1/7) at 112/571 | 73.0 (920/1260) | 77.6 (1180/1520) at +0/11420 | 0.9571 | 0.9594 |
-| ho5-bx-b1024-d32-s0 | 83.8 KB | not measured | 97.2 [96.5, 98.0] | 1/63 | 1/76 | 1/7 | 105/571 | 0.008741751313209534 | 1/63 | 1/76 (1/7) at 122/571 | 74.2 (935/1260) | 78.6 (1195/1520) at +11/11420 | 0.9588 | 0.9603 |
+| ho5-bx-b1024-d32-s0 | 83.8 KB | 1.8 ‡ | 97.2 [96.5, 98.0] | 1/63 | 1/76 | 1/7 | 105/571 | 0.008741751313209534 | 1/63 | 1/76 (1/7) at 122/571 | 74.2 (935/1260) | 78.6 (1195/1520) at +11/11420 | 0.9588 | 0.9603 |
 | ho5-bx-b2048-d24-s0 | 86.1 KB | 1.7 ‡ | 96.8 [95.9, 97.7] | 2/63 | 2/76 | 2/7 | 105/571 | 0.0008825461845844984 | 2/63 | 2/76 (2/7) at 108/571 | 72.8 (917/1260) | 77.4 (1177/1520) at +11/11420 | 0.9634 | 0.9616 |
 | ho5-bx-b2048-d24-s2 | 86.1 KB | not measured | 94.6 [93.3, 95.8] | 3/63 | 3/76 | 2/7 | 105/571 | 0.0025151430163532495 | 2/63 | 2/76 (2/7) at 128/571 | 74.0 (932/1260) | 78.4 (1192/1520) at +11/11420 | 0.9572 | 0.9547 |
 | ho5-bx-b2048-d32-s0 | 118.6 KB | 1.8 ‡ | 96.1 [95.1, 97.1] | 2/63 | 2/76 | 2/7 | 105/571 | 0.0021265875548124313 | 2/63 | 2/76 (2/7) at 111/571 | 73.7 (928/1260) | 78.2 (1188/1520) at +11/11420 | 0.9684 | 0.9628 |
@@ -38,6 +38,22 @@ Selection rule, written before the sweep was scored: `SELECTION.md`.
 | ho5-bx-ngrams-b4096-d32-s0 | 188.2 KB | not measured | 96.3 [95.3, 97.2] | 2/63 | 2/76 | 2/7 | 105/571 | 0.0008018631488084793 | 2/63 | 2/76 (2/7) at 115/571 | 73.3 (923/1260) | 77.8 (1183/1520) at +4/11420 | 0.9629 | 0.9567 |
 | ho5-bx-cd3-b4096-d32-s0 | 188.2 KB | not measured | 96.9 [96.0, 97.7] | 2/63 | 2/76 | 2/7 | 105/571 | 0.0032933924812823534 | 2/63 | 2/76 (2/7) at 119/571 | 72.6 (915/1260) | 77.3 (1175/1520) at +11/11420 | 0.9602 | 0.9502 |
 | ho5-bx-cd5-b4096-d32-s0 | 188.2 KB | not measured | 97.0 [96.1, 97.9] | 2/63 | 2/76 | 2/7 | 105/571 | 0.006026900373399258 | 2/63 | 2/76 (2/7) at 115/571 | 72.9 (919/1260) | 77.6 (1179/1520) at +4/11420 | 0.9629 | 0.9529 |
+
+## For masker: scoring a frozen BX run on a set I never read
+
+The frozen run, its threshold (full precision) and the sha256 of its `bx.packed.npz` are in the "Frozen" section
+below. On the 4090 pod (`/workspace/bakeoff-bytes`, `prep/` holds the key table the run was trained with):
+```
+cd /workspace/bakeoff-bytes/repo/ml/model/js
+npx tsx src/ids-cli.ts <screens.jsonl> /tmp/set                      # meta (and ids) at this copy's core, f1b50e2
+npx tsx ../../bakeoff/bytes/keys-cli.ts <screens.jsonl> /tmp/set     # the same rows' keys
+cd /workspace/bakeoff-bytes
+/root/ml-model/venv/bin/python repo/ml/bakeoff/bytes/bx.py predict --prep prep --run runs/<run> --packed \
+  --keys /tmp/set.keys.jsonl --meta /tmp/set.meta.jsonl --nodes <nodes.jsonl> --out <pred.jsonl>
+```
+Keys the run never saw get vectors from their bytes; no retraining. If the scoring core is the 00:00 freeze commit
+instead of f1b50e2, the candidates can differ: rerun both CLIs from a copy at that commit (and the threshold must be
+re-picked on realdev at that commit's floor + 17).
 
 ## Commands
 
@@ -140,4 +156,28 @@ only and 8192x64: 25%). At 0.1% FPR they are level or behind (2 to 10% vs 8.0%).
 0.79 to 0.93): BX knows a seen-harmless common word ("silver") mostly by its bytes and needs the context more than it
 uses it. The byte n-grams are what lift unseen words (whole-word hash only: 0.646; with n-grams: 0.899).
 
-LANGUAGE (pending: D1 and BX trained without Polish, scored on Polish dev rows)
+### Unseen language: trained without Polish, scored on Polish dev rows (the bet's own claim; it does not hold)
+
+D1 (4x128, D1's ship augmentations) and BX (2048x32) trained on data-v13 train rows whose screen is not Polish
+(2,522,256 of 2,942,150; all families, real negatives kept; `data-nopl/train.keep-nopl.bin`, from the train meta's
+`lang`), seed 2 for both, scored by `compare.py --heldout-lang pl` on all data-v13 dev rows. For reference, the two
+held-out-five runs that did train on Polish.
+
+| run | slice | AUC | recall @ FPR 0.1% | recall @ FPR 1% |
+|---|---|---|---|---|
+| nopl-d1-s2 | other languages (52004 pos) | 0.9967 | 78.2% | 95.4% |
+| nopl-d1-s2 | lang=pl (11911 pos) | 0.9616 | 32.2% | 56.3% |
+| nopl-bx-b2048-d32-s2 | other languages (52004 pos) | 0.9903 | 43.0% | 81.7% |
+| nopl-bx-b2048-d32-s2 | lang=pl (11911 pos) | 0.9104 | 9.9% | 34.5% |
+| d1-ho5-ref-with-pl | other languages (52004 pos) | 0.9937 | 43.5% | 87.8% |
+| d1-ho5-ref-with-pl | lang=pl (11911 pos) | 0.9931 | 47.5% | 85.4% |
+| bx-ho5-b2048-d32-s0-with-pl | other languages (52004 pos) | 0.9871 | 33.2% | 83.2% |
+| bx-ho5-b2048-d32-s0-with-pl | lang=pl (11911 pos) | 0.9872 | 46.4% | 78.3% |
+
+devpairs-v2 node %: D1 without Polish 97.1, BX without Polish 92.3.
+
+Reading: BX does **not** carry over to an unseen language better than D1; it carries over worse (Polish AUC 0.910 vs
+0.962, recall at 1% FPR 34% vs 56%). Not tested, a guess: BX leans on the candidate's own bytes more than D1 does
+(the in-family unseen-word gap above points the same way), and Polish bytes are far from English and German ones.
+One seed each; BX seed 0 is queued to check it is not the weak seed (BX's seed 2 was also
+the low devpairs seed on the held-out-five split).

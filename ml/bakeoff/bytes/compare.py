@@ -43,7 +43,7 @@ def main() -> None:
     ]
     if a.heldout_lang:
         lang = np.array([m["lang"] == a.heldout_lang for m in meta])
-        slices = [("trained languages", ~lang), (f"lang={a.heldout_lang} (not trained on)", lang)]
+        slices = [("other languages", ~lang), (f"lang={a.heldout_lang}", lang)]
     print("| run | slice | AUC | recall @ FPR 0.1% | recall @ FPR 1% |")
     print("|---|---|---|---|---|")
     for spec in a.runs:
