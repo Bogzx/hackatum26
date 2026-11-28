@@ -122,7 +122,8 @@ Each step (`TaskRun.step`, then `TaskRun.act`):
 
 1. Observe with `screen.observe()`. `A11yScreenReader` walks the active window breadth-first (at most 400 nodes, 4 s
    timeout) and refuses its own bundle's window. It stores the live elements in `ScreenCache` under a new
-   generation. If the first read fails, the loop retries once after 500 ms, then ends `failed` / `observe_failed`.
+   generation. A failed read is retried after 500 ms: a timeout (the app is still starting) up to 4 reads in all,
+   any other error once. Then the task ends `failed` / `observe_failed`.
 2. Mask with `maskScreen(raw, vault, words)` in `core/src/masker.ts` (Blindfold off: `unmaskedScreen`, which still
    blanks password fields). The rules in `core/src/rules/` find typed spans first: email, URL, IBAN (mod-97 and
    country length), card (Luhn), amount, date, phone, codes, digit runs. Each span becomes a handle from

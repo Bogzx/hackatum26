@@ -8,6 +8,7 @@ import { ActionPerformer, AppCatalog, Clock, DeviceAction, Planner, ProgressEven
 import { Destinations, displayText, restoreType } from './restore';
 import {
   ActionOutcome,
+  ObserveErrorCode,
   ObserveResult,
   RawNode,
   RawScreen,
@@ -26,6 +27,10 @@ import { Action, AppEntry, Blindfold, PlanRequest, PROTOCOL, Screen, StepOutcome
 export const MAX_STEPS: number = 30;
 export const MAX_INVALID_IN_A_ROW: number = 3;
 export const OBSERVE_RETRY_MS: number = 500;
+// Screen reads before observe_failed: a timeout means the app is still starting (a cold start can outlast two
+// reads), any other error gets one retry.
+export const OBSERVE_ATTEMPTS: number = 4;
+const OBSERVE_ATTEMPTS_OTHER: number = 2;
 export const SETTLE_MS: number = 400;
 // The planner's thought is kept as the step's note: its only memory of what it read on earlier screens.
 export const MAX_THOUGHT_NOTE: number = 500;
@@ -101,7 +106,7 @@ class TaskRun {
     }
     this.progress(step, 'observe', '');
     let observed: ObserveResult = await this.deps.screen.observe();
-    if (observed.kind === 'error') {
+    for (let reads = 1; observed.kind === 'error' && reads < observeAttempts(observed.code); reads++) {
       await this.deps.clock.sleep(OBSERVE_RETRY_MS);
       observed = await this.deps.screen.observe();
     }
@@ -280,6 +285,10 @@ class TaskRun {
 function continueLoop(): StepDone {
   const r: StepDone = { kind: 'continue' };
   return r;
+}
+
+function observeAttempts(code: ObserveErrorCode): number {
+  return code === 'timeout' ? OBSERVE_ATTEMPTS : OBSERVE_ATTEMPTS_OTHER;
 }
 
 // A step's note when something happened besides the action: that first, then the planner's thought, cut to fit
