@@ -1,0 +1,41 @@
+org.blindfold.agent:
+{
+    "applicationInfo": {
+        "label": "$string:app_name"
+    },
+    "entryModuleName": "entry",
+    "hapModuleInfos": [
+        {
+            "moduleName": "entry",
+            "mainElementName": "EntryAbility",
+            "abilityInfos": [
+                {
+                    "name": "EntryAbility",
+                    "skills": [
+                        {
+                            "actions": [
+                                "ohos.want.action.home"
+                            ],
+                            "domainVerify": false,
+                            "entities": [
+                                "entity.system.home"
+                            ],
+                            "permissions": [],
+                            "uris": []
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "moduleName": "entry_test",
+            "mainElementName": "TestAbility",
+            "abilityInfos": [
+                {
+                    "name": "TestAbility",
+                    "skills": []
+                }
+            ]
+        }
+    ]
+}
