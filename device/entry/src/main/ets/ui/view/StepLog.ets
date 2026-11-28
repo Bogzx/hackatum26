@@ -5,14 +5,14 @@ import { Strings } from '../strings';
 import { Theme } from './Theme';
 
 function toneInk(tone: Tone): string {
-  if (tone === 'success') {
+  if (tone === 'success' || tone === 'protected') {
     return Theme.accent;
   }
   return tone === 'danger' ? Theme.danger : Theme.text;
 }
 
 function toneSurface(tone: Tone): string {
-  if (tone === 'success') {
+  if (tone === 'success' || tone === 'protected') {
     return Theme.successSurface;
   }
   return tone === 'danger' ? Theme.dangerSurface : Theme.surface;
