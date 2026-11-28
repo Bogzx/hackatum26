@@ -121,11 +121,40 @@ training screens: only 10 of 600 are. On the 590 that are not, s100pc catches 89
 `testset:overlap --dir devhard` gate flags 99 of 145 train chunks, because the generator and devhard both build names
 from common words. devhard is not one of the three gates, and the other bets' data was not checked either.
 
-## Open: trees or data?
+## Trees or data?
 
-The D1 reference was trained on ml-model's `data-v13`; these trees on newer screens (label audit #299, today's
-templates). `ctrl_d1.sh` trains D1 (same recipe, seed 2) on exactly the trees' rows. It is queued for a GPU slot and
-**has not finished**. Until it has, the gap to D1 above mixes model and data.
+`ctrl_d1.sh` trained D1 (same recipe, seed 2, one run per variant) on exactly the rows the trees see: same screens, same
+negative sampling, ho5 without the five held-out families, all with every family. Scored with `ml/bakeoff/score.sh` at
+the pin f1b50e2, budget 105. One seed of D1 against three of the trees, so differences under about a point of AUC are
+noise.
+
+| system | held-out AUC (pooled) | recall at 0.1% / 0.5% / 1% FPR | devhard recall, excl. clock times | realdev leaked, excl. clock times |
+|---|---|---|---|---|
+| D1 reference (data-v13) | 0.9571 | 8.3 / 18.2 / 26.1 | 73.0 | 2/63 |
+| D1 control (tree rows) | 0.9604 | 5.3 / 23.7 / 35.5 | 72.5 | 1/63 |
+| s100pc (trees), seed 0 | 0.9685 | 11.0 / 30.3 / 43.3 | 87.2 | 0/63 |
+
+Training D1 on the trees' rows moves it by +0.003 AUC and -0.5 devhard points, so the data is not what separates the
+two. On the same rows the trees are ahead by +0.008 AUC, +15 devhard points and about 7 points of recall at 1% FPR on
+the held-out families. The gap to D1 is the model, not the data. At 0.1% FPR on unseen families the control is below
+the old reference and the trees are 3 points above it, which one seed cannot separate. The trees' devhard figure
+varies by up to 8 points across seeds (87.2 / 92.1 / 91.5), so "ahead by 15" is firm against D1 but not a ranking of
+tree seeds.
+
+## Seeds of s100pc
+
+Same data and parameters, only `--seed` changes. Pin f1b50e2, budget 105, scored by `score.sh`.
+
+| seed | realdev leaked, excl. clock times | realdev leaked, all types | held-out AUC | devhard recall % |
+|---|---|---|---|---|
+| 0 (registered) | 0/63 | 0/76 | 0.9685 | 87.2 |
+| 1 | 0/63 | 0/76 | 0.9652 | 92.1 |
+| 2 | 0/63 | 0/76 | 0.9680 | 91.5 |
+
+Realdev is 0/63 on all three seeds, so unlike E9 it does not rest on one lucky seed. Three seeds is still a small
+sample, and the budget here is the pin's (105 harmless words, which is floor+17 at that commit). At the freeze commit
+the floor is lower (the dry run leaked 2/63 at the floor budget and 0/63 at floor+17), so the freeze numbers in
+`PREREG.md` are the ones that count. The registered model stays seed 0.
 
 ## Recipe
 
