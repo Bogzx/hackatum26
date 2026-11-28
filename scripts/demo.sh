@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Brings up the Blindfold demo on this machine: an Oniro emulator instance, the four apps installed with the
+# Brings up the Blindfold demo on this machine: an Oniro emulator instance, the five apps installed with the
 # accessibility extension on, a fresh chat, the gateway with its panel on http://127.0.0.1:8110/, and the agent app
 # in front. Needs the toolchain from the README (oniro-app with SDK, command-line tools and emulator; Node 24; JDK).
 #
@@ -11,15 +11,16 @@
 #   --instance N      emulator pool instance (default 1): hdc 127.0.0.1:55555+N, VNC 127.0.0.1:5900+N; reused if it
 #                     is already running
 #   --memory SIZE     guest RAM when demo.sh starts the instance (default 2048M)
-#   --build           rebuild the HAPs (default: use dist/*.hap if all four exist, else build them)
+#   --build           rebuild the HAPs (default: use dist/*.hap if all five exist, else build them)
 #   --planner P       deepseek if the repo-root .env (or ENV_FILE) has DEEPSEEK_API_KEY, else script: the scripted
 #                     plan of golden path 1, labelled "Scripted planner, no model", whatever task is typed
 #   --seed TEXT       add an incoming Landlord message to the fresh chat (e.g. a made-up invoice or an injection)
 #   --keep-sessions   keep the panel's earlier sessions (default: moved to gateway/data/sessions-archive/<time>/,
 #                     so a search shows only this demo; the spend ledger in gateway/data is kept either way)
 #   --reset           between judge runs: reinstall the apps from dist/ over the running ones, which closes the bank
-#                     (back to its home screen) and ends any running task but keeps the chat's messages, turn the
-#                     extension back on and bring the agent app to the front; the gateway and its sessions stay
+#                     and the shop (back to their home screens) and ends any running task but keeps the chat's
+#                     messages, turn the extension back on and bring the agent app to the front; the gateway and its
+#                     sessions stay
 #   --stop            stop the gateway demo.sh started, and the emulator instance if demo.sh started it
 #
 # Exit codes: 0 ready (or stopped); 2 usage or missing tool; 3 emulator; 4 build; 5 install; 6 gateway.
@@ -90,7 +91,7 @@ fi
 for tool in oniro-app node npm curl; do
   command -v "$tool" >/dev/null || die 2 "$tool is not on PATH (see the README, Toolchain)"
 done
-HAPS=(agent helper chat bank)
+HAPS=(agent helper chat bank shop)
 missing=0
 for h in "${HAPS[@]}"; do [ -f "$ROOT/dist/$h.hap" ] || missing=1; done
 # Building and signing run java (oniro-app and hvigor); without it they fail late with "spawn java ENOENT".
@@ -108,7 +109,7 @@ if [ "$RESET" = 1 ]; then
   [ "$(instance_state)" = ready ] || die 3 "emulator instance $INSTANCE is not running: start the demo with scripts/demo.sh --instance $INSTANCE"
   "$ROOT/scripts/install-demo.sh" --serial "$SERIAL" || die 5 "install-demo failed"
   agent_to_front
-  log "reset: bank closed, any running task ended, chat messages and panel sessions kept, agent app in front"
+  log "reset: bank and shop closed, any running task ended, chat messages and panel sessions kept, agent app in front"
   exit 0
 fi
 mkdir -p "$STATE_DIR"

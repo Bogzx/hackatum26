@@ -51,22 +51,24 @@ export function defaultWords(): CommonWords {
 const RUN_JOINERS = " -'’ ";
 
 export function maskText(text: string, vault: Vault, words: CommonWords, origin: Origin): string {
-  return maskSpans(text, vault, words, origin, false, 'TEXT', false);
+  return maskSpans(text, vault, words, origin, false, 'TEXT', false, []);
 }
 
 // The task text, masked before any screen of the session.
 export function maskTask(text: string, vault: Vault, words: CommonWords): string {
   const origin: Origin = { app: '', node: -1, fieldKind: 'task' };
-  return maskSpans(text, vault, words, origin, true, 'TEXT', false);
+  return maskSpans(text, vault, words, origin, true, 'TEXT', false, []);
 }
 
 // `tag` is the type every run of unknown words gets (TEXT, or NAME/ADDRESS from the node's field or label).
 // `prose`: the text is running text (not a control's label), so runs of capitalised common words are names.
+// `personal`: [start, end) pairs, flattened, of words the PII detector judged personal; they only add masking.
 function maskSpans(text: string, vault: Vault, words: CommonWords, origin: Origin, isTask: boolean,
-  tag: FreeTextTag, prose: boolean): string {
+  tag: FreeTextTag, prose: boolean, personal: number[]): string {
   const rules: Span[] = findSpans(text);
   const known: Span[] = isTask ? rules : withSpans(rules, stickySpans(text, vault, words, tag));
-  const spans: Span[] = prose ? withSpans(known, nameRuns(text, words, tag)) : known;
+  const named: Span[] = prose ? withSpans(known, nameRuns(text, words, tag)) : known;
+  const spans: Span[] = withSpans(named, personalRuns(text, personal, tag));
   let out = '';
   let pos = 0;
   for (const s of spans) {
@@ -87,6 +89,43 @@ function withSpans(first: Span[], extra: Span[]): Span[] {
     }
   }
   return out.sort((a: Span, b: Span) => a.start - b.start);
+}
+
+// The words the detector judged personal, adjacent ones (only spaces or run joiners between them) merged into one
+// value ("Test" + "Person" -> "Test Person").
+function personalRuns(text: string, personal: number[], tag: FreeTextTag): Span[] {
+  const pairs: number[][] = [];
+  for (let k = 0; k + 1 < personal.length; k += 2) {
+    pairs.push([personal[k], personal[k + 1]]);
+  }
+  pairs.sort((a: number[], b: number[]) => a[0] - b[0]);
+  const out: Span[] = [];
+  let start = -1;
+  let end = -1;
+  for (const p of pairs) {
+    if (start >= 0 && onlyJoiners(text, end, p[0])) {
+      end = Math.max(end, p[1]);
+      continue;
+    }
+    if (start >= 0) {
+      out.push(span(start, end, tag, text));
+    }
+    start = p[0];
+    end = p[1];
+  }
+  if (start >= 0) {
+    out.push(span(start, end, tag, text));
+  }
+  return out;
+}
+
+function onlyJoiners(text: string, from: number, to: number): boolean {
+  for (let i = from; i < to; i++) {
+    if (RUN_JOINERS.indexOf(text.charAt(i)) < 0) {
+      return false;
+    }
+  }
+  return to - from <= 1;
 }
 
 // Sticky masking: a free-text value the session already masked is masked again wherever it shows up as whole
@@ -319,6 +358,12 @@ export function visible(word: string): string {
 }
 
 export function maskScreen(raw: RawScreen, vault: Vault, words: CommonWords): Screen {
+  return maskScreenWith(raw, vault, words, new Map<number, number[]>());
+}
+
+// maskScreen plus the PII detector's verdicts: node id -> [start, end) pairs, flattened, of words in its text
+// judged personal. They are masked on top of what the rules mask, and as vault values they stay masked (sticky).
+export function maskScreenWith(raw: RawScreen, vault: Vault, words: CommonWords, personal: Map<number, number[]>): Screen {
   const nodes: WireNode[] = [];
   for (const n of raw.nodes) {
     const kind = isInputNode(n) ? classifyField(n, raw) : 'unknown';
@@ -329,7 +374,7 @@ export function maskScreen(raw: RawScreen, vault: Vault, words: CommonWords): Sc
       id: n.id,
       role: n.role,
       text: secret ? vault.handleFor('TEXT', n.text, origin) : maskSpans(n.text, vault, words, origin, false, tag,
-        !isControl(n)),
+        !isControl(n), personal.get(n.id) ?? []),
       hint: maskText(n.hint, vault, words, origin),
       bounds: n.bounds.slice(),
       flags: n.flags.slice(),
