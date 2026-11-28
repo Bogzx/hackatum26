@@ -49,5 +49,23 @@ export default function emptyFieldTest() {
       expect(filled !== undefined).assertTrue();
       expect((fieldByHint(filled as RawScreen, 'IBAN') as RawNode).text).assertEqual('DE89 3704 0044 0532 0130 00');
     })
+
+    // A new value replaces what a field shows (a contact's old number), it is not added after it.
+    it('typing_into_a_filled_field_replaces_its_text', 0, async () => {
+      const form = await transferForm();
+      expect(form !== undefined).assertTrue();
+      const ref = (fieldByHint(form as RawScreen, 'Reference (optional)') as RawNode).id;
+      const first: DeviceAction = { type: 'set_text', target: ref, value: 'Invoice 1' };
+      expect((await perform(first))?.kind).assertEqual('ok');
+      const filled = await observeApp(BANK, (s: RawScreen) => fieldByHint(s, 'Reference (optional)')?.text !== '');
+      expect(filled !== undefined).assertTrue();
+      const again = (fieldByHint(filled as RawScreen, 'Reference (optional)') as RawNode).id;
+      const second: DeviceAction = { type: 'set_text', target: again, value: 'Invoice 22' };
+      const outcome = await perform(second);
+      const after = await observeApp(BANK, (s: RawScreen) => fieldByHint(s, 'Reference (optional)') !== undefined);
+      expect(after !== undefined ? (fieldByHint(after, 'Reference (optional)') as RawNode).text : '<no screen>')
+        .assertEqual('Invoice 22');
+      expect(outcome?.kind).assertEqual('ok');
+    })
   })
 }
