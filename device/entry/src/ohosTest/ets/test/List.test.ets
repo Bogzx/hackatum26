@@ -23,6 +23,7 @@ import screenGenerationTest from './ScreenGeneration.test';
 import textDetectorTest from './TextDetector.test';
 import textRecognizerTest from './TextRecognizer.test';
 import ocrCoveredTest from './OcrCovered.test';
+import uiTestWindowsTest from './UiTestWindows.test';
 import scrollEffectTest from './ScrollEffect.test';
 import settledReadTest from './SettledRead.test';
 import touchGuardTest from './TouchGuard.test';
@@ -68,6 +69,7 @@ export default function testsuite() {
   textDetectorTest();
   textRecognizerTest();
   ocrCoveredTest();
+  uiTestWindowsTest();
   readCacheTest();
   runnerGatewayTest();
   piiDetectorTest();
