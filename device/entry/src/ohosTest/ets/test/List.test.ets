@@ -26,6 +26,7 @@ import wantCommandTest from './WantCommand.test';
 import webViewHintTest from './WebViewHint.test';
 import uiTestScreenTest from './UiTestScreen.test';
 import uiTestPerformTest from './UiTestPerform.test';
+import uiTestLookupTest from './UiTestLookup.test';
 
 export default function testsuite() {
   agentTest();
@@ -58,4 +59,5 @@ export default function testsuite() {
   webViewHintTest();
   uiTestScreenTest();
   uiTestPerformTest();
+  uiTestLookupTest();
 }

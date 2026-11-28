@@ -1,0 +1,148 @@
+import { Component, Driver, ON, UiWindow } from '@kit.TestKit';
+import { inputMethod } from '@kit.IMEKit';
+import { NO_PARENT, ObserveError, RawNode, RawScreen } from 'blindfold_core';
+import { isHidden, LayoutRead, LayoutResult, OWN_WINDOW } from './LayoutScreen';
+import { ScreenSource } from './UiTestScreenReader';
+
+// A ScreenSource for the Mate, where the test app cannot read a layout dump by any route. One Driver lookup per
+// component type, then only the properties the planner needs: text and bounds for every node, hint and focus for
+// fields. Each lookup is ~60-80 ms and each property ~45 ms there, one call at a time (phone-uitest-read.md), so
+// the chat thread reads in about 1 s; reading every property of every node would take ~20 s.
+// What this source cannot see: containers (rows, lists), so no parents, no clickable rows and no scrollable flag;
+// images. Nodes are numbered in reading order under one root, the window.
+
+// Text-bearing and input types. A tap on a row's text lands on the row.
+const TEXT_TYPES: string[] = ['Text', 'Button'];
+const INPUT_TYPES: string[] = ['TextInput', 'TextArea', 'SearchField'];
+
+function failure(code: 'no_window' | 'failed', message: string): ObserveError {
+  const e: ObserveError = { kind: 'error', code: code, message: message };
+  return e;
+}
+
+function errorText(e: Object): string {
+  return e instanceof Error ? e.message : JSON.stringify(e);
+}
+
+// One component as read: its type and the few properties read for it.
+export class Found {
+  role: string;
+  text: string;
+  hint: string;
+  bounds: number[];
+  focused: boolean;
+
+  constructor(role: string, text: string, hint: string, bounds: number[], focused: boolean) {
+    this.role = role;
+    this.text = text;
+    this.hint = hint;
+    this.bounds = bounds;
+    this.focused = focused;
+  }
+}
+
+function inside(b: number[], w: number[]): boolean {
+  return b.length === 4 && w.length === 4 && b[2] > b[0] && b[3] > b[1] && b[0] >= w[0] && b[1] >= w[1] &&
+    b[2] <= w[2] && b[3] <= w[3];
+}
+
+// The screen from the components found: only those inside the app's window (the lookups also find the status
+// bar's and the keyboard's), in reading order (top, then left), each a child of the window's root. A node's key is
+// its type with its hint (fields: their text changes as they are typed into) or its text, and its rank among
+// equal keys, so the performer finds the same node again in the next read.
+export function lookupScreen(app: string, window: number[], found: Found[], keyboardShown: boolean): LayoutRead {
+  const kept = found.filter((f: Found) => inside(f.bounds, window));
+  kept.sort((a: Found, b: Found) => a.bounds[1] !== b.bounds[1] ? a.bounds[1] - b.bounds[1] :
+    a.bounds[0] - b.bounds[0]);
+  const root: RawNode = {
+    id: 0, role: 'root', text: '', hint: '', bounds: window.slice(), flags: [], parent: NO_PARENT
+  };
+  const nodes: RawNode[] = [root];
+  const keys: string[] = ['root'];
+  const seen = new Map<string, number>();
+  for (const f of kept) {
+    const editable = INPUT_TYPES.indexOf(f.role) >= 0;
+    const flags: string[] = [];
+    if (f.role === 'Button') {
+      flags.push('clickable');
+    }
+    if (editable) {
+      flags.push('editable');
+      if (f.focused) {
+        flags.push('focused');
+      }
+      if (isHidden(f.text)) {
+        flags.push('password');
+      }
+    }
+    const base = f.role + '|' + (editable ? f.hint : f.text);
+    const rank = seen.get(base) ?? 0;
+    seen.set(base, rank + 1);
+    keys.push(base + '#' + rank);
+    const node: RawNode = {
+      id: nodes.length, role: f.role, text: f.text, hint: f.hint, bounds: f.bounds, flags: flags, parent: 0
+    };
+    nodes.push(node);
+  }
+  const screen: RawScreen = { kind: 'ok', app: app, nodes: nodes };
+  return new LayoutRead(screen, keys, keyboardShown);
+}
+
+export class DriverLookupSource implements ScreenSource {
+  private driver: Driver;
+  private ownBundle: string;
+
+  constructor(driver: Driver, ownBundle: string) {
+    this.driver = driver;
+    this.ownBundle = ownBundle;
+  }
+
+  async read(): Promise<LayoutResult> {
+    try {
+      const w: UiWindow = await this.driver.findWindow({ active: true });
+      if (w === null || w === undefined) {
+        return failure('no_window', 'no active window');
+      }
+      const app = await w.getBundleName();
+      if (app === this.ownBundle) {
+        return failure('no_window', OWN_WINDOW);
+      }
+      const r = await w.getBounds();
+      const window = [r.left, r.top, r.right, r.bottom];
+      // Scoped to the app's window where UiTest supports it (the emulator); the Mate finds nothing with inWindow,
+      // and its active window spans the whole screen, so there the status bar's texts are read too (clock, battery).
+      const scoped = (await this.driver.findComponent(ON.inWindow(app))) !== null;
+      const found: Found[] = [];
+      for (const t of TEXT_TYPES.concat(INPUT_TYPES)) {
+        const editable = INPUT_TYPES.indexOf(t) >= 0;
+        const on = scoped ? ON.type(t).inWindow(app) : ON.type(t);
+        const comps: Component[] | null = await this.driver.findComponents(on);
+        for (const c of comps ?? []) {
+          const b = await c.getBounds();
+          const bounds = [b.left, b.top, b.right, b.bottom];
+          if (!inside(bounds, window)) {
+            continue;
+          }
+          const text = await c.getText();
+          const hint = editable ? await c.getHint() : '';
+          const focused = editable ? await c.isFocused() : false;
+          found.push(new Found(t, text, hint, bounds, focused));
+        }
+      }
+      return lookupScreen(app, window, found, await this.keyboardShown());
+    } catch (e) {
+      return failure('failed', errorText(e as Object));
+    }
+  }
+
+  private async keyboardShown(): Promise<boolean> {
+    let ime = '';
+    try {
+      ime = inputMethod.getCurrentInputMethod().name;
+    } catch (e) {
+      return false;
+    }
+    const k: UiWindow = await this.driver.findWindow({ bundleName: ime });
+    return k !== null && k !== undefined;
+  }
+}
