@@ -29,6 +29,9 @@ class CaptureReport {
   text: string = ''; // file with the read lines, beside the PNG
 }
 
+// One reader for every debug call, as the agent keeps one per session: each new one loads both models again.
+let ocr: OcrImageText | undefined = undefined;
+
 function writeFile(path: string, data: ArrayBuffer | string): void {
   const f = fileIo.openSync(path, fileIo.OpenMode.CREATE | fileIo.OpenMode.WRITE_ONLY | fileIo.OpenMode.TRUNC);
   try {
@@ -96,7 +99,10 @@ export async function captureDebug(ctx: common.Context, reader: ScreenReader): P
   report.cropMs = px.cropMs;
   const t1 = Date.now();
   const node2: ImageNode = { id: report.node, bounds: report.bounds };
-  const read = await new OcrImageText(ctx).read(node2);
+  if (ocr === undefined) {
+    ocr = new OcrImageText(ctx);
+  }
+  const read = await ocr.read(node2);
   report.readMs = Date.now() - t1;
   report.read = read.kind;
   if (read.kind === 'ok') {
