@@ -6,7 +6,9 @@ import { describe, expect, it } from 'vitest';
 import { TaskDone, TaskFailed } from '../src/result';
 import { PlanRequest, PlanResponse, TypeAction } from '../src/wire';
 import { CHAT_BANK_PRIVATE, sentValues, unexpectedLeaks } from './support/private';
-import { act, BANK, byHint, byText, CHAT, clickableAncestor, invoiceHandles, node, settingsWorld, world, World } from './support/world';
+import {
+  act, BANK, byHint, byText, CHAT, clickableAncestor, contactsWorld, invoiceHandles, node, settingsWorld, world, World,
+} from './support/world';
 
 const INVOICE = ['Maria Nowak', 'DE89 3704 0044 0532 0130 00', '850.00'];
 
@@ -313,5 +315,29 @@ describe("the owner's phone shows the real values, while every request to the cl
     expect(r.reason).toContain(h.name);
     expect(r.displayReason).toContain('Maria Nowak');
     expect(unexpectedLeaks(leaks(w))).toEqual([]);
+  });
+});
+
+describe('a phone number in the task whose digits happen to pass the card checksum', () => {
+  // 4915123450004 passes Luhn (gateway coverage pass 4, contacts-add). About one random number in ten does.
+  const task = 'add a contact Ana Kovač, +49 151 2345 0004';
+  const script = [
+    (req: PlanRequest) => act({ type: 'open_app', app: req.apps.find((a) => a.label === 'Contacts')!.app }),
+    (req: PlanRequest) => act({ type: 'tap', target: node(req, (n) => n.role === 'Column' && n.text === 'Contacts').id }),
+    (req: PlanRequest) => act({ type: 'tap', target: node(req, (n) => n.hint.includes('title guide')).id }),
+    (req: PlanRequest) => act({ type: 'tap', target: byText(req, 'Phone number').id }),
+    (req: PlanRequest) =>
+      act({ type: 'type', target: byHint(req, 'Phone number').id, text: /<[A-Z]+_\d+>$/.exec(req.task)![0] }),
+    () => act({ type: 'done', summary: 'ok' }),
+  ];
+
+  it('is a phone number to the planner and is typed into the phone field, not refused as a card', async () => {
+    const w = contactsWorld(script);
+    const r = await w.run(task);
+    expect(r.kind).toBe('done');
+    expect((JSON.parse(w.planner.sent[0]) as PlanRequest).task).toMatch(/, <PHONE_\d+>$/);
+    expect(w.user.refusals).toEqual([]);
+    const phone = w.screens.get('contacts-form-filled')!.ids.get('phone1')!;
+    expect(w.reader.typedValue('contacts-form-filled', phone)).toBe('+49 151 2345 0004');
   });
 });

@@ -50,6 +50,20 @@ describe('card rule (Luhn)', () => {
     expect(luhnValid('4111111111111112')).toBe(false);
     expect(found('card 4111 1111 1111 1111 exp')).toEqual(['CARD:4111 1111 1111 1111']);
   });
+
+  it('a phone number whose digits pass Luhn stays a phone number: an international prefix or phone grouping', () => {
+    expect(found('+49 151 2345 0004')).toEqual(['PHONE:+49 151 2345 0004']);
+    expect(found('call +4915123450004 now')).toEqual(['PHONE:+4915123450004']);
+    expect(found('0049 151 2345 0004')).toEqual(['PHONE:0049 151 2345 0004']);
+    expect(found('49 151 2345 0004')[0]).not.toMatch(/^CARD:/);
+  });
+
+  it('card numbers stay cards: compact, in groups of four, and Amex 4-6-5', () => {
+    expect(found('4111111111111111')).toEqual(['CARD:4111111111111111']);
+    expect(found('4111-1111-1111-1111')).toEqual(['CARD:4111-1111-1111-1111']);
+    expect(found('Visa 4012 8888 8888 1881, exp 12/29')[0]).toBe('CARD:4012 8888 8888 1881');
+    expect(found('Amex 3782 822463 10005')).toEqual(['CARD:3782 822463 10005']);
+  });
 });
 
 describe('email, URL, phone, date, amount and digit rules', () => {
