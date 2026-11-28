@@ -4,14 +4,14 @@ import { defaultWords } from '../../../../core/src/masker';
 import { RawScreen } from '../../../../core/src/result';
 import { screenCandidates } from '../src/candidates';
 import { candidateKeys, encodeCandidate, fnv1a32, PiiCandidateV2, SEQ_LEN, VOCAB } from '../src/encode';
-import { goldenScreens } from '../src/golden';
+import { goldenScreensV3 } from '../src/golden';
 
 const words = defaultWords();
 const golden = JSON.parse(readFileSync(new URL('../../golden/pii-encode-v3.json', import.meta.url), 'utf8'));
 
 function allCandidates(): PiiCandidateV2[] {
   const out: PiiCandidateV2[] = [];
-  for (const s of goldenScreens()) {
+  for (const s of goldenScreensV3()) {
     for (const c of screenCandidates(s, words)) {
       out.push(c);
     }

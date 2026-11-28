@@ -46,8 +46,16 @@ export function goldenScreens(): RawScreen[] {
       node(2, 'Text', 'Display & brightness', 1, [], [16, 110, 300, 140]),
       node(3, 'Toggle', 'Dark mode', 0, ['clickable', 'checkable', 'checked'], [0, 160, 360, 200]),
       node(4, 'List', 'Wi-Fi Bluetooth Mobile network Battery Storage', 0, ['scrollable'], [0, 210, 360, 600]),
-      node(5, 'Text', 'Settings', 0, [], [16, 40, 344, 90]),
     ],
   };
   return [chat, bank, settings];
+}
+
+// The v3 golden screens: the same screens, with a title node on the settings screen (the screen gist's title).
+// goldenScreens() stays as it was, because core's v2 test reads it against pii-encode-v2.json.
+export function goldenScreensV3(): RawScreen[] {
+  const screens = goldenScreens();
+  const settings = screens[2];
+  settings.nodes.push(node(settings.nodes.length, 'Text', 'Settings', 0, [], [16, 40, 344, 90]));
+  return screens;
 }
