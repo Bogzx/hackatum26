@@ -1,31 +1,43 @@
 # AI integration
 
-The AI feature in House Rules is a phone agent whose planner is a cloud language model. This document covers the
-model, how one step runs, what leaves the phone, how data is handled, the limits and the validation. How we used AI
-tools to build the project is in [AI_WORKFLOW.md](../AI_WORKFLOW.md).
+House Rules is the on-device protection layer between your apps and an AI agent: it strips the personal data it
+detects from what the agent sees and types real values back only where they belong. This document covers the AI on
+both sides of that line, how one step runs, what leaves the phone, how data is handled, the limits and the validation.
+How we used AI tools to build the project is in [AI_WORKFLOW.md](../AI_WORKFLOW.md).
 
-Status on 2026-11-28: the core, the gateway, the phone app, the extension and the scripts are on `main`. Open
-problems are listed in [KNOWN.md](KNOWN.md). Where this differs from the earlier design in
-[BLINDFOLD.md](idea/BLINDFOLD.md) (for example screenshots and on-device ML models, which this build does not
-include), this document describes the build.
+| Where | What runs | Part of |
+|---|---|---|
+| Phone | Text recognition in large pictures: PP-OCRv4 detector and PP-OCRv6 tiny recognizer through MindSpore Lite ([notice](../device/entry/src/main/resources/rawfile/vision/NOTICE.md)) | the layer |
+| Phone | An optional PII detector (MindSpore Lite) on words the rules let through. It can only add masking. No trained model ships on `main` | the layer |
+| Cloud | The planner, a language model that picks the next action from the masked screen | Agent Assistant, our demo client |
 
-## Model
+The layer decides what the planner sees and where a value goes. It does not depend on which model plans. Today the
+layer and the demo client ship in one app, and there is no interface yet for a third-party agent.
 
-The planner is DeepSeek `deepseek-flash`, called through DeepSeek's OpenAI-compatible chat completions API. We chose
+Status on 2026-11-28: core, gateway, phone app, extension and scripts are on `main`. Open problems are listed in
+[KNOWN.md](KNOWN.md). Where this differs from the earlier design in [BLINDFOLD.md](idea/BLINDFOLD.md), this document
+describes the build.
+
+## The planner model
+
+The demo client's planner is DeepSeek `deepseek-flash`, called through DeepSeek's OpenAI-compatible chat completions API. We chose
 it because it is cheap and fast, and the loop calls it at every step. Thinking is disabled, temperature is 0, a reply
-is capped at 512 tokens, and the prompt version is `plan-v5`. Only the gateway calls the model; the API key is in the
+is capped at 512 tokens, and the prompt version is `plan-v8`. Only the gateway calls the model; the API key is in the
 gateway's environment and never on the phone.
 
 The model sits behind the gateway's `LlmClient` interface, so another model can replace it without changing the
 phone side. A custom model is a possible later step. Tests use a `FakeLlm` adapter. Without a key, a scripted planner
 (`PLANNER=script`) replays a recorded plan, and its replies are labelled "Scripted planner, no model".
 
-## One step of the agent
+## One step of a task
 
-1. The phone reads the foreground window through its accessibility extension.
-2. The masker on the phone replaces private text with placeholders such as `<IBAN_1>` or `<TEXT_3>`.
+1. The layer reads the foreground window through its accessibility extension (on the Huawei Mate, through the UiTest
+   runner). It reads the text in up to two large pictures on the screen with on-device text recognition; this needs
+   the screen capture permission and has been run on the emulator.
+2. The masker on the phone replaces private text with placeholders such as `<IBAN_1>` or `<TEXT_3>`. The owner's saved
+   details are matched first, then the rules and word lists, then the PII detector if the build holds a model.
 3. The phone sends the task, the masked screen and the step history to the gateway (`POST /api/plan`).
-4. The gateway validates the request, builds the prompt and calls the model.
+4. The gateway validates the request, builds the prompt and calls the planner model.
 5. The model answers with one JSON action, for example `tap`, `type`, `scroll`, `open_app`, `ask_user`, `done` or
    `fail`.
 6. The gateway validates the action. If it is invalid, it asks the model once more with the validation error, then
@@ -33,11 +45,14 @@ phone side. A custom model is a possible later step. Tests use a `FakeLlm` adapt
 7. The phone validates the action again against the current masked screen: the target exists, the placeholders
    exist, the values are legal.
 8. For `type`, the sink policy on the phone decides whether each real value may go into that field. If so, the value
-   is restored on the phone and typed. If not, the step is recorded as refused and shown to the user. The phone also
-   asks before it types a value that was read from a password field, or a value that already went into another app.
-   For an approval or a question the agent app comes to the front, and the previous app is reopened after the answer.
+   is restored on the phone and typed. If not, the step is recorded as refused and shown to the user. Today the phone
+   asks the owner for a search, message, password or unknown field, for the first app that gets an IBAN, card number
+   or saved detail, for a value that already went into another app or was read from a password field, and for an IBAN
+   from a picture that fails its checksum. Being built: House Rules decides by itself, and the only question is the
+   first IBAN, card number or password into a new app.
+   For a question the phone app comes to the front, and the previous app is reopened after the answer.
 
-When the task ends, the phone stays in the last app and the result is on the agent app's screen. The phone's own
+When the task ends, the phone stays in the last app and the result is on the phone app's screen. The phone's own
 result card, the notes on blocked or failed steps and the refusals show the real values, filled in from the vault. The
 requests to the cloud, including the step history, keep the placeholders.
 
@@ -54,9 +69,9 @@ With Blindfold on, each request contains:
 | Screen nodes: text and hint | masked |
 | Screen nodes: id, role, position, flags, parent | as they are |
 | Foreground app bundle name | as it is |
-| Names and labels of installed apps | as they are, so the agent can open apps |
+| Names and labels of installed apps | as they are, so the agent can open apps. On screen and in the task, an app label stays readable unless it reads like a person's name |
 | Step history | earlier actions, outcomes and notes |
-| Placeholder list | handle, type and origin app, never the value |
+| Placeholder list | handle, type, origin app and what masked it (rule, saved detail, model, picture), plus the masked label of a saved detail. Never the value |
 
 The masker is default-deny at the level of single words. Rules first find IBANs, card numbers, email addresses,
 phone numbers, URLs, dates, money amounts and other digit runs. Every other word passes only if it is on a bundled
@@ -64,7 +79,8 @@ list of common English, German and Polish words and is not on the first-name lis
 Anything else becomes a placeholder. Button labels and titles go through the same filter.
 
 Never sent: the real values behind placeholders, the vault that maps placeholders to values (it lives in memory on
-the phone, per session), and screenshots (this build reads the accessibility tree only).
+the phone, per task), the saved details (stored on the phone, encrypted with Asset Store) and pictures. A screen
+capture used for text recognition stays on the phone, and only the masked lines read from it are sent.
 
 With Blindfold off, which exists for the demo comparison, the screen text and task are sent raw. The gateway panel
 shows these requests with a red banner.
@@ -87,13 +103,13 @@ The gateway runs on the demo laptop and binds to `127.0.0.1`. The emulator reach
 | What can happen | What the code does |
 |---|---|
 | Reply is not valid JSON, or names an unknown target or placeholder | one repair attempt, then `invalid_plan`; the phone validates again and stops after 3 invalid actions in a row |
-| Model tries to type a value into a search box, message field or password field | refused by the sink policy unless the user approves on the phone |
+| Model tries to type a value into a search box, message field or password field | today the phone asks the owner and refuses unless the owner approves |
 | Text on screen tells the model to move private data | the model may obey; the sink policy still decides where a value can go |
 | Request takes longer than 20 s | `llm_timeout` |
 | HTTP 429 or 503 | up to 2 retries with backoff; other errors are not retried |
 | Reply cut off (`finish_reason=length`) or from a different model | treated as a failure |
 | Spend reaches the cap (`SPEND_CAP_USD`, default $2.00) | further calls are refused with `spend_cap` |
-| The agent loops or cannot finish | the loop stops after 30 steps; the user can cancel |
+| The task loops or cannot finish | the loop stops after 30 steps; the user can cancel |
 
 ## Limitations
 
@@ -105,20 +121,24 @@ The gateway runs on the demo laptop and binds to `127.0.0.1`. The emulator reach
 - Coverage is limited to English, German and Polish word lists. Numbers written out as words are not caught by the
   digit rules.
 - Names of installed apps are sent unmasked.
+- No trained PII model ships yet, so the rules and word lists do all the masking of text.
 - Placeholders hide information the planner might need, so some tasks may fail with Blindfold on that succeed with
   it off.
 - The sink policy relies on classifying fields from their role, hint and nearby labels. A badly labelled field may
-  be refused, and a misleadingly labelled one could be accepted.
-- The model cannot see images, because only the accessibility tree is read.
+  be refused, and a misleadingly labelled one is accepted ([measured](KNOWN.md#limits-of-the-privacy-boundary)).
+- The planner never gets an image. The phone reads text only in pictures at least a fifth of the screen wide and tall,
+  two per screen, and this has not been run on the Mate. Anything else in a picture is invisible to the agent.
 
 ## Validation
 
 | Check | Where | State on 2026-11-28 |
 |---|---|---|
-| Unit tests: masker, vault, sink policy, action validator, agent loop errors | `core/test/` | on `main`, run by CI |
+| Unit tests: masker, vault, sink policy, action validator, task loop errors | `core/test/` | on `main`, run by CI |
 | Gateway tests: request validation, bad model output, timeouts, spend cap | `gateway/test/` | on `main`, run by CI |
-| Host end-to-end tests for the golden paths, with scripted plans and a check of the recordings for the synthetic invoice values and the values the masker finds, so not for a masker miss | `gateway/test/e2e/` (paths 1-3), `core/test/e2e.test.ts` (path 4) | on `main`, run by CI |
-| Golden paths on the emulator, scripted plans | `scripts/e2e-emulator.sh` | three rounds on main `15968f5`: paths 1-3 passed 3 of 3, path 4 2 of 3 (the check's Settings dump caught the lock screen; the agent's end screenshot shows Dark selected). Three more on `f582a93`: paths 1-3 passed 3 of 3, path 4 2 of 3 (screen reads timed out after Settings opened) |
+| Host end-to-end tests for the golden paths, with scripted plans and a check of the recordings for the synthetic invoice values and the values the masker finds, so not for a masker miss | `gateway/test/e2e/` (paths 1-3 and 5-7), `core/test/e2e.test.ts` (path 4) | on `main`, run by CI |
+| Golden paths on the emulator, scripted plans | `scripts/e2e-emulator.sh` | three rounds on main `15968f5`: paths 1-3 passed 3 of 3, path 4 2 of 3 (the check's Settings dump caught the lock screen; the agent's end screenshot shows Dark selected). Three more on `f582a93`: paths 1-3 passed 3 of 3, path 4 2 of 3 (screen reads timed out after Settings opened). Paths 1, 2, 3, 6 and 7 passed on `6116bf4` (#301) |
+| Golden paths on the Huawei Mate 80, UiTest runner, build `035a409` | [KNOWN.md](KNOWN.md#on-a-huawei-phone) | path 1 scripted and path 3 live passed; path 7 live saved the contact with 0 private values recorded, and the driver's check failed on the Mate's layout |
+| Masking on the frozen sets | [EVAL.md](EVAL.md) | rules only on `d18b98f`: 12 of 179 values leaked, 59 of 584 harmless words hidden |
 | Live model against a simulated phone | `eval/` | numbers below |
 | Latency per step | timing lines added to a build | measured, [below](#latency-per-step) |
 
@@ -190,7 +210,7 @@ History:
 
 ## Privacy
 
-The aim is that private values stay on the phone while the agent can still use them. What protects them is code on
-the phone: default-deny masking, the in-memory vault and the sink policy. The recordings and the panel let anyone
+The aim is that private values stay on the phone while an agent can still use them. What protects them is the layer's
+code on the phone: default-deny masking, the vault and the sink policy. The recordings and the panel let anyone
 check the result against their own test data. The limits above apply, so this reduces what the cloud receives and
 does not guarantee that nothing private ever leaves the phone. Demo data is synthetic.

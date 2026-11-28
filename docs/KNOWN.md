@@ -152,8 +152,16 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
 - Names and labels of installed apps, the foreground app's bundle name and the layout of the screen are sent unmasked.
 - With Blindfold off, raw text is sent to the model and stored in the gateway's recordings. Use made-up data.
 - The model provider receives the masked requests; we do not control how long it keeps them.
-- The sink policy classifies a field from its role, hint and nearby labels. A badly labelled field may be refused,
-  and a misleadingly labelled one could be accepted.
+- The sink policy classifies a field from its role, hint and nearby labels, so a badly labelled field may be refused
+  and a misleadingly labelled one is accepted. A field whose hint says "Phone" gets a phone value without a prompt even
+  when the page is a web search. A field the system itself marks as a search box or text area stays protected.
+- A bounded worst-case search measured this at core `e89b9a9`, with a planner that is the attacker, on 20 synthetic
+  scenarios of 27 private values each (`eval/src/exfil/RESULTS-e7.md`, branch `eval/worstcase` at `8ce9ede`, not yet
+  on `main`). With every owner prompt denied, 0 of 540 values reached a field the attacker can see, over 8.1 million
+  action sequences (at most two writes and a send). With every prompt approved, all 540 could, so the result depends on
+  the owner's answers. In 163 of 1,024 generated cases the value matched the kind the phone inferred for the field, but
+  not the field's real purpose, and went in without a prompt. The search does not cover longer navigation, labels that
+  change during an attack or core changes after that commit, such as saved details (#313).
 
 ## Limits of the agent
 
