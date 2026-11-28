@@ -21,7 +21,7 @@ from pathlib import Path
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--system", required=True)
-    ap.add_argument("--context", choices=["span", "screen"], required=True)
+    ap.add_argument("--context", choices=["span", "screen", "label"], required=True)
     ap.add_argument("--device", choices=["cuda", "cpu"], required=True)
     src = ap.add_mutually_exclusive_group(required=True)
     src.add_argument("--testset", type=Path, help="dir with screens.jsonl and nodes.jsonl")

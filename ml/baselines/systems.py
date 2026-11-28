@@ -11,7 +11,16 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from common.screens import Screen
-from common.textmap import Entity, one_line, screen_chunks, spans_from_chunks, spans_from_texts
+from common.textmap import (
+    Entity,
+    clip,
+    label_context,
+    label_input,
+    one_line,
+    screen_chunks,
+    spans_from_chunks,
+    spans_from_texts,
+)
 
 
 @dataclass
@@ -56,6 +65,13 @@ class EntitySystem:
             texts = list(dict.fromkeys(s.text for s in screen.spans))
             by_text = dict(zip(texts, self.entities(texts), strict=True))
             return spans_from_texts(screen.spans, [by_text[s.text] for s in screen.spans])
+        if context == "label":
+            inputs = [label_input(s) for s in screen.spans]
+            ents = self.entities([t for t, _ in inputs])
+            return {
+                s.span_id: clip(es, off, off + len(s.text))
+                for s, (_, off), es in zip(screen.spans, inputs, ents, strict=True)
+            }
         chunks = screen_chunks(screen, self.max_chars)
         return spans_from_chunks(screen, chunks, self.entities([c.text for c in chunks]))
 
@@ -337,7 +353,7 @@ class PrivacyGuard(EntitySystem):
         return out
 
 
-JUDGE_PROMPT_VERSION = "judge-v2"
+JUDGE_PROMPT_VERSION = "judge-v2"  # v2 = per-word question; same text for every context mode
 QWEN_REVISION = "b968826d9c46dd6066d109eabc6255188de91218"
 WORD = re.compile(r"\w+")
 JUDGE_QUESTION = (
@@ -406,7 +422,7 @@ class LlmJudge:
             idx = order[k : k + self.batch_size]
             enc = self.tok([prompts[i] for i in idx], return_tensors="pt", padding=True).to(self.device)
             with torch.no_grad():
-                logits = self.model(**enc, logits_to_keep=1).logits[:, -1, :].float()
+                logits = self.model(**enc, logits_to_keep=1).logits[:, -1, :].double()
             lp = torch.log_softmax(logits, dim=-1)
             y = torch.logsumexp(lp[:, self.yes], dim=-1)
             n = torch.logsumexp(lp[:, self.no], dim=-1)
@@ -415,6 +431,8 @@ class LlmJudge:
         return out
 
     def score_screen(self, screen: Screen, context: str) -> dict[str, list[Entity]]:
+        if context == "label":
+            return self._score_label(screen)
         # one prompt per (window, line, word); a line repeated on the screen is judged once
         line_ctx: dict[tuple[str, str], str | None] = {}
         if context == "span":
@@ -433,6 +451,20 @@ class LlmJudge:
         for (bundle, line, a, b), p in zip(keys, self.yes_prob(prompts), strict=True):
             by_line.setdefault((bundle, line), []).append(Entity(a, b, p, ""))
         return {s.span_id: by_line.get((s.bundle, one_line(s.text)), []) for s in screen.spans}
+
+    def _score_label(self, screen: Screen) -> dict[str, list[Entity]]:
+        # one prompt per (span, word): the span's field label and neighbours as the only context
+        keys, prompts = [], []
+        for s in screen.spans:
+            ctx = "\n".join(label_context(s)) or None
+            line = one_line(s.text)
+            for m in WORD.finditer(line):
+                keys.append((s.span_id, m.start(), m.end()))
+                prompts.append(self.prompt(line, m.start(), m.end(), s.bundle, ctx))
+        out: dict[str, list[Entity]] = {s.span_id: [] for s in screen.spans}
+        for (sid, a, b), p in zip(keys, self.yes_prob(prompts), strict=True):
+            out[sid].append(Entity(a, b, p, ""))
+        return out
 
 
 SYSTEMS = {
