@@ -22,6 +22,8 @@ if (parsed.kind !== 'ok') throw new Error(`${file}: ${parsed.reason}`);
 const op = atBudget(set.nodes, { name: 'model', withFloor: true, predictions: parsed.predictions }, floor.hidden, budget);
 console.log(JSON.stringify({
   floorHarmlessHidden: floorHidden, budget, threshold: op.threshold === Infinity ? null : op.threshold,
-  valuesLeaked: op.score.leaked, values: op.score.values, wordNamesLeaked: op.score.wordNames.leaked,
+  valuesLeaked: op.score.leaked, values: op.score.values,
+  exclClockLeaked: op.score.clockFree.leaked, exclClockValues: op.score.clockFree.of,
+  wordNamesLeaked: op.score.wordNames.leaked,
   harmlessHidden: op.score.harmlessHidden,
 }));
