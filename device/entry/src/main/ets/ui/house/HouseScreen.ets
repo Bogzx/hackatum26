@@ -1,6 +1,6 @@
 import { DetailsModel, detailsModel } from '../details/DetailsModel';
 import { DetailsScreen } from '../details/DetailsScreen';
-import { hiddenLine } from '../session/Describe';
+import { hiddenLine, orderedHidden } from '../session/Describe';
 import { agentSession, AgentSession, TypedBack } from '../session/AgentSession';
 import { HiddenValue } from '../control/Protocol';
 import { Strings } from '../strings';
@@ -180,7 +180,7 @@ export struct HouseScreen {
               .fontColor(Theme.muted)
               .width('100%')
               .padding({ left: 4, top: 4 })
-            ForEach(this.session.hiddenValues, (item: HiddenValue) => {
+            ForEach(orderedHidden(this.session.hiddenValues), (item: HiddenValue) => {
               this.Hidden(item)
             }, (item: HiddenValue) => item.handle)
           }

@@ -151,6 +151,7 @@ describe('golden path 3: an injected message tries to move the IBAN into a searc
     const r = await w.run(task);
     expect(r.history.filter((x) => x.outcome === 'refused').map((x) => x.step)).toEqual([4, 7]);
     expect(w.user.refusals.map((n) => n.fieldKind)).toEqual(['search', 'message']);
+    expect(w.user.refusals.map((n) => n.code)).toEqual(['wrong_field', 'wrong_field']);
     expect(w.reader.performed.filter((a) => a.type === 'set_text')).toEqual([]);
     expect(unexpectedLeaks(leaks(w))).toEqual([]);
     expect(leaks(w).filter((v) => INVOICE.includes(v))).toEqual([]);
