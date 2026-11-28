@@ -2,31 +2,39 @@
   "string": [
     {
       "name": "module_desc",
-      "value": "House Rules agent"
+      "value": "Agent Assistant"
     },
     {
       "name": "EntryAbility_desc",
-      "value": "House Rules agent"
+      "value": "Agent Assistant"
     },
     {
       "name": "EntryAbility_label",
-      "value": "House Rules"
+      "value": "Agent Assistant"
     },
     {
       "name": "AgentAccessibility_desc",
-      "value": "Reads the screen and acts for the House Rules agent"
+      "value": "Reads the screen and acts for Agent Assistant"
     },
     {
       "name": "AgentAccessibility_label",
-      "value": "House Rules agent"
+      "value": "Agent Assistant"
     },
     {
       "name": "a11y_rationale",
-      "value": "House Rules reads the foreground app and performs the steps of your task"
+      "value": "Agent Assistant reads the foreground app and performs the steps of your task"
     },
     {
       "name": "capture_reason",
       "value": "Reads the text in pictures on the screen on your phone, so the agent sees it only as placeholders"
+    },
+    {
+      "name": "HouseAbility_label",
+      "value": "House Rules"
+    },
+    {
+      "name": "HouseAbility_desc",
+      "value": "The Blindfold switch and the vault"
     }
   ]
 }
