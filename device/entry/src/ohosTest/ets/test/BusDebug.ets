@@ -11,6 +11,8 @@ import { DebugCommand, DebugReply } from '../../../main/ets/bus/Messages';
 export const HELPER = 'org.blindfold.helper';
 export const BANK = 'org.blindfold.fixture.bank';
 const REPLY_MS = 10000;
+// A busy emulator takes several seconds before a Web view shows its editable node: about 13 s of reads.
+const READY_READS = 20;
 
 function sleep(ms: number): Promise<void> {
   return new Promise<void>((resolve) => {
@@ -89,7 +91,7 @@ export function shows(text: string): Ready {
 
 // The app's screen once `ready` holds (a cold-started app is first read before it has drawn).
 export async function observeApp(bundleName: string, ready: Ready): Promise<RawScreen | undefined> {
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < READY_READS; i++) {
     const r = await observe();
     if (r !== undefined && r.kind === 'ok' && (r as RawScreen).app === bundleName && ready(r as RawScreen)) {
       return r as RawScreen;
