@@ -638,7 +638,7 @@ export function requestBlocks(records) {
       const masked = texts.filter((t) => A_HANDLE.test(t)).length;
       logs.push({
         title: 'Read the screen text',
-        detail: 'From the accessibility tree, on the phone',
+        detail: 'From the screen layout, on the phone',
         badge: { text: count(nodes.length, 'node'), tone: 'neutral' },
         rows: [
           { k: 'Kept', v: `${count(texts.length - masked, 'text')} with no tag` },
