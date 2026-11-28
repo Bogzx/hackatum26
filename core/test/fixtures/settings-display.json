@@ -1,0 +1,611 @@
+{
+  "display": {
+    "width": 360,
+    "height": 720
+  },
+  "tree": {
+    "b": [
+      0,
+      0.054,
+      1,
+      1
+    ],
+    "c": [
+      0.5,
+      0.527
+    ],
+    "type": "root",
+    "bundle": "com.ohos.settings",
+    "focus": true,
+    "windowId": 29,
+    "children": [
+      {
+        "b": [
+          0,
+          0.054,
+          1,
+          1
+        ],
+        "c": [
+          0.5,
+          0.527
+        ],
+        "type": "Navigation",
+        "focus": true,
+        "children": [
+          {
+            "b": [
+              0,
+              0.054,
+              1,
+              1
+            ],
+            "c": [
+              0.5,
+              0.527
+            ],
+            "type": "NavigationContent",
+            "children": [
+              {
+                "b": [
+                  0,
+                  0.054,
+                  1,
+                  1
+                ],
+                "c": [
+                  0.5,
+                  0.527
+                ],
+                "type": "NavDestination",
+                "id": "Setting.Display",
+                "focus": true,
+                "children": [
+                  {
+                    "b": [
+                      0,
+                      0.054,
+                      1,
+                      0.132
+                    ],
+                    "c": [
+                      0.5,
+                      0.093
+                    ],
+                    "type": "TitleBar",
+                    "text": "Display & brightness",
+                    "children": [
+                      {
+                        "b": [
+                          0.044,
+                          0.065,
+                          0.156,
+                          0.121
+                        ],
+                        "c": [
+                          0.1,
+                          0.093
+                        ],
+                        "type": "BackButton",
+                        "id": "__NavdestinationField__BackButton__Back__Setting.Display",
+                        "click": true,
+                        "children": [
+                          {
+                            "b": [
+                              0.067,
+                              0.076,
+                              0.133,
+                              0.11
+                            ],
+                            "c": [
+                              0.1,
+                              0.093
+                            ],
+                            "type": "SymbolGlyph"
+                          }
+                        ]
+                      },
+                      {
+                        "b": [
+                          0.178,
+                          0.078,
+                          0.728,
+                          0.11
+                        ],
+                        "c": [
+                          0.453,
+                          0.094
+                        ],
+                        "type": "Text",
+                        "text": "Display & brightness",
+                        "id": "Setting.Display.title_id"
+                      }
+                    ]
+                  },
+                  {
+                    "b": [
+                      0,
+                      0.132,
+                      1,
+                      1
+                    ],
+                    "c": [
+                      0.5,
+                      0.566
+                    ],
+                    "type": "NavDestinationContent",
+                    "focus": true,
+                    "children": [
+                      {
+                        "b": [
+                          0,
+                          0.132,
+                          1,
+                          1
+                        ],
+                        "c": [
+                          0.5,
+                          0.566
+                        ],
+                        "focus": true,
+                        "scroll": true,
+                        "type": "List",
+                        "children": [
+                          {
+                            "b": [
+                              0.067,
+                              0.132,
+                              0.956,
+                              0.154
+                            ],
+                            "c": [
+                              0.511,
+                              0.143
+                            ],
+                            "type": "Text",
+                            "text": "View mode",
+                            "covered": true
+                          },
+                          {
+                            "b": [
+                              0.044,
+                              0.165,
+                              0.956,
+                              0.706
+                            ],
+                            "c": [
+                              0.5,
+                              0.435
+                            ],
+                            "type": "ListItemGroup",
+                            "id": "Setting.Display.display_setting",
+                            "focus": true,
+                            "children": [
+                              {
+                                "b": [
+                                  0.056,
+                                  0.171,
+                                  0.944,
+                                  0.632
+                                ],
+                                "c": [
+                                  0.5,
+                                  0.401
+                                ],
+                                "id": "dark_mode_card_1_1",
+                                "type": "Column",
+                                "children": [
+                                  {
+                                    "b": [
+                                      0.056,
+                                      0.171,
+                                      0.5,
+                                      0.632
+                                    ],
+                                    "c": [
+                                      0.278,
+                                      0.401
+                                    ],
+                                    "text": "Light",
+                                    "desc": " ",
+                                    "click": true,
+                                    "sel": true,
+                                    "type": "Column",
+                                    "children": [
+                                      {
+                                        "b": [
+                                          0.136,
+                                          0.221,
+                                          0.431,
+                                          0.549
+                                        ],
+                                        "c": [
+                                          0.283,
+                                          0.385
+                                        ],
+                                        "type": "Image",
+                                        "click": true
+                                      },
+                                      {
+                                        "b": [
+                                          0.231,
+                                          0.558,
+                                          0.328,
+                                          0.581
+                                        ],
+                                        "c": [
+                                          0.279,
+                                          0.569
+                                        ],
+                                        "type": "Text",
+                                        "text": "Light"
+                                      },
+                                      {
+                                        "b": [
+                                          0.25,
+                                          0.589,
+                                          0.308,
+                                          0.618
+                                        ],
+                                        "c": [
+                                          0.279,
+                                          0.603
+                                        ],
+                                        "id": "dark_mode_indicator_false_1_1",
+                                        "click": true,
+                                        "type": "Stack",
+                                        "children": [
+                                          {
+                                            "b": [
+                                              0.25,
+                                              0.589,
+                                              0.308,
+                                              0.618
+                                            ],
+                                            "c": [
+                                              0.279,
+                                              0.603
+                                            ],
+                                            "type": "Circle"
+                                          },
+                                          {
+                                            "b": [
+                                              0.264,
+                                              0.596,
+                                              0.297,
+                                              0.613
+                                            ],
+                                            "c": [
+                                              0.281,
+                                              0.604
+                                            ],
+                                            "type": "Circle"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "b": [
+                                      0.5,
+                                      0.171,
+                                      0.944,
+                                      0.632
+                                    ],
+                                    "c": [
+                                      0.722,
+                                      0.401
+                                    ],
+                                    "text": "Dark",
+                                    "click": true,
+                                    "type": "Column",
+                                    "children": [
+                                      {
+                                        "b": [
+                                          0.569,
+                                          0.221,
+                                          0.864,
+                                          0.549
+                                        ],
+                                        "c": [
+                                          0.717,
+                                          0.385
+                                        ],
+                                        "type": "Image",
+                                        "click": true
+                                      },
+                                      {
+                                        "b": [
+                                          0.678,
+                                          0.558,
+                                          0.769,
+                                          0.581
+                                        ],
+                                        "c": [
+                                          0.724,
+                                          0.569
+                                        ],
+                                        "type": "Text",
+                                        "text": "Dark"
+                                      },
+                                      {
+                                        "b": [
+                                          0.694,
+                                          0.589,
+                                          0.753,
+                                          0.618
+                                        ],
+                                        "c": [
+                                          0.724,
+                                          0.603
+                                        ],
+                                        "id": "dark_mode_indicator_true_1_1",
+                                        "click": true,
+                                        "type": "Stack",
+                                        "children": [
+                                          {
+                                            "b": [
+                                              0.694,
+                                              0.589,
+                                              0.753,
+                                              0.618
+                                            ],
+                                            "c": [
+                                              0.724,
+                                              0.603
+                                            ],
+                                            "type": "Circle"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "b": [
+                                  0.056,
+                                  0.632,
+                                  0.944,
+                                  0.635
+                                ],
+                                "c": [
+                                  0.5,
+                                  0.633
+                                ],
+                                "type": "Divider"
+                              },
+                              {
+                                "b": [
+                                  0.056,
+                                  0.635,
+                                  0.944,
+                                  0.701
+                                ],
+                                "c": [
+                                  0.5,
+                                  0.668
+                                ],
+                                "id": "Setting.Display.display_setting.dark_mode",
+                                "click": true,
+                                "focus": true,
+                                "type": "Row",
+                                "children": [
+                                  {
+                                    "b": [
+                                      0.078,
+                                      0.656,
+                                      0.35,
+                                      0.682
+                                    ],
+                                    "c": [
+                                      0.214,
+                                      0.669
+                                    ],
+                                    "type": "Text",
+                                    "text": "Dark mode",
+                                    "id": "Setting.Display.display_setting.dark_mode.title"
+                                  },
+                                  {
+                                    "b": [
+                                      0.822,
+                                      0.657,
+                                      0.878,
+                                      0.679
+                                    ],
+                                    "c": [
+                                      0.85,
+                                      0.668
+                                    ],
+                                    "type": "Text",
+                                    "text": "Off",
+                                    "id": "Setting.Display.display_setting.dark_mode.result"
+                                  },
+                                  {
+                                    "b": [
+                                      0.889,
+                                      0.651,
+                                      0.922,
+                                      0.685
+                                    ],
+                                    "c": [
+                                      0.906,
+                                      0.668
+                                    ],
+                                    "type": "SymbolGlyph",
+                                    "id": "Setting.Display.display_setting.dark_mode.detail"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "b": [
+                              0.044,
+                              0.724,
+                              0.956,
+                              0.907
+                            ],
+                            "c": [
+                              0.5,
+                              0.815
+                            ],
+                            "type": "ListItemGroup",
+                            "id": "Setting.Display.brightness",
+                            "children": [
+                              {
+                                "b": [
+                                  0.089,
+                                  0.757,
+                                  0.147,
+                                  0.79
+                                ],
+                                "c": [
+                                  0.118,
+                                  0.774
+                                ],
+                                "type": "Image",
+                                "id": "brightness_reduce_image",
+                                "click": true
+                              },
+                              {
+                                "b": [
+                                  0.147,
+                                  0.746,
+                                  0.856,
+                                  0.801
+                                ],
+                                "c": [
+                                  0.501,
+                                  0.774
+                                ],
+                                "type": "Slider",
+                                "text": "101.655586",
+                                "id": "brightness_slider",
+                                "click": true,
+                                "scroll": true
+                              },
+                              {
+                                "b": [
+                                  0.853,
+                                  0.757,
+                                  0.911,
+                                  0.79
+                                ],
+                                "c": [
+                                  0.882,
+                                  0.774
+                                ],
+                                "type": "Image",
+                                "id": "brightness_plus_image",
+                                "click": true
+                              },
+                              {
+                                "b": [
+                                  0.089,
+                                  0.833,
+                                  0.778,
+                                  0.86
+                                ],
+                                "c": [
+                                  0.433,
+                                  0.847
+                                ],
+                                "type": "Text",
+                                "text": "Automatic",
+                                "id": "automatic_adjust_title"
+                              },
+                              {
+                                "b": [
+                                  0.794,
+                                  0.832,
+                                  0.894,
+                                  0.86
+                                ],
+                                "c": [
+                                  0.844,
+                                  0.846
+                                ],
+                                "type": "Toggle",
+                                "id": "automatic_adjust_toggle",
+                                "click": true,
+                                "check": true,
+                                "checked": true
+                              }
+                            ]
+                          },
+                          {
+                            "b": [
+                              0.044,
+                              0.924,
+                              0.956,
+                              1
+                            ],
+                            "c": [
+                              0.5,
+                              0.962
+                            ],
+                            "type": "ListItemGroup",
+                            "id": "Setting.Display.screen_zoom",
+                            "children": [
+                              {
+                                "b": [
+                                  0.056,
+                                  0.929,
+                                  0.944,
+                                  0.996
+                                ],
+                                "c": [
+                                  0.5,
+                                  0.963
+                                ],
+                                "id": "Setting.Display.screen_zoom.screen_zoom_mode",
+                                "click": true,
+                                "type": "Row",
+                                "children": [
+                                  {
+                                    "b": [
+                                      0.078,
+                                      0.95,
+                                      0.453,
+                                      0.976
+                                    ],
+                                    "c": [
+                                      0.265,
+                                      0.963
+                                    ],
+                                    "type": "Text",
+                                    "text": "Text & display size",
+                                    "id": "Setting.Display.screen_zoom.screen_zoom_mode.title"
+                                  },
+                                  {
+                                    "b": [
+                                      0.889,
+                                      0.946,
+                                      0.922,
+                                      0.979
+                                    ],
+                                    "c": [
+                                      0.906,
+                                      0.963
+                                    ],
+                                    "type": "SymbolGlyph",
+                                    "id": "Setting.Display.screen_zoom.screen_zoom_mode.detail"
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -6,6 +6,7 @@ import bankForm from './fixtures/bank-form.json';
 import bankReview from './fixtures/bank-review.json';
 import chatThread from './fixtures/chat-thread.json';
 import { Dump, loadDump } from './support/dump';
+import { FIXTURE_SCREENS } from './support/screens';
 
 const origin: Origin = { app: 'org.example.chat', node: 3, fieldKind: 'unknown' };
 
@@ -82,6 +83,13 @@ describe('masker: default-deny, so private values never reach the cloud', () => 
     const texts = screen.nodes.map((n) => n.text + '|' + n.hint).join(' ');
     for (const label of ['New transfer', 'Recipient name', 'IBAN', 'Amount (EUR)', 'Review']) {
       expect(texts).toContain(label);
+    }
+  });
+
+  it('the demo apps\' banner "Demo app, synthetic data" reads in full on every screen, so it holds no handle', () => {
+    for (const [, loaded] of FIXTURE_SCREENS) {
+      const screen = maskScreen(loaded.screen, new Vault(), defaultWords());
+      expect(screen.nodes[loaded.ids.get('demo_notice')!].text).toBe('Demo app, synthetic data');
     }
   });
 

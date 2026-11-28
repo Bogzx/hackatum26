@@ -12,7 +12,7 @@ dark light mode theme display brightness wifi bluetooth network sound volume lan
 privacy security permissions apps app home menu more options open close ok yes no allow deny approve refuse
 title description subject note notes details summary date time today yesterday tomorrow schedule
 optional required copy paste cut clear type enter input field fields select selected list tab tabs scroll
-timeout day vibration connectivity ringtone favorites messaging calculator notepad flashlight
+timeout day vibration connectivity ringtone favorites messaging calculator notepad flashlight synthetic
 # de
 überweisung überweisungen empfänger empfängerin absender betrag beträge verwendungszweck zahlung zahlungen
 rechnung rechnungen vermieter vermieterin miete kaution konto kontonummer kontostand bestätigen bestätigung

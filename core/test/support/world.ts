@@ -4,17 +4,21 @@ import { FakeAppCatalog, FakeClock, FakePlanner, FakeUserChannel, PlannerTurn } 
 import { FakeScreenReader, FakeTransition } from '../../src/fakes/screen';
 import { defaultWords } from '../../src/masker';
 import { Planner } from '../../src/ports';
-import { Action, Blindfold, PlanErrorResponse, PlanRequest, PlanResponse, WireNode } from '../../src/wire';
+import { Action, AppEntry, Blindfold, PlanErrorResponse, PlanRequest, PlanResponse, WireNode } from '../../src/wire';
 import { RawScreen, TaskResult } from '../../src/result';
 import bankForm from '../fixtures/bank-form.json';
 import bankHome from '../fixtures/bank-home.json';
 import bankReview from '../fixtures/bank-review.json';
 import chatList from '../fixtures/chat-list.json';
 import chatThread from '../fixtures/chat-thread.json';
+import settingsDisplayDark from '../fixtures/settings-display-dark.json';
+import settingsDisplay from '../fixtures/settings-display.json';
+import settingsHome from '../fixtures/settings-home.json';
 import { Dump, loadDump, LoadedScreen, withMessage } from './dump';
 
 export const CHAT = 'org.blindfold.fixture.chat';
 export const BANK = 'org.blindfold.fixture.bank';
+export const SETTINGS = 'com.ohos.settings';
 
 export interface Phone {
   reader: FakeScreenReader;
@@ -54,15 +58,8 @@ export function phone(planner: Planner, opts: PhoneOptions = {}): Phone {
     ['bank-form', loadDump(bankForm as Dump)],
     ['bank-review', loadDump(bankReview as Dump)],
   ]);
-  const raw = new Map<string, RawScreen>([['launcher', launcher]]);
-  for (const [k, v] of screens) raw.set(k, v.screen);
   const id = (s: string, e: string) => screens.get(s)!.ids.get(e)!;
-  // A tap lands on the clickable element whichever of its children the planner names (a tap at the centre).
-  const tap = (from: string, element: string, to: string): FakeTransition[] => {
-    const nodes = screens.get(from)!.screen.nodes;
-    const inside = (n: number): boolean => n === id(from, element) || (n >= 0 && inside(nodes[n].parent));
-    return nodes.filter((n) => inside(n.id)).map((n) => ({ from, action: 'tap', target: n.id, to }));
-  };
+  const tap = (from: string, element: string, to: string) => tapInside(screens, from, id(from, element), to);
   const transitions: FakeTransition[] = [
     ...tap('chat-list', 'conversation_landlord', 'chat-thread'),
     ...tap('chat-thread', 'back_button', 'chat-list'),
@@ -75,25 +72,69 @@ export function phone(planner: Planner, opts: PhoneOptions = {}): Phone {
     { from: 'bank-review', action: 'back', target: -1, to: 'bank-form' },
   ];
   for (const s of ['chat-list', 'bank-home']) transitions.push({ from: s, action: 'back', target: -1, to: 'launcher' });
+  const apps: [AppEntry, string][] = [
+    [{ app: CHAT, label: 'Chat' }, 'chat-list'],
+    [{ app: BANK, label: 'Bank' }, 'bank-home'],
+  ];
+  return boot(planner, opts, screens, transitions, apps);
+}
+
+// Stock Settings, cut from the emulator: home -> "Display & brightness" -> the Dark tile turns dark mode on
+// (the row under the tiles then reads "All day"). The Light tile turns it off again.
+export function settingsWorld(turns: PlannerTurn[]): World {
+  const planner = new FakePlanner(turns);
+  const screens = new Map<string, LoadedScreen>([
+    ['settings-home', loadDump(settingsHome as Dump)],
+    ['settings-display', loadDump(settingsDisplay as Dump)],
+    ['settings-display-dark', loadDump(settingsDisplayDark as Dump)],
+  ]);
+  const id = (s: string, e: string) => screens.get(s)!.ids.get(e)!;
+  // The tiles have no element id; each holds the indicator that does.
+  const tile = (s: string, indicator: string) => screens.get(s)!.screen.nodes[id(s, indicator)].parent;
+  const back = '__NavdestinationField__BackButton__Back__Setting.Display';
+  const transitions: FakeTransition[] = [
+    ...tapInside(screens, 'settings-home', id('settings-home', 'display_settings'), 'settings-display'),
+    ...tapInside(screens, 'settings-display', tile('settings-display', 'dark_mode_indicator_true_1_1'), 'settings-display-dark'),
+    ...tapInside(screens, 'settings-display-dark', tile('settings-display-dark', 'dark_mode_indicator_false_0_3'), 'settings-display'),
+    ...tapInside(screens, 'settings-display', id('settings-display', back), 'settings-home'),
+    ...tapInside(screens, 'settings-display-dark', id('settings-display-dark', back), 'settings-home'),
+    { from: 'settings-display', action: 'back', target: -1, to: 'settings-home' },
+    { from: 'settings-display-dark', action: 'back', target: -1, to: 'settings-home' },
+    { from: 'settings-home', action: 'back', target: -1, to: 'launcher' },
+  ];
+  return { ...boot(planner, {}, screens, transitions, [[{ app: SETTINGS, label: 'Settings' }, 'settings-home']]), planner };
+}
+
+// A tap lands on the clickable element whichever of its descendants the planner names (a tap at the centre).
+function tapInside(screens: Map<string, LoadedScreen>, from: string, element: number, to: string): FakeTransition[] {
+  const nodes = screens.get(from)!.screen.nodes;
+  const inside = (n: number): boolean => n === element || (n >= 0 && inside(nodes[n].parent));
+  return nodes.filter((n) => inside(n.id)).map((n) => ({ from, action: 'tap', target: n.id, to }));
+}
+
+// The phone around a set of screens: starts on the launcher, `home` returns to it from every screen.
+function boot(
+  planner: Planner,
+  opts: PhoneOptions,
+  screens: Map<string, LoadedScreen>,
+  transitions: FakeTransition[],
+  apps: [AppEntry, string][],
+): Phone {
+  const raw = new Map<string, RawScreen>([['launcher', launcher]]);
+  for (const [k, v] of screens) raw.set(k, v.screen);
   for (const s of screens.keys()) transitions.push({ from: s, action: 'home', target: -1, to: 'launcher' });
   const reader = new FakeScreenReader(raw, 'launcher', transitions);
-  const apps = new FakeAppCatalog(
-    [
-      { app: CHAT, label: 'Chat' },
-      { app: BANK, label: 'Bank' },
-    ],
-    new Map([
-      [CHAT, 'chat-list'],
-      [BANK, 'bank-home'],
-    ]),
+  const catalog = new FakeAppCatalog(
+    apps.map(([a]) => a),
+    new Map(apps.map(([a, start]) => [a.app, start])),
     reader,
   );
   const user = new FakeUserChannel(opts.answers ?? [], opts.approve ?? false, opts.cancelAfter ?? -1);
   const clock = new FakeClock(Date.UTC(2026, 10, 28, 5, 0, 0));
-  const deps: AgentDeps = { screen: reader, performer: reader, apps, planner, user, clock, words: defaultWords() };
+  const deps: AgentDeps = { screen: reader, performer: reader, apps: catalog, planner, user, clock, words: defaultWords() };
   return {
     reader,
-    apps,
+    apps: catalog,
     user,
     clock,
     screens,
