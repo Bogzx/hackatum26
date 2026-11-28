@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # The retrained points of the size sweep: each one twice, on all families (<name>) and with the five held-out
 # families left out (<name>.ho). Resumable: a run with a config.json is skipped.
-# Usage (on a pod): PY=<python> [JOBS=2] [GPU="/workspace/gpuslot"] bash sweep.sh <work dir>
+# Usage (on a pod): PY=<python> [JOBS=2] [GPU="/workspace/gpuslot"] [ONLY="s32 s64"] [DEADLINE=<unix time>]
+#                   bash sweep.sh <work dir>
+# On a busy pod a run per slot starves; the whole list can hold one slot instead:
+#   /workspace/gpuslot env PY=<python> JOBS=1 GPU= ONLY="..." bash sweep.sh <work dir>
+# ONLY picks points by name (default all). After DEADLINE no further run starts.
 # <work dir> holds data/ (mkdata.py) and teachers/v11r-d1-4x128-sd-s0 (ml-model's D1, seed 0).
 set -u
 W=${1:?work dir}
@@ -9,6 +13,7 @@ PY=${PY:?python with torch}
 JOBS=${JOBS:-2}
 GPU=${GPU-/workspace/gpuslot}
 export HELD=comms,media,orders,travel,wallet W PY GPU
+export ONLY=${ONLY:-} DEADLINE=${DEADLINE:-}
 cd "$(dirname "$0")"
 
 one() { # one <name> <full|ho> <student.py args...>
@@ -17,6 +22,8 @@ one() { # one <name> <full|ho> <student.py args...>
   run=$W/runs/$name
   [ "$split" = ho ] && run=$run.ho && args+=(--holdout "$HELD")
   [ -f "$run/config.json" ] && return 0
+  [ -n "$ONLY" ] && [ "$name" != d1 ] && [[ " $ONLY " != *" $name "* ]] && return 0
+  [ -n "$DEADLINE" ] && [ "$(date +%s)" -ge "$DEADLINE" ] && { echo "$name $split not started: deadline"; return 0; }
   local a
   for a in "$@"; do
     case $a in
@@ -57,13 +64,13 @@ s64-t --vocab 4096 --emb 32 --width 64 --layers 2 --heads 4 $S --init SELF:s64 -
 s32-q4 --vocab 4096 --emb 32 --width 32 --layers 2 --heads 4 $S --init SELF:s32 --qat q4 --epochs 1 --lr 5e-4
 POINTS
 queue <<POINTS
-v4096 --vocab 4096 --emb 128 --width 128 --layers 4 --heads 4 --lr 5e-4 $S
 v1024 --vocab 1024 --emb 128 --width 128 --layers 4 --heads 4 --lr 5e-4 $S
-e32 --vocab 8192 --emb 32 --width 128 --layers 4 --heads 4 --lr 5e-4 $S
 e16 --vocab 8192 --emb 16 --width 128 --layers 4 --heads 4 --lr 5e-4 $S
-p50 $D1 $S --init TEACHER --sparsity 0.5 --epochs 1 --lr 2e-4
-p75 $D1 $S --init TEACHER --sparsity 0.75 --epochs 1 --lr 2e-4
+v4096 --vocab 4096 --emb 128 --width 128 --layers 4 --heads 4 --lr 5e-4 $S
+e32 --vocab 8192 --emb 32 --width 128 --layers 4 --heads 4 --lr 5e-4 $S
 p90 $D1 $S --init TEACHER --sparsity 0.9 --epochs 1 --lr 2e-4
+p75 $D1 $S --init TEACHER --sparsity 0.75 --epochs 1 --lr 2e-4
+p50 $D1 $S --init TEACHER --sparsity 0.5 --epochs 1 --lr 2e-4
 d1-t $D1 $S --init TEACHER --qat t --epochs 1 --lr 2e-4
 d1-q4 $D1 $S --init TEACHER --qat q4 --epochs 1 --lr 2e-4
 POINTS

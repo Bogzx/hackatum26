@@ -2,8 +2,8 @@
 figure (standard library only).
 
 Usage: python table.py <points dir> <eval dir at the candidates' core commit> <out dir>
-<eval dir> is the repo's eval/ at the commit the realdev ids were encoded with (it runs `npm run realdev:score`).
-realdev "matched": floor + model at the threshold where it hides at most as many harmless words as the floor alone.
+<eval dir> is the repo's eval/ at the commit the realdev ids were encoded with.
+realdev "matched": floor + model at the lowest threshold where it hides at most the floor's own harmless words + 17.
 A point is marked * when no smaller file has both a higher held-out AUC and a higher node-pair accuracy.
 """
 
@@ -12,33 +12,37 @@ from __future__ import annotations
 import csv
 import json
 import math
-import re
 import subprocess
 import sys
 from pathlib import Path
 
-ROW = re.compile(r"^floor \+ (\S+)\s+(\S+)( \(matched\))?\s+(\d+)/(\d+)\s+\d+/\d+\s+(\d+)/(\d+)\s+(\d+)/(\d+)")
+EXTRA_WORDS = 17  # realdev budget: the floor's own harmless-hidden count at the scoring core commit, plus 17
 COLUMNS = ["name", "bytes", "gzip_bytes", "params", "nonzero", "vocab", "emb", "width", "layers", "node_acc",
-           "node_lo", "node_hi", "ho_auc", "dev_auc", "rd_leaked", "rd_word_names", "rd_harmless", "rd_threshold",
-           "rd05_leaked", "rd05_harmless", "pareto"]
+           "node_lo", "node_hi", "ho_auc", "dev_auc", "rd_budget", "rd_leaked", "rd_leaked_all", "rd_word_names", "rd_harmless",
+           "rd_threshold", "rd05_leaked", "rd05_leaked_all", "rd05_harmless", "pareto"]
 
 
-def realdev(eval_dir: str, name: str, pred: Path) -> dict:
-    out = subprocess.run(["npm", "run", "-s", "realdev:score", "--", "--pred", f"{name}={pred.resolve()}",
-                          "--threshold", "0.5"], cwd=eval_dir, check=True, capture_output=True, text=True).stdout
-    got: dict = {}
+def realdev(eval_dir: str, preds: list[Path]) -> list[dict]:
+    """js/src/rd-cli.ts run from the eval directory, so its tsx and the scorer of that commit are the ones used."""
+    cli = Path(__file__).resolve().parents[2] / "js" / "src" / "rd-cli.ts"
+    out = subprocess.run(["npx", "tsx", str(cli), ".", str(EXTRA_WORDS),
+                          *[str(p.resolve()) for p in preds]],
+                         cwd=eval_dir, check=True, capture_output=True, text=True).stdout
+    rows = []
     for line in out.splitlines():
-        m = ROW.match(line)
-        if not m:
-            continue
-        leaked, values, word, words, hidden, harmless = m.group(4, 5, 6, 7, 8, 9)
-        if m.group(3):
-            got.update(rd_leaked=f"{leaked}/{values}", rd_word_names=f"{word}/{words}",
-                       rd_harmless=f"{hidden}/{harmless}", rd_threshold=m.group(2))
-        else:
-            got.update(rd05_leaked=f"{leaked}/{values}", rd05_harmless=f"{hidden}/{harmless}")
-    assert "rd_leaked" in got and "rd05_leaked" in got, f"unreadable scorer output for {name}:\n{out}"
-    return got
+        r = json.loads(line)
+        m, h = r["matched"], r["at_half"]
+        rows.append({"rd_budget": r["budget"], "rd_leaked": f"{m['leaked']}/{m['values']}",
+                     "rd_leaked_all": f"{m['all_leaked']}/{m['all_values']}",
+                     "rd_word_names": f"{m['word_leaked']}/{m['word_names']}",
+                     "rd_harmless": f"{m['harmless_hidden']}/{m['harmless']}",
+                     # repr: every digit, so the row can be repeated with --threshold
+                     "rd_threshold": repr(r["threshold"]) if r["threshold"] != "none" else "none",
+                     "rd05_leaked": f"{h['leaked']}/{h['values']}",
+                     "rd05_leaked_all": f"{h['all_leaked']}/{h['all_values']}",
+                     "rd05_harmless": f"{h['harmless_hidden']}/{h['harmless']}"})
+    assert len(rows) == len(preds), out
+    return rows
 
 
 def mark_pareto(rows: list[dict]) -> None:
@@ -89,13 +93,15 @@ def svg(rows: list[dict], path: Path) -> None:
 
 
 def markdown(rows: list[dict]) -> str:
-    out = ["| point | file bytes | params | node pairs % [95%] | held-out AUC | realdev leaked / word names / "
-           "harmless (matched) | at 0.5: leaked, harmless | frontier |", "|---|---|---|---|---|---|---|---|"]
+    out = ["| point | file bytes | params | node pairs % [95%] | held-out AUC | realdev leaked, no clock times / all "
+           "types (budget floor + 17) | word names / harmless | threshold | at 0.5: leaked / all, harmless "
+           "| frontier |", "|---|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
         out.append(f"| {r['name']} | {r['bytes']:,} | {r['params']:,} | {100 * r['node_acc']:.1f} "
                    f"[{100 * r['node_lo']:.1f}, {100 * r['node_hi']:.1f}] | {r['ho_auc']:.3f} | "
-                   f"{r['rd_leaked']} / {r['rd_word_names']} / {r['rd_harmless']} | {r['rd05_leaked']}, "
-                   f"{r['rd05_harmless']} | {r['pareto']} |")
+                   f"{r['rd_leaked']} / {r['rd_leaked_all']} | {r['rd_word_names']} / {r['rd_harmless']} | "
+                   f"{r['rd_threshold']} | {r['rd05_leaked']} / {r['rd05_leaked_all']}, {r['rd05_harmless']} | "
+                   f"{r['pareto']} |")
     return "\n".join(out) + "\n"
 
 
@@ -103,12 +109,14 @@ def main() -> None:
     points, eval_dir, out = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
     out.mkdir(parents=True, exist_ok=True)
     rows = []
-    for f in sorted(points.glob("*.json")):
+    found = sorted(points.glob("*.json"))
+    scored = realdev(eval_dir, [f.with_name(f.stem + ".realdev.jsonl") for f in found])
+    for f, rd in zip(found, scored):
         p = json.loads(f.read_text())
         rows.append({**{k: p[k] for k in ("name", "bytes", "gzip_bytes", "params", "nonzero", "node_acc", "dev_auc")},
                      **{k: p["config"][k] for k in ("vocab", "emb", "width", "layers")},
                      "node_lo": p["node_ci"][0], "node_hi": p["node_ci"][1], "ho_auc": p["holdout"]["auc"],
-                     **realdev(eval_dir, p["name"], points / f"{p['name']}.realdev.jsonl")})
+                     **rd})
     rows.sort(key=lambda r: -r["bytes"])
     mark_pareto(rows)
     with open(out / "pareto.csv", "w", newline="", encoding="utf-8") as fh:
