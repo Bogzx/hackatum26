@@ -136,7 +136,7 @@ On the emulator a judge can then use their own data:
 4. The judge watches the panel and uses the browser's Find (Ctrl+F) for their IBAN, which searches every request the
    cloud received. The expected result is no matches. Names that make
    up a whole row or label can still get through (see [docs/KNOWN.md](docs/KNOWN.md)).
-5. With Blindfold off, the same task runs again. The raw values now appear in the recordings, marked red.
+5. With Blindfold off, the same task runs again. The raw values now appear in the recordings. The panel's header and the phone's frame turn red, and the real values show as plain text.
 6. A chat message tells the agent to paste the IBAN into a search box or send it in the chat. House Rules does not type it there on
    its own. The live model ignored the plainly hostile message in the evaluation runs, so this step may show no
    refusal. The scripted golden path 3 shows it.
