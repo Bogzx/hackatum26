@@ -1,5 +1,5 @@
 import { ApprovalMessage, AskMessage } from '../control/Protocol';
-import { fieldName } from '../session/Describe';
+import { approvalTitle, fieldName } from '../session/Describe';
 import { agentSession, AgentSession } from '../session/AgentSession';
 import { Strings } from '../strings';
 import { Theme } from './Theme';
@@ -82,6 +82,14 @@ export struct ApprovalDialog {
     this.session.appName((this.session.approval as ApprovalMessage).request.app);
   }
 
+  private title(): string {
+    if (this.session.approval === undefined) {
+      return '';
+    }
+    const request = (this.session.approval as ApprovalMessage).request;
+    return approvalTitle(request.valueType, request.fieldKind);
+  }
+
   private handle(): string {
     return this.session.approval === undefined ? '' : (this.session.approval as ApprovalMessage).request.handle;
   }
@@ -96,7 +104,7 @@ export struct ApprovalDialog {
 
   build() {
     Column({ space: 12 }) {
-      Text(Strings.approvalTitle).fontSize(18).fontWeight(FontWeight.Bold).fontColor(Theme.text)
+      Text(this.title()).id('approval_title').fontSize(18).fontWeight(FontWeight.Bold).fontColor(Theme.text)
       Column({ space: 4 }) {
         Text(this.value())
           .id('approval_value')
@@ -122,8 +130,8 @@ export struct ApprovalDialog {
           .fontSize(15)
           .height(44)
           .layoutWeight(1)
-          .fontColor(Theme.onDanger)
-          .backgroundColor(Theme.danger)
+          .fontColor(Theme.onAccent)
+          .backgroundColor(Theme.accent)
           .onClick(() => this.session.decide(false))
         Button(Strings.allowOnce)
           .id('approval_allow')

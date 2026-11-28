@@ -1,10 +1,13 @@
 import { describe, it, expect } from '@ohos/hypium';
 import {
-  AgentEvent, ApprovalMessage, AskMessage, FinishedMessage, ProgressMessage, RefusalMessage, TaskPlannerError
+  AgentCommand, AgentEvent, ApprovalMessage, AskMessage, FinishedMessage, ProgressMessage, RefusalMessage, TaskPlannerError
 } from 'blindfold_core';
 import { EVENT_TO_UI, publish, subscribe, unsubscribe } from '../../../main/ets/bus/Bus';
 import { BusAgentControl } from '../../../main/ets/ui/control/BusAgentControl';
+import { AgentControl, AgentListener, Unsubscribe } from '../../../main/ets/ui/control/AgentControl';
+import { FakeGatewayProbe } from '../../../main/ets/ui/control/FakeAgentControl';
 import { AgentSession } from '../../../main/ets/ui/session/AgentSession';
+import { approvalTitle } from '../../../main/ets/ui/session/Describe';
 import { Strings } from '../../../main/ets/ui/strings';
 import { commonEventManager } from '@kit.BasicServicesKit';
 
@@ -39,6 +42,22 @@ const DONE_SENT: string =
 // Golden path 1's name field, with the phone-only copies BusUserChannel adds to a type step.
 const TYPE_NAME: string =
   '{"kind":"progress","step":5,"stage":"act","note":"ok","record":{"step":5,"action":{"type":"type","target":7,"text":"<TEXT_7>"},"outcome":"ok","note":""},"targetLabel":"Recipient name","displayText":"Maria Nowak"}';
+
+// Takes every command and sends nothing back: the test feeds the events itself.
+class QuietControl implements AgentControl {
+  send(command: AgentCommand): Promise<boolean> {
+    return Promise.resolve(true);
+  }
+
+  subscribe(listener: AgentListener): Unsubscribe {
+    return () => {
+    };
+  }
+
+  appLabel(app: string): string {
+    return app;
+  }
+}
 
 // Publishes one message as the extension does and resolves once a plain subscriber on the bus has it.
 async function deliver(data: string): Promise<boolean> {
@@ -122,8 +141,30 @@ export default function busAgentControlTest() {
       session.handle(event(RECORD_REFUSED));
       session.handle(event(DONE_SENT));
       expect(session.result?.tone).assertEqual('danger');
-      expect(session.result?.title).assertContain('1 value');
+      expect(session.result?.title).assertContain('1 attempt');
+      expect(session.result?.title.startsWith('You')).assertFalse();
       expect(session.result?.detail).assertEqual('The agent says: sent');
+    });
+
+    // The card must say who stopped the value: the owner's own Block is not Blindfold's rule.
+    it('says_you_blocked_it_when_the_refusal_was_your_own_block', 0, () => {
+      const session = new AgentSession();
+      session.connect(new QuietControl(), new FakeGatewayProbe(true));
+      session.handle(event(APPROVAL));
+      session.decide(false);
+      session.handle(event(REFUSAL));
+      session.handle(event(RECORD_REFUSED));
+      session.handle(event(DONE_SENT));
+      expect(session.result?.title.startsWith('You')).assertTrue();
+      expect(session.result?.tone).assertEqual('danger');
+    });
+
+    // Asked without the value's kind and the field's, the owner cannot tell what Allow would do.
+    it('asks_about_the_kind_of_value_and_the_kind_of_field_of_an_approval', 0, () => {
+      const request = (event(APPROVAL) as ApprovalMessage).request;
+      const title = approvalTitle(request.valueType, request.fieldKind);
+      expect(title).assertContain('IBAN');
+      expect(title).assertContain('search');
     });
 
     it('shows_a_finished_task_with_nothing_blocked_as_a_success', 0, () => {

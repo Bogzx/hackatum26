@@ -34,8 +34,8 @@ export struct ResultCard {
           if ((this.session.result as ResultView).detail.length > 0) {
             Text((this.session.result as ResultView).detail)
               .id('result_detail')
-              .fontSize(13)
-              .fontColor(Theme.text)
+              .fontSize(12)
+              .fontColor(Theme.muted)
               .maxLines(4)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
           }

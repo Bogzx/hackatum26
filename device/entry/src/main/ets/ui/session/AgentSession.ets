@@ -62,6 +62,7 @@ export class AgentSession {
   private watchdog: number = -1;
   private rows: number = 0;
   private blocked: number = 0; // refusals of this task
+  private byYou: number = 0; // approvals of this task the owner answered with Block
   // Bundle → label, from this task's open_app steps. The screen can't read other apps' labels itself.
   private appLabels: Map<string, string> = new Map<string, string>();
 
@@ -110,6 +111,7 @@ export class AgentSession {
     }
     this.entries = [];
     this.blocked = 0;
+    this.byYou = 0;
     this.appLabels.clear();
     this.result = undefined;
     this.question = undefined;
@@ -153,6 +155,9 @@ export class AgentSession {
     }
     // Dropping the message also drops the real value from the screen's state.
     this.approval = undefined;
+    if (!approved) {
+      this.byYou += 1;
+    }
     this.activity = Strings.acting;
     const command: ApproveCommand = { kind: 'approve', requestId: pending.requestId, approved: approved };
     this.deliver(command);
@@ -170,7 +175,7 @@ export class AgentSession {
   handle(event: AgentEvent): void {
     if (event.kind === 'finished') {
       if (this.phase !== 'finished') {
-        this.end(describeResult((event as FinishedMessage).result, this.blocked));
+        this.end(describeResult((event as FinishedMessage).result, this.blocked, this.byYou));
       }
       return;
     }
