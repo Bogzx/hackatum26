@@ -59,8 +59,7 @@ and names the row next to each.
 | Unfactorized model: parameters; embedding share | 1,850,114 = embedding 8192 x 128 (1,048,576) + positions 64 x 128 (8,192) + 4 layers x 198,272 + head 258 | counted from `ml/model/py/train.py` `class D1` with `--layers 4 --width 128`, vocab 8192 (`ml/model/ENCODING.md`), feed-forward 4 x width | model ("1.85 million", "1.05 million") |
 | Unfactorized model: file size | 7,439,536 bytes (1,850,114 x 4 = 7,400,456 bytes of weights) | `paper/data/e3-phone.md` row 1. **Not from a clone**: `pii.ms` is not committed and no release holds it; the audit found local copies of that size | model, `tab-model`, `tab-phone` |
 | Unfactorized model drawn in the model figure: file size | 7.44 MB (`.ms`), run D1 R1c (v9) | `ml/bakeoff/LEADERBOARD.md` at main `7c6c5ef`, row "D1 R1c (v9)", column of file sizes; the figure reads it from `paper/data/model.csv` (`size_unfact`) | `fig-model` (the solid bar and the caption) |
-| Factorized model: files built so far | the network alone: `g.onnx` 850,131 bytes, `g.ms` 838,792, `g-int8.ms` 384,544. No file holds the prior table and the network together yet. The 0.22 MB of earlier notes (221,746 = 204,289 + 17,457) counts one byte per parameter and is not a file | **run report** (the E6 protocol review, quoted in the size survey of 2026-11-28); E6's result replaces this row | no: the paper prints measured bytes only, and none of these yet |
-| Every factorized-model result | TBD | experiment E6, not run yet | marked TBD |
+| Factorized model: files and results | see "E6 file sizes" and "Factorized model on the frozen sets (E6)" below | `ml/model/E6.md`, `ml/model/e6/PREREG.md`, `eval/gates/e6.md` | `e6`, `model`, abstract |
 
 ## Frozen test set (`eval/testset/`, 308 nodes, 55 screens, 10 apps)
 
@@ -413,12 +412,43 @@ and no bake-off input bundle is committed. The per-point rows of the sweep are i
 | Unfactorized model on the frozen sets, repeated in `tab-small-frozen` | 12 of 179 and 7 of 26 at the floor's budget (rules at `a765ea7`); 55.3 on node pairs; run `v8-d1-4x128-sd-s2` | the R1b gate rows above; `eval/gates/r1b.md` | `tab-small-frozen`, `small` |
 | Size ratios in the closing sentence | 75 (7.46 MB / 99.9 KB = 74.7) and 80 | arithmetic on the rows above | `small` |
 | Trees: pre-registration candidate | `s100pc`, seed 0, `model.bfgb` sha256 `5d7ca2a4...d6fb`; to be rebuilt at the floor freeze | `ml/bakeoff/trees/RESULTS.md` "Pre-registration candidate (not yet frozen)" | `small` |
+## Factorized model on the frozen sets (E6, `e6`)
+
+Every frozen-set row is from `eval/gates/e6.md` (on main since `0578aab`, pull request #453): one candidate,
+`F-e6-full-v1-s0`, sealed in `ml/model/e6/PREREG.md` before any frozen or pairs scoring, scored once on
+2026-11-28 by the masker's owner at commit `a8fa3d9`. Configuration and development rows are from
+`ml/model/e6/PREREG.md` and `ml/model/E6.md` (on main since `dd0bbd1`, pull request #450). **Not from a clone**:
+the model packet, the prior table and the prediction files are gitignored or on our machines; `e6.md` gives
+their sha256. The checker never opens the frozen sets, so these rows are read, not re-scored.
+
+| Number | Value | Source | In the paper |
+|---|---|---|---|
+| E6: target and outcome | target at most 0.26 MB and at least 84% on node pairs, fixed before training; not met on either count: `g.ms` 838,792 bytes (0.84 MB, network only), node pairs alone 56.6 [55.1, 58.1]; floor + E6 leaks 6/160 against the floor's 11/160 at 74 against 57 of 584 harmless words hidden (17 more) | `eval/gates/e6.md`, first paragraphs and both tables; `ml/model/e6/PREREG.md` "Claims this run supports" | abstract, introduction, `e6`, `tab-model`, limits, `short.typ` |
+| E6: what was scored and how often | one candidate, seed 0, scored once; scorer, floor and encoding at `a8fa3d9`; packet seal sha256 `55e9b9c0...d392`; prior sha256 `c668d669...a987` (the table of `fig-prior`) | `eval/gates/e6.md` "What was scored"; `ml/model/e6/PREREG.md` "What is registered" | `e6`, `model`, reproducing |
+| E6, frozen set: the floor at `a8fa3d9` | 11/160 leaked excluding clock-time-only dates; 30/179 all types; 11/79 free text; 6/26 common-word names; 57/584 harmless hidden | `eval/gates/e6.md` "Frozen set", row "floor" | abstract, `e6`, `tab-model`, limits |
+| E6, frozen set: floor + E6, matched at budget 74 (57 + 17), t = 0.102 | 6/160; 25/179; 6/79; 2/26; 74/584 | same table, row "matched, budget 74" | abstract, `e6`, `tab-model` |
+| E6, frozen set: floor + E6 at the pre-registered threshold 0.07903525174599027 | 6/160; 25/179; 2/26; 79/584 | same table, third row; threshold in `ml/model/e6/PREREG.md` "Operating points" | `e6` |
+| E6, frozen set: what still leaks and what is newly hidden | still leaked: 2 names, 3 sensitive phrases, 1 identifier ("AB 12 34 56 C"); newly hidden against the floor: "Grace Field", "Mark Rich", "May Green", "Sunny Day" and one street address (5 values); the other 19 leaks of 179 are clock times | `eval/gates/e6.md`, paragraph under the frozen table (synthetic values) | `e6` |
+| E6, derived: one value on the 160; gain | 0.6 points (1/160 = 0.625%); 11 - 6 = 5 values for 74 - 57 = 17 words | arithmetic on the rows above | `e6`, limits |
+| E6, pairs set, node pairs (545), model alone | logit 56.6 [55.1, 58.1]; g alone (pi = 0) 56.4 [55.0, 57.9]; L 57.6, R 58.6, S 51.6, unseen 50.0 (logit) | `eval/gates/e6.md` "Pairs set", rows "E6 logit alone", "E6 g alone" | abstract, `e6`, `tab-model`, limits |
+| E6, pairs set, node pairs: floor and floor + E6 | floor 52.0 [51.3, 52.8]; floor + E6 64.1 [62.1, 66.1] | same table, rows "floor", "E6 logit floor + model" | `e6`, `tab-model` |
+| E6, pairs set: both members right at the fixed threshold | E6 logit alone 6.1% of node pairs; g alone 7.0; floor 1.5 | `eval/gates/e6.md`, line under the pairs table | `e6` |
+| E6, pairs set: the tie rule | E6 scores only core's candidates (608 in the scored pairs nodes); a pair with no candidate on either side counts 0.5; R1b was scored under the same condition (55.3) | `eval/gates/e6.md`, last paragraph | `e6` |
+| E6: configuration of the scored run | vocabulary 4,096 x embedding 32 -> 64; 2 layers, width 64, 4 heads, feed-forward 128; 204,289 parameters; lambda 1, mu 1, margin 1 (defaults); beta learned from 0.5, final 0.393 (0.3929622769355774); 3 epochs, seed 0 | `ml/model/e6/PREREG.md` "Config (exact)"; `ml/model/E6.md` "Pre-registered candidate" | `model`, `fig-model` |
+| E6: the word-blind encoding | the candidate's `c:` key is blanked; a title, node, label or neighbour key equal to the word becomes `<prefix>@self`; blanking `c:` alone was not enough | `ml/model/E6.md`, first section and "What word-blind means"; `ml/model/js/src/e6-encode.ts` `blindKeys` | `model` |
+| E6: files | `g.ms` fp32 838,792 bytes; 8-bit `g-int8.ms` 384,568 bytes, 2/20 golden inputs within 5%, not claimed; 0.156 ms per candidate on dev1, 1 thread, MindSpore Lite | `ml/model/E6.md` "Sizes"; `ml/model/e6/PREREG.md` "Claims this run supports" | `model`, `phone` ("0.16 ms") |
+| E6: size against the unfactorized model's file | a ninth (838,792 / 7,439,536 = 0.113) | arithmetic; the unfactorized row in "Model" above | `e6` |
+| E6, generated development pairs (devpairs-v2), node pairs (908) | 97.7 [97.0, 98.4]; g alone 97.7 | `ml/model/E6.md` "Pre-registered candidate", table | `e6`, `tab-model` |
+| Prior table of the scored run | v1, 17,457 words; word frequencies under CC BY-SA; not in the repository | `ml/model/E6.md` first section and "Sizes"; the `fig-prior` row above (same sha256 `c668d669...`) | `model` |
+| Unfactorized model next to E6: at the floor's budget and at its own threshold | at the floor's 59 hidden: 12/179 (the floor); at 0.6233: 6/179 with 83 hidden, 24 more than the floor; rules at `a765ea7`; node pairs alone 55.3 [53.8, 56.8] | the R1b gate rows above (`eval/gates/r1b.md`) | `e6`, `tab-model` |
+| Abstract variants behind `small-outcome` (hidden while it is "pending"): the reviewers' sizes | boosted trees 99.9 KB (`.bfgb`); two-layer transformer at 4 bits 92,632 bytes (92.6 KB); the model they are compared with on development data 7.4 MB (7.46 MB onnx, 7,405,740 bytes BFW1); the byte-level model's size and every frozen-set number are TBD in the text | `ml/bakeoff/LEADERBOARD.md` rows "trees s100pc" and "D1 held-out reference"; `ml/model/py/size/results/pareto.csv` rows `s32-nokd.q4`, `d1.fp32` | abstract (`holds`, `fails` variants only) |
 
 ## Not measured (say so in the text)
 
 - The restore policy against a language model that is given injected instructions: not measured. The bounded
   worst-case search is in "Worst-case restore" above.
-- The factorized model (E6): no result yet.
+- The factorized model (E6): its ablations, further seeds, a score at the floor's own budget, and any run on the
+  emulator or a phone.
 - The small reviewers (`small`) on the frozen sets, and on a phone or the emulator: not measured.
 - E9 on devhard and at a fixed false-positive rate; the byte-level model; D1 trained on the trees' rows: not
   measured or not on main.

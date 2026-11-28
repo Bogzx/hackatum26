@@ -15,7 +15,7 @@
 #show table: set text(size: 9.5pt)
 #show table.cell: set par(justify: false)
 
-#import "common.typ": tbd, claim, slot, e6-outcome
+#import "common.typ": tbd, claim, slot, e6-outcome, small-outcome
 
 #align(center)[
   #set par(justify: false)
@@ -40,10 +40,13 @@
   training for the factorized model (E6): at most 0.26 MB and at least 84%. E6 missed both targets.])
 <fig-frontier>
 
-// Two abstracts. They share everything that does not depend on experiment E6 and differ in the last
-// sentences. `e6-outcome` in common.typ picks the one that is shown; until the score exists the draft shows the
-// shared part and the open result.
-#let abstract-common = [
+// The abstracts. Two flags in common.typ pick the one that is shown.
+// `e6-outcome` (pending | meets | misses): the factorized model against its target. The three E6 abstracts
+// share everything that does not depend on that experiment and differ in the last sentences.
+// `small-outcome` (pending | holds | fails): the reviewers of about 100 KB on the frozen sets. "holds" shows
+// an abstract that leads with them and keeps the factorization as the analysis; "fails" shows the E6 abstract
+// and one sentence on their result; "pending" shows the E6 abstract alone.
+#let abstract-setting = [
   An AI agent that operates a phone sends what is on the screen to a model in the cloud. House Rules is a layer
   on the phone between any such agent and the screen: it alone reads the screen, replaces private text with
   placeholders, and types the real values back only where they belong. The layer hides text by default:
@@ -51,12 +54,16 @@
   words. What this floor still lets through are common words that are private where they sit. "Corner Market"
   is private as the other side of a payment in a bank's list of transactions and harmless as the title of the
   shop's own app. On a frozen test set of 179 synthetic private values on real OpenHarmony screens the floor
-  leaks 12, all of this kind. We model the decision that is left as a sum of two terms in log-odds: a prior for
+  leaks 12, all of this kind.
+]
+#let abstract-common = [
+  #abstract-setting
+  We model the decision that is left as a sum of two terms in log-odds: a prior for
   the word, computed offline from public name and word frequencies, and a context score from a small network
   whose input holds the masked screen and the word's shape, but not which word it is. The sum is Bayes' rule
   when word and context are independent given the label, and it can be tested: for one string on two screens
-  the word term cancels, so a detector that reads only the string scores exactly 50%. On our benchmark of 650
-  such pairs, every detector we ran on the string alone scores exactly 50.0%, an
+  the word term cancels, so a detector that reads only the string scores exactly 50%. Our benchmark has 650
+  such pairs. On the 545 in which the string is a node's whole text, every detector we ran on the string alone scores exactly 50.0%, an
   8-billion-parameter language model given the whole screen 94.1%, and a 2.6 MB tagger 84.2%. Yet held to the
   floor's own amount of over-masking, the language model catches none of the 12 leaks: it ranks contexts well
   and scores single words badly.
@@ -71,10 +78,10 @@
 #let abstract-misses = [
   #abstract-common
   The factorized model misses the target we fixed before training, at most 0.26 MB and at least 84% on node
-  pairs: its file is #tbd[measured bytes of the prior table and the network together], it ranks
-  #tbd[node-pair accuracy with its interval] of the node pairs correctly, and on top of the floor it leaks
-  #tbd[leaks of 179 at the floor's over-masking]. The identity, the benchmark and the measurements of existing
-  detectors do not depend on that model.
+  pairs, on both counts: its network alone is a 0.84 MB file, and it ranks 56.6% [55.1, 58.1] of the node pairs
+  correctly. Scored once on the test set under later rules that leave 160 values to count, floor plus model
+  leaks 6 where the floor leaks 11, and hides 74 of 584 harmless words where the floor hides 57. The identity,
+  the benchmark and the measurements of existing detectors do not depend on that model.
 ]
 #let abstract-pending = [
   #abstract-common
@@ -83,12 +90,41 @@
   node pairs.]
 ]
 
+// Shown when `small-outcome` is "holds". Its E6 sentence is the measured miss.
+#let abstract-small-holds = [
+  #abstract-setting
+  A model on the phone, the reviewer, decides those words, and it can be small. We built three reviewers of
+  about 100 KB: boosted trees over the fields the phone already hands a reviewer (99.9 KB), a two-layer
+  transformer with 4-bit weights that runs as plain code with no inference runtime (92.6 KB), and
+  #tbd[the byte-level model and its measured file size]. Each was written down before it was scored and
+  scored once on the frozen sets: #tbd[per reviewer, the values leaked on the test set on top of the floor at
+  the floor's over-masking and 17 words, against the floor alone, and node-pair accuracy with its interval].
+  The analysis behind them splits the decision into a prior for the word and a score for its context. For one
+  string on two screens the word term cancels, so a detector that reads only the string scores exactly 50%.
+  Our benchmark has 650 such pairs, and on the 545 in which the string is a node's whole text every detector we ran on the string
+  alone scores exactly 50.0%, an 8-billion-parameter language model given the whole screen 94.1%, and a 2.6 MB
+  tagger 84.2%. Held to the floor's own amount of over-masking, the language model catches none of the 12
+  leaks. A factorized model built on that split missed the target we fixed for it before training, at most
+  0.26 MB and at least 84% on node pairs: its network alone is 0.84 MB and it ranks 56.6% [55.1, 58.1]
+  correctly. Under later rules that leave 160 values to count, it takes the floor's leaks from 11 to 6 by
+  hiding 17 more of 584 harmless words.
+]
+// Added to the E6 abstract when `small-outcome` is "fails".
+#let abstract-small-fails = [
+  Three reviewers of about 100 KB that leaked no more than a 7.4 MB model on development data did not hold
+  on the frozen sets: #tbd[per reviewer, the values leaked on the test set on top of the floor against the
+  floor alone, and node-pair accuracy with its interval].
+]
+
 #block(inset: (x: 0.3cm))[
   #set text(size: 10pt)
   *Abstract.*
-  #if e6-outcome == "meets" { abstract-meets } else if e6-outcome == "misses" { abstract-misses } else {
-    abstract-pending
-  }
+  #let abstract-e6 = if e6-outcome == "meets" { abstract-meets } else if e6-outcome == "misses" {
+    abstract-misses
+  } else { abstract-pending }
+  #if small-outcome == "holds" { abstract-small-holds } else if small-outcome == "fails" [
+    #abstract-e6 #abstract-small-fails
+  ] else { abstract-e6 }
 ]
 
 = Introduction
@@ -123,7 +159,7 @@ to use. Both words are on the list of common words, so the floor shows a node wh
 Market" on either screen. No reading of the string settles it; the screen does (@fig-pairs). The two obvious tools both
 fall short in our measurements. A detector that reads the string cannot tell the two screens apart, whatever
 its size. A large language model given the whole screen can: it ranks the private occurrence above the
-harmless one in 94.1% of our pairs. But it weighs 16 GB, and when it is held to the amount of over-masking the
+harmless one in 94.1% of our node pairs. But it weighs 16 GB, and when it is held to the amount of over-masking the
 rules already cause, it catches none of the 12 leaks, because its confident answers also land on harmless
 words.
 
@@ -149,10 +185,11 @@ Our contributions:
   over-masking; and ten existing detectors run on both (@method, @results).
 + *A model.* A table of word priors from public counts, a context network whose input leaves out the candidate
   word's identity, and a three-term objective aimed at the failure of an earlier model of ours, shortcuts through layout
-  (@model). #tbd[its results: size, pairs accuracy, leaks at matched over-masking, ablations] Next to it, two
-  small reviewers that still see the word, a 93 KB transformer and 100 KB of boosted trees, which on
-  development data leak no more than the 7.4 MB model they would replace and are not yet scored on the frozen
-  sets (@small).
+  (@model). Scored once on the frozen sets, it missed the target fixed before training on both counts. On top
+  of the floor it leaks 6 of 160 values where the floor leaks 11, with 17 more harmless words hidden (@e6).
+  Next to it, two small reviewers that still see the word, a 93 KB transformer and 100 KB of boosted trees,
+  which on development data leak no more than the 7.4 MB model they would replace and are not yet scored on
+  the frozen sets (@small).
 + *The layer it runs in.* An on-device layer that any agent has to go through: the default-deny floor, a
   composition in which the model can only add masking, a policy for typing values back, and the cost of
   running a detector on the phone (@setting, @phone).
@@ -473,8 +510,9 @@ GLiNER models, DistilBERT-NER and the judge they are the number of parameters ti
   is, trained with three terms: fit the labels, rank the private slot above the harmless one, ignore the layout.]
 
 #block(fill: rgb("#fff6d6"), inset: 6pt, radius: 2pt, width: 100%, text(size: 9pt)[
-  *Status of this section.* The factorized model is being trained while this draft is written. The design
-  below was fixed before any of its results existed. Everything not yet built or measured is marked TBD.
+  *Status of this section.* The design below was fixed before any result existed. One configuration was then
+  trained and scored once on the frozen sets (@e6). Its ablations are not run, and everything else not yet
+  built or measured is marked TBD.
 ])
 
 == The input of the context network
@@ -488,9 +526,10 @@ so the model never receives a word the floor hides.
 
 In the encoding the product uses today, the candidate's own lowercased form is one of the 64 tokens. The
 factorized model takes that token out: $g_theta$ sees where the word sits and what shape it has, and the word's
-identity enters only through $pi(w)$. #tbd[which of two encodings is used: the candidate token blanked, or
-replaced by a bucket of its prior; and the check that no other token of the trained model's input carries the
-candidate's identity]
+identity enters only through $pi(w)$. In the scored model the candidate's token is blanked, and any other
+token that is the same word, in the screen's title, the node, the field's label or a neighbouring node, is
+replaced by a mark that says only that the word repeats there. Blanking the candidate's token alone was not
+enough: the word still reached the network through those other tokens.
 
 "Word-blind" has this narrow meaning throughout the paper: the candidate's literal identity is removed from the
 input of $g_theta$. Three things about the word stay in that input: its letter shape; a mark that the same word
@@ -502,9 +541,9 @@ adapter that would build the word-blind ids and add $beta thin pi(w)$ is future 
 
 #slot("model", [The model adds a word lookup and a context score whose input leaves out which word it is, in
   log-odds. The
-  solid bar is the measured file of an unfactorized model (run D1 R1c (v9), 7.44 MB). The hollow bar is the
-  target fixed before training, 0.26 MB, and not a measurement. The network is drawn with the trainer's default
-  configuration; #tbd[the configuration of the scored run].])
+  bars are measured files: an unfactorized model (run D1 R1c (v9), 7.44 MB) and the network of the scored
+  factorized model, 0.84 MB without its prior table. The 0.26 MB mark is the target fixed before training,
+  which that file does not meet. The network is drawn in the scored configuration: 2 layers of width 64.])
 <fig-model>
 
 For the candidate "Market" in a row that reads "Corner Market", the network gets the row's role, the word
@@ -516,8 +555,9 @@ screen and the texts of the neighbouring nodes. It gets the candidate's shape, "
 
 $pi(w)$ is a table with one number per word of the common-word list, computed offline by a script from public
 counts of names and of ordinary word use. It never sees a screen, so it cannot memorise a layout, and it
-covers words no training screen contains. #tbd[the sources and their licences, the smoothing, the number of
-entries and the size of the table; a word with no source gets 0]
+covers words no training screen contains. The scored model uses the table of @fig-prior, with 17,457 words;
+a word that is not in it gets 0. Its word frequencies are under a share-alike licence, and the table is not in
+the repository. #tbd[the sources in full and the size of the table as the phone would ship it]
 
 @theory-prior is the smoothed ratio the builder computes.
 
@@ -535,8 +575,10 @@ layers, and a classification head on the first position. The product's earlier, 
 with a vocabulary of 8,192 ids, 4 layers and width 128. It has 1.85 million parameters, of which 1.05 million
 are the embedding table, and its file is 7.4 MB in 32-bit floats. Most of that table exists to tell words
 apart. With the word's identity moved into the prior, the network needs ids only for roles, shapes, types and
-the common words of labels and neighbours. #tbd[the configuration trained, its parameter count and its file
-size; the target for prior and network together is at most 0.26 MB]
+the common words of labels and neighbours. The scored network has a vocabulary of 4,096 ids with embeddings
+of 32, 2 layers of width 64 and 204,289 parameters. Its file is 838,792 bytes in 32-bit floats, without the
+prior table. The target for prior and network together was at most 0.26 MB, and this file alone is over it. A
+file with 8-bit weights is 384,568 bytes and fails its check against the trained model, so we do not count it.
 
 == The objective
 
@@ -566,8 +608,8 @@ statement are not in the repository yet).
 
 @theory-loss is the objective as the trainer implements it.
 
-#tbd[the values of $lambda$, $mu$ and $m$, chosen on development data; the ablations $lambda = 0$, $mu = 0$,
-$beta = 0$ and "word identity on", three seeds each]
+The scored run used $lambda = mu = 1$ and $m = 1$, the trainer's defaults, and learned $beta$ from a start of
+0.5 to 0.393. #tbd[the ablations $lambda = 0$, $mu = 0$, $beta = 0$ and "word identity on", three seeds each]
 
 = Results <results>
 
@@ -781,36 +823,83 @@ How a model of this shape does on layouts it was not trained on, with and withou
 how that changes with the number of template families at equal training volume, is measured on development
 data in @covers.
 
-== The factorized model
+== The factorized model <e6>
+
+The factorized model missed its target on both counts. The target, fixed before training, was a file of at
+most 0.26 MB and at least 84% on node pairs. The network alone is a file of 838,792 bytes, 0.84 MB, before the
+prior table is counted, and the model alone ranks 56.6% [55.1, 58.1] of the node pairs correctly.
+
+One candidate was scored. Its configuration, its thresholds and the hashes of its files were written down
+before any score on the frozen sets existed, and the owner of the test set then scored it once on the test
+set and on the pairs set, with the rules at commit `a8fa3d9` (@tab-model). Those rules show clock times on
+purpose, so the count that matters leaves out the dates that are only a clock time: 160 of the 179 values.
 
 #figure(
   table(
-    columns: (1fr, auto, auto, auto, auto),
-    align: (left, right, right, right, right),
+    columns: (1fr, auto, auto, auto, auto, auto),
+    align: (left, right, right, right, right, right),
     stroke: none,
-    inset: (x: 6pt, y: 3.2pt),
+    inset: (x: 4pt, y: 3.2pt),
     table.hline(stroke: 0.7pt),
-    table.header([*Model*], [*Size*], [*Pairs, dev*], [*Pairs, frozen*], [*Leaked (179)*]),
+    table.header([*System*], [*Size*], [*Pairs, dev*], [*Pairs, frozen*], [*Leaked (160)*], [*Hidden (584)*]),
     table.hline(stroke: 0.4pt),
-    [prior only ($g = 0$)], [TBD], [50 by @eq-pair], [50 by @eq-pair], [TBD],
-    [prior + small context net], [TBD], [TBD], [TBD], [TBD],
-    [prior + large context net], [TBD], [TBD], [TBD], [TBD],
-    [without the pair term ($lambda = 0$)], [TBD], [TBD], [n/a], [n/a],
-    [without the invariance term ($mu = 0$)], [TBD], [TBD], [n/a], [n/a],
-    [without the prior ($beta = 0$)], [TBD], [TBD], [n/a], [n/a],
-    [word identity on (unfactorized)], [7.4 MB], [TBD], [TBD], [TBD],
+    [the floor alone], [rules], [n/a], [52.0 [51.3, 52.8]], [11], [57],
+    [factorized, alone], [0.84 MB#super[a]], [97.7 [97.0, 98.4]], [56.6 [55.1, 58.1]], [n/a], [n/a],
+    [context network alone], [0.84 MB], [97.7], [56.4 [55.0, 57.9]], [n/a], [n/a],
+    [floor + factorized], [], [n/a], [64.1 [62.1, 66.1]], [6], [74],
     table.hline(stroke: 0.4pt),
-    [newmean-pii nano, screen], [2.6 MB], [n/a], [84.2], [10],
-    [Qwen3-8B judge, screen], [16.38 GB], [n/a], [94.1], [12],
+    [prior only ($g = 0$)], [TBD], [50#super[b]], [50#super[b]], [TBD], [TBD],
+    [no pair term ($lambda = 0$)], [TBD], [TBD], [n/a], [n/a], [n/a],
+    [no invariance term ($mu = 0$)], [TBD], [TBD], [n/a], [n/a], [n/a],
+    [no prior ($beta = 0$)], [TBD], [TBD], [n/a], [n/a], [n/a],
+    table.hline(stroke: 0.4pt),
+    [unfactorized, alone], [7.4 MB], [n/a], [55.3 [53.8, 56.8]], [n/a], [n/a],
+    [newmean-pii nano], [2.6 MB], [n/a], [84.2 [81.3, 87.3]], [n/a], [n/a],
+    [Qwen3-8B judge], [16.38 GB], [n/a], [94.1 [92.3, 96.0]], [n/a], [n/a],
     table.hline(stroke: 0.7pt),
   ),
-  caption: [The factorized model. Every cell marked TBD is unmeasured; this table is a plan, not a result.
-    Pairs are node pairs, accuracy in percent; leaks are floor plus model at matched over-masking. The large
-    context net has the size of the unfactorized model. Ablations are scored on development data only. One candidate, written down before it is scored, is scored
-    once on the frozen sets. The last two rows repeat @tab-pairs and @tab-matched for reference.],
+  caption: [The factorized model, one candidate scored once, with the rules at `a8fa3d9`. Pairs are node
+    pairs, accuracy in percent with 95% bootstrap intervals: "dev" on generated development pairs, "frozen" on
+    the 545 node pairs of the pairs set. Leaked counts the test set's 160 values that are not only a clock
+    time, and hidden its 584 harmless words; floor plus model is at the lowest threshold that hides at most 17
+    words more than the floor. Ablations are scored on development data only and are not run: every TBD cell
+    is unmeasured. The last three rows repeat @unfact and @tab-pairs; their leak counts were taken under other
+    rules and are in those sections; the tagger and the judge read the whole screen. "Context network alone" is
+    the model with $pi = 0$. #super[a] The network's file alone, without the prior table. #super[b] By
+    @eq-pair.],
 ) <tab-model>
 
-#tbd[the text for @tab-model. If the model misses its target, this section says so.]
+*On top of the floor.* At that commit the floor leaks 11 of the 160 values and hides 57 of the 584 harmless
+words. Allowed 17 more harmless words, 74 in all, floor plus model leaks 6. With clock times counted that is
+25 of 179 against the floor's 30. At the threshold written down beforehand the count is the same 6, with 79
+words hidden. Of the 26 names made of common words the floor leaks 6 and floor plus model 2. The five values
+the model adds are four such names ("Grace Field", "Mark Rich", "May Green", "Sunny Day") and a street
+address. The six it still leaks are two names, three sensitive phrases and one identifier with the shape of
+a national insurance number.
+
+This is five values on one set, at a cost of 17 words, and it is not a comparison with the unfactorized model.
+That model, held to the floor's own budget with no extra words, left the floor's count unchanged; at its own
+threshold it hid 24 more harmless words than the floor and took the leaks from 12 to 6 of 179, under earlier
+rules (@unfact). The factorized model was not scored at the floor's own budget. The two were measured at
+different budgets under different rules: 6 leaks removed for 24 extra words there, 5 for 17 here.
+
+*On the pairs.* The context network alone scores 56.4% [55.0, 57.9] on node pairs and the full model 56.6%.
+The prior adds nothing there, as @eq-pair says of a single word, so what the model knows about the pairs is
+in the word-blind network, and it is not much: the unfactorized model scored 55.3% [53.8, 56.8], the 2.6 MB
+tagger 84.2% and the judge 94.1%. By kind of pair the model gets 57.6% on L, 58.6% on R, 51.6% on S and
+50.0% on the unseen split. Counted as pairs with both members right at the fixed threshold, it gets 6.1% of
+the node pairs. Combined with the floor it ranks 64.1% [62.1, 66.1] correctly, against the floor's 52.0%.
+
+Two things qualify the pairs number. The model scores only the floor's candidates, the words the floor leaves
+readable. A pair in which neither member has a candidate is a tie and counts one half, which holds the
+"alone" rows well under 100; the unfactorized model was scored under the same condition, and the detectors of
+@tab-pairs were not. And on the generated development pairs the same model ranks 97.7% [97.0, 98.4] of node
+pairs correctly. The pairs our generator writes did not predict the pairs set.
+
+*What the result covers.* One candidate, one seed, one scoring. The test set has 160 values in this view, so
+one value is 0.6 points and the gain is five values. The network is a ninth of the unfactorized model's file
+and scores about the same on the frozen pairs; whether that is the factorization or the newer training data,
+these two runs cannot say. #tbd[the ablations of @tab-model and further seeds]
 
 How small a model that sees the word can be made is the subject of @small.
 
@@ -1169,13 +1258,15 @@ ids, and the adapter for the word-blind input is not written (@model).
 The small reviewers of @small were timed in Node on a desktop only. Their plain-code runners are not compiled
 for the phone.
 
-#tbd[the factorized model on the emulator: file size, time per candidate and memory, and whether at its size
-it runs as plain code without an inference runtime]
+Its network's file is 838,792 bytes, and on a desktop it takes 0.16 ms per candidate on one thread through
+MindSpore Lite. #tbd[the factorized model on the emulator: time per candidate and memory, and whether at its
+size it runs as plain code without an inference runtime]
 
 #slot("phone", [On the emulator, scoring a screen takes 125 to 476 ms in the accessibility extension, for 14
   to 48 candidates. The unfactorized model's file is 7.44 MB, and the process goes from 29.2 MB idle to 83.0 MB
   with the model loaded. Points on the line are midpoints of the measured ranges, which the labels give. The
-  factorized model (E6) is not measured yet, and nothing here was measured on a physical phone.])
+  factorized model has not run on the emulator: only the file of its network is drawn, 0.84 MB without the
+  prior table. Nothing here was measured on a physical phone.])
 <fig-phone>
 
 = Related work <related>
@@ -1214,14 +1305,16 @@ The statistical pieces of the model and the benchmarks of personal data on scree
 
 = Limits <limits>
 
-#claim[The factorized model's results are not in, the sets are small and labelled by one person, and everything
+#claim[The factorized model missed its target, the sets are small and labelled by one person, and everything
   ran on an emulator.]
 
-*The model's results are not in.* The factorized model is unmeasured in this draft. Its design, its target and
-the table it will fill were written first; if it misses the target the paper will say so. It also does not run
-on the phone yet: the app builds the input of the unfactorized model. The one trained
-model that was scored on the test set, the unfactorized one, missed its bar: at the floor's budget it added
-nothing to the rules (@results).
+*The model missed its target.* The factorized model was scored once and missed both parts of the target
+fixed before training: its network alone is 0.84 MB against 0.26 MB, and it ranks 56.6% of the node pairs
+correctly against 84% (@e6). On top of the floor it removed five of the floor's 11 leaks by hiding 17 more
+harmless words. That is one candidate and one seed, and its ablations are not run. It also does not run on
+the phone yet: the app builds the input of the unfactorized model. The other trained model that was scored on
+the test set, the unfactorized one, missed its bar: at the floor's budget it added nothing to the rules
+(@results).
 
 *The small reviewers are development results.* The 93 KB transformer and the 100 KB trees of @small were chosen
 and scored on development data, on a real-screen set of 63 values whose thresholds were set on that same set.
@@ -1943,7 +2036,10 @@ got the same outcome: none disclosed with every prompt denied, all with every pr
 `paper/NUMBERS.md` that a checkout can re-measure and prints which ones it skipped.
 
 *What a clone cannot reproduce today.* The judge's scores on generated screens (@results) need the judge on a
-GPU; its labels are not committed. The unfactorized model's file is not committed or released, so its size
+GPU; its labels are not committed. The factorized model's scoring is recorded in `eval/gates/e6.md` with the
+commit, the commands and the hashes of the model, prior and prediction files, and its candidate was written
+down in `ml/model/e6/PREREG.md` before that; the model, the prior table and the predictions are not committed,
+so those commands cannot be run from a clone. The unfactorized model's file is not committed or released, so its size
 and @tab-phone rest on our own copies and on the emulator, and so does its scoring against the bar:
 `eval/gates/r1b.md` records the commit, the commands, and the hashes of the model, candidate and prediction
 files, and without the model file those commands cannot be run. For @tab-infer the attacker's replies and each system's view of the screens are committed

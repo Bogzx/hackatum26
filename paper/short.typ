@@ -82,7 +82,9 @@ such pairs measures what a detector takes from the screen.
       [Floor + baselines at matched over-masking],
     [Worst-case restore: disclosed with every prompt denied / approved / without the policy],
       [0 / 8 / 460 of 460], [Worst-case restore, the rules at `d67c242`],
-    [The factorized model: file size, node pairs, leaks], [#tbd[E6]], [Every factorized-model result],
+    [The factorized model: network file, node pairs, leaks on top of the floor],
+      [0.84 MB; 56.6% [55.1, 58.1]; 6 of 160 against the floor's 11, at 17 more words hidden],
+      [E6: target and outcome],
     table.hline(stroke: 0.7pt),
   ),
   caption: [The numbers of this summary. Pairs are the 545 node pairs of a set of 650; intervals are 95%
@@ -96,8 +98,10 @@ already cause, it catches none of the floor's 12 leaks.
   pairs: #tbd[file bytes, node-pair accuracy, leaks of 179].
 ] else if e6-outcome == "misses" [
   The factorized model misses the target we fixed before training, at most 0.26 MB and at least 84% on node
-  pairs: #tbd[file bytes, node-pair accuracy, leaks of 179]. The identity, the benchmark and the measurements
-  above do not depend on it.
+  pairs, on both counts: its network alone is a 0.84 MB file, and it ranks 56.6% [55.1, 58.1] of the node pairs
+  correctly. Scored once on the test set under later rules that leave 160 values to count, floor plus model
+  leaks 6 where the floor leaks 11, and hides 74 of 584 harmless words where the floor hides 57. The identity,
+  the benchmark and the measurements above do not depend on it.
 ] else [
   #tbd[the factorized model against the target fixed before training: at most 0.26 MB and at least 84% on
   node pairs]
