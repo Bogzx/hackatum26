@@ -10,7 +10,7 @@ import { BusAgentControl } from '../../../main/ets/ui/control/BusAgentControl';
 import { AgentControl, AgentListener, GatewayListener, Unsubscribe } from '../../../main/ets/ui/control/AgentControl';
 import { FakeGatewayProbe } from '../../../main/ets/ui/control/FakeAgentControl';
 import { AgentSession } from '../../../main/ets/ui/session/AgentSession';
-import { approvalTitle, firstAppTitle, hiddenLine, intoField } from '../../../main/ets/ui/session/Describe';
+import { approvalTitle, firstAppQuestion, firstAppTitle, hiddenLine, intoField } from '../../../main/ets/ui/session/Describe';
 import { Strings } from '../../../main/ets/ui/strings';
 import { commonEventManager } from '@kit.BasicServicesKit';
 
@@ -218,6 +218,16 @@ export default function busAgentControlTest() {
       const title = firstAppTitle([{ type: 'IBAN', count: 2 }, { type: 'CARD', count: 1 }], 'Chat');
       expect(title).assertContain('2 IBANs');
       expect(title).assertContain('card number');
+    });
+
+    // The banner is the only question the owner sees over another app: without the labels a yes would let in owner
+    // details it never named.
+    it('names_every_owner_detail_a_banner_yes_lets_into_the_app', 0, () => {
+      const question = firstAppQuestion([{ type: 'DETAIL', count: 2 }], 'Check-in', ['Given names', 'Home address']);
+      expect(question).assertContain('Given names');
+      expect(question).assertContain('Home address');
+      expect(question).assertContain('Check-in');
+      expect(firstAppQuestion([{ type: 'IBAN', count: 1 }], 'Bank', []).indexOf('Details')).assertEqual(-1);
     });
 
     // Error codes and parser messages tell the owner nothing they can act on.
