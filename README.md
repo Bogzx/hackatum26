@@ -80,12 +80,17 @@ A laptop shows the Oniro Emulator next to a panel titled "What the cloud saw". T
    show no refusal. In a rehearsal, a message worded as an ordinary request, with a task that deferred to it, made the
    phone ask ([docs/DEMO.md](docs/DEMO.md)). The scripted golden path 3 shows the refusal too.
 
-Screenshots from the emulator with the scripted planner (no model). All of them are described in
-[docs/img/README.md](docs/img/README.md).
+Screenshots with made-up data from runs on the emulator. The phone shots used the scripted planner (no model). The model
+notes in the panel shots come from a live rehearsal, although their header names the fake planner. All shots are described
+in [docs/img/README.md](docs/img/README.md).
 
-![One step in the panel: the bank form as the cloud received it, with placeholders in the fields](docs/img/panel-step.png)
+![The panel's side-by-side view of one task run twice, both on the bank's review screen: with Blindfold on the cloud got placeholders for the recipient, IBAN and amount; with Blindfold off it got the real name, IBAN, amount and reference, shown in red](docs/img/panel-compare.png)
 
-![Searching the panel for the IBAN finds 0 matches in 18 requests](docs/img/panel-search-zero.png)
+![Step 7 in the panel, a tap on Review: in the bank's transfer form the cloud has only placeholders for recipient, IBAN and amount](docs/img/panel-step.png)
+
+![Searching the panel for the landlord's IBAN across two runs with Blindfold on: 0 matches in 16 requests](docs/img/panel-search-zero.png)
+
+![The same search after adding a run with Blindfold off: 94 matches in 8 of its steps and 0 in the other 16 requests, with the raw IBAN highlighted under a red "Blindfold was off" banner](docs/img/panel-blindfold-off.png)
 
 <img src="docs/img/phone-approval.png" width="360" alt="The phone asks before typing the IBAN into a search field; the cloud sees only the placeholder">
 
