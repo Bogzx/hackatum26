@@ -74,12 +74,13 @@ has been verified on the emulator, not yet on the Mate. Typing is slow there: 9 
 
 ## Results
 
-On `main` at `c5c711a`, the rules-only masker gives:
+At the feature freeze, commit `5fd5a84`, the rules-only masker gives:
 
-- on the [frozen test set](eval/testset/README.md) of synthetic values on real Oniro screens, 12 of 179 private values
-  let through and 59 of 584 harmless words hidden (10.1%; `cd eval && npm run testset:score`);
-- on realdev, a hand-labelled development set of real screens, 4 of 76 let through and 63 of 571 hidden (11.0%;
-  `npm run realdev:score`);
+- on the [frozen test set](eval/testset/README.md) of synthetic values on real Oniro screens, 30 of 179 private values
+  let through (11 of 160 once clock times, which stay readable on purpose, are excluded) and 57 of 584 harmless words
+  hidden (9.8%; `cd eval && npm run testset:score`);
+- on realdev, a hand-labelled development set of real screens, 21 of 76 let through (3 of 63 excluding clock times) and 51 of 571 hidden
+  (8.9%; `npm run realdev:score`);
 - on the simulated phone's screens, 0 private values sent and 9 of 129 harmless words hidden on the chat and bank
   screens (`cd core && npm run eval:leaks`, no model call).
 

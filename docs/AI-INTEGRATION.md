@@ -137,7 +137,7 @@ The gateway runs on the demo laptop and binds to `127.0.0.1`. The emulator reach
 | Host end-to-end tests for the golden paths, with scripted plans and a check of the recordings for the synthetic invoice values and the values the masker finds, so not for a masker miss | `gateway/test/e2e/` (paths 1-3 and 5-7), `core/test/e2e.test.ts` (path 4) | on `main`, run by CI |
 | Golden paths on the emulator, scripted plans | `scripts/e2e-emulator.sh` | three rounds on main `15968f5`: paths 1-3 passed 3 of 3, path 4 2 of 3 (the check's Settings dump caught the lock screen; the agent's end screenshot shows Dark selected). Three more on `f582a93`: paths 1-3 passed 3 of 3, path 4 2 of 3 (screen reads timed out after Settings opened). Paths 1, 2, 3, 6 and 7 passed on `6116bf4` (#301) |
 | Golden paths on the Huawei Mate 80, UiTest runner, build `035a409` | [KNOWN.md](KNOWN.md#on-a-huawei-phone) | path 1 scripted and path 3 live passed; path 7 live saved the contact with 0 private values recorded, and the driver's check failed on the Mate's layout |
-| Masking on the frozen sets | [EVAL.md](EVAL.md) | rules only on `d18b98f`: 12 of 179 values leaked, 59 of 584 harmless words hidden |
+| Masking on the frozen sets | [EVAL.md](EVAL.md) | rules only at the freeze `5fd5a84`: 30 of 179 values leaked (11 of 160 excluding clock times), 57 of 584 harmless words hidden |
 | Live model against a simulated phone | `eval/` | numbers below |
 | Latency per step | timing lines added to a build | measured, [below](#latency-per-step) |
 
