@@ -7,6 +7,7 @@ import busAgentControlTest from './BusAgentControl.test';
 import cropTest from './Crop.test';
 import detailsTest from './Details.test';
 import emptyFieldTest from './EmptyField.test';
+import houseTest from './House.test';
 import httpPlannerTest from './HttpPlanner.test';
 import launchDialogTest from './LaunchDialog.test';
 import keyHintTest from './KeyHint.test';
@@ -49,6 +50,7 @@ export default function testsuite() {
   readBackTest();
   screenGenerationTest();
   emptyFieldTest();
+  houseTest();
   scrollEffectTest();
   settledReadTest();
   userChannelForegroundTest();

@@ -1,4 +1,8 @@
+import { common } from '@kit.AbilityKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+import { hilog } from '@kit.PerformanceAnalysisKit';
 import { detailsModel } from '../details/DetailsModel';
+import { HOUSE_ABILITY } from '../house/StatusNotifier';
 import { agentSession, AgentSession, DEFAULT_GATEWAY } from '../session/AgentSession';
 import { Strings } from '../strings';
 import { Theme } from './Theme';
@@ -14,7 +18,7 @@ export struct Header {
     return this.session.gateway === 'reachable' ? Strings.gatewayReachable : Strings.gatewayUnreachable;
   }
 
-  private ink(): string {
+  private ink(): Resource {
     return this.session.blindfold ? Theme.text : Theme.onDanger;
   }
 
@@ -23,11 +27,31 @@ export struct Header {
     return this.session.gateway === 'unreachable' || this.session.gatewayUrl !== DEFAULT_GATEWAY;
   }
 
-  private dot(): string {
+  private dot(): Resource {
     if (this.session.gateway === 'checking') {
       return Theme.border;
     }
     return this.session.gateway === 'reachable' ? Theme.online : Theme.offline;
+  }
+
+  // The launcher shows one icon per bundle (this screen's), so House Rules is opened from here.
+  private openHouse(): void {
+    const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
+    context.startAbility({ bundleName: context.abilityInfo.bundleName, abilityName: HOUSE_ABILITY })
+      .catch((err: BusinessError) => hilog.error(0xB1F0, 'BFUI', 'House Rules did not open %{public}d', err.code));
+  }
+
+  @Builder
+  Open(id: string, label: string, open: () => void) {
+    Button(label)
+      .id(id)
+      .fontSize(13)
+      .height(32)
+      .layoutWeight(1)
+      .fontColor(Theme.accent)
+      .backgroundColor(Theme.surface)
+      .border({ width: 1, color: Theme.border })
+      .onClick(open)
   }
 
   build() {
@@ -80,21 +104,19 @@ export struct Header {
               this.session.checkGateway();
             })
         }
-
-        // Not during a task: the agent works on other apps, and this screen holds the owner's values.
-        if (!this.session.busy()) {
-          Button(Strings.myDetails)
-            .id('details_open')
-            .fontSize(13)
-            .height(32)
-            .fontColor(Theme.accent)
-            .backgroundColor(Theme.surface)
-            .border({ width: 1, color: Theme.border })
-            .onClick(() => {
-              detailsModel.show();
-            })
-        }
       }.width('100%')
+
+      // Not during a task: the agent works on other apps, and both screens hold the owner's values.
+      if (!this.session.busy()) {
+        Row({ space: 8 }) {
+          this.Open('house_open', Strings.houseTitle, () => {
+            this.openHouse();
+          })
+          this.Open('details_open', Strings.myDetails, () => {
+            detailsModel.show();
+          })
+        }.width('100%')
+      }
 
       if (!this.session.blindfold) {
         Text(Strings.blindfoldOffBanner)

@@ -1,0 +1,7 @@
+{
+  "layered-image":
+  {
+    "background" : "$media:assistant_background",
+    "foreground" : "$media:assistant_foreground"
+  }
+}

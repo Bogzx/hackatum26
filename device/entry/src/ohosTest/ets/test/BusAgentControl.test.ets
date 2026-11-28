@@ -271,7 +271,7 @@ export default function busAgentControlTest() {
       const tally = new HiddenTally(new QuietPlanner());
       await tally.plan(request(['rule', 'owner']));
       expect(hiddenLine(tally.counts())).assertEqual('');
-      expect(hiddenLine({ model: 0, image: 3 })).assertEqual('3 read from a photo');
+      expect(hiddenLine({ total: 3, model: 0, image: 3 })).assertEqual('3 read from a photo');
     });
 
     it('shows_a_finished_task_with_nothing_blocked_as_a_success', 0, () => {
