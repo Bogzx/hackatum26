@@ -31,6 +31,14 @@ const SCROLL_POLLS = 8;
 const SETTLE_MS = 500;
 // A text field only accepts setText once it has focus (EMULATOR-FINDINGS 3.5).
 const FOCUS_MS = 200;
+// Time for the app to take a typed text before it is read back.
+const READ_BACK_MS = 200;
+
+// Apps reformat what they show (spaces in an IBAN or a phone number, separators in an amount), so a typed text is
+// compared with the field without spaces and separators.
+function comparable(text: string): string {
+  return text.replace(/[\s\-.,\/()]/g, '');
+}
 
 class SetTextArgs {
   setText: string = '';
@@ -314,8 +322,13 @@ export class A11yActionPerformer implements ActionPerformer {
       return notFound(`node ${id} is no longer the field that was read`);
     }
     // Always focus: the observed focus flag can be stale (hiding the keyboard takes the focus away). The focus
-    // action, not a click: a click also brings up the soft keyboard over the app.
-    await t.el.performAction('focus');
+    // action, not a click: a click also brings up the soft keyboard over the app. Some fields refuse the focus
+    // action (9300000) and still take the text; the read-back below tells whether they did.
+    try {
+      await t.el.performAction('focus');
+    } catch (e) {
+      // the field is typed into unfocused
+    }
     await sleep(FOCUS_MS);
     const moved = await this.lastCheck(t);
     if (moved !== undefined) {
@@ -324,6 +337,14 @@ export class A11yActionPerformer implements ActionPerformer {
     const args = new SetTextArgs();
     args.setText = value;
     await t.el.performAction('setText', args);
+    // A field that shows the app's own state (a dialer's number, a calculator's expression) can ignore the text.
+    // An element keeps the attributes it was read with, so the field is found again to read what it shows now.
+    await sleep(READ_BACK_MS);
+    const now = await findLive(await activeRoot(this.ctx), this.cache.componentId(id), FIND_LIMIT);
+    const shown = now !== undefined ? await readString(now.attributeValue('text')) : '';
+    if (comparable(shown) !== comparable(value)) {
+      return failed(`not_taken: node ${id} does not show the typed text; use the app's own keys`);
+    }
     return ok();
   }
 
