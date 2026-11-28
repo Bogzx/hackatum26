@@ -1,4 +1,4 @@
-"""Figure 4: the factorized model adds a word lookup and a word-blind context score in log-odds."""
+"""Figure 4: the factorized model adds a word lookup to a context score, summed in log-odds."""
 import csv
 from pathlib import Path
 
@@ -25,10 +25,10 @@ for i, t in enumerate(toks):
     if blank:
         ax.plot([x + 0.05, x + 0.57], [2.9, 3.1], color=C['bad'], lw=1)
     x += 0.68
-ax.text(0.05, 2.7, 'candidate blanked:\ng never sees the word', fontsize=6.3, color=C['bad'], va='center')
+ax.text(0.05, 2.7, "candidate's identity blanked:\ng sees its shape, not the word", fontsize=6.3, color=C['bad'], va='center')
 
 # g path
-box(ax, 0.05, 1.45, 1.8, 0.65, r'$g_\theta(c)$: transformer, 2 layers,' + '\nwidth 64, 4 heads; word-blind score', color=C['model'], fs=7)
+box(ax, 0.05, 1.45, 1.8, 0.65, r'$g_\theta(c)$: transformer, 2 layers,' + '\nwidth 64, 4 heads; word identity blanked', color=C['model'], fs=7)
 arrow(ax, (0.95, 2.62), (0.95, 2.1), color=C['model'])
 # pi path
 box(ax, 2.2, 2.4, 1.15, 0.3, r'word $w$ = market', color=C['string'], fs=6.8)
@@ -39,7 +39,7 @@ arrow(ax, (2.775, 2.4), (2.775, 2.1), color=C['string'])
 box(ax, 2.0, 0.35, 1.8, 0.6, r'$\mathrm{logit}\,p=\beta\,\pi(w)+g_\theta(c)$', color=C['ours'], fs=7.5)
 arrow(ax, (0.95, 1.45), (2.1, 0.95), color=C['model'])
 arrow(ax, (2.775, 1.45), (2.775, 0.95), color=C['string'], ls='--')
-ax.text(0.05, 0.15, 'Summed in log-odds: the word acts only through the lookup.', fontsize=6.3, color=C['neutral'], va='center')
+ax.text(0.05, 0.15, 'Summed in log-odds: the word itself enters through the lookup; g sees its shape.', fontsize=6.3, color=C['neutral'], va='center')
 
 # size panel
 ax.text(4.5, 3.2, 'File size (MB)', fontsize=7.5, va='center')
