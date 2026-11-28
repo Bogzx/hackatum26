@@ -15,7 +15,7 @@ fig = plt.figure(figsize=(W, H), constrained_layout=False)
 ax = canvas(fig, W, H)
 
 # input token row: candidate token blanked
-ax.text(0.05, 3.25, 'Input: 64 hashed ids per node', fontsize=7.5, va='center')
+ax.text(0.05, 3.25, 'Input: 64 hashed ids per candidate', fontsize=7.5, va='center')
 toks = ['[CLS]', 's:shape', 'g:title', 'c:market', 'l:label', 'n:near']
 x = 0.05
 for i, t in enumerate(toks):

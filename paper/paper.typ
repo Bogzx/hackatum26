@@ -367,10 +367,10 @@ four families, scores 50.0% with an interval of zero width (@results).
 on $g_theta$. A string of two words ("Penny Gold") is two candidates, and our scorer gives the string the
 lower of the two scores. For a multiword string scored by its minimum, the prior can change the limiting word
 and reverse the ordering; we therefore report $g$-only scores separately (@e6). A deterministic text-only
-detector still ties when its complete inputs are identical. In the other direction, pairs say nothing about
-$pi$. The two frozen sets of @method therefore measure different things: the pairs set measures the context
-term, exactly so for single words, and the leak count on the test set, at a fixed amount of over-masking,
-measures the sum.
+detector still ties when its complete inputs are identical. For matched single-word pairs, ranking is
+independent of the prior and therefore cannot assess it. Multiword node-pair rankings can depend on the prior
+through the limiting word. The leak count on the test set, at a fixed amount of over-masking, assesses the
+combined score.
 
 == A threshold for every word
 
