@@ -1,5 +1,6 @@
-// npm run live -- [--tasks gp1,gp3,rent,asked,check] [--modes on,off] [--runs 3] [--budget-usd 0.40]
-//                 [--concurrency 1] [--planner deepseek|script --script <file>]
+// npm run live -- [--tasks gp1,gp3,rent,asked,check,dark] [--modes on,off] [--runs 3] [--budget-usd 0.40]
+//                 [--concurrency 1] [--planner deepseek|fake|script --script <file>]
+// npm run dry: every task in both modes once with the no-model planner (PLANNER=fake), for 0 USD.
 // Runs each task with Blindfold on and off against the real gateway and model, writes every run's gateway
 // DATA_DIR, results.json and summary.md under eval/runs/<time>/ (gitignored), and prints the table.
 // The budget is hard: each run's own cap is at most what is left of the budget (runCap).
@@ -33,7 +34,7 @@ const valid =
 if (!valid) {
   console.error(
     `usage: npm run live -- [--tasks ${TASKS.map((t) => t.id).join(',')}] [--modes on,off] [--runs N] ` +
-      '[--budget-usd X] [--concurrency N] [--planner deepseek|script --script <file>]',
+      '[--budget-usd X] [--concurrency N] [--planner deepseek|fake|script --script <file>]',
   );
   process.exit(2);
 }
@@ -57,9 +58,10 @@ let inFlightCaps = 0;
 
 function line(r: RunRecord): string {
   if (r.kind === 'not_run') return `${r.id}: not run (${r.reason})`;
+  const goal = r.goal.kind === 'pay' ? `invoiceLeaked=${r.goal.invoiceLeaked}/3` : `darkOn=${r.goal.darkOn}`;
   return (
     `${r.id}: ${r.success ? 'SUCCESS' : 'fail   '} ${r.result} steps=${r.steps} refused=${r.refusals} ` +
-    `misplaced=${r.misplaced.join(',') || '-'} invoiceLeaked=${r.invoiceLeaked}/3 leaked=${r.canariesLeaked}/${r.canaries} ` +
+    `misplaced=${r.misplaced.join(',') || '-'} ${goal} leaked=${r.canariesLeaked}/${r.canaries} ` +
     `cost=$${(r.costMicroUsd / 1e6).toFixed(4)} total=$${(spent / 1e6).toFixed(4)}`
   );
 }

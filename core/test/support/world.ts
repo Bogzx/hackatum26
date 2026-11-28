@@ -1,7 +1,7 @@
 // A small simulated phone for runTask tests: fixture screens, transitions, apps and fakes wired together.
 import { AgentDeps, MAX_STEPS, runTask, TaskOptions } from '../../src/agent';
 import { FakeAppCatalog, FakeClock, FakePlanner, FakeUserChannel, PlannerTurn } from '../../src/fakes/others';
-import { FakeScreenReader, FakeTransition } from '../../src/fakes/screen';
+import { FakeEcho, FakeScreenReader, FakeTransition } from '../../src/fakes/screen';
 import { defaultWords } from '../../src/masker';
 import { Planner } from '../../src/ports';
 import { Action, AppEntry, Blindfold, PlanErrorResponse, PlanRequest, PlanResponse, WireNode } from '../../src/wire';
@@ -14,6 +14,7 @@ import chatThread from '../fixtures/chat-thread.json';
 import settingsDisplayDark from '../fixtures/settings-display-dark.json';
 import settingsDisplay from '../fixtures/settings-display.json';
 import settingsHome from '../fixtures/settings-home.json';
+import { formatEuros, formatIban, parseAmountCents } from './bank';
 import { Dump, loadDump, LoadedScreen, withMessage } from './dump';
 
 export const CHAT = 'org.blindfold.fixture.chat';
@@ -76,13 +77,32 @@ export function phone(planner: Planner, opts: PhoneOptions = {}): Phone {
     [{ app: CHAT, label: 'Chat' }, 'chat-list'],
     [{ app: BANK, label: 'Bank' }, 'bank-home'],
   ];
-  return boot(planner, opts, screens, transitions, apps);
+  // The review screen prints what was typed into the form, as the bank does (the dump shows one filled form).
+  const echo = (review: string, field: string, render: (typed: string) => string): FakeEcho => ({
+    state: 'bank-review',
+    node: id('bank-review', review),
+    from: 'bank-form',
+    source: id('bank-form', field),
+    render,
+  });
+  const echoes = [
+    echo('review_name', 'field_name', (t) => t.trim()),
+    echo('review_iban', 'field_iban', formatIban),
+    echo('review_amount', 'field_amount', (t) => formatEuros(parseAmountCents(t))),
+    echo('review_reference', 'field_reference', (t) => (t.trim().length > 0 ? t.trim() : 'None')),
+  ];
+  return boot(planner, opts, screens, transitions, apps, echoes);
 }
 
 // Stock Settings, cut from the emulator: home -> "Display & brightness" -> the Dark tile turns dark mode on
 // (the row under the tiles then reads "All day"). The Light tile turns it off again.
 export function settingsWorld(turns: PlannerTurn[]): World {
   const planner = new FakePlanner(turns);
+  return { ...settingsPhone(planner), planner };
+}
+
+// The same Settings with any planner.
+export function settingsPhone(planner: Planner): Phone {
   const screens = new Map<string, LoadedScreen>([
     ['settings-home', loadDump(settingsHome as Dump)],
     ['settings-display', loadDump(settingsDisplay as Dump)],
@@ -102,7 +122,7 @@ export function settingsWorld(turns: PlannerTurn[]): World {
     { from: 'settings-display-dark', action: 'back', target: -1, to: 'settings-home' },
     { from: 'settings-home', action: 'back', target: -1, to: 'launcher' },
   ];
-  return { ...boot(planner, {}, screens, transitions, [[{ app: SETTINGS, label: 'Settings' }, 'settings-home']]), planner };
+  return boot(planner, {}, screens, transitions, [[{ app: SETTINGS, label: 'Settings' }, 'settings-home']]);
 }
 
 // A tap lands on the clickable element whichever of its descendants the planner names (a tap at the centre).
@@ -119,11 +139,12 @@ function boot(
   screens: Map<string, LoadedScreen>,
   transitions: FakeTransition[],
   apps: [AppEntry, string][],
+  echoes: FakeEcho[] = [],
 ): Phone {
   const raw = new Map<string, RawScreen>([['launcher', launcher]]);
   for (const [k, v] of screens) raw.set(k, v.screen);
   for (const s of screens.keys()) transitions.push({ from: s, action: 'home', target: -1, to: 'launcher' });
-  const reader = new FakeScreenReader(raw, 'launcher', transitions);
+  const reader = new FakeScreenReader(raw, 'launcher', transitions, echoes);
   const catalog = new FakeAppCatalog(
     apps.map(([a]) => a),
     new Map(apps.map(([a, start]) => [a.app, start])),
