@@ -20,6 +20,7 @@ class Copy {
   static readonly value: string = 'Value';
   static readonly checked: string = 'Matches the machine-readable lines';
   static readonly nothing: string = 'No labelled fields found in this photo.';
+  static readonly replaces: string = 'Replaces the value saved under this label.';
   static readonly retake: string = 'Use a straight, sharp photo of the whole card.';
   static readonly unsure: string = 'Fields the phone is not sure about are not ticked.';
   static readonly unreadable: string = 'This photo could not be read.';
@@ -306,6 +307,9 @@ export struct PhotoImportScreen {
         .height(42)
         .maxLength(MAX_SECRET_CHARS)
         .onChange((text: string) => this.model.setValue(d.key, text))
+      if (this.model.replaces(d)) {
+        Text(Copy.replaces).id(`photo_replaces_${index}`).fontSize(12).fontColor(Theme.warning)
+      }
       if (d.checked) {
         Text(`✓ ${Copy.checked}`).id(`photo_checked_${index}`).fontSize(12).fontColor(Theme.accent)
       }

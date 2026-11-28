@@ -2,7 +2,7 @@ import { ImageTextLine, ImageTextRead, PhotoField, photoFields, PhotoFieldsRead 
 import { PhotoPick, PhotoSource } from './PhotoSource';
 import { knownLabel } from './KnownLabels';
 import { fadesBack, labelBoxOf, PhotoProgress, ScanBox, scanBoxOf, valueBoxOf } from './ScanBoxes';
-import { MAX_LABEL_CHARS, MAX_SECRET_CHARS, OwnerSecretStore, SecretFailed, SecretFailure, SecretSaveResult } from './OwnerSecrets';
+import { MAX_LABEL_CHARS, MAX_SECRET_CHARS, OwnerSecret, OwnerSecretStore, SecretFailed, SecretFailure, SecretList, SecretSaveResult } from './OwnerSecrets';
 
 // closed: not shown. picking: the system picker is open. reading: OCR runs. review: the owner checks the fields.
 // nothing: the photo had no label and value. failed: the photo could not be read (`reason`). saving, saved.
@@ -13,7 +13,25 @@ export type ImportFailure = 'unreadable' | 'not_saved';
 
 // Saves one kept field as an owner detail: the value, named by its label.
 export interface PhotoDetailSaver {
+  // Saves the value under the label and removes the other values saved under that label (one value per label: the
+  // card of the next person replaces the card of the last).
   saveDetail(label: string, value: string): Promise<SecretSaveResult>;
+  // The details saved so far, to tell the owner which ones a save will replace.
+  saved(): Promise<SavedDetail[]>;
+}
+
+export class SavedDetail {
+  readonly label: string;
+  readonly value: string;
+
+  constructor(label: string, value: string) {
+    this.label = label;
+    this.value = value;
+  }
+}
+
+function sameLabel(a: string, b: string): boolean {
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
 }
 
 // One field read from the photo, as the owner is editing it. `checked`: a machine-readable zone confirmed it.
@@ -79,6 +97,7 @@ export class PhotoImportModel {
   private saver: PhotoDetailSaver | undefined = undefined;
   private visit: number = 0; // answers that arrive after the screen was closed are dropped
   private made: number = 0;
+  private already: SavedDetail[] = []; // the details saved when the photo was read
 
   // Called once by the composition, before the screen is shown.
   connect(source: PhotoSource, saver: PhotoDetailSaver): void {
@@ -158,6 +177,10 @@ export class PhotoImportModel {
       return new PhotoDraft(`photo${this.made}`, f.label, f.value, knownLabel(f.label), f.checked, value,
         labelBoxOf(f, lines, width, height, value));
     });
+    this.already = this.saver === undefined ? [] : await this.saver.saved();
+    if (visit !== this.visit) {
+      return;
+    }
     this.retake = !this.drafts.some((d: PhotoDraft) => d.keep);
     this.phase = 'review';
   }
@@ -176,6 +199,11 @@ export class PhotoImportModel {
   toggle(key: string): void {
     this.drafts = this.drafts.map((d: PhotoDraft) => d.key === key ?
       new PhotoDraft(d.key, d.label, d.value, !d.keep, d.checked, d.box, d.labelBox) : d);
+  }
+
+  // Saving this field replaces a saved detail with the same label and another value.
+  replaces(d: PhotoDraft): boolean {
+    return d.saveable() && this.already.some((x: SavedDetail) => sameLabel(x.label, d.label) && x.value !== d.value.trim());
   }
 
   keptCount(): number {
@@ -238,8 +266,31 @@ export class StoreDetailSaver implements PhotoDetailSaver {
     this.store = store;
   }
 
-  saveDetail(label: string, value: string): Promise<SecretSaveResult> {
-    return this.store.save('detail', value, label);
+  async saveDetail(label: string, value: string): Promise<SecretSaveResult> {
+    const v = value.trim();
+    const r = await this.store.save('detail', v, label);
+    if (r.kind !== 'ok') {
+      return r;
+    }
+    // Only after the new value is stored, so a refused save leaves the old one.
+    const listed = await this.store.list();
+    if (listed.kind === 'ok') {
+      for (const x of (listed as SecretList).secrets) {
+        if (x.kind === 'detail' && sameLabel(x.label ?? '', label) && x.value !== v) {
+          await this.store.remove('detail', x.value, x.label);
+        }
+      }
+    }
+    return r;
+  }
+
+  async saved(): Promise<SavedDetail[]> {
+    const listed = await this.store.list();
+    if (listed.kind !== 'ok') {
+      return [];
+    }
+    return (listed as SecretList).secrets.filter((x: OwnerSecret) => x.kind === 'detail')
+      .map((x: OwnerSecret) => new SavedDetail(x.label ?? '', x.value));
   }
 }
 
