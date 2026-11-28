@@ -3,8 +3,8 @@
 // with the word's identity blanked. Product code only (core's encoder).
 //
 // tsx src/e6-ids-cli.ts <screens.jsonl> <out-prefix>
-// Writes <prefix>.ids.bin (int32, N x 64), <prefix>.labels.bin (uint8), <prefix>.cpos.bin (uint8: index of the c:
-// id in the row) and <prefix>.meta.jsonl (screen, node, cp start/end, word, type, template, lang, twin_of).
+// Writes <prefix>.ids.bin (int32, N x 64, core's ids), <prefix>.blind.bin (int32, N x 64, the word-blind view of
+// e6-encode.ts that g reads), <prefix>.labels.bin (uint8), <prefix>.cpos.bin (uint8: index of the c: id) and <prefix>.meta.jsonl (screen, node, cp start/end, word, type, template, lang, twin_of).
 // Every candidate is kept (no negative sampling), so pairs and twins line up candidate by candidate.
 
 import { createReadStream, createWriteStream, WriteStream } from 'node:fs';
@@ -12,7 +12,7 @@ import { createInterface } from 'node:readline';
 import { defaultWords } from '../../../../core/src/masker';
 import { candidateSet, controlLabels } from '../../../../core/src/pii-encode';
 import { RawScreen } from '../../../../core/src/result';
-import { encodeWithWordPosition } from './e6-encode';
+import { encodeBlind } from './e6-encode';
 
 interface Value {
   node: number;
@@ -46,6 +46,7 @@ async function main(): Promise<void> {
   const words = defaultWords();
   const out = {
     ids: createWriteStream(prefix + '.ids.bin'),
+    blind: createWriteStream(prefix + '.blind.bin'),
     labels: createWriteStream(prefix + '.labels.bin'),
     cpos: createWriteStream(prefix + '.cpos.bin'),
     meta: createWriteStream(prefix + '.meta.jsonl'),
@@ -67,6 +68,7 @@ async function main(): Promise<void> {
     const set = candidateSet(rec.raw, words);
     const control = controlLabels(rec.raw);
     const idBuf: number[] = [];
+    const blindBuf: number[] = [];
     const labBuf: number[] = [];
     const cBuf: number[] = [];
     let metaOut = '';
@@ -76,7 +78,7 @@ async function main(): Promise<void> {
       if (control.has(node)) {
         continue;
       }
-      const e = encodeWithWordPosition(c, words);
+      const e = encodeBlind(c, words);
       if (e.kind !== 'ok') {
         continue;
       }
@@ -94,6 +96,9 @@ async function main(): Promise<void> {
       for (const id of e.ids) {
         idBuf.push(id);
       }
+      for (const id of e.blind) {
+        blindBuf.push(id);
+      }
       labBuf.push(label);
       cBuf.push(ci);
       pos += label;
@@ -104,11 +109,12 @@ async function main(): Promise<void> {
       }) + '\n';
     }
     await write(out.ids, Buffer.from(new Int32Array(idBuf).buffer));
+    await write(out.blind, Buffer.from(new Int32Array(blindBuf).buffer));
     await write(out.labels, Buffer.from(new Uint8Array(labBuf).buffer));
     await write(out.cpos, Buffer.from(new Uint8Array(cBuf).buffer));
     await write(out.meta, Buffer.from(metaOut));
   }
-  for (const ws of [out.ids, out.labels, out.cpos, out.meta]) {
+  for (const ws of [out.ids, out.blind, out.labels, out.cpos, out.meta]) {
     await new Promise<void>((resolve) => ws.end(() => resolve()));
   }
   process.stdout.write(`${screens} screens, ${n} candidates (${pos} personal)\n`);
