@@ -19,8 +19,13 @@ All at scoring commit `f1b50e2`, realdev budget **floor + 17** harmless words (`
 | trees s100nopi (GBDT) | 99.8 KB .bfgb | 1.26 ‡ | 97.7 [97.0, 98.3] | 1/63 | 1/76 | 0/7 | 105/571 | 0.0378911402451596 | 0/63 | 0/76 (0/7) at 133/571 | 91.7 (1156/1260) | 93.2 (1416/1520) at +4/11420 | 0.9738 | 0.9759 |
 | trees t100b (GBDT + name prior) | 432.6 KB (.bfgb + prior) | 1.12 ‡ | 97.7 [97.0, 98.3] | 0/63 | 0/76 | 0/7 | 105/571 | 0.020857326628204397 | 0/63 | 0/76 (0/7) at 131/571 | 91.3 (1151/1260) | 92.8 (1411/1520) at +6/11420 | 0.9759 | 0.9777 |
 | trees s50nopi (GBDT) | 49.9 KB | not measured | 97.7 [97.0, 98.3] | 1/63 | 1/76 | 0/7 | 105/571 | 0.08756368237067369 | 1/63 | 1/76 (0/7) at 120/571 | 91.8 (1157/1260) | 93.2 (1417/1520) at +2/11420 | 0.9676 | 0.9692 |
+| distill base-xs, 173k params, labels only (candidate) | 712.6 KB | 1.5 | 97.4 [96.5, 98.1] | 1/63 | 1/76 | 0/7 | 105/571 | 0.010647888295352459 | 1/63 | 1/76 (0/7) at 104/571 | 76.0 (957/1260) | 80.1 (1217/1520) at +11/11420 | 0.9497 § | 0.9481 § |
+| distill base-xxs, 85k params, labels only | 360.7 KB | 1.1 | 97.4 [96.5, 98.1] | 1/63 | 1/76 | 0/7 | 105/571 | 0.008667131885886192 | 1/63 | 1/76 (0/7) at 106/571 | 77.2 (973/1260) | 81.1 (1233/1520) at +9/11420 | 0.9329 § | 0.9337 § |
+| distill B5 judge-pairs (agree), 173k params, held-out recipe | 173k params | not measured | 97.6 [96.9, 98.3] | 1/63 | 1/76 | 0/7 | 105/571 | 0.007241790648549795 | 1/63 | 1/76 (0/7) at 106/571 | 74.9 (944/1260) | 79.2 (1204/1520) at +11/11420 | 0.9398 | 0.9426 |
 
 ‡ Trees (`ml/bakeoff/trees/RESULTS.md`): `predict.ts` on dev1, one thread, features and trees together, over the held-out screens; the D1 times are `time_onnx.py`, model only. Their training screens are newer than data-v13 (label audit, today's templates); the D1 control on the same rows has not finished. devhard moves by up to 8 points between seeds of one tree recipe.
+
+§ Distilled-student bet (`ml/bakeoff/distill/RESULTS.md`): these two models trained on every family, so the held-out cells are the same recipe and seed without the five. Trained on data-v14. Adding the 8B judge's pair preferences did not help. D1 times and these are `time_onnx.py` on dev1, model only.
 
 † R1c and A1 were trained on older data with only the first seven families, which include `orders`, one of the five
 held-out ones. The number to beat on held-out screens is the `D1 held-out reference` row: D1 4x128 with its ship
