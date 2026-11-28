@@ -160,3 +160,28 @@ test('deploy --planner script needs no key', () => {
   const r = deploy(['--planner', 'script']);
   assert.equal(r.status, 3, r.out);
 });
+
+// --host H in a sandbox: a stub ssh runs the remote command here, with HOME as the remote home.
+function viaHost(action) {
+  const root = mkdtempSync(join(tmpdir(), 'phone-demo-host-'));
+  cleanups.push(() => rmSync(root, { recursive: true, force: true }));
+  for (const dir of ['scripts', 'blindfold-phone-demo/scripts', 'bin']) mkdirSync(join(root, dir), { recursive: true });
+  for (const dir of ['scripts', 'blindfold-phone-demo/scripts']) {
+    for (const s of ['phone-demo.sh', 'phone-runner.sh']) copyFileSync(new URL(`../${s}`, import.meta.url), join(root, dir, s));
+  }
+  writeFileSync(join(root, 'bin/ssh'), '#!/usr/bin/env bash\nshift\nexec bash -c "$*"\n');
+  writeFileSync(join(root, 'bin/hdc'), '#!/usr/bin/env bash\nexit 0\n');
+  for (const s of ['ssh', 'hdc']) chmodSync(join(root, 'bin', s), 0o755);
+  const r = spawnSync('bash', [join(root, 'scripts/phone-demo.sh'), action, '--host', 'H'], {
+    encoding: 'utf8',
+    env: { ...process.env, PATH: `${join(root, 'bin')}:${process.env.PATH}`, HDC: join(root, 'bin/hdc'), HOME: root,
+      ONIRO_DEVICE_SERIAL: SERIAL, PHONE_HOST_ENV: '/nonexistent' },
+  });
+  return { status: r.status, out: `${r.stdout}${r.stderr}` };
+}
+
+test('stop --host with no other arguments frees the phone instead of failing on an empty argument', () => {
+  const r = viaHost('stop');
+  assert.equal(r.status, 0, r.out);
+  assert.ok(!r.out.includes('unexpected argument'), r.out);
+});
