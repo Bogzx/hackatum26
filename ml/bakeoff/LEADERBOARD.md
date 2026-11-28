@@ -7,14 +7,14 @@ candidate named beforehand). Every row comes from `ml/bakeoff/score.sh`.
 
 All at scoring commit `f1b50e2`, realdev budget **floor + 17** harmless words (`--budget 105`).
 
-| system | size | ms/screen (dev1) | devpairs-v2 node % [95% CI] | realdev leaked | word-names | harmless | threshold | LOAO leaked (word-names) at harmless | devhard recall % at +0.1 pt | held-out AUC pooled | mean of 5 |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| floor (today, rules only) | - | not measured | - | 4/76 | 3/7 | 88/571 | none | 4/76 (3/7) at 88/571 | 77.1 (1172/1520) at +0/11420 | - | - |
-| D1 R1c (v9) | 7.44 MB .ms | 10.4 | 97.7 [97.0, 98.3] | 2/76 | 2/7 | 105/571 | 0.731194794178009 | 3/76 (2/7) at 104/571 | 78.0 (1186/1520) at +0/11420 | 0.8694 † | 0.8779 † |
-| A1 (v7, structure off) | 7.44 MB .ms | 11.0 | 50.0 [50.0, 50.0] | 4/76 | 3/7 | 105/571 | 0.9997852444648743 | 4/76 (3/7) at 107/571 | 77.4 (1177/1520) at +0/11420 | 0.8543 † | 0.8759 † |
-| D1 held-out reference (data-v13 without the five) | 7.46 MB onnx | 10.5 | 97.1 [96.2, 98.0] | 2/76 | 1/7 | 105/571 | 0.013653790578246117 | 2/76 (1/7) at 112/571 | 77.6 (1180/1520) at +0/11420 | 0.9571 | 0.9594 |
-| newmean-pii nano (screen) | 2.6 MB q4 onnx | not measured | 48.6 [45.4, 51.8] | 2/76 | 1/7 | 105/571 | 0.3062666654586792 | 2/76 (1/7) at 106/571 | 77.4 (1177/1520) at +10/11420 | 0.8064 | 0.8260 |
-| Qwen3-8B judge (screen) | 16.38 GB bf16 | not measured | 88.3 [86.2, 90.3] | 1/76 | 0/7 | 105/571 | 0.9999039018762622 | 1/76 (0/7) at 109/571 | - | - | - |
+| system | size | ms/screen (dev1) | devpairs-v2 node % [95% CI] | realdev leaked, excl. clock times (PRIMARY) | realdev leaked, all types | word-names | harmless | threshold | LOAO leaked, excl. clock times | LOAO all types (word-names) at harmless | devhard recall % excl. clock times at +0.1 pt | devhard recall % all types | held-out AUC pooled | mean of 5 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| floor (today, rules only) | - | not measured | - | 4/63 | 4/76 | 3/7 | 88/571 | none | 4/63 | 4/76 (3/7) at 88/571 | 72.4 (912/1260) | 77.1 (1172/1520) at +0/11420 | - | - |
+| D1 R1c (v9) | 7.44 MB .ms | 10.3 | 97.7 [97.0, 98.3] | 2/63 | 2/76 | 2/7 | 105/571 | 0.731194794178009 | 3/63 | 3/76 (2/7) at 104/571 | 73.5 (926/1260) | 78.0 (1186/1520) at +0/11420 | 0.8694 † | 0.8779 † |
+| A1 (v7, structure off) | 7.44 MB .ms | 10.4 | 50.0 [50.0, 50.0] | 4/63 | 4/76 | 3/7 | 105/571 | 0.9997852444648743 | 4/63 | 4/76 (3/7) at 107/571 | 72.8 (917/1260) | 77.4 (1177/1520) at +0/11420 | 0.8543 † | 0.8759 † |
+| D1 held-out reference (data-v13 without the five) | 7.46 MB onnx | 10.8 | 97.1 [96.2, 98.0] | 2/63 | 2/76 | 1/7 | 105/571 | 0.013653790578246117 | 2/63 | 2/76 (1/7) at 112/571 | 73.0 (920/1260) | 77.6 (1180/1520) at +0/11420 | 0.9571 | 0.9594 |
+| newmean-pii nano (screen) | 2.6 MB q4 onnx | not measured | 48.6 [45.4, 51.8] | 2/63 | 2/76 | 1/7 | 105/571 | 0.3062666654586792 | 2/63 | 2/76 (1/7) at 106/571 | 72.8 (917/1260) | 77.4 (1177/1520) at +10/11420 | 0.8064 | 0.8260 |
+| Qwen3-8B judge (screen) | 16.38 GB bf16 | not measured | 88.3 [86.2, 90.3] | 1/63 | 1/76 | 0/7 | 105/571 | 0.9999039018762622 | 1/63 | 1/76 (0/7) at 109/571 | - | - | - | - |
 
 † R1c and A1 were trained on older data with only the first seven families, which include `orders`, one of the five
 held-out ones. The number to beat on held-out screens is the `D1 held-out reference` row: D1 4x128 with its ship
@@ -23,6 +23,11 @@ commands in `/workspace/bakeoff/ref.sh`).
 
 ## What the columns mean
 
+- **Excluding clock times (PRIMARY) / all types** (rule from orch1, 2026-11-28, before R2 was scored): since core
+  #337 clock times are readable by design. The primary column reads the labels as `ml/model/py/relabel.py` at
+  `9c821a1` does: a DATE value that is only a clock time is not a value, and a date with a time keeps its date part.
+  Labels are not edited. The excluded words are neither values nor harmless words, so the harmless count, the budget
+  and the threshold are the same in both columns. The same applies to every system, the floor included.
 - **Budget, floor + 17:** floor + model may hide at most the floor's own harmless words at the scoring commit plus 17
   (3.0 % of 571). At `f1b50e2` the floor hides 88, so 105. The threshold is the lowest one that stays within it,
   printed at full precision: pass it back with `--threshold` and you get the same counts. A floor over the budget

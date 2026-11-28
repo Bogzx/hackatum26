@@ -73,8 +73,8 @@ def test_the_printed_threshold_hides_what_the_row_says_it_hides(tmp_path):
     pred = tmp_path / "p.jsonl"
     write(pred, [{"id": "app:1", "spans": words("river", [0.50049])}, {"id": "app:2", "spans": words(harmless, scores)}])
     got = row(score(root, "--realdev", str(pred), "--budget", "105"))
-    assert got[6] == "105/106"
-    assert sum(x >= float(got[7]) for x in scores) == 105, f"threshold {got[7]} does not reproduce the row"
+    assert got[7] == "105/106"
+    assert sum(x >= float(got[8]) for x in scores) == 105, f"threshold {got[8]} does not reproduce the row"
 
 
 def test_a_budget_the_floor_alone_breaks_is_not_reported_as_a_matched_row(tmp_path):
@@ -83,7 +83,7 @@ def test_a_budget_the_floor_alone_breaks_is_not_reported_as_a_matched_row(tmp_pa
     pred = tmp_path / "p.jsonl"
     write(pred, [])
     got = row(score(root, "--realdev", str(pred), "--budget", "105"))
-    assert got[4:9] == ["infeasible"] * 5
+    assert got[4:11] == ["infeasible"] * 7
 
 
 def test_leaving_an_app_out_takes_its_threshold_from_the_other_apps_only(tmp_path):
@@ -97,8 +97,8 @@ def test_leaving_an_app_out_takes_its_threshold_from_the_other_apps_only(tmp_pat
                  {"id": "a:2", "spans": words(harmless, [0.6] * 4 + [0.0] * 96)},
                  {"id": "b:1", "spans": words("table", [0.5])}, {"id": "b:2", "spans": words(harmless, [0.0] * 100)}])
     got = row(score(root, "--realdev", str(pred), "--budget", "4"))
-    assert got[4] == "0/2"
-    assert got[8].startswith("1/2 (1/2)")
+    assert got[5] == "0/2"
+    assert got[10].startswith("1/2 (1/2)")
 
 
 def test_devhard_recall_adds_at_most_a_thousandth_of_the_harmless_words(tmp_path):
@@ -109,7 +109,7 @@ def test_devhard_recall_adds_at_most_a_thousandth_of_the_harmless_words(tmp_path
     # two harmless words (the allowance) and then a third score above the second private word
     write(pred, [{"id": "app:1", "spans": words("river", [0.9])}, {"id": "app:2", "spans": words("table", [0.4])},
                  {"id": "app:3", "spans": words(harmless, [0.8, 0.7, 0.6] + [0.0] * 1997)}])
-    assert row(score(root, "--devhard", str(pred)))[9] == "50.0 (1/2) at +2/2000"
+    assert row(score(root, "--devhard", str(pred)))[12] == "50.0 (1/2) at +2/2000"
 
 
 def test_without_a_budget_a_model_may_add_seventeen_harmless_words_to_the_floors(tmp_path):
@@ -118,4 +118,19 @@ def test_without_a_budget_a_model_may_add_seventeen_harmless_words_to_the_floors
     make_set(root, "realdev", {"app": [("river", True), (harmless, False)]})
     pred = tmp_path / "p.jsonl"
     write(pred, [{"id": "app:2", "spans": words(harmless, [(30 - i) / 100 for i in range(30)])}])
-    assert row(score(root, "--realdev", str(pred)))[6] == "17/30"
+    assert row(score(root, "--realdev", str(pred)))[7] == "17/30"
+
+
+def test_the_primary_column_does_not_count_a_clock_time_as_a_value_and_the_other_column_still_does(tmp_path):
+    root = eval_dir(tmp_path)
+    make_set(root, "realdev", {"app": [("14:10", False), ("21.11. 09:40", False), ("save", False)]})
+    nodes = [json.loads(line) for line in (root / "realdev" / "nodes.jsonl").read_text().splitlines()]
+    for n in nodes[:2]:
+        n["spans"] = [{"start": 0, "end": len(n["text"]), "type": "DATE", "value": n["text"], "source": "synthetic"}]
+        n["personal"] = True
+    write(root / "realdev" / "nodes.jsonl", nodes)
+    pred = tmp_path / "p.jsonl"
+    write(pred, [])
+    got = row(score(root, "--realdev", str(pred)))
+    assert (got[4].split("/")[1], got[5].split("/")[1]) == ("1", "2")
+    assert got[7].split("/")[1] == "1", "an excluded clock time must not become a harmless word"

@@ -6,6 +6,9 @@ floor + model, scored with eval's own code in the pinned checkout (--eval-dir, t
   realdev  at most floor + 17 harmless words (--budget overrides the number), also leave-one-app-out;
   devhard  recall at 0.1 percentage points of added false-positive rate: at most floor + floor(0.001 x harmless
            words) harmless words, at a real threshold (no interpolation).
+Every realdev and devhard number comes twice. PRIMARY excludes clock times (readable by design): DATE values are
+read as relabel.py reads them (a clock time alone is dropped, a date with a time keeps the date), then "all types"
+with the labels as they are. Harmless words, budgets and thresholds are the same in both.
 ms per screen is measured here with time_onnx.py and only counts on the named machine.
 """
 
@@ -16,6 +19,7 @@ import re
 import socket
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -75,6 +79,29 @@ def node_pairs(pairs: list[dict], meta: list[dict], pred: dict) -> tuple[float, 
     return sum(xs) / len(xs), lo, hi, len(xs)
 
 
+def clock_view(nodes: list[dict]) -> dict[str, list[dict]]:
+    """Per node id whose values change when clock times are not personal: the remaining value spans. Node spans
+    count UTF-16 units, relabel.py counts code points."""
+    import relabel
+
+    out = {}
+    for n in nodes:
+        if n.get("kind") != "node" or not any(s["type"] == "DATE" for s in n["spans"]):
+            continue
+        text = n["text"]
+        units = [0]
+        for ch in text:
+            units.append(units[-1] + (2 if ord(ch) > 0xFFFF else 1))
+        values = [{**s, "node": 0, "start": units.index(s["start"]), "end": units.index(s["end"])}
+                  for s in n["spans"]]
+        new = relabel.relabel({"raw": {"nodes": [{"id": 0, "text": text}]}, "values": values})["values"]
+        spans = [{**{k: v for k, v in s.items() if k != "node"}, "start": units[s["start"]], "end": units[s["end"]],
+                  "value": text[s["start"] : s["end"]]} for s in new]
+        if [(s["start"], s["end"]) for s in spans] != [(s["start"], s["end"]) for s in n["spans"]]:
+            out[n["id"]] = spans
+    return out
+
+
 def eval_set(eval_dir: Path, name: str, pred: str, budget: list[str], threshold: float | None = None,
              loao: bool = False) -> dict:
     """rd.mts on one realdev-format set of the pinned eval directory."""
@@ -84,7 +111,10 @@ def eval_set(eval_dir: Path, name: str, pred: str, budget: list[str], threshold:
         cmd += ["--threshold", repr(threshold)]
     if loao:
         cmd.append("--loao")
-    run = subprocess.run(cmd, cwd=eval_dir, capture_output=True, text=True, check=False)
+    with tempfile.NamedTemporaryFile("w", suffix=".json", encoding="utf-8") as fh:
+        json.dump(clock_view(read_jsonl(str(eval_dir / name / "nodes.jsonl"))), fh)
+        fh.flush()
+        run = subprocess.run([*cmd, "--view", fh.name], cwd=eval_dir, capture_output=True, text=True, check=False)
     if run.returncode != 0:
         raise SystemExit(f"{name}: {run.stderr.strip()}")
     return json.loads(run.stdout)
@@ -98,29 +128,34 @@ def devhard_extra(eval_dir: Path) -> int:
 
 def realdev_cells(r: dict) -> dict:
     if r["matched"]["kind"] != "ok":
-        return {"leaked": "infeasible", "names": "infeasible", "harmless": "infeasible", "thr": "infeasible"}
+        return dict.fromkeys(["primary", "leaked", "names", "harmless", "thr"], "infeasible")
     m = r["matched"]
     t = float(m["threshold"])
-    return {"leaked": f"{m['leaked']}/{m['values']}", "names": f"{m['wordNamesLeaked']}/{m['wordNames']}",
-            "harmless": f"{m['harmlessHidden']}/{m['harmless']}",
+    return {"primary": f"{m['view']['leaked']}/{m['view']['values']}", "leaked": f"{m['leaked']}/{m['values']}",
+            "names": f"{m['wordNamesLeaked']}/{m['wordNames']}", "harmless": f"{m['harmlessHidden']}/{m['harmless']}",
             "thr": "none" if t == float("inf") else repr(t)}
 
 
-def loao_cell(r: dict) -> str:
+def loao_cells(r: dict) -> dict:
     x = r["loao"]
     if x["kind"] != "ok":
-        return "infeasible"
-    return (f"{x['leaked']}/{x['values']} ({x['wordNamesLeaked']}/{x['wordNames']}) at "
-            f"{x['harmlessHidden']}/{x['harmless']}")
+        return {"loaoprimary": "infeasible", "loao": "infeasible"}
+    return {"loaoprimary": f"{x['viewLeaked']}/{x['viewValues']}",
+            "loao": f"{x['leaked']}/{x['values']} ({x['wordNamesLeaked']}/{x['wordNames']}) at "
+                    f"{x['harmlessHidden']}/{x['harmless']}"}
 
 
-def devhard_cell(r: dict) -> str:
+def devhard_cells(r: dict) -> dict:
     if r["matched"]["kind"] != "ok":
-        return "infeasible"
+        return {"devhardprimary": "infeasible", "devhard": "infeasible"}
     m = r["matched"]
-    caught = m["values"] - m["leaked"]
-    return (f"{100 * caught / m['values']:.1f} ({caught}/{m['values']}) at +"
-            f"{m['harmlessHidden'] - r['floor']['harmlessHidden']}/{m['harmless']}")
+
+    def recall(x: dict) -> str:
+        caught = x["values"] - x["leaked"]
+        return f"{100 * caught / x['values']:.1f} ({caught}/{x['values']})"
+
+    return {"devhardprimary": recall(m["view"]),
+            "devhard": f"{recall(m)} at +{m['harmlessHidden'] - r['floor']['harmlessHidden']}/{m['harmless']}"}
 
 
 def timing(onnx: str, bundle: Path, python: str) -> str:
@@ -156,7 +191,8 @@ def main() -> None:
     ap.add_argument("--json", default="", help="also write every number, thresholds at full precision, here")
     a = ap.parse_args()
     bundle = Path(a.bundle)
-    cells = {k: "-" for k in ["pairs", "leaked", "names", "harmless", "thr", "loao", "devhard", "auc", "meanauc"]}
+    cells = dict.fromkeys(["pairs", "primary", "leaked", "names", "harmless", "thr", "loaoprimary", "loao",
+                           "devhardprimary", "devhard", "auc", "meanauc"], "-")
     notes, record = [], {"name": a.name}
     if a.devpairs:
         pairs = read_jsonl(a.pairs or str(bundle / "pairs.jsonl"))
@@ -167,20 +203,22 @@ def main() -> None:
     if a.realdev:
         budget = ["--extra", str(EXTRA)] if a.budget is None else ["--budget", str(a.budget)]
         r = eval_set(Path(a.eval_dir), "realdev", a.realdev, budget, a.threshold, loao=True)
-        cells.update(realdev_cells(r), loao=loao_cell(r))
+        cells.update(**realdev_cells(r), **loao_cells(r))
         record["realdev"] = r
         f = r["floor"]
+        notes.append(f"realdev excluding clock times: floor alone {f['view']['leaked']}/{f['view']['values']} values")
         notes.append(f"realdev: budget {r['budget']} harmless words (--budget {r['budget']}); floor alone "
                      f"{f['leaked']}/{f['values']} values, {f['wordNamesLeaked']}/{f['wordNames']} word-names, "
                      f"{f['harmlessHidden']}/{f['harmless']} harmless")
         if a.threshold is not None:
             x = r["fixed"]
-            notes.append(f"realdev at {a.threshold!r}: {x['leaked']}/{x['values']} values, "
+            notes.append(f"realdev at {a.threshold!r}: {x['view']['leaked']}/{x['view']['values']} values excluding "
+                         f"clock times; all types {x['leaked']}/{x['values']} values, "
                          f"{x['wordNamesLeaked']}/{x['wordNames']} word-names, {x['harmlessHidden']}/{x['harmless']}")
     if a.devhard:
         extra = devhard_extra(Path(a.eval_dir))
         r = eval_set(Path(a.eval_dir), "devhard", a.devhard, ["--extra", str(extra)])
-        cells["devhard"] = devhard_cell(r)
+        cells.update(devhard_cells(r))
         record["devhard"] = r
         notes.append(f"devhard: budget {r['budget']} (floor {r['floor']['harmlessHidden']} + {extra}), floor alone "
                      f"leaks {r['floor']['leaked']}/{r['floor']['values']}; threshold "
@@ -196,12 +234,18 @@ def main() -> None:
     if a.json:
         Path(a.json).write_text(json.dumps(record, indent=1))
     print("\n".join(notes))
-    print("\n| system | size | ms/screen (dev1) | devpairs-v2 node % [95% CI] | realdev leaked | word-names "
-          "| harmless | threshold | LOAO leaked (word-names) at harmless | devhard recall % at +0.1 pt "
-          "| held-out AUC pooled | mean of 5 |")
-    print(f"| {a.name} | {bytes_} | {ms} | {cells['pairs']} | {cells['leaked']} | {cells['names']} "
-          f"| {cells['harmless']} | {cells['thr']} | {cells['loao']} | {cells['devhard']} | {cells['auc']} "
-          f"| {cells['meanauc']} |")
+    columns = [("system", a.name), ("size", bytes_), ("ms/screen (dev1)", ms),
+               ("devpairs-v2 node % [95% CI]", cells["pairs"]),
+               ("realdev leaked, excl. clock times (PRIMARY)", cells["primary"]),
+               ("realdev leaked, all types", cells["leaked"]), ("word-names", cells["names"]),
+               ("harmless", cells["harmless"]), ("threshold", cells["thr"]),
+               ("LOAO leaked, excl. clock times", cells["loaoprimary"]),
+               ("LOAO all types (word-names) at harmless", cells["loao"]),
+               ("devhard recall % excl. clock times at +0.1 pt", cells["devhardprimary"]),
+               ("devhard recall % all types", cells["devhard"]), ("held-out AUC pooled", cells["auc"]),
+               ("mean of 5", cells["meanauc"])]
+    print("\n| " + " | ".join(c[0] for c in columns) + " |")
+    print("| " + " | ".join(c[1] for c in columns) + " |")
 
 
 if __name__ == "__main__":

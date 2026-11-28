@@ -10,6 +10,7 @@ set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 PIN=${BAKEOFF_PIN:-f1b50e2}
 DEVHARD=70e612c # eval/devhard (PR #333)
+RELABEL=9c821a1 # ml/model/py/relabel.py: how clock times are read (core #337)
 main_clone() { dirname "$(git -C "$HERE" rev-parse --path-format=absolute --git-common-dir)"; }
 BUNDLE=${BAKEOFF_BUNDLE:-$(main_clone)/private/bakeoff}
 EVAL=${BAKEOFF_EVAL:-}
@@ -24,6 +25,13 @@ if [ -z "$EVAL" ]; then
     git -C "$HERE/../.." archive --format=tar "$DEVHARD" eval/devhard | tar -x -C "$HERE/out/pin-$PIN"
   fi
 fi
+RULE=$HERE/out/relabel-$RELABEL
+if [ ! -e "$RULE/relabel.py" ]; then
+  mkdir -p "$RULE"
+  git -C "$HERE/../.." show "$RELABEL:ml/model/py/relabel.py" > "$RULE/relabel.py.tmp"
+  mv "$RULE/relabel.py.tmp" "$RULE/relabel.py"
+fi
+export PYTHONPATH=$RULE
 PY=${BAKEOFF_PY:-$(main_clone)-mlmodel/ml/model/py/.venv/bin/python}
 [ -x "$PY" ] || PY=python3
 exec python3 "$HERE/score.py" --bundle "$BUNDLE" --eval-dir "$EVAL" --time-python "$PY" "$@"
