@@ -5,6 +5,7 @@ import emptyFieldTest from './EmptyField.test';
 import httpPlannerTest from './HttpPlanner.test';
 import launcherTapTest from './LauncherTap.test';
 import ownerSecretsTest from './OwnerSecrets.test';
+import piiDetectorTest from './PiiDetector.test';
 import screenGenerationTest from './ScreenGeneration.test';
 import settledReadTest from './SettledRead.test';
 import touchGuardTest from './TouchGuard.test';
@@ -24,4 +25,5 @@ export default function testsuite() {
   launcherTapTest();
   ownerSecretsTest();
   wantCommandTest();
+  piiDetectorTest();
 }
