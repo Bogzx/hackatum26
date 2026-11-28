@@ -1,12 +1,12 @@
 // Restore: turn a planner `type` action (literal words + handles) into the literal text the device types,
 // handle by handle under the sink policy. Literal text from the planner is typed as is.
 
-import { classifyField, FieldKind, fieldLabel } from './fieldkind';
+import { classifyField, FieldKind, fieldLabel, nearestLabel } from './fieldkind';
 import { ApprovalReason, ApprovalRequest, RefusalNotice, SetTextAction, UserChannel } from './ports';
 import { RawNode, RawScreen } from './result';
 import { isValidIban } from './rules';
 import { ValueType } from './rules/span';
-import { sinkVerdict, SinkVerdict } from './sink';
+import { detailVerdict, sinkVerdict, SinkVerdict } from './sink';
 import { handleEndAt } from './validate';
 import { Vault, VaultEntry } from './vault';
 import { TypeAction } from './wire';
@@ -35,7 +35,7 @@ export type RestoreResult = Restored | RestoreRefused;
 
 // Values that go into a first app only with the owner's yes: an injected message can lead the planner to any app
 // with a field labelled for them, so the first destination is the owner's to name.
-const OWNER_FIRST_APP: ValueType[] = ['IBAN', 'CARD'];
+const OWNER_FIRST_APP: ValueType[] = ['IBAN', 'CARD', 'DETAIL'];
 
 // Per value, the app it was first typed into without asking, or that the owner approved as its first app (its bound
 // destination), for one task.
@@ -66,6 +66,7 @@ export async function restoreType(
     return refused('unknown_target', '', 'unknown', 'target ' + action.target + ' is not on the screen');
   }
   const field: FieldKind = classifyField(node, screen);
+  const fieldTexts: string[] = [node.hint, nearestLabel(node, screen)];
   const text = action.text;
   // Every value is checked before anything is asked, so a refused value is refused without a question, and the
   // values the field needs the owner for are asked about in one dialog.
@@ -88,7 +89,7 @@ export async function restoreType(
       return refused('unknown_handle', handle, field, handle + ' is not in the vault');
     }
     const entry = hit.entry;
-    const judged = verdictFor(entry, field, screen.app, destinations);
+    const judged = verdictFor(entry, field, fieldTexts, screen.app, destinations);
     if (judged.verdict === 'refuse') {
       return refuseAndShow(user, vault, entry, field, screen.app, 'wrong_field');
     }
@@ -147,11 +148,13 @@ interface Judged {
   reason: ApprovalReason; // why 'ask' asks
 }
 
-// The sink policy for one value in this field: its type against the field kind, but never without the owner for a
-// value read from a password field, an IBAN read from a picture whose checksum fails (a likely misread: OCR
-// confidence does not tell), in another app than its bound one, or an IBAN or card number in its first app.
-function verdictFor(entry: VaultEntry, field: FieldKind, app: string, destinations: Destinations): Judged {
-  const verdict = sinkVerdict(entry.type, field);
+// The sink policy for one value in this field: its type against the field kind (an owner detail: the field kind and
+// its label against the field's hint and label), but never without the owner for a value read from a password field, an IBAN read
+// from a picture whose checksum fails (a likely misread: OCR confidence does not tell), in another app than its
+// bound one, or an IBAN, card number or owner detail in its first app.
+function verdictFor(entry: VaultEntry, field: FieldKind, fieldTexts: string[], app: string,
+  destinations: Destinations): Judged {
+  const verdict = entry.type === 'DETAIL' ? detailVerdict(entry.label, field, fieldTexts) : sinkVerdict(entry.type, field);
   if (verdict !== 'allow') {
     return judged(verdict, 'free_field');
   }
