@@ -13,6 +13,8 @@ import keyHintTest from './KeyHint.test';
 import launcherTapTest from './LauncherTap.test';
 import ownerSecretsTest from './OwnerSecrets.test';
 import ownerSecretsSeedTest from './OwnerSecretsSeed.test';
+import photoImportTest from './PhotoImport.test';
+import photoTextTest from './PhotoText.test';
 import pictureTextTest from './PictureText.test';
 import piiDetectorTest from './PiiDetector.test';
 import piiEncodeGoldenTest from './PiiEncodeGolden.test';
@@ -59,6 +61,8 @@ export default function testsuite() {
   detailsTest();
   launcherTapTest();
   ownerSecretsTest();
+  photoImportTest();
+  photoTextTest();
   pictureTextTest();
   const seed = abilityDelegatorRegistry.getArguments().parameters['-s vault_seed'];
   if (seed !== undefined) {

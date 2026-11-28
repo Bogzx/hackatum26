@@ -1,0 +1,245 @@
+import { Theme } from '../ui/view/Theme';
+import { MAX_LABEL_CHARS, MAX_SECRET_CHARS, SecretFailure } from './OwnerSecrets';
+import { photoImport, PhotoDraft, PhotoImportModel } from './PhotoImportModel';
+
+class Copy {
+  static readonly title: string = 'Add from photo';
+  static readonly back: string = '‹ Back';
+  static readonly picking: string = 'Choose a photo of a card or a document.';
+  static readonly reading: string = 'Reading the photo on this phone';
+  static readonly readingHint: string = 'The photo and its text stay on the phone.';
+  static readonly reviewHint: string =
+    'Read on this phone. Fix or rename each field; only the ones you keep are saved, encrypted.';
+  static readonly keep: string = 'Keep';
+  static readonly label: string = 'Label';
+  static readonly value: string = 'Value';
+  static readonly checked: string = 'Matches the machine-readable lines';
+  static readonly nothing: string = 'No labelled fields found in this photo.';
+  static readonly nothingHint: string = 'Fields are read as a label with its value next to it or under it.';
+  static readonly unreadable: string = 'This photo could not be read.';
+  static readonly another: string = 'Choose another photo';
+  static readonly saving: string = 'Saving';
+  static readonly done: string = 'Done';
+  static readonly savedHint: string = 'The agent sees only a placeholder for each, and the phone types it only into ' +
+    'a field with the same label; anywhere else it asks you first.';
+}
+
+function unusedText(n: number): string {
+  return n === 1 ? '1 line of the photo was not used.' : `${n} lines of the photo were not used.`;
+}
+
+function storeText(reason: SecretFailure): string {
+  switch (reason) {
+    case 'locked':
+      return 'Not saved. Unlock the phone, then try again.';
+    case 'unavailable':
+      return 'Not saved. Secure storage is not available.';
+    case 'too_long':
+      return 'Not saved. A label or value is too long.';
+    default:
+      return 'Not saved. Secure storage failed.';
+  }
+}
+
+// "Add from photo": the system picker, the on-device read, then a review where the owner keeps, fixes, renames or
+// drops each field before anything is saved. The values are shown here because this is the owner's own screen;
+// the agent never sees it unmasked.
+@ComponentV2
+export struct PhotoImportScreen {
+  @Local model: PhotoImportModel = photoImport;
+
+  @Builder
+  Top() {
+    Row({ space: 4 }) {
+      Button(Copy.back)
+        .id('photo_back')
+        .fontSize(14)
+        .height(40)
+        .padding({ left: 0, right: 8 })
+        .fontColor(Theme.accent)
+        .backgroundColor(Color.Transparent)
+        .onClick(() => this.model.close())
+      Text(Copy.title).id('photo_title').fontSize(20).fontWeight(FontWeight.Bold).fontColor(Theme.text)
+    }
+    .width('100%')
+    .padding({ left: 16, right: 16, top: 10, bottom: 4 })
+    .backgroundColor(Theme.surface)
+  }
+
+  @Builder
+  Waiting(text: string, hint: string) {
+    Column({ space: 12 }) {
+      LoadingProgress().id('photo_loading').width(36).height(36).color(Theme.accent)
+      Text(text).id('photo_status').fontSize(16).fontColor(Theme.text).textAlign(TextAlign.Center)
+      if (hint.length > 0) {
+        Text(hint).fontSize(13).fontColor(Theme.muted).textAlign(TextAlign.Center)
+      }
+    }
+    .width('100%')
+    .layoutWeight(1)
+    .justifyContent(FlexAlign.Center)
+    .padding(24)
+  }
+
+  @Builder
+  Message(text: string, hint: string) {
+    Column({ space: 12 }) {
+      Text(text).id('photo_status').fontSize(16).fontColor(Theme.text).textAlign(TextAlign.Center)
+      if (hint.length > 0) {
+        Text(hint).fontSize(13).fontColor(Theme.muted).textAlign(TextAlign.Center)
+      }
+      Button(Copy.another)
+        .id('photo_retry')
+        .fontSize(15)
+        .height(44)
+        .fontColor(Theme.onAccent)
+        .backgroundColor(Theme.accent)
+        .onClick(() => {
+          this.model.start();
+        })
+    }
+    .width('100%')
+    .layoutWeight(1)
+    .justifyContent(FlexAlign.Center)
+    .padding(24)
+  }
+
+  @Builder
+  Field(d: PhotoDraft, index: number) {
+    Column({ space: 6 }) {
+      Row({ space: 8 }) {
+        TextInput({ text: d.label, placeholder: Copy.label })
+          .id(`photo_label_${index}`)
+          .accessibilityText(`${Copy.label} ${index + 1}`)
+          .fontSize(13)
+          .fontColor(Theme.muted)
+          .backgroundColor(Theme.background)
+          .borderRadius(8)
+          .height(34)
+          .layoutWeight(1)
+          .maxLength(MAX_LABEL_CHARS)
+          .onChange((text: string) => this.model.setLabel(d.key, text))
+        Toggle({ type: ToggleType.Checkbox, isOn: d.keep })
+          .id(`photo_keep_${index}`)
+          .accessibilityText(`${Copy.keep} ${d.label}`)
+          .selectedColor(Theme.accent)
+          .width(24)
+          .height(24)
+          .onChange((on: boolean) => {
+            if (on !== d.keep) {
+              this.model.toggle(d.key);
+            }
+          })
+      }
+      .width('100%')
+      TextInput({ text: d.value, placeholder: Copy.value })
+        .id(`photo_value_${index}`)
+        .accessibilityText(d.label.length > 0 ? d.label : Copy.value)
+        .fontSize(16)
+        .fontColor(d.keep ? Theme.text : Theme.muted)
+        .backgroundColor(Theme.background)
+        .borderRadius(8)
+        .height(42)
+        .maxLength(MAX_SECRET_CHARS)
+        .onChange((text: string) => this.model.setValue(d.key, text))
+      if (d.checked) {
+        Text(`✓ ${Copy.checked}`).id(`photo_checked_${index}`).fontSize(12).fontColor(Theme.accent)
+      }
+    }
+    .alignItems(HorizontalAlign.Start)
+    .width('100%')
+    .padding(12)
+    .backgroundColor(Theme.surface)
+    .borderRadius(Theme.radius)
+    .opacity(d.keep ? 1 : 0.6)
+  }
+
+  @Builder
+  Review() {
+    Text(Copy.reviewHint)
+      .id('photo_hint')
+      .fontSize(13)
+      .fontColor(Theme.muted)
+      .width('100%')
+      .padding({ left: 16, right: 16, top: 2, bottom: 8 })
+      .backgroundColor(Theme.surface)
+    List({ space: 8 }) {
+      ForEach(this.model.drafts, (d: PhotoDraft, index: number) => {
+        ListItem() {
+          this.Field(d, index)
+        }
+      }, (d: PhotoDraft) => `${d.key}:${d.keep}:${d.checked}`)
+    }
+    .id('photo_list')
+    .width('100%')
+    .layoutWeight(1)
+    .padding({ left: 12, right: 12, top: 8, bottom: 8 })
+    Column({ space: 8 }) {
+      if (this.model.failure === 'not_saved') {
+        Text(storeText(this.model.storeReason)).id('photo_notice').fontSize(13).fontColor(Theme.danger)
+      } else if (this.model.unused > 0) {
+        Text(unusedText(this.model.unused)).id('photo_unused').fontSize(12).fontColor(Theme.muted)
+      }
+      Button(this.model.phase === 'saving' ? Copy.saving : `Save ${this.model.keptCount()} of ${this.model.drafts.length}`)
+        .id('photo_save')
+        .fontSize(16)
+        .height(44)
+        .width('100%')
+        .fontColor(this.model.canSave() ? Theme.onAccent : Theme.muted)
+        .backgroundColor(this.model.canSave() ? Theme.accent : Theme.disabled)
+        .enabled(this.model.canSave())
+        .onClick(() => {
+          this.model.save();
+        })
+    }
+    .width('100%')
+    .padding(16)
+    .backgroundColor(Theme.surface)
+  }
+
+  @Builder
+  Saved() {
+    Column({ space: 12 }) {
+      Text(this.model.saved === 1 ? 'Saved 1 detail' : `Saved ${this.model.saved} details`)
+        .id('photo_saved')
+        .fontSize(20)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(Theme.text)
+      Text(Copy.savedHint).fontSize(14).fontColor(Theme.muted).textAlign(TextAlign.Center)
+      Button(Copy.done)
+        .id('photo_done')
+        .fontSize(16)
+        .height(44)
+        .width('100%')
+        .fontColor(Theme.onAccent)
+        .backgroundColor(Theme.accent)
+        .onClick(() => this.model.close())
+    }
+    .width('100%')
+    .layoutWeight(1)
+    .justifyContent(FlexAlign.Center)
+    .padding(24)
+  }
+
+  build() {
+    Column() {
+      this.Top()
+      if (this.model.phase === 'picking') {
+        this.Waiting(Copy.picking, '')
+      } else if (this.model.phase === 'reading') {
+        this.Waiting(Copy.reading, Copy.readingHint)
+      } else if (this.model.phase === 'review' || this.model.phase === 'saving') {
+        this.Review()
+      } else if (this.model.phase === 'nothing') {
+        this.Message(Copy.nothing, Copy.nothingHint)
+      } else if (this.model.phase === 'failed') {
+        this.Message(Copy.unreadable, '')
+      } else if (this.model.phase === 'saved') {
+        this.Saved()
+      }
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(Theme.background)
+  }
+}
