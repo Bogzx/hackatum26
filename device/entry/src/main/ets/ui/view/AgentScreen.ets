@@ -1,8 +1,8 @@
 import { DetailsModel, detailsModel } from '../details/DetailsModel';
 import { DetailsScreen } from '../details/DetailsScreen';
 import { agentSession, AgentSession } from '../session/AgentSession';
-import { ApprovalDialog, AskDialog } from './Dialogs';
 import { Header } from './Header';
+import { Prompts } from './Prompts';
 import { ResultCard, StepLog } from './StepLog';
 import { TaskPanel } from './TaskPanel';
 import { Strings } from '../strings';
@@ -57,19 +57,7 @@ export struct AgentScreen {
       }
 
       if (this.session.question !== undefined || this.session.approval !== undefined) {
-        Column() {
-          if (this.session.approval !== undefined) {
-            ApprovalDialog()
-          } else {
-            AskDialog()
-          }
-        }
-        .width('100%')
-        .height('100%')
-        .padding({ left: 16, right: 16, top: this.session.approval !== undefined ? 16 : 64, bottom: 16 })
-        // The question sits high so that the keyboard does not cover its buttons.
-        .justifyContent(this.session.approval !== undefined ? FlexAlign.Center : FlexAlign.Start)
-        .backgroundColor(Theme.scrim)
+        Prompts()
       }
     }
     .width('100%')

@@ -14,6 +14,7 @@ import {
   activeRoot, centreOf, errorText, globalAction, hasArea, readBounds, readChildren, readString, sleep, swipeGesture,
   tapGesture
 } from './A11yRead';
+import { isOwnApp } from './OwnApps';
 
 // A normal app has no public API to list or start other apps (EMULATOR-FINDINGS 3.5: 202/201), so the catalog
 // reads the home screen through the accessibility tree and opens an app by tapping its icon, as a person would.
@@ -159,7 +160,7 @@ export class LauncherAppCatalog implements AppCatalog {
         const home = await this.readHome();
         let added = 0;
         for (const icon of home.icons) {
-          if (icon.app !== this.ownBundle && !apps.some((a: AppEntry) => a.app === icon.app)) {
+          if (!isOwnApp(icon.app, this.ownBundle) && !apps.some((a: AppEntry) => a.app === icon.app)) {
             const entry: AppEntry = { app: icon.app, label: icon.label };
             apps.push(entry);
             added++;
@@ -183,7 +184,7 @@ export class LauncherAppCatalog implements AppCatalog {
   }
 
   async open(app: string): Promise<ActionOutcome> {
-    if (app === this.ownBundle) {
+    if (isOwnApp(app, this.ownBundle)) {
       const own: OutcomeNotFound = { kind: 'not_found', message: 'the agent does not open itself' };
       return own;
     }

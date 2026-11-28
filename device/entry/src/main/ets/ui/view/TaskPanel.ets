@@ -47,7 +47,7 @@ export struct TaskPanel {
         .accessibilityText(Strings.blindfold)
         .selectedColor(Theme.accent)
         .onChange((on: boolean) => {
-          this.session.blindfold = on;
+          this.session.setBlindfold(on);
         })
     }.width('100%')
 

@@ -1,0 +1,1844 @@
+{
+ "protocol": 1,
+ "sessionId": "dev-mx0htguj-3a0j",
+ "step": 4,
+ "task": "open <TEXT_1> <TEXT_2>'s contact so I can call her",
+ "blindfold": "on",
+ "screen": {
+  "app": "com.ohos.contacts",
+  "nodes": [
+   {
+    "id": 0,
+    "role": "root",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [
+     "focused"
+    ],
+    "parent": -1
+   },
+   {
+    "id": 1,
+    "role": "Stack",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [
+     "focused"
+    ],
+    "parent": 0
+   },
+   {
+    "id": 2,
+    "role": "Navigation",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [
+     "focused"
+    ],
+    "parent": 1
+   },
+   {
+    "id": 3,
+    "role": "NavBar",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [
+     "focused"
+    ],
+    "parent": 2
+   },
+   {
+    "id": 4,
+    "role": "NavigationContent",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     360,
+     0,
+     360,
+     0
+    ],
+    "flags": [],
+    "parent": 2
+   },
+   {
+    "id": 5,
+    "role": "Divider",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     360,
+     0,
+     360,
+     720
+    ],
+    "flags": [],
+    "parent": 2
+   },
+   {
+    "id": 6,
+    "role": "NavBarContent",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [
+     "focused"
+    ],
+    "parent": 3
+   },
+   {
+    "id": 7,
+    "role": "Stack",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [
+     "focused"
+    ],
+    "parent": 6
+   },
+   {
+    "id": 8,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [
+     "focused"
+    ],
+    "parent": 7
+   },
+   {
+    "id": 9,
+    "role": "Tabs",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [
+     "focused"
+    ],
+    "parent": 8
+   },
+   {
+    "id": 10,
+    "role": "Swiper",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [
+     "focused"
+    ],
+    "parent": 9
+   },
+   {
+    "id": 11,
+    "role": "Divider",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     720,
+     360,
+     720
+    ],
+    "flags": [],
+    "parent": 9
+   },
+   {
+    "id": 12,
+    "role": "TabContent",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [],
+    "parent": 10
+   },
+   {
+    "id": 13,
+    "role": "Stack",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [
+     "focused"
+    ],
+    "parent": 12
+   },
+   {
+    "id": 14,
+    "role": "Stack",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [
+     "focused"
+    ],
+    "parent": 13
+   },
+   {
+    "id": 15,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     180,
+     360,
+     180,
+     360
+    ],
+    "flags": [],
+    "parent": 13
+   },
+   {
+    "id": 16,
+    "role": "Navigation",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [
+     "focused"
+    ],
+    "parent": 14
+   },
+   {
+    "id": 17,
+    "role": "NavBar",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [
+     "focused"
+    ],
+    "parent": 16
+   },
+   {
+    "id": 18,
+    "role": "NavigationContent",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     360,
+     0,
+     360,
+     0
+    ],
+    "flags": [],
+    "parent": 16
+   },
+   {
+    "id": 19,
+    "role": "Divider",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     360,
+     0,
+     360,
+     720
+    ],
+    "flags": [],
+    "parent": 16
+   },
+   {
+    "id": 20,
+    "role": "TitleBar",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     56
+    ],
+    "flags": [],
+    "parent": 17
+   },
+   {
+    "id": 21,
+    "role": "NavBarContent",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     56,
+     360,
+     720
+    ],
+    "flags": [
+     "focused"
+    ],
+    "parent": 17
+   },
+   {
+    "id": 22,
+    "role": "Text",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     28,
+     16,
+     28
+    ],
+    "flags": [],
+    "parent": 20
+   },
+   {
+    "id": 23,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     56,
+     360,
+     112
+    ],
+    "flags": [
+     "focused"
+    ],
+    "parent": 21
+   },
+   {
+    "id": 24,
+    "role": "Stack",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     112,
+     360,
+     720
+    ],
+    "flags": [],
+    "parent": 21
+   },
+   {
+    "id": 25,
+    "role": "Text",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     180,
+     720,
+     180,
+     720
+    ],
+    "flags": [],
+    "parent": 21
+   },
+   {
+    "id": 26,
+    "role": "Stack",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     64,
+     56,
+     104
+    ],
+    "flags": [],
+    "parent": 23
+   },
+   {
+    "id": 27,
+    "role": "Search",
+    "text": " ",
+    "hint": "",
+    "bounds": [
+     64,
+     64,
+     344,
+     104
+    ],
+    "flags": [
+     "clickable",
+     "focused"
+    ],
+    "parent": 23
+   },
+   {
+    "id": 28,
+    "role": "Stack",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     112,
+     360,
+     720
+    ],
+    "flags": [],
+    "parent": 24
+   },
+   {
+    "id": 29,
+    "role": "Button",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     64,
+     56,
+     104
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 26
+   },
+   {
+    "id": 30,
+    "role": "SearchField",
+    "text": "<TEXT_1> <TEXT_2>",
+    "hint": "Search 7 contacts",
+    "bounds": [
+     100,
+     64,
+     312,
+     104
+    ],
+    "flags": [
+     "clickable",
+     "editable",
+     "scrollable",
+     "focused"
+    ],
+    "parent": 27
+   },
+   {
+    "id": 31,
+    "role": "SymbolGlyph",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     76,
+     76,
+     92,
+     92
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 27
+   },
+   {
+    "id": 32,
+    "role": "SymbolGlyph",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     316,
+     76,
+     332,
+     92
+    ],
+    "flags": [],
+    "parent": 27
+   },
+   {
+    "id": 33,
+    "role": "Button",
+    "text": "Clear",
+    "hint": "",
+    "bounds": [
+     308,
+     68,
+     340,
+     100
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 27
+   },
+   {
+    "id": 34,
+    "role": "Refresh",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     112,
+     360,
+     720
+    ],
+    "flags": [
+     "scrollable"
+    ],
+    "parent": 28
+   },
+   {
+    "id": 35,
+    "role": "SymbolGlyph",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     24,
+     72,
+     48,
+     96
+    ],
+    "flags": [],
+    "parent": 29
+   },
+   {
+    "id": 36,
+    "role": "Text",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     324,
+     84,
+     324,
+     84
+    ],
+    "flags": [],
+    "parent": 33
+   },
+   {
+    "id": 37,
+    "role": "Blank",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     112,
+     360,
+     112
+    ],
+    "flags": [],
+    "parent": 34
+   },
+   {
+    "id": 38,
+    "role": "Stack",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     112,
+     360,
+     720
+    ],
+    "flags": [],
+    "parent": 34
+   },
+   {
+    "id": 39,
+    "role": "Stack",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     112,
+     360,
+     720
+    ],
+    "flags": [],
+    "parent": 38
+   },
+   {
+    "id": 40,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     112,
+     360,
+     720
+    ],
+    "flags": [],
+    "parent": 38
+   },
+   {
+    "id": 41,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     360,
+     111,
+     361,
+     112
+    ],
+    "flags": [],
+    "parent": 38
+   },
+   {
+    "id": 42,
+    "role": "__Common__",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     112,
+     360,
+     720
+    ],
+    "flags": [],
+    "parent": 40
+   },
+   {
+    "id": 43,
+    "role": "Navigation",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     112,
+     360,
+     720
+    ],
+    "flags": [],
+    "parent": 42
+   },
+   {
+    "id": 44,
+    "role": "NavBar",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     112,
+     360,
+     720
+    ],
+    "flags": [],
+    "parent": 43
+   },
+   {
+    "id": 45,
+    "role": "NavigationContent",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     360,
+     112,
+     360,
+     112
+    ],
+    "flags": [],
+    "parent": 43
+   },
+   {
+    "id": 46,
+    "role": "Divider",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     360,
+     112,
+     360,
+     720
+    ],
+    "flags": [],
+    "parent": 43
+   },
+   {
+    "id": 47,
+    "role": "NavBarContent",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     112,
+     360,
+     720
+    ],
+    "flags": [],
+    "parent": 44
+   },
+   {
+    "id": 48,
+    "role": "Stack",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     112,
+     360,
+     720
+    ],
+    "flags": [],
+    "parent": 47
+   },
+   {
+    "id": 49,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     112,
+     360,
+     720
+    ],
+    "flags": [],
+    "parent": 48
+   },
+   {
+    "id": 50,
+    "role": "List",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     112,
+     360,
+     720
+    ],
+    "flags": [
+     "scrollable"
+    ],
+    "parent": 49
+   },
+   {
+    "id": 51,
+    "role": "ListItem",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     112,
+     360,
+     168
+    ],
+    "flags": [],
+    "parent": 50
+   },
+   {
+    "id": 52,
+    "role": "ListItem",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     169,
+     360,
+     233
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 50
+   },
+   {
+    "id": 53,
+    "role": "ListItem",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     234,
+     360,
+     298
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 50
+   },
+   {
+    "id": 54,
+    "role": "ListItem",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     299,
+     360,
+     363
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 50
+   },
+   {
+    "id": 55,
+    "role": "ListItem",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     364,
+     360,
+     428
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 50
+   },
+   {
+    "id": 56,
+    "role": "ListItem",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     429,
+     360,
+     493
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 50
+   },
+   {
+    "id": 57,
+    "role": "ListItem",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     494,
+     360,
+     558
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 50
+   },
+   {
+    "id": 58,
+    "role": "__Common__",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     -12,
+     112,
+     360,
+     168
+    ],
+    "flags": [],
+    "parent": 51
+   },
+   {
+    "id": 59,
+    "role": "Stack",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     169,
+     344,
+     233
+    ],
+    "flags": [],
+    "parent": 52
+   },
+   {
+    "id": 60,
+    "role": "Stack",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     234,
+     344,
+     298
+    ],
+    "flags": [],
+    "parent": 53
+   },
+   {
+    "id": 61,
+    "role": "Stack",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     299,
+     344,
+     363
+    ],
+    "flags": [],
+    "parent": 54
+   },
+   {
+    "id": 62,
+    "role": "Stack",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     364,
+     344,
+     428
+    ],
+    "flags": [],
+    "parent": 55
+   },
+   {
+    "id": 63,
+    "role": "Stack",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     429,
+     344,
+     493
+    ],
+    "flags": [],
+    "parent": 56
+   },
+   {
+    "id": 64,
+    "role": "Stack",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     494,
+     344,
+     558
+    ],
+    "flags": [],
+    "parent": 57
+   },
+   {
+    "id": 65,
+    "role": "JsView",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     -12,
+     112,
+     360,
+     168
+    ],
+    "flags": [],
+    "parent": 58
+   },
+   {
+    "id": 66,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     169,
+     344,
+     233
+    ],
+    "flags": [],
+    "parent": 59
+   },
+   {
+    "id": 67,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     234,
+     344,
+     298
+    ],
+    "flags": [],
+    "parent": 60
+   },
+   {
+    "id": 68,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     299,
+     344,
+     363
+    ],
+    "flags": [],
+    "parent": 61
+   },
+   {
+    "id": 69,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     364,
+     344,
+     428
+    ],
+    "flags": [],
+    "parent": 62
+   },
+   {
+    "id": 70,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     429,
+     344,
+     493
+    ],
+    "flags": [],
+    "parent": 63
+   },
+   {
+    "id": 71,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     494,
+     344,
+     558
+    ],
+    "flags": [],
+    "parent": 64
+   },
+   {
+    "id": 72,
+    "role": "Flex",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     4,
+     112,
+     344,
+     168
+    ],
+    "flags": [],
+    "parent": 65
+   },
+   {
+    "id": 73,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     181,
+     56,
+     221
+    ],
+    "flags": [],
+    "parent": 66
+   },
+   {
+    "id": 74,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     72,
+     191,
+     344,
+     212
+    ],
+    "flags": [],
+    "parent": 66
+   },
+   {
+    "id": 75,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     246,
+     56,
+     286
+    ],
+    "flags": [],
+    "parent": 67
+   },
+   {
+    "id": 76,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     72,
+     256,
+     344,
+     277
+    ],
+    "flags": [],
+    "parent": 67
+   },
+   {
+    "id": 77,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     311,
+     56,
+     351
+    ],
+    "flags": [],
+    "parent": 68
+   },
+   {
+    "id": 78,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     72,
+     321,
+     344,
+     342
+    ],
+    "flags": [],
+    "parent": 68
+   },
+   {
+    "id": 79,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     376,
+     56,
+     416
+    ],
+    "flags": [],
+    "parent": 69
+   },
+   {
+    "id": 80,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     72,
+     386,
+     344,
+     407
+    ],
+    "flags": [],
+    "parent": 69
+   },
+   {
+    "id": 81,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     441,
+     56,
+     481
+    ],
+    "flags": [],
+    "parent": 70
+   },
+   {
+    "id": 82,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     72,
+     451,
+     344,
+     472
+    ],
+    "flags": [],
+    "parent": 70
+   },
+   {
+    "id": 83,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     506,
+     56,
+     546
+    ],
+    "flags": [],
+    "parent": 71
+   },
+   {
+    "id": 84,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     72,
+     516,
+     344,
+     537
+    ],
+    "flags": [],
+    "parent": 71
+   },
+   {
+    "id": 85,
+    "role": "Row",
+    "text": "Found 6 contacts",
+    "hint": "",
+    "bounds": [
+     16,
+     136,
+     332,
+     168
+    ],
+    "flags": [],
+    "parent": 72
+   },
+   {
+    "id": 86,
+    "role": "Text",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     181,
+     56,
+     221
+    ],
+    "flags": [],
+    "parent": 73
+   },
+   {
+    "id": 87,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     72,
+     191,
+     344,
+     212
+    ],
+    "flags": [],
+    "parent": 74
+   },
+   {
+    "id": 88,
+    "role": "Text",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     246,
+     56,
+     286
+    ],
+    "flags": [],
+    "parent": 75
+   },
+   {
+    "id": 89,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     72,
+     256,
+     344,
+     277
+    ],
+    "flags": [],
+    "parent": 76
+   },
+   {
+    "id": 90,
+    "role": "Text",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     311,
+     56,
+     351
+    ],
+    "flags": [],
+    "parent": 77
+   },
+   {
+    "id": 91,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     72,
+     321,
+     344,
+     342
+    ],
+    "flags": [],
+    "parent": 78
+   },
+   {
+    "id": 92,
+    "role": "Text",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     376,
+     56,
+     416
+    ],
+    "flags": [],
+    "parent": 79
+   },
+   {
+    "id": 93,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     72,
+     386,
+     344,
+     407
+    ],
+    "flags": [],
+    "parent": 80
+   },
+   {
+    "id": 94,
+    "role": "Text",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     441,
+     56,
+     481
+    ],
+    "flags": [],
+    "parent": 81
+   },
+   {
+    "id": 95,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     72,
+     451,
+     344,
+     472
+    ],
+    "flags": [],
+    "parent": 82
+   },
+   {
+    "id": 96,
+    "role": "Text",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     506,
+     56,
+     546
+    ],
+    "flags": [],
+    "parent": 83
+   },
+   {
+    "id": 97,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     72,
+     516,
+     344,
+     537
+    ],
+    "flags": [],
+    "parent": 84
+   },
+   {
+    "id": 98,
+    "role": "Text",
+    "text": "Found 6 contacts",
+    "hint": "",
+    "bounds": [
+     16,
+     136,
+     141,
+     168
+    ],
+    "flags": [],
+    "parent": 85
+   },
+   {
+    "id": 99,
+    "role": "Flex",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     72,
+     191,
+     344,
+     210
+    ],
+    "flags": [],
+    "parent": 87
+   },
+   {
+    "id": 100,
+    "role": "Flex",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     72,
+     212,
+     72,
+     212
+    ],
+    "flags": [],
+    "parent": 87
+   },
+   {
+    "id": 101,
+    "role": "Flex",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     72,
+     256,
+     344,
+     275
+    ],
+    "flags": [],
+    "parent": 89
+   },
+   {
+    "id": 102,
+    "role": "Flex",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     72,
+     277,
+     72,
+     277
+    ],
+    "flags": [],
+    "parent": 89
+   },
+   {
+    "id": 103,
+    "role": "Flex",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     72,
+     321,
+     344,
+     340
+    ],
+    "flags": [],
+    "parent": 91
+   },
+   {
+    "id": 104,
+    "role": "Flex",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     72,
+     342,
+     72,
+     342
+    ],
+    "flags": [],
+    "parent": 91
+   },
+   {
+    "id": 105,
+    "role": "Flex",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     72,
+     386,
+     344,
+     405
+    ],
+    "flags": [],
+    "parent": 93
+   },
+   {
+    "id": 106,
+    "role": "Flex",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     72,
+     407,
+     72,
+     407
+    ],
+    "flags": [],
+    "parent": 93
+   },
+   {
+    "id": 107,
+    "role": "Flex",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     72,
+     451,
+     344,
+     470
+    ],
+    "flags": [],
+    "parent": 95
+   },
+   {
+    "id": 108,
+    "role": "Flex",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     72,
+     472,
+     72,
+     472
+    ],
+    "flags": [],
+    "parent": 95
+   },
+   {
+    "id": 109,
+    "role": "Flex",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     72,
+     516,
+     344,
+     535
+    ],
+    "flags": [],
+    "parent": 97
+   },
+   {
+    "id": 110,
+    "role": "Flex",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     72,
+     537,
+     72,
+     537
+    ],
+    "flags": [],
+    "parent": 97
+   },
+   {
+    "id": 111,
+    "role": "Text",
+    "text": "<TEXT_1> <TEXT_2>",
+    "hint": "",
+    "bounds": [
+     72,
+     191,
+     151,
+     210
+    ],
+    "flags": [],
+    "parent": 99
+   },
+   {
+    "id": 112,
+    "role": "Text",
+    "text": "<TEXT_1> <TEXT_2>",
+    "hint": "",
+    "bounds": [
+     72,
+     256,
+     151,
+     275
+    ],
+    "flags": [],
+    "parent": 101
+   },
+   {
+    "id": 113,
+    "role": "Text",
+    "text": "<TEXT_1> <TEXT_2>",
+    "hint": "",
+    "bounds": [
+     72,
+     321,
+     151,
+     340
+    ],
+    "flags": [],
+    "parent": 103
+   },
+   {
+    "id": 114,
+    "role": "Text",
+    "text": "<TEXT_1> <TEXT_2>",
+    "hint": "",
+    "bounds": [
+     72,
+     386,
+     151,
+     405
+    ],
+    "flags": [],
+    "parent": 105
+   },
+   {
+    "id": 115,
+    "role": "Text",
+    "text": "<TEXT_1> <TEXT_2>",
+    "hint": "",
+    "bounds": [
+     72,
+     451,
+     151,
+     470
+    ],
+    "flags": [],
+    "parent": 107
+   },
+   {
+    "id": 116,
+    "role": "Text",
+    "text": "<TEXT_1> <TEXT_2>",
+    "hint": "",
+    "bounds": [
+     72,
+     516,
+     151,
+     535
+    ],
+    "flags": [],
+    "parent": 109
+   }
+  ]
+ },
+ "apps": [
+  {
+   "app": "org.blindfold.fixture.shop",
+   "label": "Demo Shop"
+  },
+  {
+   "app": "org.blindfold.fixture.bank",
+   "label": "Demo Bank"
+  },
+  {
+   "app": "org.blindfold.fixture.chat",
+   "label": "Demo Chat"
+  },
+  {
+   "app": "org.blindfold.helper",
+   "label": "House Rules setup"
+  },
+  {
+   "app": "com.ohos.contacts",
+   "label": "Contacts"
+  },
+  {
+   "app": "org.oniroproject.oniro_appstore",
+   "label": "Oniro App Store"
+  },
+  {
+   "app": "ohos.samples.distributedmusicplayer",
+   "label": "music"
+  },
+  {
+   "app": "dev.patrickgold.florisboard",
+   "label": "FlorisBoard"
+  },
+  {
+   "app": "com.ohos.note",
+   "label": "Notepad"
+  },
+  {
+   "app": "com.ohos.calculator",
+   "label": "Calculator"
+  },
+  {
+   "app": "com.huawei.ohos.superbrightflashlight",
+   "label": "Flashlight"
+  },
+  {
+   "app": "com.ohos.filemanager",
+   "label": "Files Service"
+  },
+  {
+   "app": "com.ohos.photos",
+   "label": "Gallery"
+  },
+  {
+   "app": "com.ohos.settings",
+   "label": "Settings"
+  },
+  {
+   "app": "com.ohos.camera",
+   "label": "Camera"
+  },
+  {
+   "app": "com.ohos.mms",
+   "label": "Messaging"
+  }
+ ],
+ "history": [
+  {
+   "step": 1,
+   "action": {
+    "type": "open_app",
+    "app": "com.ohos.contacts"
+   },
+   "outcome": "ok",
+   "note": "Task: open contact <TEXT_1> <TEXT_2>. Home screen shows Contacts app icon. Open Contacts."
+  },
+  {
+   "step": 2,
+   "action": {
+    "type": "tap",
+    "target": 75
+   },
+   "outcome": "ok",
+   "note": "Contacts list shows six rows all labeled with the same handles <TEXT_1> <TEXT_2>, so I can't tell which is the right person. Use search to narrow down by name."
+  },
+  {
+   "step": 3,
+   "action": {
+    "type": "type",
+    "target": 61,
+    "text": "<TEXT_1> <TEXT_2>"
+   },
+   "outcome": "ok",
+   "note": "approved: the user approved typing <TEXT_1> <TEXT_2> into a search field | Six identical rows all show <TEXT_1> <TEXT_2>, so I can't distinguish them by name. Search field is focused; typing the name may filter to the right contact."
+  }
+ ],
+ "handles": [
+  {
+   "handle": "<TEXT_1>",
+   "type": "TEXT",
+   "originApp": "",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_2>",
+   "type": "TEXT",
+   "originApp": "",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_3>",
+   "type": "TEXT",
+   "originApp": "com.ohos.sceneboard",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_4>",
+   "type": "TEXT",
+   "originApp": "com.ohos.sceneboard",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_5>",
+   "type": "TEXT",
+   "originApp": "com.ohos.sceneboard",
+   "source": "name-run"
+  },
+  {
+   "handle": "<TEXT_6>",
+   "type": "TEXT",
+   "originApp": "com.ohos.sceneboard",
+   "source": "rule"
+  }
+ ]
+}

@@ -10,6 +10,7 @@ import {
   firstStartDialog,
   homeAbility,
   mediaUri,
+  parseArgs,
   missingTexts,
   privateCounts,
   runMarker,
@@ -201,4 +202,12 @@ test('through the UiTest runner a task ends at the first task_end after its star
   assert.equal(runnerEndOf(log, 1), 'done');
   // Started after both ends: still running, so the driver keeps waiting instead of taking an old end.
   assert.equal(runnerEndOf(log, 2), '');
+});
+
+// On the Mate the runner reaches this machine's gateway through `hdc rport` at the phone's own 127.0.0.1:P; the
+// emulator's 10.0.2.2 address does not exist there, so every task would end without a plan.
+test('a task on a real phone is sent the gateway address the phone can reach, and the emulator keeps 10.0.2.2', () => {
+  const base = ['--serial', '127.0.0.1:55557', '--out', 'out', '--port', '8115'];
+  assert.equal(parseArgs(base).deviceGateway, 'http://10.0.2.2:8115');
+  assert.equal(parseArgs([...base, '--device-gateway', 'http://127.0.0.1:8115']).deviceGateway, 'http://127.0.0.1:8115');
 });

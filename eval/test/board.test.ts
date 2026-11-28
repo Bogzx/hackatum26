@@ -89,10 +89,12 @@ describe('type subset (--types)', () => {
     const sub = subsetTally(floorScore, r.subset);
     expect(sub.of).toBe(79);
     const md = boardMarkdown([{ system: 'floor (today)', size: 'rules', mode: 'rules only', point: '-', threshold: NaN, score: floorScore }], 0.5, 0, r.subset).split('\n');
-    expect(md.find((l) => l.startsWith('| System |'))).toContain('| Values leaked | Values leaked (free-text) |');
+    expect(md.find((l) => l.startsWith('| System |'))).toContain('| Values leaked | Values leaked (excl. clock times) | Values leaked (free-text) |');
     const cells = (md.find((l) => l.startsWith('| floor (today) |')) ?? '').split(' | ');
     expect(cells[4]).toBe(`${floorScore.leaked}/${floorScore.values} (${((100 * floorScore.leaked) / floorScore.values).toFixed(1)}%)`);
-    expect(cells[5]).toBe(`${sub.leaked}/79 (${((100 * sub.leaked) / 79).toFixed(1)}%)`);
+    const c = floorScore.clockFree;
+    expect(cells[5]).toBe(`${c.leaked}/${c.of} (${((100 * c.leaked) / c.of).toFixed(1)}%)`);
+    expect(cells[6]).toBe(`${sub.leaked}/79 (${((100 * sub.leaked) / 79).toFixed(1)}%)`);
   });
 
   it('takes a list of gold types and refuses one it does not know', () => {

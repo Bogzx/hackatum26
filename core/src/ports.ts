@@ -6,12 +6,15 @@ import {
   AppListResult,
   Approval,
   ImageTextResult,
+  NameMemoryResult,
+  NameMemoryWriteResult,
   ObserveResult,
   OwnerSecretsResult,
   PiiResult,
   PlanResult,
   UserAnswer,
 } from './result';
+import { ValueType } from './rules/span';
 import { BackAction, HomeAction, LongPressAction, PlanRequest, ScrollAction, StepRecord, TapAction } from './wire';
 
 // Typing a resolved value: `value` is the literal text, with every handle already restored on the device.
@@ -87,6 +90,17 @@ export interface ProgressEvent {
   targetLabel?: string;
   displayNote?: string;
   displayText?: string;
+  // On the 'finished' event only, for the phone's vault screen: every value this task hid from the cloud, in handle
+  // order ([] with Blindfold off). Never in a PlanRequest.
+  hidden?: HiddenValue[];
+}
+
+// A value the task hid: the placeholder the cloud saw and the real value the phone kept.
+export interface HiddenValue {
+  handle: string;
+  type: ValueType;
+  value: string;
+  originApp: string;
 }
 
 // The user on the phone: questions, approvals, refusals, progress and cancel.
@@ -125,6 +139,7 @@ export interface PiiCandidate {
   parentFlags: string[]; // [] for a root
   fieldKind: string; // an input node's classifyField, '' for any other node
   gist: ScreenGist; // the screen's title and the rule types on it
+  remembered?: boolean; // true when the word is part of a name the phone remembers (memory.ts); absent otherwise
 }
 
 // Decides per span whether it is personal data. It may only make masking stricter: the rules mask first.
@@ -146,4 +161,13 @@ export interface ImageText {
 // The values the owner saved on the phone (encrypted store): always masked, tagged by their kind.
 export interface OwnerSecrets {
   load(): Promise<OwnerSecretsResult>;
+}
+
+// Names the phone saw where the context says they are a name (a name field, an owner's saved name), kept on the
+// phone across sessions (encrypted store, never sent): a remembered name is masked wherever it shows again, also
+// where the context is weak (a chat line, a notification). Stricter only: an entry can only add masking.
+export interface NameMemory {
+  remembered(): Promise<NameMemoryResult>;
+  // Adds names not remembered yet (memory.ts mergeNames: case-insensitive, oldest out past MAX_NAMES).
+  remember(names: string[]): Promise<NameMemoryWriteResult>;
 }

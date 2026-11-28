@@ -3,10 +3,12 @@ import { abilityDelegatorRegistry, Driver } from '@kit.TestKit';
 import { CommonWords, defaultWords } from 'blindfold_core';
 import { ForegroundSwitch } from '../../../main/ets/agent/BusUserChannel';
 import { Device, ScreenAccess } from '../../../main/ets/agent/composition';
+import { WindowList } from '../../../main/ets/vision/Covered';
 import { DriverLookupSource } from '../uitest/DriverLookupSource';
 import { DumpLayoutSource } from '../uitest/DumpLayoutSource';
 import { UiTestActionPerformer } from '../uitest/UiTestActionPerformer';
 import { ScreenSource, UiTestScreenReader } from '../uitest/UiTestScreenReader';
+import { UiTestWindows } from '../uitest/UiTestWindows';
 import { FrontApp, Launchable, Shell, UiTestAppCatalog, Wait } from './UiTestAppCatalog';
 import { UiTestForeground } from './UiTestForeground';
 
@@ -77,5 +79,9 @@ export class UiTestDevice implements Device {
 
   foreground(): ForegroundSwitch {
     return new UiTestForeground(this.apps, this.front, this.ownBundle);
+  }
+
+  windows(): WindowList {
+    return new UiTestWindows(this.driver);
   }
 }

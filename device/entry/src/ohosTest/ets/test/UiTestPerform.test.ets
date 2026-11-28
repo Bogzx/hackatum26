@@ -7,7 +7,7 @@ import { AGENT_BUNDLE } from '../../../main/ets/bus/Bus';
 import { LayoutRead, LayoutResult, layoutScreen } from '../uitest/LayoutScreen';
 import { findAgain, LiveTarget, sameField, UiTestActionPerformer } from '../uitest/UiTestActionPerformer';
 import { DumpLayoutSource } from '../uitest/DumpLayoutSource';
-import { UiTestScreenReader } from '../uitest/UiTestScreenReader';
+import { ScreenSource, UiTestScreenReader } from '../uitest/UiTestScreenReader';
 
 // The UiTest action performer: re-finding targets on golden dumps (the Landlord thread before and after the
 // keyboard came up, one session), then live actions on Demo Chat and stock Settings.
@@ -48,9 +48,25 @@ async function start(bundle: string, ability: string): Promise<void> {
   await sleep(1500);
 }
 
+// Counts the screen reads: on the Mate each one takes 1.5-4 s.
+class CountingSource implements ScreenSource {
+  reads: number = 0;
+  private inner: ScreenSource;
+
+  constructor(inner: ScreenSource) {
+    this.inner = inner;
+  }
+
+  read(): Promise<LayoutResult> {
+    this.reads++;
+    return this.inner.read();
+  }
+}
+
 class Rig {
   driver: Driver = Driver.create();
-  reader: UiTestScreenReader = new UiTestScreenReader(new DumpLayoutSource(this.driver, AGENT_BUNDLE));
+  source: CountingSource = new CountingSource(new DumpLayoutSource(this.driver, AGENT_BUNDLE));
+  reader: UiTestScreenReader = new UiTestScreenReader(this.source);
   performer: UiTestActionPerformer = new UiTestActionPerformer(this.driver, this.reader);
 
   async observe(): Promise<RawScreen> {
@@ -155,6 +171,33 @@ export default function uiTestPerformTest() {
       s = await rig.observe();
       expect(rig.reader.lastRead()?.keyboardShown).assertFalse();
       expect(idOf(s, (n: RawNode) => n.text === 'Review') >= 0).assertTrue();
+    });
+
+    // A typed value costs one screen read: each read is seconds on the Mate, where typing was the slowest step of
+    // the demo.
+    it('set_text_reads_the_screen_once', 0, async () => {
+      const rig = new Rig();
+      const s = await openBankForm(rig);
+      const reads = rig.source.reads;
+      expect((await rig.perform({ type: 'set_text', target: idOf(s, composer), value: 'x' })).kind).assertEqual('ok');
+      expect(rig.source.reads - reads).assertEqual(1);
+    });
+
+    // The same with the keyboard up before typing (a tap into the field): it is closed without reading the screen.
+    it('set_text_with_the_keyboard_up_reads_the_screen_once', 0, async () => {
+      const rig = new Rig();
+      let s = await openBankForm(rig);
+      const field = s.nodes[idOf(s, composer)].bounds;
+      await rig.driver.click(Math.round((field[0] + field[2]) / 2), Math.round((field[1] + field[3]) / 2));
+      await sleep(1000);
+      s = await rig.observe();
+      expect(rig.reader.lastRead()?.keyboardShown).assertTrue();
+      const reads = rig.source.reads;
+      expect((await rig.perform({ type: 'set_text', target: idOf(s, composer), value: 'y' })).kind).assertEqual('ok');
+      expect(rig.source.reads - reads).assertEqual(1);
+      s = await rig.observe();
+      expect(rig.reader.lastRead()?.keyboardShown).assertFalse();
+      expect(text(s, idOf(s, composer))).assertEqual('y');
     });
 
     // The keyboard is up over the app (a tap into a field); the next tap first closes it, then lands on its target.

@@ -169,6 +169,7 @@ export function candidateSet(raw: RawScreen, words: CommonWords): CandidateSet {
     const label = input ? fieldLabel(n, raw) : '';
     const kind: string = input ? classifyField(n, raw) : '';
     const neighbours = neighboursOf(n, texts, byId);
+    const recalled = rememberedRanges(n.text, words);
     for (const t of tokenize(n.text, words)) {
       if (t.kind !== 'w') {
         continue;
@@ -190,11 +191,32 @@ export function candidateSet(raw: RawScreen, words: CommonWords): CandidateSet {
         fieldKind: kind,
         gist: gist,
       };
+      if (recalled.filter((r: number[]) => r[0] <= t.start && t.end <= r[1]).length > 0) {
+        c.remembered = true;
+      }
       out.push(c);
       set.nodes.push(n.id);
     }
   }
   return set;
+}
+
+// [start, end) of each place a remembered name shows in text as whole words, any letter case.
+function rememberedRanges(text: string, words: CommonWords): number[][] {
+  const out: number[][] = [];
+  const lower = text.toLowerCase();
+  for (const name of words.rememberedNames()) {
+    const needle = name.toLowerCase();
+    let from = lower.indexOf(needle);
+    while (from >= 0) {
+      const end = from + needle.length;
+      if ((from === 0 || !isLetter(text.charCodeAt(from - 1))) && (end >= text.length || !isLetter(text.charCodeAt(end)))) {
+        out.push([from, end]);
+      }
+      from = lower.indexOf(needle, from + 1);
+    }
+  }
+  return out;
 }
 
 // The screen's title and the rule types on it. Title: the topmost text node (by bounds y1, then x1; tree order
@@ -447,6 +469,9 @@ export function candidateKeys(c: PiiCandidate, words: CommonWords): KeysResult {
   }
   if (c.fieldKind.length > 0) {
     keys.push('k:' + c.fieldKind);
+  }
+  if (c.remembered === true) {
+    keys.push('m:name');
   }
   let g = 0;
   for (const t of tokenize(c.gist.title, words)) {

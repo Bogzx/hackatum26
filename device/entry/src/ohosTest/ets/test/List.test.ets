@@ -7,10 +7,12 @@ import busAgentControlTest from './BusAgentControl.test';
 import cropTest from './Crop.test';
 import detailsTest from './Details.test';
 import emptyFieldTest from './EmptyField.test';
+import houseTest from './House.test';
 import httpPlannerTest from './HttpPlanner.test';
 import launchDialogTest from './LaunchDialog.test';
 import keyHintTest from './KeyHint.test';
 import launcherTapTest from './LauncherTap.test';
+import nameMemoryTest from './NameMemory.test';
 import ownerSecretsTest from './OwnerSecrets.test';
 import ownerSecretsSeedTest from './OwnerSecretsSeed.test';
 import pictureTextTest from './PictureText.test';
@@ -23,6 +25,7 @@ import screenGenerationTest from './ScreenGeneration.test';
 import textDetectorTest from './TextDetector.test';
 import textRecognizerTest from './TextRecognizer.test';
 import ocrCoveredTest from './OcrCovered.test';
+import uiTestWindowsTest from './UiTestWindows.test';
 import scrollEffectTest from './ScrollEffect.test';
 import settledReadTest from './SettledRead.test';
 import touchGuardTest from './TouchGuard.test';
@@ -33,6 +36,7 @@ import webViewHintTest from './WebViewHint.test';
 import uiTestScreenTest from './UiTestScreen.test';
 import uiTestPerformTest from './UiTestPerform.test';
 import uiTestLookupTest from './UiTestLookup.test';
+import uiTestPickersTest from './UiTestPickers.test';
 
 export default function testsuite() {
   agentTest();
@@ -50,6 +54,7 @@ export default function testsuite() {
   readBackTest();
   screenGenerationTest();
   emptyFieldTest();
+  houseTest();
   scrollEffectTest();
   settledReadTest();
   userChannelForegroundTest();
@@ -59,6 +64,7 @@ export default function testsuite() {
   detailsTest();
   launcherTapTest();
   ownerSecretsTest();
+  nameMemoryTest();
   pictureTextTest();
   const seed = abilityDelegatorRegistry.getArguments().parameters['-s vault_seed'];
   if (seed !== undefined) {
@@ -68,6 +74,7 @@ export default function testsuite() {
   textDetectorTest();
   textRecognizerTest();
   ocrCoveredTest();
+  uiTestWindowsTest();
   readCacheTest();
   runnerGatewayTest();
   piiDetectorTest();
@@ -77,4 +84,5 @@ export default function testsuite() {
   uiTestScreenTest();
   uiTestPerformTest();
   uiTestLookupTest();
+  uiTestPickersTest();
 }

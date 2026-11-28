@@ -108,6 +108,10 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
   `c5c711a` it lets through 12 of 179, 7 of them among the 26 names made of common words, and hides 59 of 584 harmless
   words (10.1%; `npm run testset:score`). On realdev, a hand-labelled development set of real screens, it lets through
   4 of 76 and hides 63 of 571 (11.0%; `npm run realdev:score`).
+- Clock times are not masked (owner, 2026-11-28): the agent has to read an event's time to set a time picker, and a
+  time of day alone says little about anyone. Dates stay masked. Both labelled sets count times as private, so with
+  this rule the masker lets through 31 of 179 (testset) and 22 of 76 (realdev). Every value added to those counts is a
+  message, note or photo time, or the time half of a date and time.
 - Names, phone numbers, addresses, emails and amounts go into a field of their own kind in any app without asking.
   An injected message that leads the model to another app's "Phone" field gets the phone number typed there. IBANs, card
   numbers and saved details ask before their first app (#283, #313).

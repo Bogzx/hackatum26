@@ -95,7 +95,7 @@ export function boardThresholds(rows: BoardRow[], budget: number): ThresholdsFil
 
 const ratio = (a: number, b: number): string => `${a}/${b} (${b === 0 ? '-' : ((100 * a) / b).toFixed(1) + '%'})`;
 
-// With a subset, a column of its values leaked follows the column of all values.
+// Values leaked, then the same once clock times are cut out of DATE values (score.ts clockFree), then a subset's.
 export function boardMarkdown(rows: BoardRow[], threshold: number, budget: number, subset?: Subset): string {
   const head = [
     'System',
@@ -103,6 +103,7 @@ export function boardMarkdown(rows: BoardRow[], threshold: number, budget: numbe
     'Mode',
     'Operating point',
     'Values leaked',
+    'Values leaked (excl. clock times)',
     ...(subset === undefined ? [] : [`Values leaked (${subset.label})`]),
     'Common-word names leaked',
     'Harmless words hidden',
@@ -116,7 +117,7 @@ export function boardMarkdown(rows: BoardRow[], threshold: number, budget: numbe
   for (const r of rows) {
     const s = r.score;
     const sub = subset === undefined ? [] : [subsetTally(s, subset)].map((t) => ratio(t.leaked, t.of));
-    const leaks = [ratio(s.leaked, s.values), ...sub, ratio(s.wordNames.leaked, s.wordNames.of)];
+    const leaks = [ratio(s.leaked, s.values), ratio(s.clockFree.leaked, s.clockFree.of), ...sub, ratio(s.wordNames.leaked, s.wordNames.of)];
     const cells = [r.system, r.size, r.mode, r.point, ...leaks, ratio(s.harmlessHidden, s.harmless)];
     lines.push(`| ${cells.join(' | ')} |`);
   }

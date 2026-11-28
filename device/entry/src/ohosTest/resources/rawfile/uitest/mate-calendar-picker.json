@@ -1,0 +1,46 @@
+{
+  "screen": [0, 0, 1280, 2832],
+  "pickers": [
+    {"type": "DatePicker", "text": "Nov302026", "bounds": [140, 1080, 740, 1780]},
+    {"type": "TimePicker", "text": "PM 8:00", "bounds": [740, 1080, 1140, 1780]}
+  ],
+  "buttons": [
+    {"type": "Button", "text": "", "bounds": [147, 1339, 333, 1521]},
+    {"type": "Button", "text": "", "bounds": [347, 1339, 533, 1521]},
+    {"type": "Button", "text": "", "bounds": [547, 1339, 733, 1521]},
+    {"type": "Button", "text": "", "bounds": [747, 1339, 866, 1521]},
+    {"type": "Button", "text": "", "bounds": [880, 1339, 999, 1521]},
+    {"type": "Button", "text": "", "bounds": [1014, 1339, 1133, 1521]}
+  ],
+  "texts": [
+    {"type": "Text", "text": "Sep", "bounds": [140, 1080, 340, 1206], "clickable": "true", "item": true},
+    {"type": "Text", "text": "Oct", "bounds": [140, 1206, 340, 1332], "clickable": "true", "item": true},
+    {"type": "Text", "text": "Nov", "bounds": [140, 1332, 340, 1528], "clickable": "false", "item": true},
+    {"type": "Text", "text": "Dec", "bounds": [140, 1528, 340, 1654], "clickable": "true", "item": true},
+    {"type": "Text", "text": "", "bounds": [140, 1654, 340, 1780], "clickable": "true", "item": true},
+    {"type": "Text", "text": "28", "bounds": [340, 1080, 540, 1206], "clickable": "true", "item": true},
+    {"type": "Text", "text": "29", "bounds": [340, 1206, 540, 1332], "clickable": "true", "item": true},
+    {"type": "Text", "text": "30", "bounds": [340, 1332, 540, 1528], "clickable": "false", "item": true},
+    {"type": "Text", "text": "", "bounds": [340, 1528, 540, 1654], "clickable": "true", "item": true},
+    {"type": "Text", "text": "", "bounds": [340, 1654, 540, 1780], "clickable": "true", "item": true},
+    {"type": "Text", "text": "2024", "bounds": [540, 1080, 740, 1206], "clickable": "true", "item": true},
+    {"type": "Text", "text": "2025", "bounds": [540, 1206, 740, 1332], "clickable": "true", "item": true},
+    {"type": "Text", "text": "2026", "bounds": [540, 1332, 740, 1528], "clickable": "false", "item": true},
+    {"type": "Text", "text": "2027", "bounds": [540, 1528, 740, 1654], "clickable": "true", "item": true},
+    {"type": "Text", "text": "2028", "bounds": [540, 1654, 740, 1780], "clickable": "true", "item": true},
+    {"type": "Text", "text": "6", "bounds": [740, 1080, 873, 1206], "clickable": "true", "item": true},
+    {"type": "Text", "text": "7", "bounds": [740, 1206, 873, 1332], "clickable": "true", "item": true},
+    {"type": "Text", "text": "8", "bounds": [740, 1332, 873, 1528], "clickable": "false", "item": true},
+    {"type": "Text", "text": "9", "bounds": [740, 1528, 873, 1654], "clickable": "true", "item": true},
+    {"type": "Text", "text": "10", "bounds": [740, 1654, 873, 1780], "clickable": "true", "item": true},
+    {"type": "Text", "text": "58", "bounds": [873, 1080, 1006, 1206], "clickable": "true", "item": true},
+    {"type": "Text", "text": "59", "bounds": [873, 1206, 1006, 1332], "clickable": "true", "item": true},
+    {"type": "Text", "text": "00", "bounds": [873, 1332, 1006, 1528], "clickable": "false", "item": true},
+    {"type": "Text", "text": "01", "bounds": [873, 1528, 1006, 1654], "clickable": "true", "item": true},
+    {"type": "Text", "text": "02", "bounds": [873, 1654, 1006, 1780], "clickable": "true", "item": true},
+    {"type": "Text", "text": "AM", "bounds": [1007, 1206, 1140, 1332], "clickable": "true", "item": true},
+    {"type": "Text", "text": "PM", "bounds": [1007, 1332, 1140, 1528], "clickable": "false", "item": true},
+    {"type": "Text", "text": "", "bounds": [1007, 1528, 1140, 1654], "clickable": "true", "item": true},
+    {"type": "Text", "text": "7:00 PM", "bounds": [936, 1512, 1111, 1569], "clickable": "false", "item": false}
+  ]
+}

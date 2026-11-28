@@ -34,15 +34,24 @@ def family_of(template: str, by_template: dict[str, str]) -> str:
 
 
 def threshold_at(scores: np.ndarray, labels: np.ndarray, fpr: float) -> float:
+    """The lowest threshold at which at most fpr of the negatives score at or above it (score >= threshold flags):
+    just above the (k+1)-th highest negative, k = floor(fpr * negatives), so ties at the cut are never let through."""
     neg = np.sort(scores[labels == 0])[::-1]
-    k = max(int(fpr * len(neg)), 1)
-    return float(neg[k - 1]) + 1e-7
+    k = int(fpr * len(neg))
+    if k >= len(neg):
+        return float(neg[-1])
+    return float(np.nextafter(neg[k], np.inf))
 
 
 def auc(scores: np.ndarray, labels: np.ndarray) -> float:
-    order = np.argsort(scores)
-    ranks = np.empty(len(scores))
-    ranks[order] = np.arange(1, len(scores) + 1)
+    """Mann-Whitney AUC with tied scores sharing their average rank (a tie between a positive and a negative counts
+    one half)."""
+    order = np.argsort(scores, kind="stable")
+    s = scores[order]
+    starts = np.r_[0, np.flatnonzero(s[1:] != s[:-1]) + 1]
+    ends = np.r_[starts[1:], len(s)]
+    ranks = np.empty(len(s))
+    ranks[order] = np.repeat((starts + ends + 1) / 2, ends - starts)
     pos = labels == 1
     n1, n0 = pos.sum(), (~pos).sum()
     return float((ranks[pos].sum() - n1 * (n1 + 1) / 2) / (n1 * n0))
