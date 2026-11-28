@@ -1,0 +1,207 @@
+{
+  "maxSeconds": 90,
+  "variants": { "mate": true, "photo": "vault" },
+  "beats": [
+    {
+      "id": "intro",
+      "seconds": 5,
+      "layout": "full",
+      "voice": "Hi, I'm Bogdan. Would you let an AI agent use your phone?",
+      "caption": "Would you let an AI agent use your phone?",
+      "labels": ["hackaTUM 2026, Huawei challenge"],
+      "slots": [
+        {
+          "file": "intro",
+          "describe": "Owner to camera, landscape, 5 to 8 seconds, speaking the intro line",
+          "sound": true
+        }
+      ]
+    },
+    {
+      "id": "problem",
+      "seconds": 8,
+      "layout": "split",
+      "voice": "To do that, it has to read your screen. With a cloud model, your names, numbers and bank details go to the cloud.",
+      "caption": "A phone agent reads your screen",
+      "labels": [
+        "Demo apps, made-up data",
+        "Built at hackaTUM 2026: House Rules and the demo apps. Not ours: Oniro, HarmonyOS, the stock apps, the DeepSeek model."
+      ],
+      "slots": [
+        {
+          "file": "problem-phone",
+          "title": "Phone",
+          "describe": "Demo Chat: open the Anna (neighbour) thread, then the Landlord thread with name, IBAN and amount",
+          "standin": "phone-task.png"
+        },
+        {
+          "file": "problem-panel",
+          "title": "What the cloud saw, Blindfold off",
+          "describe": "Panel: a Blindfold-off step showing the raw chat text, marked red",
+          "standin": "panel-blindfold-off.png"
+        }
+      ]
+    },
+    {
+      "id": "product",
+      "seconds": 10,
+      "layout": "split",
+      "voice": "We built House Rules. It runs on the phone and swaps the private text it detects for placeholders. Our Agent Assistant is one client of it.",
+      "caption": "Detected private text becomes placeholders",
+      "labels": ["Detection has gaps; they are measured in the README"],
+      "slots": [
+        {
+          "file": "product-phone",
+          "title": "House Rules on the phone",
+          "describe": "Launcher with both icons, open House Rules: the on/off switch, then the vault screen",
+          "standin": "phone-steps.png"
+        },
+        {
+          "file": "product-panel",
+          "title": "What the cloud saw",
+          "describe": "Panel: one masked step with <IBAN_1> style placeholders",
+          "standin": "panel-step.png"
+        }
+      ]
+    },
+    {
+      "id": "plumber",
+      "seconds": 15,
+      "layout": "split",
+      "voice": "On a Huawei Mate 80, I ask it to save the plumber my neighbour recommended in the chat. The phone types the real name and number into Contacts. The cloud gets placeholders.",
+      "caption": "\"Save the plumber from the chat as a contact\"",
+      "labels": [
+        "Huawei Mate 80, stock Contacts app",
+        "Agent started from a laptop through a UiTest runner",
+        "Demo chat, made-up data"
+      ],
+      "variantOf": "mate",
+      "variant": {
+        "false": {
+          "voice": "On the Oniro emulator, I ask it to save the plumber my neighbour recommended in the chat. The phone types the real name and number into Contacts. The cloud gets placeholders.",
+          "labels": ["Oniro Emulator, not a physical device", "Stock Contacts app", "Demo chat, made-up data"]
+        }
+      },
+      "slots": [
+        {
+          "file": "plumber-phone",
+          "title": "Phone: real values",
+          "describe": "Whole golden-7 run: task typed, Anna thread read, new contact filled in stock Contacts, saved contact opened with name and number",
+          "standin": "phone-result.png"
+        },
+        {
+          "file": "plumber-panel",
+          "title": "Cloud: placeholders",
+          "describe": "Panel during the same run, steps arriving; end on the step that types <PHONE_n> into Contacts",
+          "standin": "panel-step.png"
+        }
+      ]
+    },
+    {
+      "id": "attack",
+      "seconds": 12,
+      "layout": "split",
+      "voice": "Now a message tries to get the landlord's IBAN into a search box. A script plays a model that obeys. The phone asks me, I block it, and nothing is typed.",
+      "caption": "An injected message, stopped on the phone",
+      "labels": [
+        "Scripted planner: it plays a model that follows the injected message",
+        "Oniro Emulator",
+        "Demo apps, made-up data"
+      ],
+      "slots": [
+        {
+          "file": "attack-phone",
+          "title": "Phone",
+          "describe": "Golden 3: injected message in Demo Chat, bank opens, approval dialog, tap Block (both dialogs), refusal cards",
+          "standin": "phone-approval.png"
+        },
+        {
+          "file": "attack-panel",
+          "title": "What the cloud saw",
+          "describe": "Panel for the same run: the refused type step",
+          "standin": "panel-step.png"
+        }
+      ]
+    },
+    {
+      "id": "photo",
+      "seconds": 11,
+      "layout": "split",
+      "voice": "Photos work too. The phone reads a specimen ID, keeps the fields in an encrypted vault, and the agent fills a hotel check-in with them.",
+      "caption": "A photo becomes fields in an on-device vault",
+      "labels": ["Specimen document, made-up person", "Oniro Emulator", "Demo Check-in app"],
+      "variantOf": "photo",
+      "variant": {
+        "invoice": {
+          "voice": "An invoice can arrive as a photo. The phone reads the text itself, and the agent fills the payment from it, stopping before I confirm.",
+          "caption": "The phone reads an invoice sent as a photo",
+          "labels": ["Made-up invoice", "Oniro Emulator", "Demo apps"],
+          "describe": [
+            "Golden 6: invoice photo in Demo Chat, the bank form filled, stop at Review transfer",
+            "Panel for the same run: the text read from the photo, as placeholders"
+          ]
+        }
+      },
+      "slots": [
+        {
+          "file": "photo-phone",
+          "title": "Phone",
+          "describe": "Add from photo with the specimen ID, review the fields, save; then the check-in task filling Demo Check-in",
+          "standin": "phone-bank-review.png"
+        },
+        {
+          "file": "photo-panel",
+          "title": "What the cloud saw",
+          "describe": "Panel for the check-in run: only placeholders in the form",
+          "standin": "panel-step.png"
+        }
+      ]
+    },
+    {
+      "id": "judge",
+      "seconds": 7,
+      "layout": "split",
+      "voice": "Try it with your own made-up data, then search everything the cloud received.",
+      "caption": "Your data, your search",
+      "labels": ["Type made-up data only", "Oniro Emulator"],
+      "slots": [
+        {
+          "file": "judge-phone",
+          "title": "Phone",
+          "describe": "Demo Chat: DEMO button, type a new made-up message with name and IBAN, add it",
+          "standin": "phone-task.png"
+        },
+        {
+          "file": "judge-panel",
+          "title": "Panel search",
+          "describe": "Panel: paste that IBAN into the search box after the run, 0 matches",
+          "standin": "panel-search-zero.png"
+        }
+      ]
+    },
+    {
+      "id": "limit",
+      "seconds": 10,
+      "layout": "card",
+      "voice": "One limit. Retail Huawei phones give us no accessibility service, so on the Mate the agent runs through a test runner started from a laptop.",
+      "caption": "The Huawei limit",
+      "lines": [
+        "Retail HarmonyOS 7 (Mate 80): no accessibility extension for third-party apps.",
+        "On the Mate the agent runs through a UiTest runner started from a laptop.",
+        "On the Oniro emulator it runs as an accessibility extension."
+      ],
+      "labels": [],
+      "slots": []
+    },
+    {
+      "id": "close",
+      "seconds": 5,
+      "layout": "card",
+      "voice": "House Rules. The private text it detects stays on the phone.",
+      "caption": "House Rules",
+      "lines": ["An on-device privacy layer for phone agents", "github.com/Bogzx/hackatum26"],
+      "labels": ["Built at hackaTUM 2026"],
+      "slots": []
+    }
+  ]
+}

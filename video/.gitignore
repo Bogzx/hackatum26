@@ -1,0 +1,8 @@
+node_modules/
+.build/
+out/
+# Recordings stay on the machine: they are large, and the intro shows a person.
+footage/*
+voice/*
+!footage/README.md
+!voice/README.md
