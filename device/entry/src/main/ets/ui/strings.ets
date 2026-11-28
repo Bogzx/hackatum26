@@ -1,5 +1,5 @@
 export class Strings {
-  static readonly title: string = 'Blindfold agent';
+  static readonly title: string = 'House Rules';
   static readonly demoBuild: string = 'Demo build';
   static readonly blindfoldOffBanner: string = 'Blindfold OFF: the cloud sees raw text';
   static readonly gatewayChecking: string = 'Connecting to the cloud planner';
