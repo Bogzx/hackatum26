@@ -1,6 +1,6 @@
 import { describe, it, expect } from '@ohos/hypium';
 import { abilityDelegatorRegistry } from '@kit.TestKit';
-import { ActionOutcome, DeviceAction, OutcomeFailed, RawNode, RawScreen } from 'blindfold_core';
+import { ActionOutcome, defaultWords, DeviceAction, OutcomeFailed, RawNode, RawScreen } from 'blindfold_core';
 import { A11yActionPerformer } from '../../../main/ets/agent/A11yActionPerformer';
 import { A11yScreenReader } from '../../../main/ets/agent/A11yScreenReader';
 import { ScreenCache } from '../../../main/ets/agent/ScreenCache';
@@ -16,6 +16,7 @@ const PERMISSIONS = 'com.ohos.permissionmanager';
 const SETTINGS = 'com.ohos.settings';
 
 const AGENT = 'org.blindfold.agent';
+const WORDS = defaultWords();
 
 // A field that takes a typed text and shows it its own way: a password field shows dots, an amount field adds its
 // currency.
@@ -42,7 +43,7 @@ async function typeIntoFake(field: FakeElement, value: string): Promise<ActionOu
   const ctx = new FakeContext(root);
   const cache = new ScreenCache();
   const performer = new A11yActionPerformer(asContext(ctx), cache);
-  await new A11yScreenReader(asContext(ctx), cache, AGENT).observe();
+  await new A11yScreenReader(asContext(ctx), cache, AGENT, WORDS).observe();
   const type: DeviceAction = { type: 'set_text', target: 1, value: value };
   return performer.perform(type);
 }

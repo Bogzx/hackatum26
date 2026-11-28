@@ -8,6 +8,7 @@ import detailsTest from './Details.test';
 import emptyFieldTest from './EmptyField.test';
 import httpPlannerTest from './HttpPlanner.test';
 import launchDialogTest from './LaunchDialog.test';
+import keyHintTest from './KeyHint.test';
 import launcherTapTest from './LauncherTap.test';
 import ownerSecretsTest from './OwnerSecrets.test';
 import ownerSecretsSeedTest from './OwnerSecretsSeed.test';
@@ -61,6 +62,7 @@ export default function testsuite() {
   piiDetectorTest();
   piiEncodeGoldenTest();
   webViewHintTest();
+  keyHintTest();
   uiTestScreenTest();
   uiTestPerformTest();
   uiTestLookupTest();

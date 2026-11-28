@@ -1,5 +1,5 @@
 import { describe, it, expect } from '@ohos/hypium';
-import { ActionOutcome, DeviceAction, ObserveError, ObserveResult, RawScreen } from 'blindfold_core';
+import { ActionOutcome, defaultWords, DeviceAction, ObserveError, ObserveResult, RawScreen } from 'blindfold_core';
 import { A11yActionPerformer } from '../../../main/ets/agent/A11yActionPerformer';
 import { A11yScreenReader } from '../../../main/ets/agent/A11yScreenReader';
 import { ScreenCache } from '../../../main/ets/agent/ScreenCache';
@@ -9,6 +9,7 @@ import { FakeContext, FakeElement, Gate, asContext, element } from './FakeA11y';
 // timers) and check that the late read never becomes the screen an action is performed on.
 const APP = 'org.example.messenger';
 const AGENT = 'org.blindfold.agent';
+const WORDS = defaultWords();
 const IBAN = 'DE89 3704 0044 0532 0130 00';
 
 // Two layouts of the same app whose node 1 is a different field: the IBAN field (component 11) and the message
@@ -50,7 +51,7 @@ export default function screenGenerationTest() {
       older[0].gate = gate;
       const ctx = new FakeContext(older[0]);
       const cache = new ScreenCache();
-      const reader = new A11yScreenReader(asContext(ctx), cache, AGENT);
+      const reader = new A11yScreenReader(asContext(ctx), cache, AGENT, WORDS);
       const performer = new A11yActionPerformer(asContext(ctx), cache);
 
       const late = reader.observe();
@@ -72,7 +73,7 @@ export default function screenGenerationTest() {
       older[0].gate = gate;
       const ctx = new FakeContext(older[0]);
       const cache = new ScreenCache();
-      const reader = new A11yScreenReader(asContext(ctx), cache, AGENT);
+      const reader = new A11yScreenReader(asContext(ctx), cache, AGENT, WORDS);
       const performer = new A11yActionPerformer(asContext(ctx), cache);
 
       const r = await reader.observe();
@@ -89,7 +90,7 @@ export default function screenGenerationTest() {
       const screen = transferScreen();
       const ctx = new FakeContext(screen[0]);
       const cache = new ScreenCache();
-      const reader = new A11yScreenReader(asContext(ctx), cache, AGENT);
+      const reader = new A11yScreenReader(asContext(ctx), cache, AGENT, WORDS);
       const performer = new A11yActionPerformer(asContext(ctx), cache);
       expect(hintOfNode1(await reader.observe())).assertEqual('IBAN');
 
