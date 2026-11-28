@@ -607,7 +607,7 @@ function renderSearch() {
   });
   const steps = result.sessions.reduce((n, s) => n + new Set(s.records.map((r) => r.step)).size, 0);
   const clean = result.searchedRequests - result.sessions.reduce((n, s) => n + s.requests, 0);
-  line.replaceChildren(
+  fill(line,
     el('span', { class: 'found' }, el('strong', {}, plural(result.total, 'match', 'es')),
       ` for “${result.query}” in ${plural(steps, 'step')} (${where.join('; ')})`),
     clean > 0 ? el('span', { class: 'none' }, el('strong', {}, '0'), ` in the other ${plural(clean, 'request')}`) : null,
