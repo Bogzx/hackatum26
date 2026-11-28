@@ -1,14 +1,14 @@
 [
  { "surname": "Müller-Lüdenscheidt", "given": "Anna Lena", "birth": "03.07.1988", "address": "Große Musterallee 12a, 10115 Musterstadt-Mitte" },
- { "surname": "Weiß", "given": "Jörg", "birth": "15.11.1975", "address": "Am Grünen Beispielweg 3, 04109 Beispielstadt" },
+ { "surname": "Weiß", "given": "Jörg", "birth": "15.11.1975", "address": "Grünbeispielweg 3, 04109 Beispielstadt" },
  { "surname": "García Ortega", "given": "José Ángel", "birth": "29.02.1996", "address": "Calle del Ejemplo 7, 28013 Villaejemplo" },
  { "surname": "O'Connor", "given": "Siobhán", "birth": "01.01.2000", "address": "Sample Harbour Road 41b, 9120 Sampletown" },
  { "surname": "Østergård", "given": "Søren", "birth": "22.06.1969", "address": "Nørre Eksempelgade 5, 1165 Eksempelby" },
- { "surname": "Wiśniewski", "given": "Łukasz", "birth": "09.09.1991", "address": "ul. Przykładowa 44/12, 00-120 Przykładowo" },
+ { "surname": "Wiśniewski", "given": "Łukasz", "birth": "09.09.1991", "address": "ul. Zmyślona 44/12, 00-120 Przykładowo" },
  { "surname": "Çelik", "given": "Ayşe", "birth": "30.04.1983", "address": "Brückenmusterstraße 2, 50667 Musterstadt" },
  { "surname": "Nguyễn", "given": "Thị Lan", "birth": "12.12.2002", "address": "Musterallee 18, Hinterhaus links, 20259 Musterstadt" },
  { "surname": "Kowalczyk-Brandstätter", "given": "Maximiliane Theresia", "birth": "05.05.1955", "address": "Beispielplatz 1, 99084 Beispieldorf" },
  { "surname": "Li", "given": "Bo", "birth": "17.08.1999", "address": "Musterring 100, 1010 Musterstadt" },
  { "surname": "Dubois", "given": "Élodie Françoise", "birth": "11.03.1978", "address": "Rue de l'Exemple 8, 75004 Exempleville" },
- { "surname": "van der Berg", "given": "Pieter Jan", "birth": "23.10.1964", "address": "Voorbeeldgracht 263-1, 1016 GV Voorbeeldstad" }
+ { "surname": "van der Berg", "given": "Pieter Jan", "birth": "23.10.1964", "address": "Nepgracht 263-1, 1016 GV Voorbeeldstad" }
 ]
