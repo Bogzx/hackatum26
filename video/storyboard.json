@@ -382,7 +382,7 @@
         [
           "11 of 160",
           "private test values got through, clock times aside",
-          "Frozen test set: synthetic values on real Oniro screens; 9.8% of harmless words hidden"
+          "Frozen test set, masker at commit 5fd5a84: synthetic values on real Oniro screens; 9.8% of harmless words hidden"
         ]
       ],
       "source": "Numbers from README.md at commit a5f825f (github.com/Bogzx/hackatum26)"
@@ -396,7 +396,7 @@
       "lines": [
         "Only our demo agent runs on House Rules today. A service for other agents is not built.",
         "Retail HarmonyOS 7 (Mate 80) gives third-party apps no accessibility extension: there, a UiTest runner started from a laptop.",
-        "Detection has gaps: 11 of 160 private test values got through (clock times aside)."
+        "Detection has gaps: 11 of 160 private test values got through (clock times aside; masker at commit 5fd5a84)."
       ],
       "labels": [],
       "slots": []
