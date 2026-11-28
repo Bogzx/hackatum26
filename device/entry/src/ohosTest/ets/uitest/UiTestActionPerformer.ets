@@ -1,4 +1,5 @@
 import { Component, Driver, ON, UiWindow } from '@kit.TestKit';
+import { inputMethod } from '@kit.IMEKit';
 import {
   ActionOutcome,
   ActionPerformer,
@@ -215,22 +216,42 @@ export class UiTestActionPerformer implements ActionPerformer {
     return r as LayoutRead;
   }
 
-  // A fresh read with the keyboard down. Back hides the keyboard without navigating; it is sent only while the
-  // keyboard is shown and `app` is in front, and the wait lasts until the keyboard's window is gone.
+  // A fresh read with the keyboard down. One read: on the Mate a read takes 1.5-4 s, so the keyboard is watched
+  // through its window alone.
   private async liveWithoutKeyboard(app: string): Promise<LayoutRead | ActionOutcome> {
-    let r = await this.live();
-    if (!(r instanceof LayoutRead) || !(r as LayoutRead).keyboardShown || (r as LayoutRead).screen.app !== app) {
-      return r;
+    const closed = await this.closeKeyboard(app);
+    if (closed.kind !== 'ok') {
+      return closed;
+    }
+    return this.live();
+  }
+
+  // Back hides the keyboard without navigating; it is sent only while the keyboard is shown and `app` is in front,
+  // and the wait lasts until the keyboard's window is gone.
+  private async closeKeyboard(app: string): Promise<OutcomeOk | OutcomeFailed> {
+    if (!(await this.keyboardShown()) || (await this.lastCheck(app)) !== undefined) {
+      return ok();
     }
     await this.driver.pressBack();
     for (let i = 0; i < KEYBOARD_POLLS; i++) {
       await sleep(KEYBOARD_POLL_MS);
-      r = await this.live();
-      if (!(r instanceof LayoutRead) || !(r as LayoutRead).keyboardShown) {
-        return r;
+      if (!(await this.keyboardShown())) {
+        return ok();
       }
     }
     return failed('the soft keyboard covers the app and did not close');
+  }
+
+  // The input method's window is listed: one window lookup, not a read of the screen.
+  private async keyboardShown(): Promise<boolean> {
+    let ime = '';
+    try {
+      ime = inputMethod.getCurrentInputMethod().name;
+    } catch (e) {
+      return false;
+    }
+    const k: UiWindow = await this.driver.findWindow({ bundleName: ime });
+    return k !== null && k !== undefined;
   }
 
   // The last check before a touch or a typed value: the planned app is still the one in front.
@@ -303,9 +324,9 @@ export class UiTestActionPerformer implements ActionPerformer {
     // clipboard, where any app can read it.
     await field.inputText(value, { paste: false, addition: false });
     // Typing brings the keyboard up over the lower part of the app, where it hides what the planner needs next (a
-    // form's Review button). The accessibility performer types without it; here it is closed after typing.
-    const after = await this.liveWithoutKeyboard(planned.screen.app);
-    return after instanceof LayoutRead ? ok() : after as ActionOutcome;
+    // form's Review button). The accessibility performer types without it; here it is closed after typing. The next
+    // observe reads the screen, so the performer does not.
+    return this.closeKeyboard(planned.screen.app);
   }
 
   private async scroll(planned: LayoutRead, before: LayoutRead, id: number, direction: Direction):
