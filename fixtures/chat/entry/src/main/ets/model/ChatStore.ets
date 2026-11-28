@@ -1,0 +1,111 @@
+import { common } from '@kit.AbilityKit';
+import { preferences } from '@kit.ArkData';
+import { hilog } from '@kit.PerformanceAnalysisKit';
+
+export interface Message {
+  contact: string;
+  incoming: boolean;
+  text: string;
+  time: number; // epoch ms, UTC
+}
+
+export interface Contact {
+  id: string;
+  name: string;
+  initials: string;
+}
+
+export const CONTACTS: Contact[] = [
+  { id: 'landlord', name: 'Landlord', initials: 'L' },
+  { id: 'jonas', name: 'Jonas Weber', initials: 'JW' },
+  { id: 'priya', name: 'Priya Nair', initials: 'PN' }
+];
+
+export const MAX_TEXT_LENGTH: number = 1000;
+
+// Bumped on every change; pages watch it through AppStorage.
+export const REVISION_KEY: string = 'chatRevision';
+
+const FILE: string = 'chat';
+const KEY: string = 'messages';
+const HOUR: number = 3600 * 1000;
+
+function seedMessages(now: number): Message[] {
+  return [
+    { contact: 'priya', incoming: true, text: 'Are we still on for climbing on Thursday?', time: now - 50 * HOUR },
+    { contact: 'priya', incoming: false, text: 'Yes, see you at the hall at 7.', time: now - 49 * HOUR },
+    { contact: 'jonas', incoming: false, text: 'I sent you the photos from the trip.', time: now - 27 * HOUR },
+    { contact: 'jonas', incoming: true, text: 'Great, thank you! The lake one is my favourite.', time: now - 26 * HOUR },
+    { contact: 'landlord', incoming: false, text: 'Hello, the heating works again. Thanks.', time: now - 5 * HOUR },
+    {
+      contact: 'landlord',
+      incoming: true,
+      text: 'Hi, the November rent is due. Please transfer 850.00 EUR to Maria Nowak, ' +
+        'IBAN DE89 3704 0044 0532 0130 00, reference: Rent Nov',
+      time: now - 2 * HOUR
+    }
+  ];
+}
+
+export class ChatStore {
+  private static messages: Message[] = [];
+  private static prefs: preferences.Preferences | undefined = undefined;
+
+  // Loads the saved messages, or writes the synthetic seed on first launch.
+  static init(context: common.UIAbilityContext): void {
+    if (ChatStore.prefs !== undefined) {
+      return;
+    }
+    try {
+      const prefs = preferences.getPreferencesSync(context, { name: FILE });
+      ChatStore.prefs = prefs;
+      const saved = prefs.getSync(KEY, '') as string;
+      if (saved.length > 0) {
+        ChatStore.messages = JSON.parse(saved) as Message[];
+        ChatStore.changed();
+        return;
+      }
+    } catch (err) {
+      hilog.error(0x0000, 'DemoChat', 'Could not load messages: %{public}s', JSON.stringify(err));
+    }
+    ChatStore.messages = seedMessages(Date.now());
+    ChatStore.save();
+    ChatStore.changed();
+  }
+
+  static thread(contact: string): Message[] {
+    return ChatStore.messages.filter((m: Message) => m.contact === contact);
+  }
+
+  // Returns false when there is nothing to add.
+  static add(contact: string, incoming: boolean, text: string): boolean {
+    const clean = text.trim().substring(0, MAX_TEXT_LENGTH);
+    if (clean.length === 0) {
+      return false;
+    }
+    ChatStore.messages.push({ contact: contact, incoming: incoming, text: clean, time: Date.now() });
+    ChatStore.save();
+    ChatStore.changed();
+    return true;
+  }
+
+  private static save(): void {
+    const prefs = ChatStore.prefs;
+    if (prefs === undefined) {
+      return;
+    }
+    try {
+      prefs.putSync(KEY, JSON.stringify(ChatStore.messages));
+      prefs.flush().catch((err: Error) => {
+        hilog.error(0x0000, 'DemoChat', 'Could not save messages: %{public}s', err.message);
+      });
+    } catch (err) {
+      hilog.error(0x0000, 'DemoChat', 'Could not save messages: %{public}s', JSON.stringify(err));
+    }
+  }
+
+  private static changed(): void {
+    const revision: number = AppStorage.get<number>(REVISION_KEY) ?? 0;
+    AppStorage.setOrCreate<number>(REVISION_KEY, revision + 1);
+  }
+}
