@@ -234,6 +234,94 @@ export function screenGist(raw: RawScreen): ScreenGist {
   return g;
 }
 
+// Labels longer than this are content even in a clickable node (a note or message preview), so the detector sees them.
+export const MAX_LABEL_WORDS = 3;
+
+// The nodes whose words never go to the detector: a control's own label names the UI, not a person, and a model
+// that marks it personal hides the control from the planner (R1b on stock Contacts' tabs and keyboard keys).
+// A label is a non-field node of at most MAX_LABEL_WORDS words that is clickable or a button, or is the only text
+// under its nearest clickable ancestor (a tab's or a key's text; the ancestor may carry the same text). A node
+// whose whole text is one letter (a keyboard key, an avatar initial) is never asked about either.
+export function controlLabels(raw: RawScreen): Set<number> {
+  const byId = new Map<number, RawNode>();
+  for (const n of raw.nodes) {
+    byId.set(n.id, n);
+  }
+  const out = new Set<number>();
+  for (const n of raw.nodes) {
+    const text = n.text.trim();
+    if (text.length === 0 || isInputNode(n) || n.flags.indexOf('editable') >= 0) {
+      continue;
+    }
+    if (text.length === 1 && isLetter(text.charCodeAt(0))) {
+      out.add(n.id);
+      continue;
+    }
+    if (wordCount(text) > MAX_LABEL_WORDS) {
+      continue;
+    }
+    if (n.flags.indexOf('clickable') >= 0 || n.role.toLowerCase() === 'button') {
+      out.add(n.id);
+      continue;
+    }
+    const control = clickableAncestor(n, byId);
+    if (control !== undefined && onlyText(control, text, raw.nodes, byId)) {
+      out.add(n.id);
+    }
+  }
+  return out;
+}
+
+function wordCount(text: string): number {
+  let count = 0;
+  let inWord = false;
+  for (let i = 0; i < text.length; i++) {
+    const space = text.charAt(i).trim().length === 0;
+    if (!space && !inWord) {
+      count++;
+    }
+    inWord = !space;
+  }
+  return count;
+}
+
+function clickableAncestor(n: RawNode, byId: Map<number, RawNode>): RawNode | undefined {
+  let p = n.parent;
+  for (let hops = 0; hops < byId.size && p >= 0; hops++) {
+    const node = byId.get(p);
+    if (node === undefined) {
+      return undefined;
+    }
+    if (node.flags.indexOf('clickable') >= 0) {
+      return node;
+    }
+    p = node.parent;
+  }
+  return undefined;
+}
+
+// Every text in the control's subtree (the control included) is `text`.
+function onlyText(control: RawNode, text: string, nodes: RawNode[], byId: Map<number, RawNode>): boolean {
+  for (const m of nodes) {
+    const t = m.text.trim();
+    if (t.length > 0 && t !== text && within(m, control.id, byId)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function within(n: RawNode, ancestor: number, byId: Map<number, RawNode>): boolean {
+  let cur: RawNode | undefined = n;
+  for (let hops = 0; hops <= byId.size && cur !== undefined; hops++) {
+    if (cur.id === ancestor) {
+      return true;
+    }
+    cur = byId.get(cur.parent);
+  }
+  return false;
+}
+
 function hasClickableAncestor(n: RawNode, byId: Map<number, RawNode>): boolean {
   let p = n.parent;
   for (let hops = 0; hops < byId.size && p >= 0; hops++) {
