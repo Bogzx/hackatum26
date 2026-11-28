@@ -82,37 +82,33 @@ pairs sections, so none is run. There is no registered generated-dev or
 
 ## Verified ledger snapshot
 
-Run on a newly created worktree of `origin/main` at
-`143017f5f83108bf54cecdde1ec79efba8c612fd` on 2026-11-28. Fetching newer refs
-was unavailable because GitHub authentication was blocked; this is the local
-`origin/main` snapshot. `paper/NUMBERS.md` SHA-256:
+Run in a worktree of `origin/main` at `9c821a1b38f85465b758e5317b0573d69436fb09` with this version of
+`paper/NUMBERS.md` on 2026-11-28. `paper/NUMBERS.md` SHA-256:
 
 ```text
-9359f11b48314467f379d6bd6c7bf91a5367dfe63bb75abd55019ba9a728546b
+38965f41b227eb6b036ed89841d7e5163886656cff1a5a7e3c2dce06f8395d54
 ```
 
 ```sh
 nice -n 15 python3 paper/repro/check.py
-# 16 OK, 0 DIFF, 52 SKIP
+# 16 OK, 0 DIFF, 83 SKIP
 ```
 
-There were no DIFF rows. The first run, including dependency installation,
-took 0.85 seconds on dev1; the final warm run took 0.34 seconds. These timings
-describe this machine and dependency cache, not a download-time guarantee.
+The 83 skipped rows, by the reason the checker prints:
 
-Five rows have no check yet:
+| Reason | Rows | What stands behind them |
+|---|---:|---|
+| frozen set: masker re-scores | 28 | Committed files (`docs/EVAL.md`, `eval/testset/METHOD.md`, `eval/pairs/README.md`, `ml/baselines/RESULTS.md`); the checker never opens these sets. |
+| no check yet | 32 | A committed result file or code, named in the row, with no function registered here: the baselines on the development set (tables 5 and 6, `ml/baselines/RESULTS.md` and `ml/baselines/preds/tables/`), recurrence (`eval/src/recur/RESULTS.md`), the worst-case restore search (`eval/src/exfil/RESULTS-e7.md`), the sink table, and two rows kept at an older commit next to their re-measured row. |
+| not from a clone | 18 | Needs a model file, a GPU run, the emulator or a recording that is not committed. The paper's "Reproducing" section names each group. |
+| run report | 2 | A worker's log only; not used in the paper's text. |
+| design target / not measured | 3 | No result exists yet. |
 
-| Ledger line | Number | Gap |
-|---|---|---|
-| 27 | Sink verdicts per field kind and value type | Refers to a qualitative table; no numeric check registered. |
-| 95 | Candidates on the development set: all / harmless / private | Cited `eval/src/recur/RESULTS.md` is absent from this checkout. |
-| 96 | Harmless candidates that recur; private ones | Same absent recurrence source. |
-| 97 | One run on unedited dumps, chat list then thread | Same absent source; reproducing the dump run is outside this check's access scope. |
-| 98 | Same, when position and a distinct screen are also required | Same absent source and dump restriction. |
-
-The ledger identifies the recurrence source as belonging to an open PR. These
-gaps are reported without changing the ledger. Rerun the same command when the
-final ledger and its sources are merged; line numbers and coverage may change.
+The same ledger on main `9c821a1` before this version gave `13 OK, 3 DIFF, 73 SKIP`: the three DIFF rows were
+the development-set floor and the two developer-key policies, recorded at `c5c711a` and re-measured after clock
+times became readable (`82f3b4e`). The ledger now has a row at `9c821a1` for each and keeps the older values as
+rows of their own. Rerun the command when the ledger or the rules change; a row that names a commit is
+re-measured at the checkout, not at that commit.
 
 ## Parser and failure-path tests
 

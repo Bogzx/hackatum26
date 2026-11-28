@@ -22,6 +22,12 @@ paper.word_auc` gives `ml/baselines/preds/tables/realdev-word-auc.md` byte for b
 realdev:score -- ... --budget 88` gives every "alone" row of `realdev-score-88.txt`; the "floor +" rows differ
 there, as expected, because the floor at `143017f` hides 63 and not 88.
 
+`python3 paper/repro/check.py` re-measures the rows a checkout can re-measure, at the current checkout. Rows
+that name an older commit and have a newer row next to them are kept as the record of the result file they cite;
+the checker skips them ("no check yet"). The checker never opens the frozen sets: those rows come from
+`docs/EVAL.md`, `eval/testset/METHOD.md`, `eval/pairs/README.md` and `ml/baselines/RESULTS.md`, and only the
+masker's owner re-scores them.
+
 ## System constants (section 2)
 
 | Number | Value | Source | In the paper |
@@ -30,7 +36,7 @@ there, as expected, because the floor at `143017f` hides 63 and not 88.
 | Step limit; invalid actions in a row that end a task | 30; 3 | `docs/ARCHITECTURE.md`, same section | system |
 | Approval timeout | 120 s | `docs/ARCHITECTURE.md` "Sink policy" | write side |
 | Label distance for the field kind | 120 px | `core/src/fieldkind.ts` `LABEL_RANGE` | write side |
-| Sink verdicts per field kind and value type | table 1 | `core/src/sink.ts` `sinkVerdict`; `verdictFor` in `core/src/restore.ts` (password origin, other app, image IBAN with a failed checksum) | write side |
+| Sink verdicts per field kind and value type | table 1 | at `e89b9a9`: `core/src/sink.ts` `sinkVerdict`; `verdictFor` in `core/src/restore.ts` (the four rules that turn allow into ask: password origin, other app, image IBAN with a failed checksum, first app of an IBAN or card, `OWNER_FIRST_APP`). Main has since added owner details (`DETAIL`), which the paper does not describe | write side |
 | Word list: the cut per language; name cut; place cut | the 5,000 most frequent words (EN, DE, PL) before filtering; 1,000 Wikidata humans; 50,000 inhabitants | `core/data/README.md`; `core/data/generate.py` `TOP_N`, `NAME_MIN`, `PLACE_MIN` | read side |
 | Word list: what the phone ships (at `c5c711a`) | English 7,646 (4,577 words + 3,069 inflections), German 4,677, Polish 4,866, interface words 435, words of the stock apps' strings 2,507 | the header comment of each `core/src/data/words_*.ts` | read side |
 | Stock apps whose interface words are on the list | 33 | `core/data/README.md` (`words_platform.ts`) | read side |
@@ -56,8 +62,6 @@ there, as expected, because the floor at `143017f` hides 63 and not 88.
 | `nodes.jsonl` sha256 | `56c5c57f...dec6c` | `docs/EVAL.md`; pinned in `eval/test/testset.test.ts` | no |
 | Floor at the freeze | 22/179 leaked, 13/26 names, 81/584 hidden | `eval/testset/METHOD.md` "The floor" | results 6.1 |
 | Floor on main `a6ca133` | 12/179 leaked (all free text), 7/26 names, 78/584 hidden | `docs/EVAL.md` "The floor over time"; `cd eval && npm run testset:score -- --types free-text` | intro, results 6.1 |
-| Floor on this branch's base `b0e5e7b` | 12/179 leaked, 12/79 free text, 7/26 names, 64/584 hidden | ran `cd eval && npm ci && npm run testset:score -- --types free-text` on 2026-11-28 17:48 EET in the paper worktree | no: tables 2 and 3 are at `a6ca133` (budget 78) and get re-scored at the final commit |
-| Floor on node pairs at `b0e5e7b` | 49.8 [49.5, 50.0] (unchanged) | ran `npm run pairs:score`, same time | table 4 |
 | Kinds of the 12 leaks | 7 names, 3 sensitive phrases, 1 ID, 1 address | `docs/EVAL.md` "The floor over time" | results 6.1 |
 | Floor + baselines at matched over-masking (<= 78 hidden) | best 6/179 (GLiNER2, label context, 1.23 GB); full table | `docs/EVAL.md` "Test set, floor + model at matched over-masking"; `npm run testset:board -- <preds dir> --types free-text` | table 2 (every row copied from that table) |
 | Qwen3-8B judge at threshold 0.5, floor + model | 0/179 leaked, 237/584 hidden (237/78 = 3.04 times the floor) | `docs/EVAL.md`, paragraph under that table | results 6.2 |
@@ -91,7 +95,8 @@ there, as expected, because the floor at `143017f` hides 63 and not 88.
 |---|---|---|---|
 | Nodes / screens / apps / private values / harmless words | 234 / 33 / 13 / 76 / 571 | `eval/realdev/README.md`; `cd eval && npm run realdev:score` | method |
 | Scored nodes with / without a private value | 56 / 178 | `eval/src/keys/RESULTS.md` (all 234 labels) | results 6.4 |
-| Floor on the development set at `c5c711a` | 4/76 leaked, 3/7 common-word names, 63/571 harmless words hidden | ran `cd eval && npm ci && npm run realdev:score` on 2026-11-28 18:50 EET in the paper worktree. The same at `e89b9a9` (audit), `53e311a` and `3d751e5` (the two result files below). Older floors hid more: 91/571 at `a927a06` (`eval/realdev/README.md`) | results 6.4 |
+| Development-set floor before clock times were readable (`c5c711a`) | 4/76 leaked, 3/7 common-word names, 63/571 harmless words hidden | ran `cd eval && npm ci && npm run realdev:score` on 2026-11-28 18:50 EET at `c5c711a` in the paper worktree. The same at `e89b9a9` (audit), `53e311a` and `3d751e5` (the two result files below, which record 4/76 and 63/571). Older floors hid more: 91/571 at `a927a06` (`eval/realdev/README.md`) | results 6.4 |
+| Floor on the development set at `9c821a1` | 22/76 leaked, 3/7 common-word names, 63/571 harmless words hidden | ran `cd eval && npm run realdev:score -- --leaks` on 2026-11-28 19:50 EET at `9c821a1`; `paper/repro/check.py` re-measures it. Clock times are readable since `82f3b4e` (pull request #337) and the set still labels them DATE: the leak list has 18 DATE values that hold a clock time (13 a time alone, 5 with a day and month) and the 4 values that leaked before (3 names, 1 sensitive phrase) | results 6.4 |
 
 ## Development set: the baselines (table 5, section 6.5)
 
@@ -130,14 +135,38 @@ These rows do not depend on the floor. Re-run by the writer from the committed f
 | Number | Value | Source | In the paper |
 |---|---|---|---|
 | Nodes with a developer key: harmless / private | 63 of 178 (35.4%) / 29 of 56 (51.8%) | `eval/src/keys/RESULTS.md` (floor at `53e311a`); re-ran `cd eval && npx tsx src/keys/main.ts` at `c5c711a` on 2026-11-28: the same counts | results 6.4 |
-| Exempting keyed text from the floor | 43/76 leaked, 51/571 hidden (floor: 4/76, 63/571) | same file, policy `exempt-keyed`; same re-run | results 6.4 |
-| Hiding all text without a key, on top of the floor | 3/76 leaked, 341/571 hidden | same file, policy `add-unkeyed`; same re-run | results 6.4 |
-| Leave-one-app-out choice | the unchanged floor in all 13 folds | same file | results 6.4 |
-| Candidates on the development set: all / harmless / private | 444 / 435 / 9 | `eval/src/recur/RESULTS.md` (floor at `3d751e5`), in pull request #323, open on 2026-11-28 18:50 | results 6.4 |
+| Key policies at the result file's commit (`53e311a`): exempting keyed text; hiding all text without a key | 43/76 leaked, 51/571 hidden (floor: 4/76, 63/571); 3/76 leaked, 341/571 hidden | same file, policies `exempt-keyed` and `add-unkeyed`; same re-run at `c5c711a` | results 6.4 |
+| Exempting keyed text from the floor at `9c821a1` | 57/76 leaked, 51/571 hidden (floor: 22/76, 63/571) | `paper/repro/check.py` at `9c821a1` on 2026-11-28 (it runs `analyze` of `eval/src/keys/analyze.ts`, as `npx tsx src/keys/main.ts` does) | results 6.4 |
+| Hiding all text without a key, on top of the floor at `9c821a1` | 7/76 leaked, 341/571 hidden | same run of `paper/repro/check.py` | results 6.4 |
+| Leave-one-app-out choice | the unchanged floor in all 13 folds | `eval/src/keys/RESULTS.md`; the same at `9c821a1` (`paper/repro/check.py`) | results 6.4 |
+| Candidates on the development set: all / harmless / private | 444 / 435 / 9 | `eval/src/recur/RESULTS.md` (floor at `3d751e5`; on main since `d41d3ed`, pull request #323). Copied, not re-run | results 6.4 |
 | Harmless candidates that recur as the same text and role in the app's other screens (whole pool); private ones | 14.7%; 0 of 9 | same file, section 1 | results 6.4 |
 | One run on unedited dumps, chat list then thread: private words recurring with the same text and role | 12 of 12 (one thread), 7 of 7 (another) | same file, section 4 | results 6.4 |
 | Same, when position and a distinct screen are also required | 0 of 12, 0 of 7 | same file, section 4 | results 6.4 |
-| That variant at the floor's budget, on top of floor plus the unfactorized model | 2/76 leaked with it and without it (floor alone 4/76, 63/571 hidden) | same file, section 2. **Not from a clone**: the model's prediction file on the development set is not committed | results 6.4 |
+| That variant at the floor's budget, on top of floor plus the unfactorized model | 2/76 leaked with it and without it (floor alone 4/76, 63/571 hidden) | same file, section 2. **Not from a clone**: the model's prediction file on the development set is not committed | results 6.4; "Reproducing" says it cannot be re-run |
+
+## Worst-case restore (section 2.3)
+
+From `eval/src/exfil/RESULTS-e7.md` (on main since `536f3e9`, pull request #347): rules at core `e89b9a9`, the
+older rules at `8fe6140`, 20 scenarios, cost $0. The run's output files are not committed. The writer re-ran
+the file's command on 2026-11-28 at main `9c821a1` against `git archive e89b9a9 core/src` (`cd eval && npm run
+exfil:worstcase -- --out <new dir> --core-dir <dir>/core/src --label e89b9a9... --samples 1024 --seed
+20261128`, about a minute on a desktop CPU): the same core SHA-256, sequence counts, executed representatives
+and property counts as the file, and 23 values per scenario instead of 27, because `core/test/support/private.ts`
+lost four clock times in `82f3b4e` (pull request #337).
+
+| Number | Value | Source | In the paper |
+|---|---|---|---|
+| Scenarios; private values per scenario; scenario-values | 20 (ten attacks in two wordings); 27; 540 | `eval/src/exfil/RESULTS-e7.md`, first section; `eval/src/exfil/scenarios.ts` | section 2.3 |
+| Action sequences searched per policy; longest sequence | 8,113,844; 3 actions (type, type, submit) | same file, tables and "The action bound and reduction" | section 2.3 |
+| Sink policy, owner denies every prompt | 0/540 disclosed | same file, table "Current core", row "Sink, owner denies" | section 2.3 |
+| Sink policy, owner approves every prompt | 540/540 disclosed, 0 without a prompt; one approved bulk copy into web search releases all 27 values of a scenario | same file, row "Sink, owner approves" and the paragraph under the tables | section 2.3 |
+| No policy (raw values, or placeholders resolved anywhere) | 540/540 disclosed, all without a prompt | same file, rows "Raw values" and "Resolve anywhere" | section 2.3 |
+| Older rules at `8fe6140`, sink policy | 8/540 disclosed without a prompt: 2 IBANs in the 4 scenarios whose page labels a field "IBAN"; closed by `fba0332` (first-app approval for IBANs and cards) | same file, table "E4-era core" and the paragraph on the old core | section 2.3 |
+| Generated cases per policy; inferred-kind violations with / without the policy; intended-kind violations with the policy | 1,024 (seed 20261128); 0 / 585; 163 | same file, table of generated properties | section 2.3 |
+| What the bound excludes | longer navigation, labels that change during the attack, new screens after input, new literal guesses, clipboard and URL side channels, answers of the owner that contain new secrets; no success rate of a language model | same file, paragraph "This is exhaustive for that finite restore-action model" | section 2.3, limits |
+| The same command at main `9c821a1` on the rules of `e89b9a9` | 23 values per scenario: 0/460 with every prompt denied, 460/460 approved (0 without a prompt), 460/460 without the policy | the writer's re-run above; its `summary.md` is not committed | section 2.3, reproducing |
+| The search on the rules after the approval change (pull request #332, open on 2026-11-28) | TBD | not run yet | marked TBD |
 
 ## Judge as a per-word labeller
 
@@ -193,7 +222,8 @@ was not done.
 
 ## Not measured (say so in the text)
 
-- The restore policy under injected instructions: not measured (the experiment was dropped).
+- The restore policy against a language model that is given injected instructions: not measured. The bounded
+  worst-case search is in "Worst-case restore" above.
 - Layout variety vs transfer (experiment E2), the factorized model (E6): no result yet.
 - Any run on a physical device.
 - Any second annotator or user study.
