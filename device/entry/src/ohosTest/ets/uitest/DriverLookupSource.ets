@@ -12,6 +12,11 @@ import { ScreenSource } from './UiTestScreenReader';
 // state and developer key), sliders (value and key) and clickable images that have a developer key (a "+" icon).
 // A slider is not flagged scrollable: on a screen without lists it would be the largest scrollable node, and a
 // whole-screen scroll would swipe the slider instead of the page.
+// Date and time pickers are read with their value (the picker's text, "PM 8:00"); the Texts UiTest finds within one
+// (one lookup per picker type, then each one's bounds) become its children: the item in the middle row of each
+// column is the current one (flag selected: the phone offers it as no tap target), the others are clickable (a tap
+// selects one; the value is taken only by the dialog's OK). A Text that only lies within a picker's bounds stays a
+// plain node: on the Mate the form's End time behind Calendar's time dialog does.
 // What this source cannot see: containers (rows, lists), so no parents, no clickable rows and no scrollable lists;
 // images without a key. Nodes are numbered in reading order under one root, the window. An icon-only button (no
 // text: a "+", a check mark) and every control also get their developer key read, one call more, which core's
@@ -20,6 +25,7 @@ import { ScreenSource } from './UiTestScreenReader';
 // Text-bearing and input types. A tap on a row's text lands on the row.
 const TEXT_TYPES: string[] = ['Text', 'Button'];
 const INPUT_TYPES: string[] = ['TextInput', 'TextArea', 'SearchField'];
+const PICKER_TYPES: string[] = ['DatePicker', 'TimePicker'];
 
 function failure(code: 'no_window' | 'failed', message: string): ObserveError {
   const e: ObserveError = { kind: 'error', code: code, message: message };
@@ -40,9 +46,10 @@ export class Found {
   key: string; // the developer key, read only for a button without text and for controls ('' otherwise)
   checkable: boolean;
   checked: boolean;
+  item: boolean; // a Text within a date or time picker
 
   constructor(role: string, text: string, hint: string, bounds: number[], focused: boolean, key: string,
-    checkable: boolean = false, checked: boolean = false) {
+    checkable: boolean = false, checked: boolean = false, item: boolean = false) {
     this.role = role;
     this.text = text;
     this.hint = hint;
@@ -51,6 +58,7 @@ export class Found {
     this.key = key;
     this.checkable = checkable;
     this.checked = checked;
+    this.item = item;
   }
 }
 
@@ -59,15 +67,35 @@ function inside(b: number[], w: number[]): boolean {
     b[2] <= w[2] && b[3] <= w[3];
 }
 
+function sameBounds(a: number[], b: number[]): boolean {
+  return a.length === 4 && b.length === 4 && a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[3] === b[3];
+}
+
+function pickerOf(f: Found, pickers: Found[]): Found | undefined {
+  return pickers.find((p: Found) => inside(f.bounds, p.bounds));
+}
+
 // The screen from the components found: only those inside the app's window (the lookups also find the status
-// bar's and the keyboard's), in reading order (top, then left), each a child of the window's root. A node's key is
-// its type with its hint (fields: their text changes as they are typed into), its text or its developer key, and
-// its rank among equal keys, so the performer finds the same node again in the next read.
+// bar's and the keyboard's), in reading order (top, then left, the larger first), each a child of the window's
+// root but a picker's items, which are children of their picker. The empty padding items and the buttons of the
+// selection frame inside a picker are left out. A node's key is its type with its hint (fields: their text changes
+// as they are typed into), its text or its developer key, and its rank among equal keys, so the performer finds the
+// same node again in the next read.
 export function lookupScreen(app: string, window: number[], found: Found[], keyboardShown: boolean,
   words: CommonWords): LayoutRead {
-  const kept = found.filter((f: Found) => inside(f.bounds, window));
+  const pickers = found.filter((f: Found) => PICKER_TYPES.indexOf(f.role) >= 0 && inside(f.bounds, window));
+  const kept = found.filter((f: Found) => {
+    if (!inside(f.bounds, window)) {
+      return false;
+    }
+    if (f.item) {
+      return f.text !== '' && pickerOf(f, pickers) !== undefined;
+    }
+    return f.role !== 'Button' || pickerOf(f, pickers) === undefined;
+  });
+  const area = (b: number[]): number => (b[2] - b[0]) * (b[3] - b[1]);
   kept.sort((a: Found, b: Found) => a.bounds[1] !== b.bounds[1] ? a.bounds[1] - b.bounds[1] :
-    a.bounds[0] - b.bounds[0]);
+    a.bounds[0] !== b.bounds[0] ? a.bounds[0] - b.bounds[0] : area(b.bounds) - area(a.bounds));
   const root: RawNode = {
     id: 0, role: 'root', text: '', hint: '', bounds: window.slice(), flags: [], parent: NO_PARENT
   };
@@ -75,9 +103,15 @@ export function lookupScreen(app: string, window: number[], found: Found[], keyb
   const keys: string[] = ['root'];
   const seen = new Map<string, number>();
   const devKeys = new Map<number, string>();
+  const pickerIds = new Map<Found, number>();
   for (const f of kept) {
     const editable = INPUT_TYPES.indexOf(f.role) >= 0;
     const flags: string[] = [];
+    const picker = f.item ? pickerOf(f, pickers) : undefined;
+    if (picker !== undefined) {
+      const middle = (picker.bounds[1] + picker.bounds[3]) / 2;
+      flags.push(f.bounds[1] <= middle && middle < f.bounds[3] ? 'selected' : 'clickable');
+    }
     if (f.role === 'Button' || f.role === 'Image' || f.role === 'Slider' || f.checkable) {
       flags.push('clickable');
     }
@@ -100,10 +134,14 @@ export function lookupScreen(app: string, window: number[], found: Found[], keyb
     const rank = seen.get(base) ?? 0;
     seen.set(base, rank + 1);
     keys.push(base + '#' + rank);
+    const parent = picker === undefined ? 0 : pickerIds.get(picker) ?? 0;
     const node: RawNode = {
-      id: nodes.length, role: f.role, text: f.text, hint: f.hint, bounds: f.bounds, flags: flags, parent: 0
+      id: nodes.length, role: f.role, text: f.text, hint: f.hint, bounds: f.bounds, flags: flags, parent: parent
     };
     nodes.push(node);
+    if (PICKER_TYPES.indexOf(f.role) >= 0) {
+      pickerIds.set(f, node.id);
+    }
     if (f.key !== '') {
       devKeys.set(node.id, f.key);
     }
@@ -140,6 +178,15 @@ export class DriverLookupSource implements ScreenSource {
       // and its active window spans the whole screen, so there the status bar's texts are read too (clock, battery).
       const scoped = (await this.driver.findComponent(ON.inWindow(app))) !== null;
       const found: Found[] = [];
+      for (const t of PICKER_TYPES) {
+        for (const c of (await this.driver.findComponents(scoped ? ON.type(t).inWindow(app) : ON.type(t))) ?? []) {
+          const bounds = await this.boundsIn(c, window);
+          if (bounds.length === 4) {
+            found.push(new Found(t, await c.getText(), '', bounds, false, ''));
+          }
+        }
+      }
+      const pickers = found.slice();
       for (const t of TEXT_TYPES.concat(INPUT_TYPES)) {
         const editable = INPUT_TYPES.indexOf(t) >= 0;
         const on = scoped ? ON.type(t).inWindow(app) : ON.type(t);
@@ -153,14 +200,34 @@ export class DriverLookupSource implements ScreenSource {
           const text = await c.getText();
           const hint = editable ? await c.getHint() : '';
           const focused = editable ? await c.isFocused() : false;
-          const key = t === 'Button' && text === '' ? await c.getId() : '';
+          const framed = pickerOf(new Found(t, text, '', bounds, false, ''), pickers) !== undefined;
+          const key = t === 'Button' && text === '' && !framed ? await c.getId() : '';
           found.push(new Found(t, text, hint, bounds, focused, key));
         }
       }
+      await this.markPickerItems(scoped, app, pickers, found);
       await this.readControls(scoped, app, window, found);
       return lookupScreen(app, window, found, await this.keyboardShown(), this.words);
     } catch (e) {
       return failure('failed', errorText(e as Object));
+    }
+  }
+
+  // The Texts found that are within a picker on screen (same bounds as one the lookup within the picker finds).
+  private async markPickerItems(scoped: boolean, app: string, pickers: Found[], found: Found[]): Promise<void> {
+    for (const t of PICKER_TYPES) {
+      if (!pickers.some((p: Found) => p.role === t)) {
+        continue;
+      }
+      const on = ON.type('Text').within(ON.type(t));
+      for (const c of (await this.driver.findComponents(scoped ? on.inWindow(app) : on)) ?? []) {
+        const b = await c.getBounds();
+        const bounds = [b.left, b.top, b.right, b.bottom];
+        const f = found.find((x: Found) => x.role === 'Text' && !x.item && sameBounds(x.bounds, bounds));
+        if (f !== undefined) {
+          f.item = true;
+        }
+      }
     }
   }
 
