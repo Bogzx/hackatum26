@@ -1031,12 +1031,14 @@ up row for row. Calendar and browser have no real screens in the development set
 #tbd[the second set of folds: Notes, the permission dialogs and Messaging]
 
 #slot("loao", [More template families at equal data raise the AUC on families never trained on, and a model
-  that never saw a stock app loses one to two hundredths of AUC on that app's generated screens. (a) AUC on
+  that never saw a stock app has lower AUC on that app's generated screens. (a) AUC on
   the five held-out families against the number of families trained on, 300,000 rows per run; D1 is the
   unfactorized model's shape with its structural tokens and A1 the same without them, and the open points add
   the grammar. (b) AUC on the generated screens of one stock app, for the model trained on everything and the
   model trained without that app. Points are means, and bands and bars the lowest and highest seed, not
-  confidence intervals. Development data only.])
+  confidence intervals. Every plotted condition has three seeds. The permission-dialog/Notes and Messaging
+  folds are omitted because only one seed is available, so their seed variability cannot be shown.
+  Development data only; the realdev app samples are too small to establish a real-screen transfer gap.])
 <fig-loao>
 
 = Small reviewers <small>

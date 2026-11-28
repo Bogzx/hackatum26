@@ -4,6 +4,8 @@
 Reads only paper/data/loao.csv. After more seeds land, run:
   python3 paper/data/make_loao.py && paper/build.sh
 Means/ranges and available-seed annotations follow the regenerated rows.
+The app panel covers the four stock-app folds in loao.json; the single-seed
+permission-dialog/Notes and Messaging folds are excluded in the caption.
 """
 import csv
 from pathlib import Path
