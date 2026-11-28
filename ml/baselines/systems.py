@@ -364,6 +364,32 @@ JUDGE_QUESTION = (
 )
 
 
+# v3: the annotator's labelling policy (eval/testset/README.md "Labelling rules"), so the judge is asked
+# the same question the gold labels answer. Tuned only on ml-model's generated dev pairs.
+JUDGE_POLICY_V3 = """You decide which words on a phone screen are private before the screen text goes to a cloud AI agent.
+
+A word is private when it is part of a span that identifies or describes a person, or is that person's account,
+contact detail, schedule or money:
+- a person's full name, given name, surname, or the name part of "Mr/Mrs + surname"; also a person's name inside a
+  device, file or folder name ("Aino's phone");
+- a phone number, email, IBAN, card number, with its separators;
+- a street address with house number, postcode and city when written with it;
+- an amount of their money (balance, transaction, invoice, debt), with its currency code;
+- a date or time when the user's own things happened or will happen (messages, notes, photos, transactions,
+  appointments, birth dates);
+- a merchant, employer, school, clinic or firm in the user's transactions or messages;
+- booking references, flight numbers, passport and national insurance numbers, order numbers, one-time codes;
+- passwords, PINs, door codes;
+- words that reveal health, legal or relationship matters.
+
+Not private: app chrome, buttons, menus, settings and their values, app and store names, field labels, a city or
+country on its own, relationship labels the user chose ("Landlord", "Dad"), avatar initials, weekday names,
+"Today", relative times, durations, example values in help text, the ordinary words of a message around a value,
+payment references ("Rent Dec") and transaction descriptions ("Groceries")."""
+
+JUDGE_QUESTION_V3 = "Is the word marked [[ ]] private under these rules? Answer yes or no."
+
+
 class LlmJudge:
     """A local instruct LLM asked per word "is this word personal data here?" (row 7; teacher / upper bound).
 
@@ -374,10 +400,13 @@ class LlmJudge:
     max_chars = 3000  # screen context per prompt (~800 tokens)
     batch_size = 32
 
-    def __init__(self) -> None:
+    def __init__(self, prompt_version: str = JUDGE_PROMPT_VERSION) -> None:
+        if prompt_version not in ("judge-v2", "judge-v3"):
+            raise ValueError(f"unknown judge prompt {prompt_version!r}")
+        self.prompt_version = prompt_version
         self.info = Info(
-            name="qwen3-8b-judge",
-            version=f"Qwen/Qwen3-8B@{QWEN_REVISION[:7]} bf16 {JUDGE_PROMPT_VERSION}",
+            name="qwen3-8b-judge" if prompt_version == "judge-v2" else "qwen3-8b-judge-v3",
+            version=f"Qwen/Qwen3-8B@{QWEN_REVISION[:7]} bf16 {prompt_version}",
             model_id="Qwen/Qwen3-8B",
             licence="apache-2.0",
         )
@@ -408,7 +437,10 @@ class LlmJudge:
         if context is not None:
             parts.append(f"Screen text, one element per line:\n{context}")
         parts.append(f"Element, with the word to judge in [[ ]]: {marked}")
-        parts.append(JUDGE_QUESTION)
+        if self.prompt_version == "judge-v3":
+            parts = [JUDGE_POLICY_V3, *parts, JUDGE_QUESTION_V3]
+        else:
+            parts.append(JUDGE_QUESTION)
         msgs = [{"role": "user", "content": "\n\n".join(parts)}]
         return self.tok.apply_chat_template(
             msgs, tokenize=False, add_generation_prompt=True, enable_thinking=False
@@ -484,4 +516,5 @@ SYSTEMS = {
     "spacy-trf": SpacyTrf,
     "privacyguard": PrivacyGuard,
     "llm-judge": LlmJudge,
+    "llm-judge-v3": lambda: LlmJudge("judge-v3"),
 }
