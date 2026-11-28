@@ -118,6 +118,9 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
 - `main` asks the owner before typing a value into a search, message, password or unknown field, into a second app,
   from a password field, or from a photo whose IBAN checksum fails. Only the first-app question says why it asks, by
   naming the app.
+- A saved detail, such as a name read from an ID photo, asks the owner once per task whatever the field label. When the
+  field's label is the detail's own label, it is the first-app question; a differently named field ("First name" for
+  "Given names") asks once as a label mismatch. Measured in a host simulation on Demo Check-in, not yet on a phone.
 - A word on the common-word list passes even when it is private in context. The words that pass can reveal what a
   message is about.
 - Some names still reach the cloud. Runs of capitalised words in running text are now masked even when the words are
