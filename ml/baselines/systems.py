@@ -398,23 +398,25 @@ payment references ("Rent Dec") and transaction descriptions ("Groceries")."""
 
 JUDGE_QUESTION_V3 = "Is the word marked [[ ]] private under these rules? Answer yes or no."
 
-# v3p: v3 plus the contextual pairs set's labelling policy (eval/pairs/README.md "Labelling policy"): the same
-# words are private or harmless depending on what they name on this screen.
-JUDGE_POLICY_V3P = (
-    JUDGE_POLICY_V3
-    + """
+# The contextual pairs set's labelling policy (eval/pairs/README.md "Labelling policy"): the same words are
+# private or harmless depending on what they name on this screen.
+JUDGE_POLICY_PAIRS = """You decide which words on a phone screen are private before the screen text goes to a cloud AI agent.
 
 The same words can be private on one screen and harmless on another; decide from the screen. A string is
 private when it names a person or business the user deals with: a contact, a conversation partner, a payment
 counterparty, someone a note is about. It is harmless when it names a thing: a button or menu item, a theme or
 ringtone, an installed app or a business's own app title, an invented name in a list of ideas."""
-)
 
-# Prompt variants, fixed before any dev run (2026-11-28 16:20 EET): version -> (policy or None, question).
+# v3p: the v3 policy plus the pairs policy; v3s: the pairs policy alone (added after v3 and v3p lost to v2 on
+# the dev pairs' L range, 2026-11-28 16:45 EET).
+JUDGE_POLICY_V3P = JUDGE_POLICY_V3 + "\n\n" + JUDGE_POLICY_PAIRS.split("\n\n", 1)[1]
+
+# Prompt variants: version -> (policy or None, question). v2, v3, v3p fixed before any dev run (16:20 EET).
 JUDGE_PROMPTS: dict[str, tuple[str | None, str]] = {
     "judge-v2": (None, JUDGE_QUESTION),
     "judge-v3": (JUDGE_POLICY_V3, JUDGE_QUESTION_V3),
     "judge-v3p": (JUDGE_POLICY_V3P, JUDGE_QUESTION_V3),
+    "judge-v3s": (JUDGE_POLICY_PAIRS, JUDGE_QUESTION_V3),
 }
 
 
