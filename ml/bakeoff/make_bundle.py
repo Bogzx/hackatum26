@@ -41,11 +41,23 @@ def write_set(out: Path, name: str, rows: list[dict], ids: np.ndarray, screens: 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data", required=True)
-    ap.add_argument("--repo", required=True, help="the repo copy the data was made from (dev set screens)")
+    ap.add_argument("--data", default="")
+    ap.add_argument("--repo", default="", help="the repo copy the data was made from (dev set screens)")
+    ap.add_argument("--add", nargs=3, metavar=("SET", "IDS_PREFIX", "SCREENS"),
+                    help="add one set from ids-cli output of the bundle's core, and nothing else")
     ap.add_argument("--out", required=True)
     ap.add_argument("--pairs", default="/workspace/shared/devpairs-v2/pairs.jsonl")
     a = ap.parse_args()
+    if a.add:
+        name, prefix, screens_file = a.add
+        meta = read_jsonl(Path(prefix + ".meta.jsonl"))
+        ids = np.fromfile(prefix + ".ids.bin", dtype="<i4").reshape(-1, SEQ)
+        assert len(ids) == len(meta), name
+        write_set(Path(a.out), name, [row(m) for m in meta], ids,
+                  Path(screens_file).read_text(encoding="utf-8").splitlines(True))
+        return
+    if not (a.data and a.repo):
+        ap.error("--data and --repo, or --add")
     data, repo, out = Path(a.data), Path(a.repo), Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     shutil.copy(a.pairs, out / "pairs.jsonl")

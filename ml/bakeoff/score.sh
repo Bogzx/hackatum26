@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # One command: prediction files in, the leaderboard row out. Run on dev1 (needs git and node).
-#   ml/bakeoff/score.sh --name <system> [--devpairs f] [--realdev f] [--heldout f] [--threshold t]
-#                       --bytes <model files...> --ms '<ms per screen, 1 CPU thread (machine)>'
+#   ml/bakeoff/score.sh --name <system> [--devpairs f] [--realdev f] [--devhard f] [--heldout f] [--budget n]
+#                       [--threshold t] --bytes <model files...> [--onnx <model to time>]
 # BAKEOFF_BUNDLE: the shared inputs (default <main clone>/private/bakeoff, a copy of gpu:/workspace/shared/bakeoff).
-# BAKEOFF_EVAL: an eval/ directory to score realdev with (default: core and eval at the pinned commit, under out/).
+# BAKEOFF_EVAL: an eval/ directory to score with (default: core and eval at BAKEOFF_PIN, plus eval/devhard, under out/).
+# BAKEOFF_PIN: the scoring commit (default f1b50e2; at the floor freeze, the freeze commit and a bundle made at it).
+# BAKEOFF_PY: python with numpy and onnxruntime for --onnx timing.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
-PIN=f1b50e2
+PIN=${BAKEOFF_PIN:-f1b50e2}
+DEVHARD=70e612c # eval/devhard (PR #333)
 main_clone() { dirname "$(git -C "$HERE" rev-parse --path-format=absolute --git-common-dir)"; }
 BUNDLE=${BAKEOFF_BUNDLE:-$(main_clone)/private/bakeoff}
 EVAL=${BAKEOFF_EVAL:-}
@@ -17,5 +20,10 @@ if [ -z "$EVAL" ]; then
     git -C "$HERE/../.." archive --format=tar "$PIN" core eval | tar -x -C "$HERE/out/pin-$PIN"
     (cd "$EVAL" && npm ci --silent --no-audit --no-fund)
   fi
+  if [ ! -e "$EVAL/devhard/nodes.jsonl" ]; then
+    git -C "$HERE/../.." archive --format=tar "$DEVHARD" eval/devhard | tar -x -C "$HERE/out/pin-$PIN"
+  fi
 fi
-exec python3 "$HERE/score.py" --bundle "$BUNDLE" --eval-dir "$EVAL" "$@"
+PY=${BAKEOFF_PY:-$(main_clone)-mlmodel/ml/model/py/.venv/bin/python}
+[ -x "$PY" ] || PY=python3
+exec python3 "$HERE/score.py" --bundle "$BUNDLE" --eval-dir "$EVAL" --time-python "$PY" "$@"

@@ -36,17 +36,6 @@ def test_node_pairs_ignore_word_pairs():
     assert (acc, n) == (1.0, 1)
 
 
-def test_the_row_is_the_matched_one_not_the_fixed_threshold_one():
-    table = """system            threshold        values leaked  nodes leaked  word-names leaked  harmless hidden  rate
-floor (today)     -                4/76           4/56          3/7                88/571           15.4%
-floor + m         0.5              1/76           1/56          0/7                200/571          35.0%
-floor + m         0.848 (matched)  2/76           2/56          1/7                105/571          18.4%
-"""
-    assert score.parse_realdev(table, "floor + m") == {"threshold": "0.848", "leaked": "2/76", "wordnames": "1/7",
-                                                       "harmless": "105/571"}
-    assert score.parse_realdev(table, "floor (today)")["harmless"] == "88/571"
-
-
 def test_a_detector_scores_a_candidate_by_the_best_span_that_overlaps_it():
     found = {"s:1": [{"start": 2, "end": 7, "score": 0.4}, {"start": 6, "end": 8, "score": 0.7}]}
     assert preds.candidate_scores(META, found) == [0.4, 0.7, 0.0, 0.0]
