@@ -20,7 +20,8 @@ import { ScreenSource } from './UiTestScreenReader';
 // What this source cannot see: containers (rows, lists), so no parents, no clickable rows and no scrollable lists;
 // images without a key. Nodes are numbered in reading order under one root, the window. An icon-only button (no
 // text: a "+", a check mark) and every control also get their developer key read, one call more, which core's
-// withKeyHints turns into their hint.
+// withKeyHints turns into their hint; an icon button without one takes the key of the component wrapped around it
+// or of the one keyed component inside it.
 
 // Text-bearing and input types. A tap on a row's text lands on the row.
 const TEXT_TYPES: string[] = ['Text', 'Button'];
@@ -87,6 +88,20 @@ export function withWrapperKeys(found: Found[], wrappers: Wrapper[]): Found[] {
     }
     const w = wrappers.find((x: Wrapper) => sameBounds(x.bounds, f.bounds));
     return w === undefined ? f : new Found(f.role, f.text, f.hint, f.bounds, f.focused, w.key, f.checkable, f.checked);
+  });
+}
+
+// An icon button still without a key takes the key of the one keyed component inside it: Contacts' cancel and save
+// and Messages' icons on the Mate carry their keys on the SymbolGlyph they show. With none or several inside, the
+// button stays unnamed. `inner`: the keyed components within buttons, with their key or '' when it was not read.
+export function withInnerKeys(found: Found[], inner: Wrapper[]): Found[] {
+  return found.map((f: Found) => {
+    if (f.role !== 'Button' || f.text !== '' || f.key !== '') {
+      return f;
+    }
+    const within = inner.filter((x: Wrapper) => inside(x.bounds, f.bounds));
+    return within.length !== 1 || within[0].key === '' ? f :
+      new Found(f.role, f.text, f.hint, f.bounds, f.focused, within[0].key, f.checkable, f.checked);
   });
 }
 
@@ -231,8 +246,9 @@ export class DriverLookupSource implements ScreenSource {
       }
       await this.markPickerItems(scoped, app, pickers, found);
       await this.readControls(scoped, app, window, found);
-      const wrappers = await this.readWrappers(scoped, app, found);
-      return lookupScreen(app, window, withWrapperKeys(found, wrappers), await this.keyboardShown(), this.words);
+      const wrapped = withWrapperKeys(found, await this.readWrappers(scoped, app, found));
+      const named = withInnerKeys(wrapped, await this.readInnerKeys(scoped, app, wrapped));
+      return lookupScreen(app, window, named, await this.keyboardShown(), this.words);
     } catch (e) {
       return failure('failed', errorText(e as Object));
     }
@@ -297,6 +313,29 @@ export class DriverLookupSource implements ScreenSource {
       }
     }
     return out;
+  }
+
+  // Only when an icon button is still without a key: the keyed components within buttons, bounds first and the key
+  // only for one that is the only keyed component inside an unnamed icon button.
+  private async readInnerKeys(scoped: boolean, app: string, found: Found[]): Promise<Wrapper[]> {
+    const bare = found.filter((f: Found) => f.role === 'Button' && f.text === '' && f.key === '');
+    if (bare.length === 0) {
+      return [];
+    }
+    const on = ON.id('.+', MatchPattern.REG_EXP).within(ON.type('Button'));
+    const comps: Component[] = (await this.driver.findComponents(scoped ? on.inWindow(app) : on)) ?? [];
+    const inner: Wrapper[] = [];
+    for (const c of comps) {
+      const b = await c.getBounds();
+      inner.push(new Wrapper('', [b.left, b.top, b.right, b.bottom]));
+    }
+    for (const f of bare) {
+      const within = inner.filter((x: Wrapper) => inside(x.bounds, f.bounds));
+      if (within.length === 1) {
+        within[0].key = await comps[inner.indexOf(within[0])].getId();
+      }
+    }
+    return inner;
   }
 
   // The component's bounds when it is inside the window, else [].
