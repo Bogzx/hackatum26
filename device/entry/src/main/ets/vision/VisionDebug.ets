@@ -1,12 +1,14 @@
 import { common } from '@kit.AbilityKit';
 import { fileIo } from '@kit.CoreFileKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { RawNode, RawScreen, ScreenReader } from 'blindfold_core';
+import { ImageNode, ImageTextLine, ImageTextRead, RawNode, RawScreen, ScreenReader } from 'blindfold_core';
+import { OcrImageText } from './OcrImageText';
 import { captureNode, NodePixels, toPng } from './ScreenCapture';
 
 // Debug command `capture` (manual checks only): reads the screen, captures the largest image node (or the whole
 // screen when there is none), crops it and saves the crop as a PNG in the agent's files folder, so a person can
-// look at what the on-device OCR would get. Replies with timings and sizes, never pixels or screen text.
+// look at what the on-device OCR would get, then runs the ImageText reader on the same node. Replies with timings,
+// sizes and line boxes, never pixels or screen text.
 
 class CaptureReport {
   kind: string = '';
@@ -21,6 +23,9 @@ class CaptureReport {
   cropMs: number = 0;
   encodeMs: number = 0;
   png: string = '';
+  read: string = ''; // the ImageText result kind for the same node
+  lines: number[][] = []; // line boxes in screen coordinates (detector only: no text)
+  readMs: number = 0;
 }
 
 function largestImage(screen: RawScreen): RawNode | undefined {
@@ -84,5 +89,13 @@ export async function captureDebug(ctx: common.Context, reader: ScreenReader): P
   report.cropH = px.region.height;
   report.captureMs = px.captureMs;
   report.cropMs = px.cropMs;
+  const t1 = Date.now();
+  const node2: ImageNode = { id: report.node, bounds: report.bounds };
+  const read = await new OcrImageText(ctx).read(node2);
+  report.readMs = Date.now() - t1;
+  report.read = read.kind;
+  if (read.kind === 'ok') {
+    report.lines = (read as ImageTextRead).lines.map((l: ImageTextLine) => l.bounds);
+  }
   return done(report);
 }

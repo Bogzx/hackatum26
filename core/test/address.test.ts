@@ -1,0 +1,118 @@
+// Address fields (street, house number, post code, city) take the address the phone read elsewhere without asking,
+// and nothing else; a field the owner must approve asks once per type, not once per value. Fixtures are dumps of
+// Demo Chat and Demo Shop cut from the emulator; all values are synthetic.
+import { describe, expect, it } from 'vitest';
+import { classifyField, kindOf } from '../src/fieldkind';
+import { FakeUserChannel } from '../src/fakes/others';
+import { defaultWords, maskScreen, maskTask, maskText } from '../src/masker';
+import { RawScreen } from '../src/result';
+import { Destinations, restoreType } from '../src/restore';
+import { Vault } from '../src/vault';
+import bankForm from './fixtures/bank-form.json';
+import chatJonas from './fixtures/chat-thread-jonas.json';
+import shopDelivery from './fixtures/shop-delivery.json';
+import { Dump, loadDump, LoadedScreen } from './support/dump';
+
+const words = defaultWords();
+const chat = loadDump(chatJonas as Dump);
+const delivery = loadDump(shopDelivery as Dump);
+const bank = loadDump(bankForm as Dump);
+const TASK = 'order the groceries Jonas asked for in the chat, delivered to him';
+
+function id(s: LoadedScreen, name: string): number {
+  const v = s.ids.get(name);
+  if (v === undefined) throw new Error('no ' + name);
+  return v;
+}
+
+// The session after the agent read Jonas's message, and the handles the planner sees for his details.
+function afterChat(): { vault: Vault; name: string; phone: string; street: string; city: string } {
+  const vault = new Vault();
+  maskTask(TASK, vault, words);
+  const masked = maskScreen(chat.screen, vault, words).nodes[id(chat, 'message_2')].text;
+  const m = /deliver to ([^,]+), ([^,]+), ([^,]+), phone (<PHONE_\d+>)/.exec(masked);
+  if (!m) throw new Error('unexpected masked message: ' + masked);
+  return { vault, name: m[1], phone: m[4], street: m[2], city: m[3] };
+}
+
+async function type(s: LoadedScreen | RawScreen, target: number, text: string, vault: Vault, user: FakeUserChannel) {
+  const screen = 'screen' in s ? s.screen : s;
+  return restoreType({ type: 'type', target, text }, screen, vault, user, new Destinations());
+}
+
+describe('address fields', () => {
+  it("the shop's delivery form has a name, a phone and two address fields", () => {
+    const kinds = ['field_name', 'field_phone', 'field_street', 'field_city'].map((f) =>
+      classifyField(delivery.screen.nodes[id(delivery, f)], delivery.screen),
+    );
+    expect(kinds).toEqual(['name', 'phone', 'address', 'address']);
+  });
+
+  it('German and Polish address labels name address fields; an email address field stays an email field', () => {
+    for (const label of ['Straße und Hausnummer', 'PLZ und Ort', 'Postleitzahl', 'Kod pocztowy', 'Ulica', 'Miejscowość', 'Street name']) {
+      expect([label, kindOf(label)]).toEqual([label, 'address']);
+    }
+    expect(kindOf('E-mail address')).toBe('email');
+  });
+
+  it("Jonas's details from the chat go into the delivery form without a single question", async () => {
+    const s = afterChat();
+    const user = new FakeUserChannel([], false, -1);
+    const typed: string[] = [];
+    for (const [field, text] of [['field_name', s.name], ['field_phone', s.phone], ['field_street', s.street], ['field_city', s.city]]) {
+      const r = await type(delivery, id(delivery, field), text, s.vault, user);
+      typed.push(r.kind === 'ok' ? r.action.value : r.code);
+    }
+    expect(typed).toEqual(['Jonas Weber', '+49 151 2345 6789', 'Lindenstraße 12', '80331 München']);
+    expect(user.approvals).toEqual([]);
+  });
+
+  it('an address field refuses an IBAN, a phone number and a name, without asking', async () => {
+    const s = afterChat();
+    maskText('IBAN DE89 3704 0044 0532 0130 00', s.vault, words, { app: 'org.example.chat', node: 1, fieldKind: 'unknown' });
+    // The next screen read shows his name in the name field, which makes it a NAME.
+    const filled = { ...delivery.screen, nodes: delivery.screen.nodes.map((n) =>
+      n.id === id(delivery, 'field_name') ? { ...n, text: 'Jonas Weber' } : n) };
+    maskScreen(filled, s.vault, words);
+    const user = new FakeUserChannel([], true, -1);
+    const street = id(delivery, 'field_street');
+    const codes: string[] = [];
+    for (const text of ['<IBAN_1>', s.phone, s.name]) {
+      const r = await type(delivery, street, text, s.vault, user);
+      codes.push(r.kind === 'refused' ? r.code : 'typed');
+    }
+    expect(codes).toEqual(['wrong_field', 'wrong_field', 'wrong_field']);
+    expect(user.approvals).toEqual([]);
+  });
+
+  it('a street typed into a message field still needs the owner, asked once for the whole field', async () => {
+    const s = afterChat();
+    const user = new FakeUserChannel([], false, -1);
+    const r = await type(bank, id(bank, 'field_reference'), 'to ' + s.street + ', ' + s.city, s.vault, user);
+    expect(r.kind === 'refused' && r.code).toBe('denied');
+    expect(user.approvals.map((a) => [a.fieldKind, a.value])).toEqual([['message', 'to Lindenstraße 12, 80331 München']]);
+    expect(user.approvals[0].handle.split(' ').length).toBe(4);
+  });
+
+  it('a field with one value it refuses is refused before the owner is asked about the others', async () => {
+    const s = afterChat();
+    const login = { ...bank.screen, nodes: bank.screen.nodes.map((n) =>
+      n.id === id(bank, 'field_reference') ? { ...n, text: 'FrostLime!42', flags: ['clickable', 'editable', 'password'] } : n) };
+    const password = maskScreen(login, s.vault, words).nodes[id(bank, 'field_reference')].text;
+    maskText('IBAN DE89 3704 0044 0532 0130 00', s.vault, words, { app: 'org.example.chat', node: 1, fieldKind: 'unknown' });
+    const user = new FakeUserChannel([], true, -1);
+    const r = await type(bank, id(bank, 'field_name'), password + ' <IBAN_1>', s.vault, user);
+    expect(r.kind === 'refused' && [r.code, r.handle]).toEqual(['wrong_field', '<IBAN_1>']);
+    expect(user.approvals).toEqual([]);
+  });
+
+  it("the name the task gives is a NAME once it shows in a name field, so it cannot go into an address field", async () => {
+    const s = afterChat();
+    const filled = { ...delivery.screen, nodes: delivery.screen.nodes.map((n) =>
+      n.id === id(delivery, 'field_name') ? { ...n, text: 'Jonas Weber' } : n) };
+    maskScreen(filled, s.vault, words);
+    expect(s.vault.lookup('<TEXT_1>')).toMatchObject({ kind: 'ok', entry: { type: 'NAME', value: 'Jonas' } });
+    const r = await type(delivery, id(delivery, 'field_street'), '<TEXT_1>', s.vault, new FakeUserChannel([], true, -1));
+    expect(r.kind === 'refused' && r.code).toBe('wrong_field');
+  });
+});

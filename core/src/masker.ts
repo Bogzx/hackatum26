@@ -277,7 +277,7 @@ function maskWords(text: string, vault: Vault, words: CommonWords, origin: Origi
     }
     const j = wordEnd(text, i);
     const word = text.substring(i, j);
-    const own = ownToken(word, vault, words, origin, isTask);
+    const own = ownToken(word, vault, words, origin, isTask, tag);
     if (own !== undefined) {
       if (runStart >= 0) {
         out += vault.handleFor(tag, text.substring(runStart, runEnd), origin) + text.substring(runEnd, i);
@@ -342,12 +342,17 @@ export function wordEnd(text: string, i: number): number {
 }
 
 // What a word stands for on its own: itself if common, a handle of its own if the task has it, else undefined
-// (it joins the run of unknown words around it).
-function ownToken(word: string, vault: Vault, words: CommonWords, origin: Origin, isTask: boolean): string | undefined {
+// (it joins the run of unknown words around it). A task word on a screen takes the node's tag like any other run.
+function ownToken(word: string, vault: Vault, words: CommonWords, origin: Origin, isTask: boolean,
+  tag: FreeTextTag): string | undefined {
   if (words.has(visible(word))) {
     return word;
   }
-  return isTask ? vault.handleForTaskWord(word, origin) : vault.taskWordHandle(word);
+  if (isTask) {
+    return vault.handleForTaskWord(word, origin);
+  }
+  const handle = vault.taskWordHandle(word);
+  return handle !== undefined && tag !== 'TEXT' ? vault.handleFor(tag, word, origin) : handle;
 }
 
 // The word without its invisible characters, as the allow-list compares it.
