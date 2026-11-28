@@ -97,7 +97,24 @@ const CALCULATOR_NO_RESULT = JSON.parse(
   readFileSync(resolve(import.meta.dirname, 'samples', 'calculator-no-result.json'), 'utf8'),
 ) as PlanRequest;
 
+// Live coverage run, step 5 of "dial <PHONE_1> but don't call yet": the dialer has only digit buttons and a display
+// that is not editable, three taps and types on the display were not_found, and the model's reply looped in its
+// thought about how to enter the handle until max_tokens cut it off.
+const DIALER_KEYPAD_ONLY = JSON.parse(
+  readFileSync(resolve(import.meta.dirname, 'samples', 'dialer-keypad-only.json'), 'utf8'),
+) as PlanRequest;
+
 describe('planner prompt', () => {
+  it('tells the model a handle cannot be entered key by key, so on a keypad-only screen it replies fail instead of looping', async () => {
+    const { system, user } = await promptFor(DIALER_KEYPAD_ONLY);
+    expect(user).toMatch(/^TASK: dial <PHONE_1>/m);
+    expect(user).toMatch(/#52 Column "1" \[clickable\]/);
+    expect(user).not.toMatch(/\[[a-z,]*editable/);
+    expect(system).toMatch(/A handle can be entered only with a type action into an editable node/);
+    expect(system).toMatch(/never key by key/);
+    expect(system).toMatch(/no editable node for it and no other way, reply fail/);
+  });
+
   it('tells the model that done states only what the screen showed, so it never reports a result the app did not show', async () => {
     const { system, user } = await promptFor(CALCULATOR_NO_RESULT);
     expect(user).toContain('"<NUM_11>*<NUM_1>"');

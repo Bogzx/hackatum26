@@ -12,7 +12,7 @@ import { FileReplyCache, MemoryReplyCache } from '../src/adapters/replyCache';
 import { createServer } from '../src/http/server';
 import { MAX_TOKENS, plan, TEMPERATURE } from '../src/planner/plan';
 import type { LlmCall, LlmClient, LlmResult } from '../src/ports';
-import { planMessages, PROMPT_VERSION } from '../src/prompt/v6';
+import { planMessages, PROMPT_VERSION } from '../src/prompt/v7';
 import { request } from './fixtures';
 import { close, completion, fakeProvider, listen, tempDir, TEST_KEY } from './helpers';
 
