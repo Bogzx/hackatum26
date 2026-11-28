@@ -118,7 +118,7 @@ async function callModel(
   attempt: number,
 ): Promise<ModelReply> {
   const call: LlmCall = { messages, temperature: TEMPERATURE, maxTokens: MAX_TOKENS };
-  const key = cacheKey({ promptVersion: PROMPT_VERSION, model: deps.llm.model, call });
+  const key = cacheKey({ promptVersion: PROMPT_VERSION, model: deps.llm.model, params: deps.llm.requestParams, call });
   const free: Usage = { promptTokens: 0, completionTokens: 0, costMicroUsd: 0, cached: true };
   const record = { kind: 'provider', step: request.step, attempt, cacheKey: key };
 

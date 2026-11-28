@@ -11,6 +11,7 @@ export const NO_MODEL_REPLY = JSON.stringify({
 
 export class FakeLlm implements LlmClient {
   readonly model = 'fake';
+  readonly requestParams: Readonly<Record<string, unknown>> = {};
   readonly calls: LlmCall[] = [];
   private readonly steps: FakeStep[];
   private readonly costPerCall: number;

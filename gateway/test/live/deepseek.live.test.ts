@@ -55,6 +55,11 @@ describe('live DeepSeek', () => {
         response: outcome.body,
         providerResults: provider.map((r) => r.result),
         providerMessages: provider.map((r) => r.message),
+        finishReasons: provider.map((r) =>
+          (r.exchanges as { responseText: string }[] | undefined)?.map(
+            (e) => (JSON.parse(e.responseText) as { choices?: { finish_reason?: string }[] }).choices?.[0]?.finish_reason,
+          ),
+        ),
         ledgerBeforeMicroUsd: before,
         ledgerAfterMicroUsd: ledger.spentMicroUsd(),
       }),

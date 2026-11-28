@@ -31,6 +31,13 @@ interface CompletionBody {
 
 export class DeepSeekClient implements LlmClient {
   readonly model: string;
+  /** Thinking is off: with it on, deepseek-flash spends all of max_tokens on reasoning and returns no
+   * content (finish_reason=length). */
+  readonly requestParams = {
+    response_format: { type: 'json_object' },
+    thinking: { type: 'disabled' },
+    stream: false,
+  } as const;
   private readonly apiKey: string;
   private readonly url: string;
   private readonly timeoutMs: number;
@@ -129,8 +136,7 @@ export class DeepSeekClient implements LlmClient {
       messages: call.messages,
       temperature: call.temperature,
       max_tokens: call.maxTokens,
-      response_format: { type: 'json_object' },
-      stream: false,
+      ...this.requestParams,
     });
   }
 

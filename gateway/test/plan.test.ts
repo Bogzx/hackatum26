@@ -7,8 +7,8 @@ import { FakeClock } from '../src/adapters/clock';
 import { MemoryCostLedger } from '../src/adapters/costLedger';
 import { DeepSeekClient } from '../src/adapters/deepseek';
 import { FakeLlm, type FakeStep } from '../src/adapters/fakeLlm';
-import { JsonlRecorder } from '../src/adapters/recorder';
-import { FileReplyCache } from '../src/adapters/replyCache';
+import { JsonlRecorder, MemoryRecorder } from '../src/adapters/recorder';
+import { FileReplyCache, MemoryReplyCache } from '../src/adapters/replyCache';
 import { createServer } from '../src/http/server';
 import { plan } from '../src/planner/plan';
 import type { LlmClient } from '../src/ports';
@@ -160,6 +160,21 @@ describe('POST /api/plan', () => {
     expect(llm.calls).toHaveLength(1);
     expect(second.body).toMatchObject({ kind: 'action', usage: { cached: true, costMicroUsd: 0 } });
     expect(gw.ledger.spentMicroUsd()).toBe(5);
+  });
+
+  it('does not answer from a reply cached under other provider parameters', async () => {
+    class ThinkingOff extends FakeLlm {
+      override readonly requestParams = { thinking: { type: 'disabled' } };
+    }
+    const cache = new MemoryReplyCache();
+    const recorder = new MemoryRecorder(new FakeClock());
+    const ledger = new MemoryCostLedger(2_000_000);
+    const body = { kind: 'ok' as const, bytes: Buffer.from(JSON.stringify(request())) };
+    await plan({ planner: { kind: 'model', llm: new FakeLlm([TYPE_IBAN]), cache, ledger }, recorder }, body);
+    const llm = new ThinkingOff([TYPE_IBAN]);
+    const outcome = await plan({ planner: { kind: 'model', llm, cache, ledger }, recorder }, body);
+    expect(llm.calls).toHaveLength(1);
+    expect(outcome.body).toMatchObject({ kind: 'action', usage: { cached: false } });
   });
 
   it('refuses with spend_cap and does not call the provider once the cap is reached', async () => {

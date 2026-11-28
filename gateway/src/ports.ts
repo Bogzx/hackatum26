@@ -45,6 +45,8 @@ export type LlmResult =
 
 export interface LlmClient {
   readonly model: string;
+  /** Fixed parameters the adapter adds to every call; part of the reply cache key. */
+  readonly requestParams: Readonly<Record<string, unknown>>;
   /** Upper bound of what `complete(call)` can cost, used to reserve against the spend cap. */
   worstCaseCostMicroUsd(call: LlmCall): number;
   complete(call: LlmCall): Promise<LlmResult>;
