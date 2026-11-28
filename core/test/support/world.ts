@@ -23,6 +23,18 @@ import contactsSaved from '../fixtures/contacts-saved.json';
 import settingsDisplayDark from '../fixtures/settings-display-dark.json';
 import settingsDisplay from '../fixtures/settings-display.json';
 import settingsHome from '../fixtures/settings-home.json';
+import flatBankForm from '../fixtures/flat/bank-form.json';
+import flatBankHome from '../fixtures/flat/bank-home.json';
+import flatBankReview from '../fixtures/flat/bank-review.json';
+import flatChatList from '../fixtures/flat/chat-list.json';
+import flatChatThreadAnna from '../fixtures/flat/chat-thread-anna.json';
+import flatChatThread from '../fixtures/flat/chat-thread.json';
+import flatContactsFormFilled from '../fixtures/flat/contacts-form-filled.json';
+import flatContactsForm from '../fixtures/flat/contacts-form.json';
+import flatContactsList from '../fixtures/flat/contacts-list.json';
+import flatContactsSaved from '../fixtures/flat/contacts-saved.json';
+import flatContactsStart from '../fixtures/flat/contacts-start.json';
+import { boundsOf, loadLookup, LookupOptions } from './lookup';
 import { formatEuros, formatIban, parseAmountCents } from './bank';
 import { Dump, loadDump, LoadedScreen, withMessage } from './dump';
 
@@ -196,6 +208,86 @@ export function contactsPhone(planner: Planner, opts: PhoneOptions = {}): Phone 
     echo('contacts-form-filled', phoneField, phoneField),
     echo('contacts-saved', savedName, name),
     echo('contacts-saved', savedPhone, phoneField),
+  ];
+  return boot(planner, opts, screens, transitions, apps, echoes);
+}
+
+// The phone as vision's per-type UiTest reader shows it on the Mate (flat nodes, no containers, see lookup.ts): Demo
+// Chat, Demo Bank and stock Contacts, cut from the emulator as full-screen dumps. A tap goes where its node's centre
+// lies, so a tap on a row's text opens the row; fields show what was typed; the bank's review screen and the saved
+// contact echo the form.
+export function flatWorld(turns: PlannerTurn[], read: LookupOptions, opts: PhoneOptions = {}): World {
+  const planner = new FakePlanner(turns);
+  return { ...flatPhone(planner, read, opts), planner };
+}
+
+export function flatPhone(planner: Planner, read: LookupOptions, opts: PhoneOptions = {}): Phone {
+  const dumps = new Map<string, Dump>([
+    ['chat-list', flatChatList as Dump],
+    ['chat-thread', flatChatThread as Dump],
+    ['chat-thread-anna', flatChatThreadAnna as Dump],
+    ['bank-home', flatBankHome as Dump],
+    ['bank-form', flatBankForm as Dump],
+    ['bank-review', flatBankReview as Dump],
+    ['contacts-start', flatContactsStart as Dump],
+    ['contacts-list', flatContactsList as Dump],
+    ['contacts-form', flatContactsForm as Dump],
+    ['contacts-form-filled', flatContactsFormFilled as Dump],
+    ['contacts-saved', flatContactsSaved as Dump],
+  ]);
+  const screens = new Map<string, LoadedScreen>();
+  for (const [k, d] of dumps) screens.set(k, loadLookup(d, read));
+  const nodes = (s: string): RawNode[] => screens.get(s)!.screen.nodes;
+  const centreIn = (n: RawNode, b: number[]): boolean => {
+    const x = (n.bounds[0] + n.bounds[2]) / 2;
+    const y = (n.bounds[1] + n.bounds[3]) / 2;
+    return b.length === 4 && x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3];
+  };
+  const tapIn = (from: string, region: number[], to: string): FakeTransition[] =>
+    nodes(from).filter((n) => n.id > 0 && centreIn(n, region)).map((n) => ({ from, action: 'tap', target: n.id, to }));
+  const tap = (from: string, element: string, to: string) => tapIn(from, boundsOf(dumps.get(from)!, element), to);
+  const find = (s: string, pred: (n: RawNode) => boolean): RawNode => nodes(s).find(pred)!;
+  const id = (s: string, e: string) => screens.get(s)!.ids.get(e)!;
+  const contactsTab = find('contacts-start', (n) => n.text === 'Contacts').bounds;
+  const transitions: FakeTransition[] = [
+    ...tap('chat-list', 'conversation_landlord', 'chat-thread'),
+    ...tap('chat-list', 'conversation_anna', 'chat-thread-anna'),
+    ...tap('chat-thread', 'back_button', 'chat-list'),
+    ...tap('chat-thread-anna', 'back_button', 'chat-list'),
+    ...tap('bank-home', 'new_transfer_button', 'bank-form'),
+    ...tap('bank-form', 'review_button', 'bank-review'),
+    ...tap('bank-review', 'review_back', 'bank-form'),
+    ...tapIn('contacts-start', contactsTab, 'contacts-list'),
+    ...tap('contacts-list', 'contactList_contacts_titleGuideClick_btn', 'contacts-form'),
+    ...tap('contacts-form', 'phoneItemInitially', 'contacts-form-filled'),
+    ...tap('contacts-form-filled', 'save_click_btn', 'contacts-saved'),
+  ];
+  for (const s of ['chat-thread', 'chat-thread-anna']) transitions.push({ from: s, action: 'back', target: -1, to: 'chat-list' });
+  transitions.push({ from: 'bank-form', action: 'back', target: -1, to: 'bank-home' });
+  for (const s of ['contacts-form', 'contacts-form-filled', 'contacts-saved']) {
+    transitions.push({ from: s, action: 'back', target: -1, to: 'contacts-list' });
+  }
+  const apps: [AppEntry, string][] = [
+    [{ app: CHAT, label: 'Demo Chat' }, 'chat-list'],
+    [{ app: BANK, label: 'Demo Bank' }, 'bank-home'],
+    [{ app: CONTACTS, label: 'Contacts' }, 'contacts-start'],
+  ];
+  const echo = (state: string, node: number, from: string, source: number, render: (t: string) => string): FakeEcho =>
+    ({ state, node, from, source, render });
+  const name = find('contacts-form-filled', (n) => n.role === 'TextInput' && n.hint === 'Name').id;
+  const phoneField = find('contacts-form-filled', (n) => n.role === 'TextInput' && n.hint === 'Phone number').id;
+  const savedPhone = find('contacts-saved', (n) => n.text.startsWith('+')).id;
+  const echoes = [
+    echo('bank-review', id('bank-review', 'review_name'), 'bank-form', id('bank-form', 'field_name'), (t) => t.trim()),
+    echo('bank-review', id('bank-review', 'review_iban'), 'bank-form', id('bank-form', 'field_iban'), formatIban),
+    echo('bank-review', id('bank-review', 'review_amount'), 'bank-form', id('bank-form', 'field_amount'),
+      (t) => formatEuros(parseAmountCents(t))),
+    echo('bank-review', id('bank-review', 'review_reference'), 'bank-form', id('bank-form', 'field_reference'),
+      (t) => (t.trim().length > 0 ? t.trim() : 'None')),
+    echo('contacts-form-filled', name, 'contacts-form-filled', name, (t) => t),
+    echo('contacts-form-filled', phoneField, 'contacts-form-filled', phoneField, (t) => t),
+    echo('contacts-saved', id('contacts-saved', 'ContactDetail_displayNameText'), 'contacts-form-filled', name, (t) => t),
+    echo('contacts-saved', savedPhone, 'contacts-form-filled', phoneField, (t) => t),
   ];
   return boot(planner, opts, screens, transitions, apps, echoes);
 }
