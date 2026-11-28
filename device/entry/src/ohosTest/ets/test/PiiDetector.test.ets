@@ -32,7 +32,10 @@ class TestEncoder implements CandidateEncoder {
 }
 
 function candidate(id: number, text: string): PiiCandidate {
-  return { id: id, text: text, nodeText: text, start: 0, role: 'Text', label: '', neighbours: [] };
+  return {
+    id: id, text: text, nodeText: text, start: 0, role: 'Text', label: '', neighbours: [], flags: [], parentRole: '',
+    parentFlags: [], fieldKind: '',
+  };
 }
 
 function detector(dir: string, max?: number): MsLitePiiDetector {
@@ -81,7 +84,8 @@ export default function piiDetectorTest() {
 
     it('a_candidate_the_encoder_cannot_place_keeps_the_rules_decision_and_the_rest_are_scored', 0, async () => {
       const broken: PiiCandidate = {
-        id: 3, text: 'secret', nodeText: 'secret', start: 99, role: 'Text', label: '', neighbours: [],
+        id: 3, text: 'secret', nodeText: 'secret', start: 99, role: 'Text', label: '', neighbours: [], flags: [],
+        parentRole: '', parentFlags: [], fieldKind: '',
       };
       const r = verdicts(await detector('mltest/probe').detect([broken, candidate(4, 'secret')]));
       expect(r.verdicts[0].id).assertEqual(3);
