@@ -3,6 +3,7 @@ import agentTest from './Agent.test';
 import appCatalogTest from './AppCatalog.test';
 import busAgentControlTest from './BusAgentControl.test';
 import cropTest from './Crop.test';
+import detailsTest from './Details.test';
 import emptyFieldTest from './EmptyField.test';
 import httpPlannerTest from './HttpPlanner.test';
 import launchDialogTest from './LaunchDialog.test';
@@ -31,6 +32,7 @@ export default function testsuite() {
   userChannelForegroundTest();
   touchGuardTest();
   cropTest();
+  detailsTest();
   launcherTapTest();
   ownerSecretsTest();
   const seed = abilityDelegatorRegistry.getArguments().parameters['-s vault_seed'];

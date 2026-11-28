@@ -31,4 +31,18 @@ export class Strings {
   static readonly shownOnPhone: string = 'Shown only on this phone';
   static readonly allowOnce: string = 'Allow once';
   static readonly block: string = 'Block';
+  static readonly myDetails: string = 'My details';
+  static readonly detailsHint: string = 'Hidden from the cloud. Typed only where it fits, or after you approve.';
+  static readonly back: string = '‹ Back';
+  static readonly save: string = 'Save';
+  static readonly saving: string = 'Saving';
+  static readonly saved: string = 'Saved';
+  static readonly notSaved: string = 'Not saved.';
+  static readonly notRemoved: string = 'Not removed.';
+  static readonly show: string = 'Show';
+  static readonly hide: string = 'Hide';
+  static readonly remove: string = 'Remove';
+  static readonly confirmRemove: string = 'Remove?';
+  static readonly nothingSaved: string = 'Nothing saved yet';
+  static readonly detailsUnreadable: string = 'Could not read your details.';
 }
