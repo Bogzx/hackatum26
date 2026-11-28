@@ -1,6 +1,7 @@
 import putBackTest from './PutBack.test';
 import { abilityDelegatorRegistry } from '@kit.TestKit';
 import agentTest from './Agent.test';
+import agentRunnerTest from './AgentRunner.test';
 import appCatalogTest from './AppCatalog.test';
 import busAgentControlTest from './BusAgentControl.test';
 import cropTest from './Crop.test';
@@ -30,6 +31,11 @@ import uiTestScreenTest from './UiTestScreen.test';
 
 export default function testsuite() {
   agentTest();
+  // Not a test: the UiTest runner (scripts/phone-runner.sh), which serves until stopped.
+  const runner = abilityDelegatorRegistry.getArguments().parameters['-s agent_runner'];
+  if (runner === 'dump' || runner === 'lookup') {
+    agentRunnerTest(runner);
+  }
   appCatalogTest();
   httpPlannerTest();
   busAgentControlTest();
