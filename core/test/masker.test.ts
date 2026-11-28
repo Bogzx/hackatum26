@@ -6,6 +6,7 @@ import bankForm from './fixtures/bank-form.json';
 import bankHome from './fixtures/bank-home.json';
 import bankReview from './fixtures/bank-review.json';
 import chatThread from './fixtures/chat-thread.json';
+import contactsFormFilled from './fixtures/contacts-form-filled.json';
 import { Dump, loadDump } from './support/dump';
 import { FIXTURE_SCREENS } from './support/screens';
 
@@ -178,5 +179,48 @@ describe('vault: a URL handle restores the exact URL it was issued for', () => {
     expect(mask('HTTPS://Example.COM/Invoice/A?id=Xy', vault)).toBe('<URL_1>');
     expect(mask('www.Example.com/Invoice', vault)).toBe('<URL_2>');
     expect(mask('www.example.com/Invoice', vault)).toBe('<URL_2>');
+  });
+});
+
+describe('masker: a value typed into a name, phone, address, email or IBAN field is masked whole', () => {
+  // Stock Contacts' new-contact sheet (cut from the emulator), its Name field holding `name`.
+  const contactForm = (name: string): { raw: RawScreen; field: number } => {
+    const raw = loadDump(contactsFormFilled as Dump).screen;
+    const field = raw.nodes.find((n) => n.hint === 'Name' && n.flags.indexOf('editable') >= 0)!.id;
+    const nodes = raw.nodes.map((n) => (n.id === field ? { ...n, text: name } : n));
+    return { raw: { ...raw, nodes }, field };
+  };
+
+  it('a name made of common words in the Name field reaches the cloud as one handle, not as readable words', () => {
+    const vault = new Vault();
+    const { raw, field } = contactForm('Dawn Rivers');
+    const shown = maskScreen(raw, vault, defaultWords()).nodes[field].text;
+    expect(shown).toMatch(/^<TEXT_\d+>$/);
+    const hit = vault.lookup(shown);
+    expect(hit.kind === 'ok' ? [hit.entry.type, hit.entry.value] : []).toEqual(['NAME', 'Dawn Rivers']);
+  });
+
+  it('the name typed in the field stays masked when it shows up later in a chat line', () => {
+    const vault = new Vault();
+    const { raw, field } = contactForm('Dawn Rivers');
+    const handle = maskScreen(raw, vault, defaultWords()).nodes[field].text;
+    expect(handle).toMatch(/^<TEXT_\d+>$/);
+    expect(maskText('Dawn Rivers called about the boiler', vault, defaultWords(), origin))
+      .toBe(handle + ' called about the boiler');
+  });
+
+  it('a field that shows its own placeholder as its text stays readable', () => {
+    const { raw, field } = contactForm('Name');
+    expect(maskScreen(raw, new Vault(), defaultWords()).nodes[field].text).toBe('Name');
+  });
+
+  it('text in a phone field that is not a phone number is masked whole as text, never keyed on its digits', () => {
+    const vault = new Vault();
+    const raw = loadDump(contactsFormFilled as Dump).screen;
+    const phone = raw.nodes.find((n) => n.hint === 'Phone number')!.id;
+    const nodes = raw.nodes.map((n) => (n.id === phone ? { ...n, text: 'Dawn Rivers' } : n));
+    const shown = maskScreen({ ...raw, nodes }, vault, defaultWords()).nodes[phone].text;
+    expect(shown).toMatch(/^<TEXT_\d+>$/);
+    expect(maskScreen(raw, vault, defaultWords()).nodes[phone].text).toBe('<PHONE_1>');
   });
 });

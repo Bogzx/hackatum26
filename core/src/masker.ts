@@ -11,12 +11,12 @@ import { WORDS_NAMES } from './data/words_names';
 import { WORDS_PL } from './data/words_pl';
 import { WORDS_PLATFORM } from './data/words_platform';
 import { WORDS_UI } from './data/words_ui';
-import { classifyField, freeTextTag, FreeTextTag, isInputNode } from './fieldkind';
+import { classifyField, FieldKind, freeTextTag, FreeTextTag, isInputNode } from './fieldkind';
 import { RawNode, RawScreen } from './result';
 import { ownerSpans } from './owner';
 import { IMAGE_ORIGIN } from './restore';
 import { findSpans } from './rules/index';
-import { isInvisible, isLetter, span, Span, ValueType } from './rules/span';
+import { isFreeText, isInvisible, isLetter, span, Span, ValueType } from './rules/span';
 import { Origin, Vault } from './vault';
 import { HandleSource, Screen, WireNode } from './wire';
 
@@ -502,11 +502,13 @@ export function maskScreenWith(raw: RawScreen, vault: Vault, words: CommonWords,
     const key = isArithmetic(n.text, values) || isSliderValue(n) || isVersionValue(n, raw) ||
       (!isInputNode(n) && (isLoneNumber(n.text) || (sums && isResult(n.text, values))));
     const tag = freeTextTag(n, raw);
+    const typed = typedFieldType(n, kind);
     const node: WireNode = {
       id: n.id,
       role: n.role,
-      text: key ? n.text : secret ? vault.handleFor('TEXT', n.text, origin, 'rule') : maskSpans(n.text, vault, words, origin, false, tag,
-        !isControl(n), personal.get(n.id) ?? [], !controls.has(n.id)),
+      text: key ? n.text : secret ? vault.handleFor('TEXT', n.text, origin, 'rule') :
+        typed !== '' ? wholeField(n.text.trim(), typed, vault, origin) :
+        maskSpans(n.text, vault, words, origin, false, tag, !isControl(n), personal.get(n.id) ?? [], !controls.has(n.id)),
       hint: maskText(n.hint, vault, words, origin),
       bounds: n.bounds.slice(),
       flags: n.flags.slice(),
@@ -516,6 +518,65 @@ export function maskScreenWith(raw: RawScreen, vault: Vault, words: CommonWords,
   }
   const screen: Screen = { app: raw.app, nodes: nodes };
   return screen;
+}
+
+// A value typed into a field whose kind is personal (a name, phone, address, email or IBAN field) is the user's
+// data whatever its words are, so the whole text is one value of that kind ('' when the rule does not apply: another
+// kind, an empty field, or a field showing its own placeholder). A phone, email or IBAN field takes its own type only
+// when the rules read the whole text as one such value; anything else in it is free text, since those types share a
+// handle by their digits or compact form.
+function typedFieldType(n: RawNode, kind: FieldKind): ValueType | '' {
+  const text = n.text.trim();
+  if (text.length === 0 || text === n.hint.trim()) {
+    return '';
+  }
+  switch (kind) {
+    case 'name':
+      return 'NAME';
+    case 'address':
+      return 'ADDRESS';
+    case 'phone':
+      return wholeSpanType(text, 'PHONE');
+    case 'email':
+      return wholeSpanType(text, 'EMAIL');
+    case 'iban':
+      return wholeSpanType(text, 'IBAN');
+    default:
+      return '';
+  }
+}
+
+// The field's text as one value. Free-text values the session already masked inside it (a name the chat showed word
+// by word) take the field's tag too, as they would if the field were masked word by word, so the sink policy keeps
+// them out of fields of another kind.
+function wholeField(value: string, type: ValueType, vault: Vault, origin: Origin): string {
+  if (isFreeText(type)) {
+    const lower = value.toLowerCase();
+    for (const v of vault.freeTextValues()) {
+      if (hasWholeWords(lower, v.toLowerCase())) {
+        vault.handleFor(type, v, origin, 'rule');
+      }
+    }
+  }
+  return vault.handleFor(type, value, origin, 'rule');
+}
+
+function hasWholeWords(text: string, needle: string): boolean {
+  let from = text.indexOf(needle);
+  while (from >= 0) {
+    const end = from + needle.length;
+    if ((from === 0 || !isLetter(text.charCodeAt(from - 1))) && (end >= text.length || !isLetter(text.charCodeAt(end)))) {
+      return true;
+    }
+    from = text.indexOf(needle, from + 1);
+  }
+  return false;
+}
+
+function wholeSpanType(text: string, type: ValueType): ValueType {
+  const found = findSpans(text);
+  return found.length === 1 && found[0].type === type && found[0].start === 0 && found[0].end === text.length ?
+    type : 'TEXT';
 }
 
 // A number of one or two digits standing alone in the task ("what is 12 times 7", "brightness to 80"): the
@@ -596,8 +657,7 @@ function quantities(text: string, found: Span[]): Span[] {
   const out: Span[] = [];
   let i = 0;
   while (i < text.length) {
-    if (!isDigitAt(text, i) || (i > 0 && (isLetter(text.charCodeAt(i - 1)) || isDigitAt(text, i - 1) ||
-      NUMBER_JOINERS.indexOf(text.charAt(i - 1)) >= 0))) {
+    if (!numberStartsAt(text, i)) {
       i++;
       continue;
     }
@@ -723,6 +783,32 @@ function clockEnd(text: string, i: number, j: number): number {
     k += 3;
   }
   return k > j && !isWordCharAt(text, k) && text.charAt(k) !== ':' ? k : j;
+}
+
+// The [start, end) of every clock time in text, by the rule above: what the floor leaves readable as a time. The
+// eval reads it to report leaks of clock times apart from dates.
+export function clockTimes(text: string): [number, number][] {
+  const out: [number, number][] = [];
+  let i = 0;
+  while (i < text.length) {
+    if (!numberStartsAt(text, i)) {
+      i++;
+      continue;
+    }
+    const j = digitsEnd(text, i);
+    const k = clockEnd(text, i, j);
+    if (k > j) {
+      out.push([i, k]);
+    }
+    i = k;
+  }
+  return out;
+}
+
+// A number starts at i: a digit that touches no letter, digit or joiner before it.
+function numberStartsAt(text: string, i: number): boolean {
+  return isDigitAt(text, i) && !(i > 0 && (isLetter(text.charCodeAt(i - 1)) || isDigitAt(text, i - 1) ||
+    NUMBER_JOINERS.indexOf(text.charAt(i - 1)) >= 0));
 }
 
 function isTwoDigits(text: string, at: number, max: number): boolean {

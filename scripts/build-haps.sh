@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Builds the demo HAPs into one folder for scripts/install-demo.sh.
 #
-#   scripts/build-haps.sh [--out DIR] [agent] [assistant] [helper] [chat] [bank] [shop]   (default: all into dist/)
+#   scripts/build-haps.sh [--out DIR] [agent] [assistant] [helper] [chat] [bank] [shop] [checkin]   (default: all into dist/)
 #
-# Writes DIR/agent.hap, assistant.hap, helper.hap, chat.hap, bank.hap, shop.hap. A project that has its own signing config gives its signed
+# Writes DIR/agent.hap, assistant.hap, helper.hap, chat.hap, bank.hap, shop.hap, checkin.hap. A project that has its own signing config gives its signed
 # HAP; otherwise its unsigned HAP is signed with `oniro-app sign --hap`, which changes no tracked file. The helper is
 # always signed system_basic with the accessibility config permissions (it calls the system API that enables the
 # extension).
@@ -19,12 +19,12 @@ WANT=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --out) OUT=${2:?--out needs a folder}; shift 2 ;;
-    agent|assistant|helper|chat|bank|shop) WANT+=("$1"); shift ;;
+    agent|assistant|helper|chat|bank|shop|checkin) WANT+=("$1"); shift ;;
     -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "build-haps: unknown argument: $1" >&2; exit 2 ;;
   esac
 done
-[ ${#WANT[@]} -gt 0 ] || WANT=(agent assistant helper chat bank shop)
+[ ${#WANT[@]} -gt 0 ] || WANT=(agent assistant helper chat bank shop checkin)
 for tool in oniro-app node java; do
   command -v "$tool" >/dev/null || { echo "build-haps: $tool is not on PATH (see docs/DEV-LOOP.md)" >&2; exit 2; }
 done
@@ -38,6 +38,7 @@ project_dir() {
     chat) echo "$ROOT/fixtures/chat" ;;
     bank) echo "$ROOT/fixtures/bank" ;;
     shop) echo "$ROOT/fixtures/shop" ;;
+    checkin) echo "$ROOT/fixtures/checkin" ;;
   esac
 }
 

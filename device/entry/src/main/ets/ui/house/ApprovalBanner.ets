@@ -61,8 +61,8 @@ export class ApprovalBanner {
       return;
     }
     const r = msg.request;
-    const text = r.reason === 'first_app' ? firstAppQuestion(r.valueType, this.session.appName(r.app)) :
-      approvalTitle(r.valueType, r.fieldKind);
+    const text = r.reason === 'first_app' ? firstAppQuestion(r.values, this.session.appName(r.app)) :
+      approvalTitle(r.values, r.fieldKind);
     try {
       const block = await this.button(EVENT_APPROVAL_BLOCK, msg.requestId, 12);
       const allow = await this.button(EVENT_APPROVAL_ALLOW, msg.requestId, 11);

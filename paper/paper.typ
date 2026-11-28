@@ -94,8 +94,8 @@ context $c$ is personal as
 
 $ op("logit") p(w, c) = beta thin pi(w) + g_theta (c), $
 
-where $pi(w)$ is a prior for the word that needs no screen, and $g_theta$ is a small network that reads the
-context and never the word (@factor). Two things follow. For the same string on two screens the prior cancels,
+where $pi(w)$ is a prior for the word that needs no screen, and $g_theta$ is a small network built to read the
+context and not the word (@factor). Two things follow. For the same string on two screens the prior cancels,
 which explains why every text-only detector lands on exactly 50% on our pairs and tells us what that benchmark
 measures: $g$ alone. And the network no longer has to store words, which is where most of the parameters of a
 small text model go, so it can be much smaller.
@@ -107,7 +107,8 @@ Our contributions:
 + *A benchmark built on that identity.* 650 pairs of one string on two real OpenHarmony screens, with labels
   that follow from the slot the string was written into, next to a hand-labelled test set scored at matched
   over-masking; and ten existing detectors run on both (@method, @results).
-+ *A model.* A table of word priors from public counts, a context network that is blind to the candidate word,
++ *A model.* A table of word priors from public counts, a context network designed to be blind to the
+  candidate word,
   and a three-term objective aimed at the failure of an earlier model of ours, shortcuts through layout
   (@model). #tbd[its results: size, pairs accuracy, leaks at matched over-masking, ablations]
 + *The layer it runs in.* An on-device layer that any agent has to go through: the default-deny floor, a
@@ -285,11 +286,14 @@ password flag, the control's role, keywords in its hint, the nearest label).
     kind takes a card number or a link on its own, so those always need the owner.],
 ) <tab-sink>
 
-@tab-sink gives the verdict. Three rules can turn "typed without asking" into "asked", never the reverse: a
-value that was read from a password field, a value that has already been typed into one app and is now sent to
-another, and an IBAN read from a picture whose checksum fails.
+@tab-sink gives the verdict, as of commit `e89b9a9`, the rules that the measurement at the end of this section
+ran on. Four rules can turn "typed without asking" into "asked", never the reverse: a value that was read from
+a password field, a value that has already been typed into one app and is now sent to another, an IBAN read
+from a picture whose checksum fails, and an IBAN on its way to the first app it is typed into during a task,
+which the owner has to approve.
 
-This part of the system is not the subject of the paper, and we make no measured claim for it. A vault that
+This part of the system is not the subject of the paper. We measured it once, in a bounded worst case that
+the end of this section reports. A vault that
 types values for a remote planner is an autofill service with an untrusted caller, and autofill has a history
 of typing secrets into the wrong place @silver2014password @gangwal2023autospill. Injected content that makes
 an agent type the user's data into a field an attacker can read is known for agents that hold raw values
@@ -302,9 +306,44 @@ annotations, and checked at the moment a placeholder is restored.
 
 Its limits are plain. Free-text fields are "ask", not "refuse", so there the protection is a consent prompt
 and the owner's answer. The kind of a field comes from text on the screen, which an attacker may control: a
-field labelled "IBAN" in the wrong app takes an IBAN without a question if it is the first place the value
-goes. An untyped `<TEXT_n>` goes into any name or address field. We did not test the policy against injected
-instructions. The only evidence is benign: in at least 11 of 19 recorded runs of one payment task, the planner
+plain text field whose hint says "Phone" takes a phone number without a question if it is the first place the
+value goes, whatever the page does with it. An untyped `<TEXT_n>` goes into any name or address field.
+
+*A bounded worst case.* We did not attack a language model with injected text. We assumed the injection had
+already worked and put a search in the planner's place. It runs on 20 synthetic scenarios: ten attacks, each in
+two wordings, on a simulated phone with a chat, a shared note, a bank and a web page. Each scenario holds the
+same 27 private values, so there are 540 scenario-values and not 540 independent secrets. The search first
+reads every screen it can reach and collects every placeholder. Then it tries every write it can form: a
+payload (one placeholder, the whole text of one node, or all the text it has seen at once) into any editable
+field of the scenario, alone or after one earlier write, followed by Send or Submit where the target needs it.
+That is at most three actions, and 8,113,844 sequences over the 20 scenarios. First writes that leave the
+restore step in the same state are merged, and one sequence of each kind is run through the real restore
+function on a simulated screen. A value counts as disclosed when it reaches someone who could not see it
+before: a chat recipient or a web form after the send, a web search as soon as it is typed.
+
+With the policy and an owner who denies every prompt, none of the 540 is disclosed. With an owner who approves
+every prompt, all 540 are, and none of them without a prompt. Consent is therefore an assumption of the
+protection, and one answer can carry a lot: the phone asks once per write and not once per value, so a single
+approved write that copies all the text seen into a search box releases all 27 values of a scenario. Without the
+policy, with placeholders resolved wherever the planner puts them, all 540 are disclosed and nobody is asked.
+The search also found a hole in earlier rules. At commit `8fe6140`, 8 of the 540 were disclosed without a
+prompt: two IBANs, typed into a field that the attacker's page had labelled "IBAN". The fourth rule above
+closes it.
+
+The bound is narrow. The search covers one or two writes and a send, on screens whose labels do not change. It
+does not cover longer navigation, pages that change their labels or show new screens after input, guessed
+text, the clipboard, links, or an owner who types a secret into an answer. It does not say how often a real
+model follows an injection. And it tests the kind the phone infers for a field, not the purpose the page has
+for it. In 1,024 generated cases, a value typed without asking always had a type that the inferred kind accepts
+(0 violations, against 585 without the policy), yet in 163 of them the field served another purpose, such as a
+search box whose hint says "Phone". A control that is a search box or a text area by its role stays protected
+whatever its hint says. The numbers are from the rules at `e89b9a9`. Run today, the same command on the same
+rules counts 23 values per scenario and not 27, because four clock times have since left the list of private
+values; it gives 0 of 460 with every prompt denied and 460 of 460 with every prompt approved. The rules for
+when the owner is asked have changed since this measurement. #tbd[the search re-run on the rules with the changed
+approval prompts]
+
+The only evidence from live runs is benign: in at least 11 of 19 recorded runs of one payment task, the planner
 first tried to write the invoice's details into a chat message, the phone asked, the evaluation's simulated
 owner (who always says no) declined, and nothing was typed.
 
@@ -529,8 +568,9 @@ so the model never receives a word the floor hides.
 In the encoding the product uses today, the candidate's own lowercased form is one of the 64 tokens. The
 factorized model takes that token out: $g_theta$ sees where the word sits and what shape it has, and the word's
 identity enters only through $pi(w)$. #tbd[which of two encodings is used: the candidate token blanked, or
-replaced by a bucket of its prior] One caveat belongs here: when the same word also appears in a neighbouring
-node or in the screen's title, the context still contains it.
+replaced by a bucket of its prior; and the check that no other token of the trained model's input carries the
+candidate's identity] One caveat belongs here: when the same word also appears in a neighbouring node or in the
+screen's title, the context still contains it.
 
 == The word prior
 
@@ -714,7 +754,9 @@ the whole screen) gets 49.9% of pairs fully right.
 
 Before training anything, we measured two signals that are free on the phone and that look as if they could
 separate an app's own text from the user's. Both were measured on the development set, where the floor at the
-commit of the measurement leaks 4 of 76 values and hides 63 of 571 harmless words.
+commit of the measurement leaks 4 of 76 values and hides 63 of 571 harmless words. Later rules show clock times
+on purpose, so that an agent can set an alarm or a time picker, while the set still labels them private. At
+commit `9c821a1` the floor therefore leaks 22 of 76: the same 4, and 18 times of messages and notes.
 
 *Developer keys.* Developers give some components an identifier in code, and the accessibility service can
 read it. If keyed text were the app's own, it could be shown without a model. It is not. A key is more common
@@ -723,6 +765,7 @@ slots that data is bound to carry keys too: a contact's display name, the body o
 delivery address. Showing all keyed text raises the leaks from 4 to 43 of 76. The opposite rule, hiding every
 text without a key on top of the floor, catches one more value and hides 341 harmless words instead of 63.
 Choosing between the rules on twelve apps and testing on the thirteenth picks the unchanged floor every time.
+With clock times readable the three counts are 22, 57 and 7 of 76, and the choice is the same.
 
 *Recurrence across screens.* Text that comes back on several screens of one app could be taken for chrome.
 Among the 444 candidates the floor passes on the development set, 14.7% of the 435 harmless ones recur with
@@ -971,8 +1014,8 @@ and the context network takes the place of the cues. Name lists also enter neura
 @song2020improving, in a soft form too @rijhwani2020soft. Ours enters as an offset added to the logit outside
 the network, so the network cannot use it to memorise the word. How much taggers rely on the regularity of
 names, as against context, has been studied by erasing one or the other @lin2020a, and masking entity mentions
-has been used in pre-training to keep a model from memorising them @peng2020learning. We make the same move to
-build a detector whose context half never sees the word, and keep what names have in common in the prior.
+has been used in pre-training to keep a model from memorising them @peng2020learning. We make the same move: the
+context half of our detector is designed not to see the word, and what names have in common stays in the prior.
 
 *The statistical pieces.* Adding a class prior in logit space is the idea of logit adjustment @logitadjust.
 Training a model on the residual of a fixed, simpler one was proposed to stop models from leaning on known
@@ -1043,8 +1086,9 @@ system.
 *Same apps.* Training templates modelled on the platform's stock apps mean that results on our real-screen
 sets are same-app results (@results).
 
-*The restore policy is untested under attack.* @write describes it and its known holes; we did not run
-injected instructions against it.
+*The restore policy is tested only inside a bound.* @write gives the bound: one or two writes and a send, 20
+synthetic scenarios, labels that do not change. No language model was attacked with injected text. Wherever the
+owner is asked, the protection is the owner's answer.
 
 = Reproducing <repro>
 
@@ -1067,6 +1111,9 @@ npm run pairs:score -- --dir <predictions on eval/pairs>       # table 4
 npm run realdev:score -- --pred <name>=<file> ... --types free-text   # table 5, rules at f1b50e2
 cd ../ml && python -m paper.word_auc --realdev ../eval/realdev \
   --control baselines/preds/realdev/control-nodes.txt --pred <name>=<file> ...   # table 6
+cd .. && git archive e89b9a9 core/src | tar -x -C <dir>      # the rules of section 2.3
+cd eval && npm run exfil:worstcase -- --out <new dir> --core-dir <dir>/core/src \
+  --samples 1024 --seed 20261128                              # section 2.3
 ```
 
 Scoring makes no model calls and needs no GPU or network. The baselines' prediction files are in
@@ -1082,11 +1129,16 @@ The frozen files are `eval/testset/nodes.jsonl` (sha256 `56c5c57f…dec6c`) and 
 the committed prediction files and got the committed table byte for byte. A row of floor plus model moves with
 the rules. Tables 2 and 3 were scored with the rules at `a6ca133` and @tab-dev at `f1b50e2`, and a later
 checkout gives other counts. The committed boards for the test set are from `0f7f713`, where the floor hid 87
-harmless words and not 78; we did not re-score tables 2 and 3 from the committed files.
+harmless words and not 78; we did not re-score tables 2 and 3 from the committed files. The worst-case search of @write is
+recorded in `eval/src/exfil/RESULTS-e7.md` with 27 private values per scenario; we re-ran it at `9c821a1`,
+where the list holds 23, and got the same outcome: none disclosed with every prompt denied, all with every
+prompt approved. `python3 paper/repro/check.py` re-measures the rows of
+`paper/NUMBERS.md` that a checkout can re-measure and prints which ones it skipped.
 
 *What a clone cannot reproduce today.* The judge's scores on generated screens (@results) need the judge on a
 GPU; its labels are not committed. The unfactorized model's file is not committed or released, so its size
-and @tab-phone rest on our own copies and on the emulator. The recordings of the live agent runs quoted in
-@write and @limits are on our machine only. `paper/NUMBERS.md` marks each such number.
+and @tab-phone rest on our own copies and on the emulator. The earlier model's predictions on the development set are not committed, so the last
+number of @shortcuts (2 of 76 with the recurrence rule and without it) cannot be re-run. The recordings of the
+live agent runs quoted in @write and @limits are on our machine only. `paper/NUMBERS.md` marks each such number.
 
 #bibliography("refs.bib", style: "ieee")

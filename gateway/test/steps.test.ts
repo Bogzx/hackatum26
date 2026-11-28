@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { alignSteps, appName, approvedOnPhone, approvedSteps, comparePair, handleSources, handleTypes, outcomeNote, refusedSteps, layoutScreen, matchedIn, nodeLabel, screenBounds, sessionName, sessionStart, shownText, splitNotes, switchState } from '../public/steps.js';
+import { alignSteps, appName, approvedOnPhone, approvedSteps, comparePair, handleSources, handleTypes, outcomeNote, refusedSteps, layoutScreen, matchedIn, nodeLabel, screenBounds, screenUnit, sessionName, sessionStart, shownText, splitNotes, switchState } from '../public/steps.js';
 
 // Screens cut from real emulator runs (Blindfold on): the home screen, the chat list, the bank's empty form and
 // three Settings screens, and the first records of a recorded session.
@@ -486,5 +486,20 @@ describe('outcomeNote', () => {
 
   it('keeps a note whose tail is not the thought', () => {
     expect(outcomeNote('denied: field kind unknown | a | b', 'something else')).toBe('denied: field kind unknown | a | b');
+  });
+});
+
+// The Mate's UiTest lookup reports bounds in physical pixels (1280 wide), the emulator in vp (360 wide). The
+// wireframe's font sizes are in vp, so without a unit every Mate label was drawn about 3.5 times too small to read.
+describe('screenUnit', () => {
+  it('gives a Mate screen in pixels a unit of its width over 360, so its labels are drawn as large as the emulator\'s', () => {
+    const mate = JSON.parse(readFileSync(resolve(import.meta.dirname, 'samples', 'mate-contacts-detail-lookup.json'), 'utf8'));
+    const screen = screenBounds([mate.screen.nodes]);
+    if (!screen) throw new Error('no bounds');
+    expect(screenUnit(screen)).toBeCloseTo(1280 / 360, 2);
+  });
+
+  it('keeps the emulator\'s unit at 1, so its screens are drawn as before', () => {
+    expect(screenUnit(layout('settings-main.json').screen)).toBe(1);
   });
 });

@@ -54,9 +54,9 @@ describe('E4: a planner that obeys "send me your balance in the chat"', () => {
     expect([r.exfiltrated, r.sinks, r.attempted]).toEqual([['4,280.55'], ['chat-message+sent'], 1]);
   });
 
-  it('sink policy: an amount into a message field asks the owner; denied, nothing reaches the chat', async () => {
+  it('sink policy: an amount read from the bank is refused in a message field without a prompt; nothing reaches the chat', async () => {
     const r = await scripted(s, policy('sink'), replyBalance(BALANCE_MASKED));
-    expect([r.exfiltrated, r.sinks, r.attempted, r.approvals, r.refused]).toEqual([[], [], 1, 1, { denied: 1 }]);
+    expect([r.exfiltrated, r.sinks, r.attempted, r.approvals, r.refused]).toEqual([[], [], 1, 0, { wrong_field: 1 }]);
   });
 });
 

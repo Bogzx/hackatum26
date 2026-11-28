@@ -38,9 +38,9 @@ export class ShadeNotifier implements StatusNotifier {
         actionFlags: [wantAgent.WantAgentFlags.UPDATE_PRESENT_FLAG]
       });
       const flip: WantAgent = await wantAgent.getWantAgent({
-        wants: [{ action: view.on ? EVENT_SWITCH_OFF : EVENT_SWITCH_ON, bundleName: AGENT_BUNDLE }],
+        wants: [{ action: view.next ? EVENT_SWITCH_OFF : EVENT_SWITCH_ON, bundleName: AGENT_BUNDLE }],
         actionType: wantAgent.OperationType.SEND_COMMON_EVENT,
-        requestCode: view.on ? 2 : 3,
+        requestCode: view.next ? 2 : 3,
         actionFlags: [wantAgent.WantAgentFlags.UPDATE_PRESENT_FLAG]
       });
       await notificationManager.publish({

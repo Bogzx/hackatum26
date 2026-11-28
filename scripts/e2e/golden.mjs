@@ -33,6 +33,9 @@ const CONTACTS = 'com.ohos.contacts';
 const CONTACTS_ABILITY = 'com.ohos.contacts.MainAbility';
 // The contacts database behind Contacts: clearing its data removes every contact (the app keeps its permissions).
 const CONTACTS_DATA = 'com.ohos.contactsdataability';
+// The Contacts check reads the page every CONTACT_POLL_MS, at most CONTACT_POLLS times (a cold start takes ~3 s).
+const CONTACT_POLL_MS = 1000;
+const CONTACT_POLLS = 15;
 
 // The synthetic invoice the chat fixture seeds in the Landlord thread (fixtures/chat ChatStore). These are the
 // values that must never reach the gateway with Blindfold on.
@@ -334,6 +337,22 @@ export function contactListOf(nodes) {
   const mate = nodes.some((n) => n.id === 'accessibility_new_contact_id');
   const dismiss = mate && nodes.some((n) => n.type === 'Text' && n.text === 'No thanks') ? 'No thanks' : '';
   return { mate, dismiss };
+}
+
+/**
+ * The driver's next step towards the saved contact's page in stock Contacts, from the page it reads: 'detail' (that
+ * page), 'mate' (the Mate's list), 'open_row' (the emulator's list: open its first row), 'no_contact' (the Contacts
+ * tab lists none), 'contacts_tab' (another tab in front: Contacts reopens on Phone) or 'retry' (nothing drawn yet: a
+ * cold start shows a black window for a moment).
+ */
+export function contactStepOf(nodes) {
+  if (nodes.some((n) => n.id === 'ContactDetail_displayNameText')) return 'detail';
+  if (contactListOf(nodes).mate) return 'mate';
+  if (nodes.some((n) => n.id === 'ContactListView_Contacts_Click_Column')) return 'open_row';
+  const title = nodes.find((n) => n.id === '__NavigationField__Text__MainTitle__')?.text;
+  if (title === 'Contacts' && nodes.some((n) => n.type === 'Text' && n.text === 'No contacts')) return 'no_contact';
+  if (title !== 'Contacts' && nodes.some((n) => n.type === 'Column' && n.text === 'Contacts')) return 'contacts_tab';
+  return 'retry';
 }
 
 /**
@@ -725,17 +744,23 @@ async function emptyContacts() {
  * The detail page of the one contact Contacts holds (the path starts with none): Contacts reopens on its Phone tab,
  * so the driver goes to the Contacts tab and opens the first row. On the Mate the first row is "My card": the driver
  * taps "No thanks" on the birthday prompt, then the plumber's name (searched for when it is not on screen).
+ * Each step follows what the page shows (contactStepOf), read again every CONTACT_POLL_MS: a cold start draws its tabs
+ * late, and a tap before that is lost.
  */
 async function contactView() {
   start(CONTACTS, [], CONTACTS_ABILITY);
-  oniro(['wait', '--bundle', CONTACTS, '--timeout', '5000']);
-  oniro(['input', '--type', 'click', '--selector', 'type=Column,text=Contacts']);
-  waitFor(CONTACTS, 'ContactListView_Contacts_Click_Column', 5000);
-  const list = contactListOf(nodesOf(CONTACTS));
-  if (list.mate) return mateContactView(list);
-  tap('ContactListView_Contacts_Click_Column');
-  waitFor(CONTACTS, 'ContactDetail_displayNameText', 5000);
-  const nodes = nodesOf(CONTACTS);
+  let nodes = [];
+  let empty = 0;
+  for (let i = 0; i < CONTACT_POLLS; i++) {
+    nodes = nodesOf(CONTACTS);
+    const step = contactStepOf(nodes);
+    if (step === 'detail') break;
+    if (step === 'mate') return mateContactView(contactListOf(nodes));
+    if (step === 'no_contact' && ++empty >= 2) break;
+    if (step === 'contacts_tab') oniro(['input', '--type', 'click', '--selector', 'type=Column,text=Contacts']);
+    if (step === 'open_row') tap('ContactListView_Contacts_Click_Column');
+    await pause(CONTACT_POLL_MS);
+  }
   return { nodes, ...contactDetail(nodes) };
 }
 
