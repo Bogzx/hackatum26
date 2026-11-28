@@ -87,3 +87,34 @@ def test_one_name_or_firm_string_is_private_in_one_slot_and_harmless_in_another(
 def test_same_seed_gives_the_same_screens():
     for name in NAMES:
         assert json.dumps(build(name, 6, "en")) == json.dumps(build(name, 6, "en"))
+
+
+RELATIVE = ("today", "yesterday", "tomorrow", "now", "just now", "heute", "gestern", "morgen", "jetzt", "dzisiaj",
+            "dziś", "wczoraj", "jutro", "teraz", "今天", "昨天", "明天")
+WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "montag", "dienstag",
+            "mittwoch", "donnerstag", "freitag", "samstag", "sonntag", "poniedziałek", "wtorek", "środa",
+            "czwartek", "piątek", "sobota", "niedziela")
+
+
+def test_a_date_label_never_covers_a_relative_word_or_a_weekday_header():
+    # Labelling rules: relative words and weekday names are not DATE; labelling them teaches hiding chrome.
+    for lang in ("en", "de", "pl"):
+        for name in NAMES:
+            for s in build(name, 200, lang):
+                for typ, piece in pieces(s):
+                    if typ == "DATE":
+                        low = piece.lower()
+                        assert not low.startswith(RELATIVE), (name, piece)
+                        assert not any(day in low for day in WEEKDAYS), (name, piece)
+
+
+def test_the_system_clock_and_todays_date_header_carry_no_label():
+    # The phone's own clock and date are chrome. These screens draw them directly under the root or status bar.
+    for lang in ("en", "de", "pl"):
+        for name in ("oh_lock_screen", "oh_launcher_home", "oh_notification_shade", "oh_quick_settings"):
+            for s in build(name, 200, lang):
+                bars = {n["id"] for n in s["nodes"] if n["role"] in ("WindowScene", "Flex")}
+                for v in s["values"]:
+                    n = s["nodes"][v["node"]]
+                    if v["type"] == "DATE":
+                        assert n["parent"] != 0 and n["parent"] not in bars, (name, n)

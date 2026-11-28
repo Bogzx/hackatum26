@@ -5,7 +5,8 @@ and the note list, editor and category picker. EN first, DE and PL.
 Labels come from the slot's meaning. A sender, the person in a note title, a message or an event, and the owner part
 of a device or network name are labelled. App, folder, tile and category labels, system titles and buttons are not,
 even when built like a name: `lookalike` fills such slots with strings that were personal a few screens earlier.
-Times and dates are labelled as the other families label them; the status bar's clock and battery are system chrome.
+Times and dates of the user's own items are DATE, without a relative word before them ("Today 07:08" labels the
+time only). The phone's clock, today's date header and the battery are system chrome.
 
 Synthetic data only.
 """
@@ -295,8 +296,9 @@ def note_title(g: Gen) -> Text:
 def note_date(g: Gen) -> Text:
     k = g.r.random()
     if k < 0.5:
-        return text(("DATE", tr(g, g.r.choice(["Today", "Yesterday", "今天"]), g.r.choice(["Heute", "Gestern"]),
-                                g.r.choice(["Dzisiaj", "Wczoraj"])) + " " + g.time()))
+        day = tr(g, g.r.choice(["Today", "Yesterday", "今天"]), g.r.choice(["Heute", "Gestern"]),
+                 g.r.choice(["Dzisiaj", "Wczoraj"]))
+        return text(day + " ", ("DATE", g.time()))
     if k < 0.75:
         year, month, day = g.r.randint(2022, 2026), g.r.randint(1, 12), g.r.randint(1, 28)
         return text(("DATE", f"{year}年{month:02d}月{day:02d}日 {g.time()}"))
@@ -406,7 +408,7 @@ def notification(g: Gen, s: Screen, parent: int) -> None:
 def notification_shade(g: Gen) -> Screen:
     s = Screen("train.oh.systemui")
     status_bar(g, s)
-    s.add("Text", text(("DATE", long_date(g))), h=40)
+    s.add("Text", long_date(g), h=40)
     if g.r.random() < 0.4:
         tile_grid(g, s, some(g, "tiles", 4, 4))
     head = some(g, "shade", 2, 3)
@@ -425,7 +427,7 @@ def quick_settings(g: Gen) -> Screen:
     s = Screen("train.oh.systemui")
     status_bar(g, s)
     s.add("Text", ("" if g.r.random() < 0.5 else tr(g, "Control panel", "Kontrollzentrum", "Centrum sterowania"))
-          or text(("DATE", long_date(g))), h=48)
+          or long_date(g), h=48)
     for label in g.r.sample(["WLAN", "Bluetooth", "Hotspot"], g.r.randint(1, 3)):
         row = s.row(0, h=112)
         s.add("SymbolGlyph", "", row, x=48, w=48, h=48, advance=False)
@@ -450,8 +452,8 @@ def lock_screen(g: Gen) -> Screen:
     s = Screen("train.oh.systemui")
     status_bar(g, s)
     s.y = 160
-    s.add("Text", text(("DATE", g.time())), h=120)
-    s.add("Text", text(("DATE", long_date(g))), h=40)
+    s.add("Text", g.time(), h=120)
+    s.add("Text", long_date(g), h=40)
     if g.r.random() < 0.35:
         k = g.r.random()
         found = tr(g, "If found, call ", "Fundsache? Bitte anrufen: ", "Znalazco, zadzwoń: ")
@@ -489,7 +491,7 @@ def launcher_home(g: Gen) -> Screen:
     k = g.r.random()
     if k < 0.3:  # calendar widget
         card = s.add("Column", "", flags=["clickable"], h=0, advance=False)
-        s.add("Text", text(("DATE", long_date(g))), card, h=40)
+        s.add("Text", long_date(g), card, h=40)
         for _ in range(g.r.randint(1, 3)):
             ev = (text(tr(g, "Lunch with ", "Mittagessen mit ", "Obiad z "), ("NAME", person(g)))
                   if g.r.random() < 0.55 else text(word(g, "note_titles")))
@@ -502,7 +504,7 @@ def launcher_home(g: Gen) -> Screen:
             s.add("Text", text(("NAME", _remember(g, g.given()))), card, x=32 + i * 168, w=152, h=40, advance=False)
         s.y += 56
     elif k < 0.65:  # clock and weather widget: a city on a widget is nobody's address
-        s.add("Text", text(("DATE", g.time())), h=96)
+        s.add("Text", g.time(), h=96)
         s.add("Text", g.r.choice(["Berlin", "Munich", "Warsaw", "London", "Helsinki"])
               + f" {g.r.randint(-5, 30)}°", h=40)
     grid = s.add("Grid", "", flags=["scrollable"], h=0, advance=False)
