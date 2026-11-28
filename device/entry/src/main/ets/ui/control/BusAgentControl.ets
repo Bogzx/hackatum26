@@ -1,3 +1,4 @@
+import { commonEventManager } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { EVENT_TO_EXT, EVENT_TO_UI, publish, subscribe } from '../../bus/Bus';
 import { AgentControl, AgentListener, Unsubscribe } from './AgentControl';
@@ -12,10 +13,15 @@ const EVENT_KINDS: string[] = ['progress', 'ask', 'approval', 'refusal', 'finish
 export class BusAgentControl implements AgentControl {
   private listeners: AgentListener[] = [];
   private ready: Promise<boolean>;
+  // Held for as long as the control lives: a subscriber nothing refers to is collected and stops receiving.
+  private subscriber: commonEventManager.CommonEventSubscriber | undefined = undefined;
 
   constructor() {
-    this.ready = subscribe(EVENT_TO_UI, (data: string) => this.receive(data)).then(() => true)
-      .catch((e: Error) => {
+    this.ready = subscribe(EVENT_TO_UI, (data: string) => this.receive(data))
+      .then((subscriber: commonEventManager.CommonEventSubscriber) => {
+        this.subscriber = subscriber;
+        return true;
+      }).catch((e: Error) => {
         hilog.error(DOMAIN, TAG, 'subscribe failed %{public}s', JSON.stringify(e));
         return false;
       });
