@@ -20,6 +20,7 @@ groceries grocery transit utilities dining subscription subscriptions wallet cas
 deposits withdrawal overdraft subtotal payees digits heating hall
 folder folders subtract minus equals multiply divide scan
 dial dials dialed dialled dialing dialling redial mute unmute swipe torch accessibility biometrics
+mc html rawfile geotag lend lending borrow
 plumber plumbers electrician electricians locksmith handyman mechanic babysitter cleaner cleaners gardener roofer
 decorator neighbour neighbours neighbor neighbors flatmate flatmates housemate roommate roommates coworker coworkers
 colleague colleagues classmate landlady caretaker janitor vet dentist physio physiotherapist hairdresser tutor

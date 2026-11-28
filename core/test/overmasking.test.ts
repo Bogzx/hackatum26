@@ -286,6 +286,17 @@ describe('stock app chrome', () => {
       'and vibrations. You can change this in Settings.');
   });
 
+  it('stock screen words outside the frequency lists stay readable: a calculator key, a web view, camera help', () => {
+    for (const t of ['MC', 'resource:/RAWFILE/editor.html', 'Allow location access so Camera can geotag your photos']) {
+      expect(maskText(t, new Vault(), words, origin)).toBe(t);
+    }
+  });
+
+  it('a request to lend or borrow money keeps its verb, and the amount stays masked', () => {
+    const out = maskText('Can you lend me 640.00 EUR? I could borrow it elsewhere, but lending is easier', new Vault(), words, origin);
+    expect(out).toMatch(/^Can you lend me <AMOUNT_\d+>\? I could borrow it elsewhere, but lending is easier$/);
+  });
+
   it('surnames the stock apps also use as words stay masked in a message', () => {
     for (const name of ['Mark', 'Green', 'White', 'Lane']) {
       expect(maskText('ask ' + name + ' about the keys', new Vault(), words, origin)).not.toContain(name);
