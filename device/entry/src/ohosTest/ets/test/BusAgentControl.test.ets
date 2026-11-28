@@ -182,6 +182,22 @@ export default function busAgentControlTest() {
       expect(session.result?.detail).assertEqual('The agent says: sent');
     });
 
+    // On the Mate the agent runs under the UiTest runner, with no accessibility service and no setup app, so the card
+    // must not send the owner to switch one on.
+    it('does_not_blame_the_accessibility_service_when_the_agent_does_not_answer', 0, () => {
+      const session = new AgentSession();
+      session.connect(new QuietControl(), new FakeGatewayProbe(true));
+      session.task = 'open settings';
+      session.gateway = 'reachable';
+      session.start();
+      session.agentSilent();
+      expect(session.result?.kind).assertEqual('no_agent');
+      expect(session.result?.detail).assertEqual(Strings.agentNotRunning); // the silent-agent card, not 'not delivered'
+      const text = (session.result?.title ?? '') + ' ' + (session.result?.detail ?? '');
+      expect(text.indexOf('accessibility')).assertEqual(-1);
+      expect(text.indexOf('setup app')).assertEqual(-1);
+    });
+
     // The product is called House Rules on the phone; the code and bundle names keep the old name.
     it('names_house_rules_and_not_blindfold_on_the_screens_and_the_result_card', 0, () => {
       const shown: string[] = [Strings.houseOn, Strings.houseOff, Strings.blindfold, Strings.runningOn,

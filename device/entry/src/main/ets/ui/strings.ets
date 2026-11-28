@@ -6,6 +6,7 @@ export class Strings {
   static readonly switchNextTask: string = 'A change applies to the next task';
   static readonly vault: string = 'Vault';
   static readonly open: string = 'Open';
+  static readonly agentNotRunning: string = "The phone's agent service is not running. Start it, then try again.";
   static readonly thisTask: string = 'This task';
   static readonly taskRunning: string = 'A task is running';
   static readonly noTaskYet: string = 'No task yet';
