@@ -294,6 +294,11 @@ h1 {
   color: var(--success);
 }
 
+.tag.approved {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
 .tag.on {
   background: var(--handle-soft);
   color: var(--handle);
@@ -439,6 +444,11 @@ h1 {
 .outcome.refused {
   background: var(--success-soft);
   color: var(--success);
+}
+
+.outcome.approved {
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .outcome.problem {

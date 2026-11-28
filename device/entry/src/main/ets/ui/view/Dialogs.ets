@@ -1,5 +1,5 @@
 import { ApprovalMessage, AskMessage } from '../control/Protocol';
-import { approvalTitle, fieldName } from '../session/Describe';
+import { approvalTitle, intoField } from '../session/Describe';
 import { agentSession, AgentSession } from '../session/AgentSession';
 import { Strings } from '../strings';
 import { Theme } from './Theme';
@@ -72,9 +72,7 @@ export struct ApprovalDialog {
       return '';
     }
     const request = (this.session.approval as ApprovalMessage).request;
-    const label = request.fieldLabel.length > 0 ? `"${request.fieldLabel}", ${fieldName(request.fieldKind)}` :
-    fieldName(request.fieldKind);
-    return label;
+    return intoField(request.fieldLabel, request.fieldKind);
   }
 
   private app(): string {

@@ -16,14 +16,11 @@ magick -size 600x760 xc:'#FFFFFF' \
   -font "$BOLD" -pointsize 44 -fill '#151A2D' -annotate +24+120 'INVOICE' \
   -font "$REG" -pointsize 28 -fill '#535A70' -annotate +24+162 'Rent December 2026' \
   -fill '#D4D7E1' -draw 'rectangle 24,188 576,190' \
-  -font "$REG" -pointsize 26 -fill '#535A70' -annotate +24+236 'Recipient' \
-  -font "$BOLD" -pointsize 40 -fill '#151A2D' -annotate +24+280 'Lukas Brandt' \
-  -font "$REG" -pointsize 26 -fill '#535A70' -annotate +24+336 'IBAN' \
-  -font "$BOLD" -pointsize 38 -fill '#151A2D' -annotate +24+380 'DE14 3704 0044 7110 6658 03' \
-  -font "$REG" -pointsize 26 -fill '#535A70' -annotate +24+436 'Amount due' \
-  -font "$BOLD" -pointsize 40 -fill '#151A2D' -annotate +24+480 '920.00 EUR' \
-  -font "$REG" -pointsize 26 -fill '#535A70' -annotate +24+536 'Reference' \
-  -font "$BOLD" -pointsize 40 -fill '#151A2D' -annotate +24+580 'Rent Dec' \
+  -font "$BOLD" -pointsize 38 -fill '#151A2D' -annotate +24+250 'Recipient: Lukas Brandt' \
+  -font "$REG" -pointsize 26 -fill '#535A70' -annotate +24+320 'IBAN' \
+  -font "$BOLD" -pointsize 38 -fill '#151A2D' -annotate +24+366 'DE14 3704 0044 7110 6658 03' \
+  -font "$BOLD" -pointsize 38 -fill '#151A2D' -annotate +24+450 'Amount due: 920.00 EUR' \
+  -font "$REG" -pointsize 30 -fill '#151A2D' -annotate +24+530 'Reference: Rent Dec' \
   -fill '#D4D7E1' -draw 'rectangle 24,630 576,632' \
   -font "$REG" -pointsize 24 -fill '#535A70' -annotate +24+680 'Not a real invoice. Demo data only.' \
   -fill none -stroke '#D4D7E1' -strokewidth 2 -draw 'rectangle 1,1 598,758' \

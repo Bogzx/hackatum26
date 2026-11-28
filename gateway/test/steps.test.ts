@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { alignSteps, appName, comparePair, handleSources, handleTypes, outcomeNote, refusedSteps, layoutScreen, matchedIn, nodeLabel, screenBounds, sessionName, sessionStart, shownText, splitNotes, switchState } from '../public/steps.js';
+import { alignSteps, appName, approvedOnPhone, approvedSteps, comparePair, handleSources, handleTypes, outcomeNote, refusedSteps, layoutScreen, matchedIn, nodeLabel, screenBounds, sessionName, sessionStart, shownText, splitNotes, switchState } from '../public/steps.js';
 
 // Screens cut from real emulator runs (Blindfold on): the home screen, the chat list, the bank's empty form and
 // three Settings screens, and the first records of a recorded session.
@@ -410,6 +410,28 @@ describe('refusedSteps', () => {
 
   it('counts none in a run where every action went through', () => {
     expect(refusedSteps(session('pay-invoice-on.jsonl'))).toBe(0);
+  });
+});
+
+// A recorded scripted run of "write a note: meet Ana at Lindenstrasse 12, 10969 Berlin" on the emulator (main with
+// core's approved note): the owner approved typing the address handles into the note at step 3.
+describe('approvedSteps', () => {
+  it('counts the step the owner approved on the phone, so the panel shows the phone asked before typing', () => {
+    expect(approvedSteps(session('notepad-approved-on.jsonl'))).toEqual([3]);
+  });
+
+  it('counts no approval in a run whose steps were refused or needed no question', () => {
+    expect(approvedSteps(session('injection-refused.jsonl'))).toEqual([]);
+    expect(approvedSteps(session('pay-invoice-on.jsonl'))).toEqual([]);
+  });
+
+  it('marks only the approved step of the run as approved on the phone, not the steps around it', () => {
+    const records = session('notepad-approved-on.jsonl') as Array<{ kind: string; received?: string }>;
+    const history = records
+      .filter((r) => r.kind === 'request')
+      .flatMap((r) => JSON.parse(r.received ?? '{}').history as Array<{ step: number; outcome: string; note: string }>);
+    expect(approvedOnPhone(history.find((h) => h.step === 3))).toBe(true);
+    expect(approvedOnPhone(history.find((h) => h.step === 2))).toBe(false);
   });
 });
 
