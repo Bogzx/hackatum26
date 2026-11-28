@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # The bake-off row of one E6 run (on the pod): devpairs-v2 pairwise accuracy with 95% CI, realdev at the floor's
 # matched harmless budget (masker's scorer), held-out-family AUC, bytes and ms per candidate (export.json).
-# Usage: e6_row.sh <run dir> [<budget, default 105 = floor 88 at f1b50e2 + 17>] [<repo dir>]
+# Usage: e6_row.sh <run dir> [<budget, default 68 = floor 51 at d13af77 + 17>] [<repo dir>]
 set -euo pipefail
 RUN=${1:?run dir}
-BUDGET=${2:-105}
-REPO=${3:-/workspace/d2-e6/repo}
+BUDGET=${2:-68}
+REPO=${3:-/workspace/d2-e6/repo2}
 PY=${PY:-/root/d2/venv/bin/python}
 export PATH=/workspace/node/bin:$PATH
 NAME=$(basename "$RUN")
@@ -13,7 +13,7 @@ cd "$REPO/ml/model/py"
 $PY pairs_score.py --pairs /workspace/d2-e6/devpairs-v2/pairs.jsonl --pred "$NAME=$RUN/devpairs-pred.jsonl" \
   | grep -E "\| (all|kind=node|range=S) \|"
 (cd "$REPO/eval" && npm run -s realdev:score -- --pred "$NAME=$RUN/realdev-pred.jsonl" --budget "$BUDGET" \
-  | grep -E "budget|floor \+.*matched" && npx tsx ../ml/model/js/src/e6-matched.ts realdev "$RUN/realdev-pred.jsonl" "$BUDGET")
+  | grep -E "budget|floor|$NAME" && npx tsx ../ml/model/js/src/e6-matched.ts realdev "$RUN/realdev-pred.jsonl" "$BUDGET")
 $PY - "$RUN" <<'PY'
 import json, sys
 from pathlib import Path

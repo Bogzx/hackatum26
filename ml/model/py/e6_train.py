@@ -106,7 +106,7 @@ def links(meta: list[dict], y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
             j = where.get((s[:-1] + "b", m["node"], m["start"], m["word"]))
             if j is not None and y[i] != y[j]:
                 pairs.append((i, j) if y[i] == 1 else (j, i))
-        elif m.get("twin_of"):
+        elif m.get("twin_of") and not s.endswith("~lookup"):  # a flat lookup variant renumbers node ids
             j = where.get((m["twin_of"], m["node"], m["start"], m["word"]))
             if j is not None:
                 twins.append((j, i))
