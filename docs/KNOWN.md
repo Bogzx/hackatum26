@@ -28,6 +28,7 @@ Rules reads and operates the screen on the Oniro emulator does not work there.
   the two permissions the setup helper needs.
 - The phone's Settings offer no way to turn on a third-party accessibility service, and Huawei's API reference says of
   the calls our extension uses that the capabilities are "no longer available in the system".
+- On 2026-11-28 the Huawei mentors confirmed that nothing can be done about this at the event.
 
 On the Mate the route is a UiTest runner instead: the agent loop runs inside the agent's test package, started from a
 laptop with `scripts/phone-runner.sh` (`aa test`), and masking still happens on the phone. It differs from the
@@ -84,9 +85,10 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
   system's caller uid is root (0) or the shell (2000) (#120). Any process running as root or shell can still do this;
   on a device that means someone with `hdc` access.
 - On a [frozen test set](../eval/testset/README.md) of synthetic private values on real Oniro screens (308 text nodes,
-  55 screens, 10 apps), the rule and word-list masker let through 22 of 179 values at the freeze (#123). After #142 and
-  #161 it lets through 12 of 179, 7 of them among the 26 names made of common words, and hides 79 of 584 harmless words
-  (13.5%; `npm run testset:score` on `59f3862`).
+  55 screens, 10 apps), the rule and word-list masker let through 22 of 179 values at the freeze (#123). On `main` at
+  `ea66cca` it lets through 12 of 179, 7 of them among the 26 names made of common words, and hides 64 of 584 harmless
+  words (11.0%; `npm run testset:score`). On realdev, a hand-labelled development set of real screens, it lets through
+  4 of 76 and hides 84 of 571 (14.7%; `npm run realdev:score`).
 - The first app a value is typed into is trusted by the kind of field alone. If the model opens some other app with an
   IBAN field before the bank, the IBAN is typed there without asking, and only the bank then asks. The code review
   raised this and it is still open.

@@ -18,7 +18,8 @@ Replace this file, don't append to it. Keep it under 150 lines. History lives in
 
 ## State
 
-- Frozen test set on `59f3862`: 12 of 179 values leaked, 79 of 584 harmless words hidden.
+- Masker (rules only) on `ea66cca`: frozen set 12 of 179 values leaked, 64 of 584 harmless words hidden; realdev 4 of
+  76 leaked, 84 of 571 hidden.
 - Emulator through the UiTest runner (`--source lookup`): golden 1, 3 and 7 passed scripted on `4e68747`; live on
   `035a409` golden 7 and 1 passed and golden 3 was inconclusive (the test driver's fetch failed).
 - Emulator through the extension: golden 1-6 passed together scripted on #192's branch.
