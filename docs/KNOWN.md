@@ -14,8 +14,6 @@ release with prebuilt HAPs is published.
 Being built, not on `main`:
 
 - Golden path 8, a dinner invitation into the Mate's stock Calendar.
-- Filling a form from the fields of a photographed document in the app: the field extraction is in `core` (#302) and a
-  Demo Check-in app exists (#303), but the phone app has no screen to add a photo.
 
 Partly built:
 
@@ -198,6 +196,8 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
   right column, which a live model gets wrong easily. The Mate's day column does not wrap: below the month's last day
   it shows empty rows. Golden path 8 runs only on the Mate (the emulator has no calendar); its host e2e uses the
   Mate's real Calendar dumps, with the states after a picker tap and after OK derived from them, not captured.
+- Filling a form from a photographed document (golden path 9, "Add from photo", #340 and #408) is on `main` and passed
+  on the emulator at `9c22768`, scripted and with the live model. It has not been run on the Mate.
 - On the Mate, alarm requests fail: the save icon on the Clock sheet has no label, the read of the covered list is
   wrong, and setting a time takes about 11 picker taps. Settings rows under a see-through title bar could not be tapped
   before the "tap changed nothing" fix (#412, on `main`); a build without it still has the problem.
