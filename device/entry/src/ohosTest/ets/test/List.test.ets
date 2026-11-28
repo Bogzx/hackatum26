@@ -24,6 +24,7 @@ import touchGuardTest from './TouchGuard.test';
 import userChannelForegroundTest from './UserChannelForeground.test';
 import wantCommandTest from './WantCommand.test';
 import webViewHintTest from './WebViewHint.test';
+import uiTestScreenTest from './UiTestScreen.test';
 
 export default function testsuite() {
   agentTest();
@@ -54,4 +55,5 @@ export default function testsuite() {
   piiDetectorTest();
   piiEncodeGoldenTest();
   webViewHintTest();
+  uiTestScreenTest();
 }
