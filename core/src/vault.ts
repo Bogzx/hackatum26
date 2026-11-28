@@ -148,9 +148,30 @@ function normalize(type: ValueType, value: string): string {
       return (value.trim().charAt(0) === '+' ? '+' : '') + digitsOf(value);
     case 'EMAIL':
     case 'TEXT':
-    case 'URL':
       return value.toLowerCase();
+    case 'URL':
+      return urlKey(value);
     default:
       return value;
   }
+}
+
+const URL_SCHEME_PREFIX = '^[A-Za-z][A-Za-z0-9+.-]*://';
+
+// Scheme and host are case-insensitive; user info, path, query and fragment are kept exactly, since
+// "/Invoice/A" and "/invoice/a" can be different resources.
+function urlKey(value: string): string {
+  const m = new RegExp(URL_SCHEME_PREFIX).exec(value);
+  const schemeEnd = m === null ? 0 : m[0].length;
+  let end = value.length;
+  for (const sep of ['/', '?', '#']) {
+    const k = value.indexOf(sep, schemeEnd);
+    if (k >= 0 && k < end) {
+      end = k;
+    }
+  }
+  const hostStart = value.lastIndexOf('@', end - 1) + 1;
+  const start = hostStart > schemeEnd ? hostStart : schemeEnd;
+  return value.substring(0, schemeEnd).toLowerCase() + value.substring(schemeEnd, start) +
+    value.substring(start, end).toLowerCase() + value.substring(end);
 }
