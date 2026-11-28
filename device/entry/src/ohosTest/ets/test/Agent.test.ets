@@ -3,7 +3,9 @@ import { hilog } from '@kit.PerformanceAnalysisKit';
 import { abilityDelegatorRegistry } from '@kit.TestKit';
 import { Want } from '@kit.AbilityKit';
 import { commonEventManager } from '@kit.BasicServicesKit';
-import { ActionOutcome, DeviceAction, ObserveResult, RawNode, RawScreen } from 'blindfold_core';
+import {
+  ActionOutcome, DeviceAction, FinishedMessage, ObserveError, ObserveResult, RawNode, RawScreen, StartCommand, TaskPlannerError
+} from 'blindfold_core';
 import { EVENT_TO_EXT, EVENT_TO_UI, publish, subscribe, unsubscribe } from '../../../main/ets/bus/Bus';
 import { DebugCommand, DebugReply } from '../../../main/ets/bus/Messages';
 
@@ -13,6 +15,10 @@ import { DebugCommand, DebugReply } from '../../../main/ets/bus/Messages';
 const HELPER = 'org.blindfold.helper';
 const CHAT = 'org.blindfold.fixture.chat';
 const CHAT_LABEL = 'Demo Chat';
+const AGENT = 'org.blindfold.agent';
+// Nothing listens on this host port, so the gateway is unreachable.
+const DEAD_GATEWAY = 'http://10.0.2.2:9';
+const TASK_MS = 40000;
 const REPLY_MS = 4000;
 
 function sleep(ms: number): Promise<void> {
@@ -45,6 +51,30 @@ async function debugCommand(cmd: string, app: string, action: DeviceAction | und
       });
     });
     return await reply;
+  } finally {
+    if (sub !== undefined) {
+      unsubscribe(sub);
+    }
+  }
+}
+
+// Starts a task over the bus and waits for its finished event (undefined after TASK_MS).
+async function runTaskOverBus(start: StartCommand): Promise<FinishedMessage | undefined> {
+  let sub: commonEventManager.CommonEventSubscriber | undefined = undefined;
+  try {
+    const finished = new Promise<FinishedMessage | undefined>((resolve) => {
+      setTimeout(() => resolve(undefined), TASK_MS);
+      subscribe(EVENT_TO_UI, (data: string) => {
+        const m = JSON.parse(data) as FinishedMessage;
+        if (m.kind === 'finished') {
+          resolve(m);
+        }
+      }).then((s: commonEventManager.CommonEventSubscriber) => {
+        sub = s;
+        publish(EVENT_TO_EXT, JSON.stringify(start));
+      });
+    });
+    return await finished;
   } finally {
     if (sub !== undefined) {
       unsubscribe(sub);
@@ -164,6 +194,43 @@ export default function agentTest() {
       const tap: DeviceAction = { type: 'tap', target: (icon as RawNode).id };
       expect((await perform(tap))?.kind).assertEqual('ok');
       expect((await observeApp(CHAT)) !== undefined).assertTrue();
+    })
+
+    it('a_node_that_vanished_after_observe_is_not_found_and_nothing_is_touched', 0, async () => {
+      await startApp(CHAT);
+      const list = await observeApp(CHAT);
+      expect(list !== undefined).assertTrue();
+      const s = list as RawScreen;
+      const landlord = clickableAncestor(s, byText(s, 'Landlord') as RawNode) as RawNode;
+      const other = s.nodes.find((n: RawNode) => n.flags.indexOf('clickable') >= 0 && n.id !== landlord.id);
+      expect(other !== undefined).assertTrue();
+      const open: DeviceAction = { type: 'tap', target: landlord.id };
+      expect((await perform(open))?.kind).assertEqual('ok');
+      await sleep(800);
+      // No observe in between: the other row's id still refers to the list, which is gone now.
+      const stale: DeviceAction = { type: 'tap', target: (other as RawNode).id };
+      expect((await perform(stale))?.kind).assertEqual('not_found');
+      const still = await observeApp(CHAT);
+      expect(still !== undefined && byText(still as RawScreen, 'Landlord') !== undefined).assertTrue();
+      expect((still as RawScreen).nodes.some((n: RawNode) => n.flags.indexOf('editable') >= 0)).assertTrue();
+    })
+
+    it('the_agents_own_window_is_never_read', 0, async () => {
+      const want: Want = { bundleName: AGENT, abilityName: 'EntryAbility' };
+      await abilityDelegatorRegistry.getAbilityDelegator().startAbility(want);
+      await sleep(1500);
+      const r = await observe();
+      expect(r !== undefined && r.kind === 'error').assertTrue();
+      expect((r as ObserveError).code).assertEqual('no_window');
+    })
+
+    it('an_unreachable_gateway_ends_the_task_as_planner_error_unavailable', 0, async () => {
+      const start: StartCommand = { kind: 'start', task: 'open the chat', blindfold: 'on', gateway: DEAD_GATEWAY };
+      const finished = await runTaskOverBus(start);
+      expect(finished !== undefined).assertTrue();
+      const result = (finished as FinishedMessage).result;
+      expect(result.kind).assertEqual('planner_error');
+      expect((result as TaskPlannerError).code).assertEqual('unavailable');
     })
 
     it('tap_opens_the_tapped_conversation_and_back_returns', 0, async () => {
