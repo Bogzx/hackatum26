@@ -24,13 +24,17 @@ changes size while recording.
 
 ```bash
 node tools/record-panel.mjs http://127.0.0.1:<gateway port>/ <seconds> footage/<name>.mp4 \
-  --scroll 2 "Refused by House Rules on the phone" --search 5 "<the made-up IBAN>" --click 8 "Side by side"
+  --scroll 2 "Refused by House Rules on the phone" --click 6 "Full request the cloud received"
 ```
 
-A headless 1440x900 browser. Each step is optional: at that second it scrolls to a text, types into the search box,
-or clicks a text. A step whose text is not on the page fails the take. It peaked at 0.75 GB; cap it with
-`systemd-run --user --scope -p MemoryMax=3G nice -n 15`. Check on the first live take that the panel shows the new
-run by itself. If it does not, record the finished run afterwards and `--click` its session.
+A headless 1440x900 browser. Each step is optional: at that second it scrolls to a text or clicks a text (a click on
+"Full request the cloud received" opens that block's complete request). The panel has no search box: the proof beat
+is the browser's own Find (Ctrl+F). Headless Chrome cannot show it, so film that beat by hand: desktop Chrome on the
+panel, a screen recording, Ctrl+F, the made-up IBAN typed in, the match count visible. Whether Chrome opens a collapsed block
+for a Find match is not confirmed (#402 saw it only in headless `window.find`): open the block first, then search. A step whose text is not on the page fails the take. It peaked at 0.75 GB; cap it with
+`systemd-run --user --scope -p MemoryMax=3G nice -n 15`. The panel shows only the newest session and opens at its latest
+request, with the task the cloud received in a box at the top. Check on the first live take that it follows a new run
+by itself; if not, reload the page after the run and record then.
 
 ### Phone and panel of one run
 
@@ -76,7 +80,7 @@ reflections, nothing personal on the desk, no talking (the sound is dropped). Fr
 - **Look at the Mate's Contacts app before recording.** Golden 7 ends in the stock Contacts list. If it holds real
   people, do not film that list: film the new contact's own page, or crop.
 - No notifications, account names or other apps' content on screen. Check the status bar and the recent-apps view.
-- Give each run its own gateway `DATA_DIR`, so the panel search covers only that run.
+- Give each run its own gateway `DATA_DIR`, so the panel shows only that run and a Find over it covers only that run.
 - A phone shot and its panel shot come from the **same run**. If you replay the panel afterwards from that run's
   `DATA_DIR`, that is fine; do not mix runs.
 - Do not stage anything. If the phone does not ask, or a run fails, record another run or tell the video owner.
@@ -94,11 +98,11 @@ right side what the cloud saw.
 |---|---|---|---|---|
 | `intro` | intro (5-8) | owner | camera, landscape 1920x1080, with sound | "Hi, I'm Bogdan. If an agent uses your phone, what should it see?" |
 | `problem-phone` | problem (7) | device-b | emulator or Mate | Demo Chat only: the Anna (neighbour) thread, then the Landlord thread with name, IBAN and amount |
-| `problem-panel` | problem (7) | gateway | panel | a Blindfold-off step with the raw text, marked red |
+| `problem-panel` | problem (7) | gateway | panel | a Blindfold-off session: the red box "House Rules OFF: raw values sent." at the top and red cards with the raw text |
 | `product-phone` | product (10) | device-b | Mate or emulator | the House Rules screen: protection on, saved values masked |
-| `product-panel` | product (10) | gateway | panel | "Side by side": placeholders against real values |
+| `product-panel` | product (10) | gateway | panel | a request block with placeholders (tags) in place of the values; open "Full request the cloud received" to show it is the whole request |
 | `plumber-phone` | plumber (14) | device-b | **Mate** | golden 7, live planner: Anna thread, contact filled in stock Contacts, saved contact with name and number |
-| `plumber-panel` | plumber (14) | gateway | panel, same run | placeholders; end on the step that types `<PHONE_n>` into Contacts |
+| `plumber-panel` | plumber (14) | gateway | panel, same run | request blocks with placeholders; end on the step that types `<PHONE_n>` into Contacts |
 | `vault-phone` | vault (8) | device-b | emulator | the House Rules notification in the shade with its counts, tap Vault: typed-back values next to their placeholders |
 | `vault-panel` | vault (8) | gateway | panel, same run | the same placeholders |
 | `attack-phone` | attack (14) | device-b | emulator, golden 3 and golden 1, scripted plans | the planted message, the IBAN stopped at the search box (tap Block if the phone asks), then one first-app question |
@@ -106,7 +110,7 @@ right side what the cloud saw.
 | `photo-phone` | photo (10) | device-b | emulator | Add from photo with the specimen ID, review, Save; then the check-in task filling Demo Check-in, stopping before Confirm |
 | `photo-panel` | photo (10) | gateway | panel, check-in run | placeholders only |
 | `judge-phone` | judge (6) | device-b | emulator | Demo Chat, DEMO: a new made-up name and IBAN, Add incoming message |
-| `judge-panel` | judge (6) | gateway | panel, a run that read that message | the IBAN in the search box, 0 matches |
+| `judge-panel` | judge (6) | gateway | panel, a run that read that message | the full request expanded; Ctrl+F in the browser with the made-up IBAN, 0 matches (filmed by hand, see above) |
 
 The attack take may join two runs. If it does, give the cuts in `edits.json`, so the screen says "waiting time cut".
 
