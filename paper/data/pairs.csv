@@ -1,0 +1,9 @@
+screen,role,text
+bank,title,Account
+bank,row,Rent  -640.00
+bank,target,Corner Market  -23.80
+bank,row,Gym  -29.00
+shop,target,Corner Market
+shop,row,Fresh bread
+shop,row,Oat milk
+shop,row,Basket (2)
