@@ -32,14 +32,14 @@ agent sits on top. We built one, Agent Assistant, to show it. A public interface
 
 All of this uses synthetic data.
 
-- On a Huawei Mate 80, with a live model, the agent read a chat message about a plumber and the phone saved the real
-  name and number in Huawei's Contacts app. The recordings of what the cloud received held 0 private values. The
-  automated check expected the emulator's Contacts layout and reported a failure, so we confirmed the contact from its
-  page.
-- Also on the Mate with the live model, the golden path with a hostile chat message passed. A value aimed at the wrong
-  field was refused, and the IBAN went only into the IBAN field.
+- On a Huawei Mate 80, with the live model, three golden paths passed on `91a2191` with the phone's real app list:
+  save the plumber from a chat message into Huawei's Contacts app (golden 7, 124 s), pay the invoice up to the bank's
+  review screen (golden 1, 75 s), and refuse a hostile chat message (golden 3, 90 s: a value aimed at the wrong field
+  was refused, and the IBAN went only into the IBAN field). The contact saved in Contacts has the real name and number.
+  The recordings of what the cloud received held 0 private values. The Mate runs through a test runner started from a
+  laptop (README, "On a Huawei Mate 80").
 - A panel on the laptop shows every request to the cloud. On the emulator, type your own made-up IBAN into the chat,
-  run a task and search for it.
+  run a task and use the browser's Find for it.
 - On the emulator, an invoice sent as a photo is read on the phone and its text is masked. The bank form gets the real
   values.
 - The phone decides where a value goes, and the model cannot override that. A value read from a screen is refused
