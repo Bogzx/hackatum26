@@ -94,8 +94,8 @@ export interface TaskDone {
 }
 
 // agent_gave_up: the planner chose `fail`. observe_failed: the screen could not be read twice in a row.
-// invalid_actions: three invalid actions in a row.
-export type TaskFailCause = 'agent_gave_up' | 'observe_failed' | 'invalid_actions';
+// invalid_actions: three invalid actions in a row. apps_unavailable: the installed apps could not be listed.
+export type TaskFailCause = 'agent_gave_up' | 'observe_failed' | 'invalid_actions' | 'apps_unavailable';
 
 export interface TaskFailed {
   kind: 'failed';
