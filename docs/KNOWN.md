@@ -28,8 +28,14 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
   the touch are still two operations, so the race is narrowed, not closed.
 - If the app cannot be reopened after you approve a value, the value is not typed, but the refusal wrongly says
   "the user did not approve" (#91).
-- One emulator run ended with `observe_failed: timeout`: both reads of the bank form exceeded the 4 s limit. A rerun
-  passed.
+- Screen reads can be slower than the agent's time budget on the emulator. After a cold start of Settings, and while
+  the dark theme is redrawn, element queries took 0.7-1.6 s each, so reads timed out and golden path 4 ended with
+  "could not read the screen" in about 1 of 3 runs. This is being fixed in #98. One earlier run also failed this way on
+  the bank form (both reads exceeded the 4 s limit); a rerun passed.
+- After a full on-device test run (`oniro-app test`), the system launcher (`com.ohos.sceneboard`) can restart while
+  the next task lists the apps, and the task ends with "apps unavailable". Run the golden paths before
+  `oniro-app test`, or start the task again.
+- The on-device `SettledRead` test failed in 1 of 3 full suite runs.
 
 ## Limits of the privacy boundary
 

@@ -118,7 +118,7 @@ The gateway runs on the demo laptop and binds to `127.0.0.1`. The emulator reach
 | Unit tests: masker, vault, sink policy, action validator, agent loop errors | `core/test/` | on `main`, run by CI |
 | Gateway tests: request validation, bad model output, timeouts, spend cap | `gateway/test/` | on `main`, run by CI |
 | Host end-to-end tests for the golden paths, with scripted plans and a check of the recordings for the synthetic invoice values and the values the masker finds, so not for a masker miss | `gateway/test/e2e/` (paths 1-3), `core/test/e2e.test.ts` (path 4) | on `main`, run by CI |
-| Golden paths on the emulator, scripted plans | `scripts/e2e-emulator.sh` | three rounds on main `15968f5`: paths 1-3 passed 3 of 3, path 4 2 of 3 (the check's Settings dump caught the lock screen; the agent's end screenshot shows Dark selected) |
+| Golden paths on the emulator, scripted plans | `scripts/e2e-emulator.sh` | three rounds on main `15968f5`: paths 1-3 passed 3 of 3, path 4 2 of 3 (the check's Settings dump caught the lock screen; the agent's end screenshot shows Dark selected). Three more on `f582a93`: paths 1-3 passed 3 of 3, path 4 2 of 3 (screen reads timed out after Settings opened) |
 | Live model against a simulated phone | `eval/` | numbers below |
 | Latency per step | timing lines added to a build | measured, [below](#latency-per-step) |
 
