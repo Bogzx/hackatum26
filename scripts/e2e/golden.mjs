@@ -398,16 +398,16 @@ export function wipesContacts(productName) {
 }
 
 /**
- * The driver's next step to delete `contact` in stock Contacts, from a read of all windows: 'delete' (the More menu
- * or the delete dialog shows Delete), 'more' (the contact's own page), 'wrong_contact' (another contact's page: the
- * driver stops rather than delete it), 'open' (a list or search shows it), 'search' (a list that does not show it,
+ * The driver's next step to delete `contact` in stock Contacts, from a read of all windows: 'wrong_contact' (another
+ * contact's page: the driver stops rather than delete it), 'delete' (the More menu or the delete dialog shows Delete
+ * over `contact`'s own page; a Delete over anything else is never tapped), 'more' (its page), 'open' (a list or search shows it), 'search' (a list that does not show it,
  * e.g. below the fold on the Mate), 'gone' (no contacts at all, or a search for its name shows none),
  * 'contacts_tab' or 'retry'.
  */
 export function contactDeleteStepOf(nodes, contact) {
-  if (nodes.some((n) => n.text === 'Delete')) return 'delete';
   const page = nodes.find((n) => n.id === 'ContactDetail_displayNameText');
-  if (page !== undefined) return page.text === contact.name ? 'more' : 'wrong_contact';
+  if (page !== undefined && page.text !== contact.name) return 'wrong_contact';
+  if (page !== undefined) return nodes.some((n) => n.text === 'Delete') ? 'delete' : 'more';
   const list = contactStepOf(nodes);
   if (list === 'contacts_tab') return 'contacts_tab';
   const field = nodes.find((n) => n.id === CONTACT_SEARCH);

@@ -342,6 +342,21 @@ test('the driver finds the contact to delete in the list, or searches for it whe
   assert.equal(contactDeleteStepOf(COLD_START, PLUMBER), 'retry');
 });
 
+// The real menu and dialog reads with the page underneath renamed to another contact: a Delete over someone
+// else's page (the owner's, on the Mate) is never tapped, and a Delete with no contact page under it neither.
+const OTHER_PAGE = (nodes) => nodes.map((n) => (n.id === 'ContactDetail_displayNameText' ? { ...n, text: 'Anna Novak' } : n));
+const NO_PAGE = (nodes) => nodes.filter((n) => n.id !== 'ContactDetail_displayNameText');
+
+test('a Delete shown over another contact\'s page is not tapped: the driver stops (stale_contact)', () => {
+  assert.equal(contactDeleteStepOf(OTHER_PAGE(DETAIL_MENU), PLUMBER), 'wrong_contact');
+  assert.equal(contactDeleteStepOf(OTHER_PAGE(DELETE_DIALOG), PLUMBER), 'wrong_contact');
+});
+
+test('a Delete with no contact page under it is not tapped', () => {
+  assert.notEqual(contactDeleteStepOf(NO_PAGE(DETAIL_MENU), PLUMBER), 'delete');
+  assert.notEqual(contactDeleteStepOf(NO_PAGE(DELETE_DIALOG), PLUMBER), 'delete');
+});
+
 test('a contact counts as gone only when an empty list or a search for its name shows it is not there', () => {
   assert.equal(contactDeleteStepOf(SEARCH_NONE, PLUMBER), 'gone');
   assert.equal(contactDeleteStepOf(NO_CONTACT, PLUMBER), 'gone');
