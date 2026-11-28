@@ -1,5 +1,7 @@
 // Turns an `oniro-app dump layout` JSON (test/fixtures, cut from the fixture apps and stock Settings on the
 // emulator) into the RawScreen the device's ScreenReader produces: depth-first ids, pixel bounds, contract flags.
+import { withKeyHints } from '../../src/keyhints';
+import { defaultWords } from '../../src/masker';
 import { RawNode, RawScreen } from '../../src/result';
 
 interface DumpNode {
@@ -33,6 +35,7 @@ const INPUTS = ['TextInput', 'TextArea', 'Search'];
 export function loadDump(dump: Dump): LoadedScreen {
   const nodes: RawNode[] = [];
   const ids = new Map<string, number>();
+  const keys = new Map<number, string>(); // node id -> the element's inspector key, as the device reads it
   const w = dump.display.width;
   const h = dump.display.height;
   const walk = (n: DumpNode, parent: number): void => {
@@ -55,11 +58,14 @@ export function loadDump(dump: Dump): LoadedScreen {
       flags,
       parent,
     });
-    if (n.id) ids.set(n.id, id);
+    if (n.id) {
+      ids.set(n.id, id);
+      keys.set(id, n.id);
+    }
     for (const c of n.children ?? []) walk(c, id);
   };
   walk(dump.tree, -1);
-  return { screen: { kind: 'ok', app: dump.tree.bundle ?? '', nodes }, ids };
+  return { screen: { kind: 'ok', app: dump.tree.bundle ?? '', nodes: withKeyHints(nodes, keys, defaultWords()) }, ids };
 }
 
 // A copy of a screen with one more text node appended under the root (e.g. a new chat message).

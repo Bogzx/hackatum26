@@ -6,13 +6,20 @@ import { FakeEcho, FakeScreenReader, FakeTransition } from '../../src/fakes/scre
 import { defaultWords } from '../../src/masker';
 import { ImageText, OwnerSecrets, PiiDetector, Planner } from '../../src/ports';
 import { Action, AppEntry, Blindfold, PlanErrorResponse, PlanRequest, PlanResponse, WireNode } from '../../src/wire';
-import { RawScreen, TaskResult } from '../../src/result';
+import { RawNode, RawScreen, TaskResult } from '../../src/result';
 import bankForm from '../fixtures/bank-form.json';
 import bankHome from '../fixtures/bank-home.json';
 import bankReview from '../fixtures/bank-review.json';
+import chatListAnna from '../fixtures/chat-list-anna.json';
 import chatList from '../fixtures/chat-list.json';
+import chatThreadAnna from '../fixtures/chat-thread-anna.json';
 import chatThreadPhoto from '../fixtures/chat-thread-photo.json';
 import chatThread from '../fixtures/chat-thread.json';
+import contactsDialer from '../fixtures/contacts-dialer.json';
+import contactsFormFilled from '../fixtures/contacts-form-filled.json';
+import contactsForm from '../fixtures/contacts-form.json';
+import contactsList from '../fixtures/contacts-list.json';
+import contactsSaved from '../fixtures/contacts-saved.json';
 import settingsDisplayDark from '../fixtures/settings-display-dark.json';
 import settingsDisplay from '../fixtures/settings-display.json';
 import settingsHome from '../fixtures/settings-home.json';
@@ -22,6 +29,7 @@ import { Dump, loadDump, LoadedScreen, withMessage } from './dump';
 export const CHAT = 'org.blindfold.fixture.chat';
 export const BANK = 'org.blindfold.fixture.bank';
 export const SETTINGS = 'com.ohos.settings';
+export const CONTACTS = 'com.ohos.contacts';
 
 export interface Phone {
   reader: FakeScreenReader;
@@ -130,6 +138,66 @@ export function settingsPhone(planner: Planner, opts: PhoneOptions = {}): Phone 
     { from: 'settings-home', action: 'back', target: -1, to: 'launcher' },
   ];
   return boot(planner, opts, screens, transitions, [[{ app: SETTINGS, label: 'Settings' }, 'settings-home']]);
+}
+
+// Demo Chat with Anna's message about the plumber, and stock Contacts cut from the emulator: the app opens on its
+// Phone tab -> the Contacts tab -> "+" opens the new-contact sheet -> "Phone number" adds the number field -> the
+// check mark saves and shows the contact. The sheet's fields show what was typed, the saved contact echoes them.
+export function contactsWorld(turns: PlannerTurn[], opts: PhoneOptions = {}): World {
+  const planner = new FakePlanner(turns);
+  return { ...contactsPhone(planner, opts), planner };
+}
+
+// The same chat and Contacts with any planner.
+export function contactsPhone(planner: Planner, opts: PhoneOptions = {}): Phone {
+  const screens = new Map<string, LoadedScreen>([
+    ['chat-list', loadDump(chatListAnna as Dump)],
+    ['chat-thread', loadDump(chatThreadAnna as Dump)],
+    ['contacts-dialer', loadDump(contactsDialer as Dump)],
+    ['contacts-list', loadDump(contactsList as Dump)],
+    ['contacts-form', loadDump(contactsForm as Dump)],
+    ['contacts-form-filled', loadDump(contactsFormFilled as Dump)],
+    ['contacts-saved', loadDump(contactsSaved as Dump)],
+  ]);
+  const id = (s: string, e: string) => screens.get(s)!.ids.get(e)!;
+  const tap = (from: string, element: string, to: string) => tapInside(screens, from, id(from, element), to);
+  // The tab bar's Contacts tab and the Name field have no element id.
+  const find = (s: string, pred: (n: RawNode) => boolean): number => screens.get(s)!.screen.nodes.find(pred)!.id;
+  const contactsTab = find('contacts-dialer', (n) => n.role === 'Column' && n.text === 'Contacts');
+  const name = find('contacts-form-filled', (n) => n.role === 'TextInput' && n.hint === 'Name');
+  const phoneField = id('contacts-form-filled', 'phone1');
+  const transitions: FakeTransition[] = [
+    ...tap('chat-list', 'conversation_anna', 'chat-thread'),
+    ...tap('chat-thread', 'back_button', 'chat-list'),
+    ...tapInside(screens, 'contacts-dialer', contactsTab, 'contacts-list'),
+    ...tap('contacts-list', 'contactList_contacts_titleGuideClick_btn', 'contacts-form'),
+    ...tap('contacts-form', 'phoneItemInitially', 'contacts-form-filled'),
+    ...tap('contacts-form', 'cancel_btn', 'contacts-list'),
+    ...tap('contacts-form-filled', 'cancel_btn', 'contacts-list'),
+    ...tap('contacts-form-filled', 'save_click_btn', 'contacts-saved'),
+    { from: 'chat-thread', action: 'back', target: -1, to: 'chat-list' },
+    { from: 'contacts-form', action: 'back', target: -1, to: 'contacts-list' },
+    { from: 'contacts-form-filled', action: 'back', target: -1, to: 'contacts-list' },
+    { from: 'contacts-saved', action: 'back', target: -1, to: 'contacts-list' },
+  ];
+  for (const s of ['chat-list', 'contacts-dialer', 'contacts-list']) {
+    transitions.push({ from: s, action: 'back', target: -1, to: 'launcher' });
+  }
+  const apps: [AppEntry, string][] = [
+    [{ app: CHAT, label: 'Demo Chat' }, 'chat-list'],
+    [{ app: CONTACTS, label: 'Contacts' }, 'contacts-dialer'],
+  ];
+  const savedName = id('contacts-saved', 'ContactDetail_displayNameText');
+  const savedPhone = find('contacts-saved', (n) => n.role === 'Text' && n.text.startsWith('+'));
+  const echo = (state: string, node: number, source: number): FakeEcho =>
+    ({ state, node, from: 'contacts-form-filled', source, render: (t) => t });
+  const echoes = [
+    echo('contacts-form-filled', name, name),
+    echo('contacts-form-filled', phoneField, phoneField),
+    echo('contacts-saved', savedName, name),
+    echo('contacts-saved', savedPhone, phoneField),
+  ];
+  return boot(planner, opts, screens, transitions, apps, echoes);
 }
 
 // A tap lands on the clickable element whichever of its descendants the planner names (a tap at the centre).

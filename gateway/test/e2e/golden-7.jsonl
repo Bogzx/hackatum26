@@ -1,0 +1,10 @@
+{"thought":"The recommendation is in the chat.","action":{"type":"open_app","app":"org.blindfold.fixture.chat"}}
+{"thought":"Open the conversation about the plumber.","action":{"type":"tap","target":{"text":"who fixed our"}}}
+{"thought":"The message has the plumber's name and number; open Contacts.","action":{"type":"open_app","app":"com.ohos.contacts"}}
+{"thought":"Go to the contacts list.","action":{"type":"tap","target":{"text":"Contacts","role":"Column"}}}
+{"thought":"Add a new contact.","action":{"type":"tap","target":{"hint":"title guide"}}}
+{"thought":"Open the phone number field.","action":{"type":"tap","target":{"text":"Phone number"}}}
+{"thought":"The plumber's name, from the message.","action":{"type":"type","target":{"hint":"Name"},"text":{"capture":": (<TEXT_[0-9]+>(?: <TEXT_[0-9]+>)*), <PHONE_[0-9]+>"}}}
+{"thought":"The plumber's number.","action":{"type":"type","target":{"hint":"Phone number"},"text":{"capture":": <TEXT_[0-9]+>(?: <TEXT_[0-9]+>)*, (<PHONE_[0-9]+>)"}}}
+{"thought":"Save the contact.","action":{"type":"tap","target":{"hint":"save"}}}
+{"thought":"The contact is saved.","action":{"type":"done","summary":"contact saved"}}
