@@ -504,7 +504,7 @@ def audit(root: Path, deadline: float | None = None, emit=None) -> list[Finding]
 
 def summarize(results):
     return ', '.join(f'{sum(r.status == status for r in results)} {status}'
-                     for status in ('OK', 'REGENERATED', 'DIFF', 'MISSING ROW', 'SKIP'))
+                     for status in ('OK', 'REGENERATED', 'DIFF', 'ERROR', 'MISSING ROW', 'SKIP'))
 
 
 def main():
@@ -517,7 +517,7 @@ def main():
     results = audit(args.root, time.monotonic() + args.budget,
                     emit=lambda r: print(' '.join(str(r).split()), flush=True))
     print(summarize(results))
-    return int(any(r.status in ('DIFF', 'MISSING ROW') for r in results))
+    return int(any(r.status in ('DIFF', 'ERROR', 'MISSING ROW') for r in results))
 
 
 if __name__ == '__main__':

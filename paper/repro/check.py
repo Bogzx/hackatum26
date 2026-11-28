@@ -47,6 +47,10 @@ class Mismatch(Exception):
     """Completed measurements disagree with the recorded evidence, rather than failing to run."""
 
 
+class CheckerError(Exception):
+    """Cached checker failure, retaining the original exception type and message."""
+
+
 @dataclass
 class Evidence:
     value: str
@@ -177,7 +181,7 @@ class Context:
         self.cache: dict[str, dict] = {}
         self.ready = False
         self._temporary = None
-        self.failed: dict[str, Skip | Mismatch] = {}
+        self.failed: dict[str, Skip | Mismatch | CheckerError] = {}
         self.e7_deadline = None
 
     def workspace(self) -> Path:
@@ -256,8 +260,8 @@ class Context:
             except Exception as exc:
                 # A failed build may have created directories. Never retry it in this
                 # workspace, and keep evidence mismatches distinct from checker errors.
-                failure = exc if isinstance(exc, (Skip, Mismatch)) else Skip(
-                    f'checker error in {key}: {type(exc).__name__}: {exc}')
+                failure = exc if isinstance(exc, (Skip, Mismatch, CheckerError)) else CheckerError(
+                    f'{type(exc).__name__}: {exc}')
                 self.failed[key] = failure
                 raise failure
         return self.cache[key]
@@ -1037,12 +1041,14 @@ def evaluate(row: Row, ctx: Context) -> Result:
         return Result(row, 'SKIP', str(exc))
     except Mismatch as exc:
         return Result(row, 'DIFF', f'expected {row.value!r}; {exc}')
+    except CheckerError as exc:
+        return Result(row, 'ERROR', str(exc))
     except Exception as exc:
-        return Result(row, 'SKIP', f'checker error: {type(exc).__name__}: {exc}')
+        return Result(row, 'ERROR', f'{type(exc).__name__}: {exc}')
 
 
 def summarize(results: list[Result]) -> str:
-    return ', '.join(f'{sum(r.status == status for r in results)} {status}' for status in ('OK', 'DIFF', 'SKIP'))
+    return ', '.join(f'{sum(r.status == status for r in results)} {status}' for status in ('OK', 'DIFF', 'ERROR', 'SKIP'))
 
 
 def main() -> int:
@@ -1060,10 +1066,14 @@ def main() -> int:
     # Figure and ledger jobs share one budget; neither can reset the other's clock.
     try:
         rows = parse_tables(ctx.read('paper/NUMBERS.md'))
-    except (ValueError, OSError, Skip) as exc:
-        print(f'SKIP ledger: {type(exc).__name__}: {exc}')
-        print('0 OK, 0 DIFF, 1 SKIP')
+    except Skip as exc:
+        print(f'SKIP ledger: {exc}')
+        print('0 OK, 0 DIFF, 0 ERROR, 1 SKIP')
         return 0
+    except Exception as exc:
+        print(f'ERROR ledger: {type(exc).__name__}: {exc}')
+        print('0 OK, 0 DIFF, 1 ERROR, 0 SKIP')
+        return 1
     selected = [] if args.figures_only else [r for r in rows if args.only.casefold() in f'{r.number} {r.section} {r.source}'.casefold()]
     results = []
     figures = []
@@ -1083,7 +1093,7 @@ def main() -> int:
         print(summarize_figures(results + figures))
     else:
         print(summarize(results))
-    return int(any(r.status in ('DIFF', 'MISSING ROW') for r in results + figures))
+    return int(any(r.status in ('DIFF', 'ERROR', 'MISSING ROW') for r in results + figures))
 
 
 if __name__ == '__main__':
