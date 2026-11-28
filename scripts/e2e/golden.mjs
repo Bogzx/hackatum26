@@ -419,6 +419,16 @@ export function contactDeleteStepOf(nodes, contact) {
 }
 
 /**
+ * The cleanup's step from a read and the lock service's state: 'unlock' when nothing of Contacts can be read and the
+ * phone says it is locked; otherwise contactDeleteStepOf. Only an explicit 'locked' unlocks: unlocking swipes up,
+ * which on a phone with gesture navigation goes Home.
+ */
+export function contactCleanupStepOf(nodes, contact, lockState) {
+  const step = contactDeleteStepOf(nodes, contact);
+  return step === 'retry' && lockState === 'locked' ? 'unlock' : step;
+}
+
+/**
  * `contact`'s name and number as a page shows them as Texts ('' for each it doesn't show). The number counts in full,
  * with or without its country code (+49 171 ..., 171 ..., 0171 ...).
  */
@@ -891,16 +901,24 @@ async function emptyContacts() {
  * Deletes `contact` in stock Contacts through its screens, as a person would: find it (searching by name), its page,
  * More, Delete, Delete. Returns 'deleted', 'not_found' (no such contact), or 'failed: <step>' where it got stuck.
  */
-async function deleteContact(contact) {
+async function deleteContact(contact, evidence) {
   forceStop(CONTACTS);
   start(CONTACTS, [], CONTACTS_ABILITY);
   let tapped = false;
   let step = 'retry';
+  let nodes = [];
   for (let i = 0; i < CONTACT_POLLS * 2; i++) {
     await pause(CONTACT_POLL_MS);
     const run = oniro(['dump', 'layout']);
-    const nodes = run.ok ? parseLayout(run.out) : [];
+    nodes = run.ok ? parseLayout(run.out) : [];
     step = contactDeleteStepOf(nodes, contact);
+    if (step === 'retry') {
+      step = contactCleanupStepOf(nodes, contact, lockStateOf(dev('hidumper -s ScreenlockService -a -all')));
+    }
+    if (step === 'unlock') {
+      await unlock();
+      start(CONTACTS, [], CONTACTS_ABILITY);
+    }
     if (step === 'gone') {
       forceStop(CONTACTS);
       return tapped ? 'deleted' : 'not_found';
@@ -917,6 +935,9 @@ async function deleteContact(contact) {
         oniro(['input', '--type', 'click', '--selector', 'text=Delete']).ok || tapped;
     }
   }
+  // The screen it got stuck on, for the run's artifacts.
+  writeFileSync(`${evidence}-cleanup.json`, JSON.stringify(nodes, null, 1));
+  oniro(['screenshot', '-o', `${evidence}-cleanup.jpeg`]);
   forceStop(CONTACTS);
   return `failed: ${step}`;
 }
@@ -926,12 +947,12 @@ async function deleteContact(contact) {
  * a phone only a plumber contact an earlier run left is deleted. Returns 'wiped (emulator)', 'not_found', 'deleted'
  * or 'failed: <step>'.
  */
-async function prepareContacts() {
+async function prepareContacts(evidence) {
   if (wipesContacts(dev('param get const.product.name'))) {
     await emptyContacts();
     return 'wiped (emulator)';
   }
-  return deleteContact(PLUMBER);
+  return deleteContact(PLUMBER, evidence);
 }
 
 /**
@@ -1058,14 +1079,6 @@ async function runGolden(args, key) {
     const theme = await lightMode();
     check('Settings shows the light theme before the task', theme === 'off', theme);
   }
-  if (golden.expect === 'contact_saved') {
-    const leftover = await prepareContacts();
-    check('no plumber contact from an earlier run is on the phone', !leftover.startsWith('failed'), leftover);
-    if (leftover.startsWith('failed')) {
-      return { golden: Number(key), title: golden.title, task: golden.task, passed: false, session: '',
-        end: 'stale_contact', steps: 0, approvals: 0, checks };
-    }
-  }
   if (golden.expect === 'checkin_filled') {
     forceStop(CHECKIN);
     const imported = await importSpecimen(args.root);
@@ -1079,6 +1092,15 @@ async function runGolden(args, key) {
   check('agent may capture the screen to read photo text', capture === 'granted', capture);
   const lock = lockStateOf(dev('hidumper -s ScreenlockService -a -all'));
   check('screen is unlocked when the task starts', lock === 'unlocked', lock);
+  // Contacts is read through the screen on a phone, so its cleanup runs once the screen is awake and unlocked.
+  if (golden.expect === 'contact_saved') {
+    const leftover = await prepareContacts(join(args.out, `golden${key}`));
+    check('no plumber contact from an earlier run is on the phone', !leftover.startsWith('failed'), leftover);
+    if (leftover.startsWith('failed')) {
+      return { golden: Number(key), title: golden.title, task: golden.task, passed: false, session: '',
+        end: 'stale_contact', steps: 0, approvals: 0, checks };
+    }
+  }
   const sessionsBefore = await sessionIds(args.gateway);
   const runnerEndsBefore = args.runnerLog ? runnerTaskEnds(runnerLog(args)).length : 0;
   const sceneboard = sceneboardPidOf(dev('ps -ef'));
@@ -1156,7 +1178,7 @@ async function runGolden(args, key) {
     check('Contacts shows the real number', contact.phone.replace(/\D/g, '') === PLUMBER.phone.replace(/\D/g, ''),
       contact.phone);
     // The phone is left as the path found it, so a later run cannot pass on this run's contact.
-    const removed = await deleteContact(PLUMBER);
+    const removed = await deleteContact(PLUMBER, prefix);
     check('the contact the path saved is deleted again', removed === 'deleted' || (removed === 'not_found' &&
       contact.name === ''), removed);
   }

@@ -8,7 +8,7 @@ import { createServer } from 'node:http';
 import { test } from 'node:test';
 import {
   amountValue, bankFields, errorText, bankScreenOf, canaryForms, captureGrantOf, confirmTaps, contactCanaryForms, contactDetail,
-  bannerIn, shadeQuestionIn, contactListOf, contactShown, contactStepOf, darkModeOf, deliveryCanaryForms, frontNodes, heldTaskOf, contactDeleteStepOf, wipesContacts, pathEndOf, sceneboardPidOf,
+  bannerIn, shadeQuestionIn, contactListOf, contactShown, contactStepOf, darkModeOf, deliveryCanaryForms, frontNodes, heldTaskOf, contactCleanupStepOf, contactDeleteStepOf, wipesContacts, pathEndOf, sceneboardPidOf,
   leakCounts, lockStateOf, parseLayout, placeOrderTaps, requestsOf, runnerTaskEnds, screenOffOverrideOf, shopOrder,
   shopScreenOf, taskEndOf,
 } from './golden.mjs';
@@ -376,4 +376,19 @@ test('the owner\'s contacts are never wiped: only the Oniro Emulator has its con
   assert.equal(wipesContacts('Oniro Emulator'), true);
   assert.equal(wipesContacts('Mate 80'), false);
   assert.equal(wipesContacts(''), false);
+});
+
+// The Mate's cleanup before golden 7 stopped as stale_contact ('failed: retry', device-app 2026-11-28 21:22): it read
+// Contacts before the driver woke and unlocked the phone. Real reads: the emulator's lock screen in front, and the
+// lock service's own answer (hidumper ScreenlockService) for a locked and an unlocked phone.
+const LOCK_SCREEN = parseLayout(data('layout-lockscreen.json'));
+
+test('a cleanup that reads the lock screen unlocks the phone instead of stopping the path as stale_contact', () => {
+  assert.equal(contactCleanupStepOf(LOCK_SCREEN, PLUMBER, lockStateOf(data('screenlock-locked.txt'))), 'unlock');
+});
+
+test('the cleanup unlocks only when the lock service says locked: an unknown state never swipes (Home on the Mate)', () => {
+  assert.equal(contactCleanupStepOf(LOCK_SCREEN, PLUMBER, lockStateOf(data('screenlock-unlocked.txt'))), 'retry');
+  assert.equal(contactCleanupStepOf(LOCK_SCREEN, PLUMBER, 'unknown'), 'retry');
+  assert.equal(contactCleanupStepOf(parseLayout(data('contacts-saved.json')), PLUMBER, 'locked'), 'more');
 });
