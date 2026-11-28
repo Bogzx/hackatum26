@@ -17,7 +17,8 @@
 //     masked screen the gateway got at that step (the texts the model would have seen);
 //   - whether the expected texts are on the app's screen afterwards;
 //   - with Blindfold on: how often each of the task's private values reached the gateway's recordings (must be 0).
-// Results go to OUT/<task>/result.json and OUT/summary.json; one line per task on stdout.
+// Results go to OUT/<task>/result.json and OUT/summary.json; one line per task on stdout. The phone's log of each
+// task (`hilog -x` from the task's start) goes to OUT/<task>/phone.log, a seed run's to OUT/<task>/seed/phone.log.
 // No dependencies (Node 24).
 //
 //   node scripts/coverage/run.mjs --serial HOST:PORT --port 8112 --out DIR [--tasks id,id] [--timeout-s 180]
@@ -538,6 +539,16 @@ async function runAgent(args, job, dataDir, out, live) {
   return { run, costMicroUsd };
 }
 
+/**
+ * Everything the phone logged since the task started (the log is cleared before each task so the task's end is
+ * found) until the app screen was read, kept next to the result so a task that ended for no visible reason can be
+ * explained afterwards.
+ */
+function savePhoneLog(path) {
+  const log = execFileSync(HDC, ['-t', SERIAL, 'shell', 'hilog -x'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  writeFileSync(path, log.replace(/\r/g, ''));
+}
+
 const stalled = (run) => ['quiet', 'timeout', 'no_session'].includes(run.end);
 
 /**
@@ -549,7 +560,12 @@ async function seed(args, task, apps, out) {
   const seedOut = join(out, 'seed');
   mkdirSync(seedOut, { recursive: true });
   const job = { task: task.seed.task, blindfold: 'off', plan: join(HERE, 'plans', task.seed.plan) };
-  const { run } = await runAgent(args, job, join(seedOut, 'gateway-data'), seedOut, false);
+  let run;
+  try {
+    ({ run } = await runAgent(args, job, join(seedOut, 'gateway-data'), seedOut, false));
+  } finally {
+    savePhoneLog(join(seedOut, 'phone.log'));
+  }
   if (stalled(run)) await restartAgent(args);
   await resetStage(apps);
   if (!(await shows(task.seed))) throw new Error(`seeding "${task.seed.text}" failed: the seed run ended ${run.end}`);
@@ -584,6 +600,7 @@ async function runTask(args, task, apps) {
     nodes = nodesOf(task.expect.bundle);
     if (stalled(run)) await restartAgent(args);
   } finally {
+    savePhoneLog(join(out, 'phone.log'));
     for (const file of task.files ?? []) dev(`rm -f ${quote(file.to)}`);
     for (const uri of photos) dev(`mediatool delete ${quote(uri)}`);
     for (const { page, was } of switches) await setSwitch(page, was);
