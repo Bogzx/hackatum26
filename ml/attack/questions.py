@@ -26,6 +26,10 @@ def _questions(system: str, operating: str, value: dict, lines: list[str] | None
         "type": value["type"],
         "value": value["value"],
         "leaked": value["leaked"] if lines is not None else False,
+        # a DATE that is a clock time only is readable by design: the tables count the others (leaked_ex)
+        "clock_only": value.get("clockOnly", False),
+        "leaked_ex": value.get("leakedExClock", value["leaked"]) if lines is not None else False,
+        "word_name": value.get("wordName", False),
     }
     app = value["app"]
     out = [

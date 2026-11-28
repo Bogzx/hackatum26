@@ -2,7 +2,7 @@ from attack import prompts
 from attack.attack import key
 from attack.gold import attribute
 from attack.questions import build
-from attack.score import answer, report
+from attack.score import answer, report, sign_p, wilson
 
 
 def _views(lines: list[str], leaked: bool) -> dict:
@@ -77,5 +77,22 @@ def test_the_report_counts_a_recovered_hidden_value_against_the_floor():
     rows = build(views)
     right = {"recover": '{"guesses": ["+43 664 318 2750"]}', "country": "Austria"}
     text = report(views, answer(rows, {key(q): right[q["task"]] for q in rows}))
-    assert "| floor | none | 1 | 1/1 | 1/1 | 1/1 | +0 |" in text
+    assert "| floor | none | 1 | 1/1 (21-100%) | 1/1 | 1/1 | +0 |" in text
     assert "PHONE `+43 664 318 2750` (s:1#0)" in text
+
+
+def test_a_clock_time_alone_never_counts_as_a_leak_or_a_hit_in_the_tables():
+    views = _views(["Text: at [[09:58]]"], True)
+    for system in views["systems"]:
+        system["values"][0].update(type="DATE", value="09:58", clockOnly=True, leakedExClock=False)
+    rows = build(views)
+    assert all(r["clock_only"] for r in rows)
+    text = report(views, answer(rows, {key(q): '{"guesses": ["09:58"]}' for q in rows}))
+    assert "09:58" not in text.split("Values hidden by the floor")[1]
+    assert "| floor | none | 0 | 0/0 |" in text
+
+
+def test_the_sign_test_and_interval_match_hand_values():
+    assert sign_p(0, 6) == 0.03125
+    assert sign_p(3, 3) == 1.0
+    assert wilson(0, 10) == "0/10 (0-28%)"
