@@ -283,6 +283,26 @@ export default function agentTest() {
       expect((result as TaskPlannerError).code).assertEqual('unavailable');
     })
 
+    // hilog is readable by anyone with hdc. The agent logs which events it sends, never the screen or a value: a
+    // debug observe of the Landlord thread (name and IBAN on screen) leaves only its kind in the log.
+    it('the_agent_log_holds_no_screen_text_or_value', 0, async () => {
+      const delegator = abilityDelegatorRegistry.getAbilityDelegator();
+      await delegator.executeShellCommand('hilog -r');
+      await startApp(CHAT);
+      const list = await observeApp(CHAT, shows('Landlord'));
+      expect(list !== undefined).assertTrue();
+      const row = clickableAncestor(list as RawScreen, byText(list as RawScreen, 'Landlord') as RawNode) as RawNode;
+      const open: DeviceAction = { type: 'tap', target: row.id };
+      expect((await perform(open))?.kind).assertEqual('ok');
+      const thread = await observeApp(CHAT, hasEditable);
+      expect(thread !== undefined).assertTrue();
+      expect((thread as RawScreen).nodes.some((n: RawNode) => n.text.indexOf('3704 0044') >= 0)).assertTrue();
+      const log = (await delegator.executeShellCommand('hilog -x -T BFHOST')).stdResult;
+      expect(log.indexOf('to ui debug_reply') >= 0).assertTrue();
+      expect(log.indexOf('3704 0044') < 0).assertTrue();
+      expect(log.indexOf('Landlord') < 0).assertTrue();
+    })
+
     it('tap_opens_the_tapped_conversation_and_back_returns', 0, async () => {
       await startApp(CHAT);
       const list = await observeApp(CHAT, shows('Landlord'));
