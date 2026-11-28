@@ -141,6 +141,21 @@ the old reference and the trees are 3 points above it, which one seed cannot sep
 varies by up to 8 points across seeds (87.2 / 92.1 / 91.5), so "ahead by 15" is firm against D1 but not a ranking of
 tree seeds.
 
+## Seeds of s100pc
+
+Same data and parameters, only `--seed` changes. Pin f1b50e2, budget 105, scored by `score.sh`.
+
+| seed | realdev leaked, excl. clock times | realdev leaked, all types | held-out AUC | devhard recall % |
+|---|---|---|---|---|
+| 0 (registered) | 0/63 | 0/76 | 0.9685 | 87.2 |
+| 1 | 0/63 | 0/76 | 0.9652 | 92.1 |
+| 2 | 0/63 | 0/76 | 0.9680 | 91.5 |
+
+Realdev is 0/63 on all three seeds, so unlike E9 it does not rest on one lucky seed. Three seeds is still a small
+sample, and the budget here is the pin's (105 harmless words, which is floor+17 at that commit). At the freeze commit
+the floor is lower (the dry run leaked 2/63 at the floor budget and 0/63 at floor+17), so the freeze numbers in
+`PREREG.md` are the ones that count. The registered model stays seed 0.
+
 ## Recipe
 
 Screens (`data.sh screens`): `gen.py`, 300k train steps in 32 shards (seeds 101-132) and 30k dev steps in 8 shards
