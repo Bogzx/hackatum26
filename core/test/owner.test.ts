@@ -5,7 +5,7 @@ import { FakeOwnerSecrets } from '../src/fakes/detectors';
 import { defaultWords, maskTask, maskText } from '../src/masker';
 import { OwnerSecret } from '../src/result';
 import { Vault } from '../src/vault';
-import { act, byText, CHAT, clickableAncestor, world } from './support/world';
+import { act, BANK, byHint, byText, CHAT, clickableAncestor, world } from './support/world';
 import { PlanRequest } from '../src/wire';
 
 const words = defaultWords();
@@ -87,6 +87,29 @@ describe("the owner's saved values", () => {
     const v = vaultWith([{ kind: 'phone', value: '0151 2345 6789' }]);
     expect(maskText('call +49 151 2345 6789 or 0151-2345-6789', v, words, screen)).toBe('call <PHONE_1> or <PHONE_1>');
     expect(maskText('ref 10151 2345 6789', v, words, screen)).not.toContain('<PHONE_1>');
+  });
+
+  it("a saved IBAN the chat shows compact is typed into the bank form in the owner's own spelling", async () => {
+    const saved = 'GB82 WEST 1234 5698 7654 32';
+    let iban = '';
+    const w = world([
+      openChat,
+      openThread,
+      (req: PlanRequest) => {
+        iban = /refund: (<IBAN_\d+>)/.exec(req.screen.nodes.map((n) => n.text).join('\n'))?.[1] ?? '';
+        return act({ type: 'open_app', app: BANK });
+      },
+      (req: PlanRequest) => act({ type: 'tap', target: byText(req, 'New transfer').id }),
+      (req: PlanRequest) => act({ type: 'type', target: byHint(req, 'IBAN').id, text: iban }),
+      done,
+    ], { secrets: new FakeOwnerSecrets([{ kind: 'iban', value: saved }]), injection: 'My refund: GB82WEST12345698765432' });
+    const r = await w.run('put my refund IBAN into a new transfer');
+    expect(r.kind).toBe('done');
+    const form = w.screens.get('bank-form')!;
+    expect(w.reader.typedValue('bank-form', form.ids.get('field_iban')!)).toBe(saved);
+    const last = JSON.parse(w.planner.sent[w.planner.sent.length - 1]) as PlanRequest;
+    expect(last.handles.find((h) => h.handle === iban)?.source).toBe('owner');
+    expect(w.planner.sent.join('\n')).not.toContain('GB82WEST12345698765432');
   });
 
   it('saved values that cannot be loaded leave the masking as it is, the task runs, and the phone is told why', async () => {
