@@ -1,4 +1,4 @@
-# Baseline results (ml-base): frozen set, pairs set, dev pairs, realdev
+# Baseline results (ml-base): frozen set, pairs set, dev pairs, realdev, devhard
 
 Every number here comes from the prediction files in `preds/` (its README covers the format and re-scoring) and
 the commands below. Model revisions are pinned in `systems.py` and the environment in `requirements.txt` (torch
@@ -290,6 +290,64 @@ Floor, excluding clock-time-only DATE spans: 4/63 / 4/40 / 3/7 / 63 (leaked / su
   GLiNER2 screen and GLiNER-large span; floor + judge stays at 4/63 in every mode.
 - At floor + 17 (80), seven rows reach 1/63: GLiNER-large and GLiNER2 in all three modes, and the whole-screen
   judge.
+
+## 8. devhard (`eval/devhard`, PR #333 head 70e612c: 4680 nodes, 660 screens, 1520 values, 540 common-word names)
+
+The question for the paper: do off-the-shelf detectors catch names and firms that are ordinary words, on real
+layouts, and at what harmless cost. devhard is astra-b4's set: the 33 realdev layouts x 20 variants, with
+ordinary-word names and firms in the labelled slots. Read-only from PR #333 at 70e612c (not merged when this ran);
+sha256 of `nodes.jsonl` 4fc437e3ab01429df4df48de162a2af24079b0c0bdd65422f8fd6fcd4ea49ad0, `screens.jsonl`
+579b391432aad6e918424e7ff2f18857287e6533ebe8eeca36b399890dec4c87, `values.txt`
+98be9919ef93bf893a07179a884cf9a9f7443b4e6d064fbceabb5c294266bd9f. Scored with eval and core at main 9c821a1
+(after #337). At 143017f the floor gave exactly the numbers the README measured at c127dd4 (348/1520,
+word-names 320/540, harmless 1260/11420).
+
+Runs (18, 0 failed; `preds/devhard-raw/`): 7 systems x span/screen on an RTX A5000 inside one GPU slot,
+`/workspace/gpuslot env GPU_RUN= SYSTEMS="distilbert-ner gliner-edge gliner-large gliner2 newmean-nano
+newmean-large presidio" CPU_SYSTEMS= RUNS="gliner-edge:label gliner-large:label gliner2:label" bash -c
+"baselines/run_all.sh <devhard> <out>; baselines/run_context.sh <devhard> <out>"`, plus the judge in screen mode
+on the RTX 4090 (`RUNS=llm-judge:screen GPU_RUN= baselines/run_context.sh <devhard> <out>` inside gpuslot, 408.9
+ms per screen p50). Control-label spans at core 9c821a1 are left out (3040 nodes, none of them personal; 16,068
+spans dropped across the 18 files; `preds/devhard/`). Clock view as in section 7 (`python -m paper.clock_view
+--set ../eval/devhard --out <view>`: 260 clock-time-only DATE spans removed, 100 cut to their date part). Scored
+with `cd eval && npx tsx src/testset/cli.ts --dir <view or devhard> --pred <name>=<file> ... --budget <1260|1277>
+--types NAME,ORG` (outputs `preds/tables/devhard-{noclock,all}-b{1260,1277}.txt`), table by `python -m
+paper.two_view_table` (`preds/tables/devhard-table.md`). Cells: leaked / NAME,ORG leaked / common-word names
+leaked / harmless hidden. 1260 is the floor's own harmless count, 1277 is floor + 17.
+
+Floor, excluding clock-time-only DATE spans: 348/1260 / 320/600 / 320/540 / 1260 (leaked / subset / word-names / harmless hidden of 12140). All types: 708/1520 / 320/600 / 320/540 / 1260. Budgets: the floor's 1260 and 1277.
+
+| run | alone at floor budget, excl. clock: leaked / subset / names / hidden | floor+model at 1260, excl. clock: leaked / subset / names / hidden | threshold | floor+model at 1277, excl. clock | floor+model at 1260, all types | floor+model at 1277, all types |
+|---|---|---|---|---|---|---|
+| distilbert-ner-screen | 831/1260 / 171/600 / 171/540 / 929 | 342/1260 / 314/600 / 314/540 / 1260 | 0.995 | 335/1260 / 307/600 / 307/540 / 1276 | 702/1520 / 314/600 / 314/540 / 1260 | 695/1520 / 307/600 / 307/540 / 1276 |
+| distilbert-ner-span | 763/1260 / 103/600 / 103/540 / 1130 | 347/1260 / 319/600 / 319/540 / 1260 | 0.998 | 347/1260 / 319/600 / 319/540 / 1260 | 707/1520 / 319/600 / 319/540 / 1260 | 707/1520 / 319/600 / 319/540 / 1260 |
+| gliner-edge-label | 648/1260 / 292/600 / 283/540 / 1163 | 320/1260 / 292/600 / 292/540 / 1260 | 0.676 | 320/1260 / 292/600 / 292/540 / 1260 | 680/1520 / 292/600 / 292/540 / 1260 | 680/1520 / 292/600 / 292/540 / 1260 |
+| gliner-edge-screen | 412/1260 / 139/600 / 133/540 / 1255 | 346/1260 / 318/600 / 318/540 / 1260 | 0.749 | 339/1260 / 311/600 / 311/540 / 1276 | 681/1520 / 304/600 / 304/540 / 1260 | 664/1520 / 289/600 / 289/540 / 1277 |
+| gliner-edge-span | 638/1260 / 296/600 / 283/540 / 1260 | 346/1260 / 318/600 / 318/540 / 1260 | 0.753 | 346/1260 / 318/600 / 318/540 / 1260 | 706/1520 / 318/600 / 318/540 / 1260 | 706/1520 / 318/600 / 318/540 / 1260 |
+| gliner-large-label | 273/1260 / 20/600 / 20/540 / 1050 | 336/1260 / 311/600 / 311/540 / 1260 | 0.985 | 284/1260 / 269/600 / 269/540 / 1277 | 696/1520 / 311/600 / 311/540 / 1260 | 644/1520 / 269/600 / 269/540 / 1277 |
+| gliner-large-screen | 276/1260 / 25/600 / 25/540 / 533 | 332/1260 / 304/600 / 304/540 / 1260 | 0.984 | 310/1260 / 288/600 / 288/540 / 1277 | 692/1520 / 304/600 / 304/540 / 1260 | 670/1520 / 288/600 / 288/540 / 1277 |
+| gliner-large-span | 263/1260 / 10/600 / 10/540 / 1252 | 322/1260 / 294/600 / 294/540 / 1260 | 0.992 | 267/1260 / 243/600 / 243/540 / 1277 | 682/1520 / 294/600 / 294/540 / 1260 | 627/1520 / 243/600 / 243/540 / 1277 |
+| gliner2-label | 307/1260 / 65/600 / 65/540 / 1260 | 247/1260 / 223/600 / 223/540 / 1260 | 0.967 | 216/1260 / 193/600 / 193/540 / 1266 | 607/1520 / 223/600 / 223/540 / 1260 | 576/1520 / 193/600 / 193/540 / 1266 |
+| gliner2-screen | 284/1260 / 29/600 / 29/540 / 1152 | 268/1260 / 240/600 / 240/540 / 1260 | 0.952 | 214/1260 / 194/600 / 194/540 / 1277 | 628/1520 / 240/600 / 240/540 / 1260 | 574/1520 / 194/600 / 194/540 / 1277 |
+| gliner2-span | 293/1260 / 85/600 / 85/540 / 1260 | 345/1260 / 317/600 / 317/540 / 1260 | 0.996 | 345/1260 / 317/600 / 317/540 / 1260 | 705/1520 / 317/600 / 317/540 / 1260 | 705/1520 / 317/600 / 317/540 / 1260 |
+| llm-judge-screen | 394/1260 / 180/600 / 120/540 / 1260 | 345/1260 / 317/600 / 317/540 / 1260 | 1.000 | 331/1260 / 303/600 / 303/540 / 1277 | 705/1520 / 317/600 / 317/540 / 1260 | 691/1520 / 303/600 / 303/540 / 1277 |
+| newmean-large-screen | 294/1260 / 39/600 / 37/540 / 1260 | 337/1260 / 309/600 / 309/540 / 1260 | 0.999 | 337/1260 / 309/600 / 309/540 / 1260 | 697/1520 / 309/600 / 309/540 / 1260 | 697/1520 / 309/600 / 309/540 / 1260 |
+| newmean-large-span | 343/1260 / 69/600 / 55/540 / 1249 | 340/1260 / 312/600 / 312/540 / 1260 | 1.000 | 340/1260 / 312/600 / 312/540 / 1260 | 700/1520 / 312/600 / 312/540 / 1260 | 700/1520 / 312/600 / 312/540 / 1260 |
+| newmean-nano-screen | 339/1260 / 98/600 / 82/540 / 1260 | 348/1260 / 320/600 / 320/540 / 1260 | 1.000 | 343/1260 / 315/600 / 315/540 / 1271 | 705/1520 / 317/600 / 317/540 / 1260 | 703/1520 / 315/600 / 315/540 / 1270 |
+| newmean-nano-span | 285/1260 / 91/600 / 79/540 / 1249 | 348/1260 / 320/600 / 320/540 / 1260 | 1.000 | 348/1260 / 320/600 / 320/540 / 1277 | 703/1520 / 320/600 / 320/540 / 1260 | 703/1520 / 320/600 / 320/540 / 1260 |
+| presidio-screen | 802/1260 / 410/600 / 365/540 / 865 | 348/1260 / 320/600 / 320/540 / 1260 | 1.000 | 348/1260 / 320/600 / 320/540 / 1260 | 708/1520 / 320/600 / 320/540 / 1260 | 708/1520 / 320/600 / 320/540 / 1260 |
+| presidio-span | 820/1260 / 425/600 / 380/540 / 1025 | 348/1260 / 320/600 / 320/540 / 1260 | 1.000 | 348/1260 / 320/600 / 320/540 / 1260 | 708/1520 / 320/600 / 320/540 / 1260 | 708/1520 / 320/600 / 320/540 / 1260 |
+
+- The floor leaks 320/540 common-word names (348/1260 values excluding clock times; 708/1520 all types).
+- At the floor's budget (1260 harmless words), adding a model barely helps: the floor already spends the whole
+  budget, so the model only gets its most confident spans. Best is GLiNER2 label, 223/540 word-names (247/1260
+  values); floor + judge is 317/540. At 1277, GLiNER2 screen and label reach 194/540 and 193/540.
+- On their own, the GLiNER models do catch word-names: at a harmless count up to 1260, GLiNER-large span leaks
+  10/540 word-names and GLiNER-large label 20/540. They miss other values the floor catches, though (263/1260 and
+  273/1260 leaked in total).
+- The harmless cost of catching them with the floor kept: floor + GLiNER-large span at its default 0.5 leaks
+  59/540 word-names and 68/1260 values (all types 428/1520) and hides 1440 harmless words, 180 more than the floor
+  (11.9% of 12140 vs 10.4%). Floor + judge at 0.5 gets to 35/540 but hides 3079 (25.4%).
 
 ## Large outputs
 
