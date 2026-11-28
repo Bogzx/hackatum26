@@ -44,6 +44,9 @@ export function evaluatePredictions(result: ReplayResult, bundle: PredictionBund
   // Threshold candidates themselves come ONLY from calibration apps, never from held-out predictions.
   const system: System = { name: bundle.model, withFloor: true, predictions: new Map(calibration.map(r => [r.node.id, predictions.get(r.node.id)!])) };
   const chosen = atBudget(calibration.map(r => r.node), system, floor, budget);
+  if (chosen.kind !== 'ok') {
+    return { status: 'memory-over-calibration-budget', model: bundle.model, heldOutApp: bundle.heldOutApp ?? null, threshold: null };
+  }
   const evalSystem = { ...system, predictions };
   const model = scoreNodes(held.map(r => r.node), systemHidden(evalSystem, floor, chosen.threshold));
   const baseline = compare(held);
