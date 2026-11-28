@@ -210,8 +210,7 @@ password field becomes one placeholder.
 
 *The word list.* Every other word is shown only if it is on a list of common words, and a run of words that
 are not on it becomes one `<TEXT_n>` placeholder. This is the default-deny step: a word the system knows
-nothing about is hidden. The list is generated, not written by hand. It starts from the 5,000 most frequent
-words of English, German and Polish, and drops every word that is the given or family name of at least 1,000
+nothing about is hidden. The list is generated, not written by hand. It starts from the 5,000 most frequent words of English, German and Polish @wordfreq, and drops every word that is the given or family name of at least 1,000
 people in Wikidata, every name of a settlement with at least 50,000 inhabitants, and a hand-written list of
 sensitive terms (health, religion, politics and similar). It then adds regular English inflections of allowed
 words, a short list of interface and banking words ("recipient", "invoice"), and the words of the interface
@@ -430,7 +429,31 @@ reported apart and are not the main measure. There are 650 pairs, 545 node pairs
 Each node pair has a _range_, the closest thing on the screen that says which kind the string is: *L*, the
 field's own label, hint or role (210 pairs); *R*, the row or the neighbouring texts, such as a phone number or
 a message preview next to it (210); *S*, only the wider screen, such as its title (125). In the S pairs built
-from a note, the two screens differ in the title node alone.
+from a note, the two screens differ in the title node alone. @fig-pairs gives one example of each.
+
+#figure(
+  kind: image,
+  table(
+    columns: (auto, 1fr, 1fr),
+    align: left,
+    stroke: none,
+    inset: (x: 6pt, y: 4pt),
+    table.hline(stroke: 0.7pt),
+    table.header([*Range*], [*Private on this screen*], [*Harmless on this screen*]),
+    table.hline(stroke: 0.4pt),
+    [L, a label], [Bank, new transfer: the field under "Recipient name" holds *Penny Gold*],
+      [Contacts, a contact's page: the row labelled "Ringtone" reads *Penny Gold*],
+    [R, the row], [Messaging, list of threads: *Hope*, then a time and the start of a message],
+      [Launcher: *Hope* is the name under an app icon, among other app names],
+    [S, the screen], [Notes: a note titled "Babysitter" whose body is *Ivy*],
+      [Notes: the same note titled "Character names"; its body is still *Ivy*],
+    table.hline(stroke: 0.7pt),
+  ),
+  caption: [How a pair is built: one string, two real screens, and the closest thing on the screen that says
+    which kind it is. The scored node's text is the bold string on both sides, so a detector that reads only
+    that text sees the same input twice. The slots and strings are the set's own; which string goes into
+    which slot is rotated, so these three combinations are illustrations.],
+) <fig-pairs>
 
 *Measure.* A system's score for a member is the lowest score it gives any letter or digit of the string.
 _Pairwise accuracy_ is the share of pairs in which the private member scores higher than the harmless one,
@@ -451,9 +474,10 @@ baseline was run once on each frozen set.
 
 The floor is the two rule layers of @read with no model, scored at a stated commit because it changes when the
 rules change. Against it we ran ten existing detectors: the rule detector of PrivacyGuard @privacyguard, two
-sizes of GLiNER-PII (the large one is the detector used in @abi), GLiNER2 @gliner2pii, two sizes of the
-newmean-pii token classifier, Presidio, DistilBERT-NER, a spaCy transformer pipeline, and a language model
-used as a judge (Qwen3-8B, asked per word whether it is personal). Where a system can take context it was run
+sizes of GLiNER-PII @glinerpii (the large one is the detector used in @abi), GLiNER2 @gliner2pii, two sizes of
+the newmean-pii token classifier @newmeanpii, Presidio @presidio, DistilBERT-NER @distilbertner, a spaCy
+transformer pipeline @spacy, and a language model used as a judge (Qwen3-8B @qwen3, asked per word whether it
+is personal). Where a system can take context it was run
 with three inputs: the node's text alone (_span_), the node with its field label and neighbouring texts
 (_label_), and the distinct texts of the whole window (_screen_). Every system keeps all of its entity types;
 the scorer counts what is hidden, whatever it was called.
@@ -564,7 +588,7 @@ it is not a held-out estimate.
     [GLiNER-PII edge, label context], [180.7 MB], [11], [6],
     [Qwen3-8B judge, any context], [16.38 GB], [12], [7],
     [hand context rules (R0)], [rules], [12], [7],
-    [other systems#super[a]], [0.3--501 MB], [12], [7],
+    [other systems#super[a]], [0.3 to 501 MB], [12], [7],
     table.hline(stroke: 0.7pt),
   ),
   caption: [Test set, floor plus model at matched over-masking: each system at the lowest threshold that hides
@@ -627,7 +651,7 @@ names, and hides 104 harmless words. @tab-r0 compares the strongest detectors at
     [PrivacyGuard rules, screen], [0.3 MB], [52.5 [51.7, 53.5]], [56.9], [49.5], [50.0], [50.0], [50.0],
     [hand context rules (R0)], [rules], [51.6 [50.9, 52.3]], [53.3], [50.7], [50.0], [50.0], [50.5],
     [the floor], [rules], [49.8 [49.5, 50.0]], [49.5], [50.0], [50.0], [50.0], [65.2],
-    [four systems, span#super[b]], [], [50.0 [50.0, 50.0]], [50.0], [50.0], [50.0], [50.0], [30.5--85.7],
+    [four systems, span#super[b]], [], [50.0 [50.0, 50.0]], [50.0], [50.0], [50.0], [50.0], [30.5 to 85.7],
     table.hline(stroke: 0.7pt),
   ),
   caption: [Pairs set, pairwise accuracy in percent, each system alone. Node pairs with the 95% bootstrap
@@ -698,6 +722,23 @@ changes with the number of template families at equal training volume]
 
 #tbd[the text for @tab-model. If the model misses its target, this section says so.]
 
+== How small it can get
+
+#tbd[the size frontier: file size against node-pair accuracy and against leaks at matched over-masking, for
+the unfactorized and the factorized model, under quantisation of the embedding and the layers, a smaller
+hashed vocabulary and width, pruning, and a small student distilled from the larger model; and whether the
+smallest good point runs as plain TypeScript with no inference runtime, with its outputs checked against the
+trained model and its time per screen]
+
+== What the cloud can still infer
+
+Counting values that leak as text says how much a masker hides. It does not say what a reader of the masked
+screen can still work out from what is left. #tbd[a local language model in the role of the attacker, given
+each system's masked view of the development screens and asked, per hidden value, for the value itself, for
+an attribute of it, and whether two placeholders on different screens are the same entity; scored against
+chance, for the floor, floor plus model, and the detector-only baselines. If default-deny does not leave
+less to infer from than detector-only masking, this section will say so.]
+
 == What these numbers cover
 
 Some of the template families the generator draws training screens from are modelled on the stock apps of the
@@ -721,10 +762,10 @@ app's family is removed and the development set's screens of that app are scored
     table.hline(stroke: 0.4pt),
     [Model file, 32-bit floats], [7,439,536 bytes],
     [Load: read, build and one warm-up run], [16 ms],
-    [Inference per candidate, 2 threads], [8.9--9.5 ms],
-    [Per screen with 14 / 26 / 48 candidates], [125 / 230--248 / 431--476 ms],
-    [of which building the ids], [2--47 ms],
-    [One inference with 1 / 2 / 4 threads, median], [17 / 9--10 / 9 ms],
+    [Inference per candidate, 2 threads], [8.9 to 9.5 ms],
+    [Per screen with 14 / 26 / 48 candidates], [125 / 230 to 248 / 431 to 476 ms],
+    [of which building the ids], [2 to 47 ms],
+    [One inference with 1 / 2 / 4 threads, median], [17 / 9 to 10 / 9 ms],
     [Process memory: idle / model loaded], [29.2 / 83.0 MB],
     table.hline(stroke: 0.7pt),
   ),
@@ -767,8 +808,13 @@ minimally different inputs with different labels @contrastsets; our pairs are co
 construction on real screens, with the string held fixed. The invariance term follows work on counterfactual
 invariance @cfinvariance, and the threshold rule is Neyman-Pearson classification @npclass.
 
-#todo[Contextual integrity as the frame for "private where it sits", and benchmarks of PII on screens
-(WebPII, GUIGuard-Bench): to cite once read.]
+*Benchmarks of personal data on screens.* GUIGuard-Bench annotates screenshots of real agent trajectories on
+Android and PC with privacy regions, categories, risk levels and whether a value is needed for the task
+@guiguard, and reports that models often see that a screenshot holds private information and struggle to
+locate and classify it. WebPII is a synthetic benchmark of annotated e-commerce screenshots for visual PII
+detection @webpii. Both work on pixels and label what is private on a screen. Our pairs set works on the
+accessibility tree and asks a narrower question: with the string held fixed, does a detector's score follow
+the screen.
 
 = Limits <limits>
 
