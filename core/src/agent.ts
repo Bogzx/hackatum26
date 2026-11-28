@@ -74,7 +74,12 @@ class TaskRun {
 
   async run(): Promise<TaskResult> {
     const listed = await this.deps.apps.list();
-    this.apps = listed.kind === 'ok' ? listed.apps : [];
+    if (listed.kind === 'error') {
+      const unlisted = this.failed('apps_unavailable', 'could not list the installed apps: ' + listed.message);
+      this.progress(0, 'finished', unlisted.kind);
+      return unlisted;
+    }
+    this.apps = listed.apps;
     this.task = this.options.blindfold === 'on' ? maskTask(this.options.task, this.vault, this.deps.words) : this.options.task;
     for (let step = 1; step <= this.options.maxSteps; step++) {
       const end = await this.step(step);

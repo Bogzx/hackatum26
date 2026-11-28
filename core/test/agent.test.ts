@@ -12,6 +12,15 @@ describe('runTask stops for the right reason', () => {
     expect(r.history.map((h) => h.action.type + ':' + h.outcome)).toEqual(['open_app:ok', 'done:ok']);
   });
 
+  it('an app list the phone could not read ends the task as failed, before anything goes to the cloud', async () => {
+    const w = world([() => act({ type: 'open_app', app: CHAT }), done]);
+    w.apps.failList('launcher not readable');
+    const r = await w.run('open the chat');
+    expect(r.kind === 'failed' && r.cause).toBe('apps_unavailable');
+    expect(w.planner.sent).toEqual([]);
+    expect(w.user.events.filter((e) => e.stage === 'finished').map((e) => e.note)).toEqual(['failed']);
+  });
+
   it('a planner that gives up ends the task as failed, not done', async () => {
     const w = world([() => act({ type: 'fail', reason: 'no bank app' })]);
     const r = await w.run('x');

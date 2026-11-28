@@ -3,6 +3,7 @@
 import { AppCatalog, ApprovalRequest, Clock, Planner, ProgressEvent, RefusalNotice, UserChannel } from '../ports';
 import {
   ActionOutcome,
+  AppListError,
   AppListOk,
   AppListResult,
   Approval,
@@ -24,6 +25,7 @@ export class FakeAppCatalog implements AppCatalog {
   private apps: AppEntry[];
   private starts: Map<string, string>;
   private reader: FakeScreenReader;
+  private listError: string = '';
 
   // starts: bundle name -> the screen state the app opens on.
   constructor(apps: AppEntry[], starts: Map<string, string>, reader: FakeScreenReader) {
@@ -32,7 +34,16 @@ export class FakeAppCatalog implements AppCatalog {
     this.reader = reader;
   }
 
+  // The next list() calls fail with this message ('' = they succeed).
+  failList(message: string): void {
+    this.listError = message;
+  }
+
   async list(): Promise<AppListResult> {
+    if (this.listError.length > 0) {
+      const e: AppListError = { kind: 'error', message: this.listError };
+      return e;
+    }
     const r: AppListOk = { kind: 'ok', apps: this.apps.slice() };
     return r;
   }
