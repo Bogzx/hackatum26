@@ -406,3 +406,21 @@ Measured 2026-11-28 by tpl-forms on the selection data only (generated dev split
 | Figure 9: LOAO Contacts seen, AUC mean and seed range | 0.994 [0.994, 0.994]; 2 seeds; realdev 16 harmless / 3 personal candidates | `ml/loao/results/loao.json`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
 | Figure 9: LOAO Contacts unseen, AUC mean and seed range | 0.977 [0.977, 0.977]; 1 seed; realdev 16 harmless / 3 personal candidates | `ml/loao/results/loao.json`, main `b7b6cc6`; `python3 paper/data/make_loao.py` | `fig-loao` |
 | Figure 9 E2 design | k = 1, 2, 4, 8, 12; 12 + grammar is a separate condition; 300,000 training rows per run; 5 evaluation families never trained on | `ml/loao/RESULTS.md`, E2 design, main `b7b6cc6` | `fig-loao` |
+
+## What the 100 KB trees read (figure 14)
+
+One LightGBM 4.7.0 model, the pre-registered s100pc run, seed 0 (`gpu:/workspace/tpl-comms/runs/s100pc-all/model.txt`, sha256 `a8d717e2562d95a767b8793c06c649874386fb3d4c5583e6c8628b48aaf5465b`), dev data only. Gain is LightGBM's split gain on the training data summed over all trees, as a share of the total; it is not causal. Made by `paper/data/make_treesgain.py`, which refuses any other file; the model file is not committed, so `check_figs.py` skips regenerating it. Rows proposed by tpl-health for r5-arch to adopt or reword.
+
+| Number | Value | Source | In the paper |
+|---|---|---|---|
+| Gain share, columns, splits: Words next to it, first and last word of its node | 20.6%; 8; 2,894 | `paper/data/treesgain.csv` (`make_treesgain.py`) | figure 14 |
+| Gain share, columns, splits: Neighbour nodes before and after | 15.4%; 144; 4,971 | `paper/data/treesgain.csv` (`make_treesgain.py`) | figure 14 |
+| Gain share, columns, splits: Candidate word identity | 13.5%; 1; 2,260 | `paper/data/treesgain.csv` (`make_treesgain.py`) | figure 14 |
+| Gain share, columns, splits: Shapes of the tokens next to it | 12.2%; 6; 147 | `paper/data/treesgain.csv` (`make_treesgain.py`) | figure 14 |
+| Gain share, columns, splits: Candidate shape, length, capitals | 11.7%; 3; 228 | `paper/data/treesgain.csv` (`make_treesgain.py`) | figure 14 |
+| Gain share, columns, splits: Screen title and span types | 10.3%; 42; 1,175 | `paper/data/treesgain.csv` (`make_treesgain.py`) | figure 14 |
+| Gain share, columns, splits: Counts and capitals of its node | 9.3%; 13; 349 | `paper/data/treesgain.csv` (`make_treesgain.py`) | figure 14 |
+| Gain share, columns, splits: Position inside its node | 2.7%; 4; 154 | `paper/data/treesgain.csv` (`make_treesgain.py`) | figure 14 |
+| Gain share, columns, splits: Own node role and flags | 2.0%; 12; 182 | `paper/data/treesgain.csv` (`make_treesgain.py`) | figure 14 |
+| Gain share, columns, splits: Label and hint words | 1.7%; 5; 145 | `paper/data/treesgain.csv` (`make_treesgain.py`) | figure 14 |
+| Gain share, columns, splits: Bag of words of its own node | 0.6%; 64; 95 | `paper/data/treesgain.csv` (`make_treesgain.py`) | figure 14 |
