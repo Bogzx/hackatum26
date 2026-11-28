@@ -27,6 +27,21 @@ If eval's local `tsx` is absent, it installs the locked dependencies with
 operation. Missing Node/npm skips checks that need them; Python-only checks,
 including E8 replay, remain available. It never invokes a model or a GPU.
 
+E8's first-run views and tables live in `ml/attack/results/e8-bcbc7e9/`;
+the shared `results/replies.jsonl.gz` cache also contains later replies. Its 13
+ledger rows use `git archive 5f5aefe ml/attack` in a temporary workspace, since
+the newer scorer adds clock-time filtering, intervals and ordinary-word-name
+tables. E8b's `results/realdev/` and `results/devhard/` tables use the current
+CPU scorer. All three complete table files must replay byte-identically.
+`--only E8b` runs the two new table checks without Node or inference.
+
+Figure 11 uses the same historical scorer and retains its original source
+fingerprint: the attack tree at `5f5aefe` is identical to its recorded source
+`90f0916`. The generator verifies the moved views/table bytes and every original
+reply against that snapshot, then scores using the expanded reply cache. Extra
+cached replies therefore do not change `attack.csv` or its provenance hash;
+changed or missing original replies fail regeneration.
+
 ## Figure audit
 
 ```sh
@@ -148,7 +163,8 @@ values also cause a nonzero exit even if every computation reproduces.
   and stays SKIP.
 - E8 expands the committed views and replies, runs `python -m attack.questions`
   and `python -m attack.score`, and requires the output to equal
-  `ml/attack/results/tables.md` byte for byte. All 13 E8 rows are covered,
+  `ml/attack/results/e8-bcbc7e9/tables.md` byte for byte using the historical
+  scorer described above. All 13 E8 rows are covered,
   including the exact paired sign test and replay evidence for the two named
   repeat examples. Its section-level GPU provenance mark describes generating
   new views/replies; these registered checks only replay the committed bundles.
@@ -219,7 +235,7 @@ The same tests run with pytest. Exact command used on dev1:
 
 ```sh
 nice -n 15 uv run --offline --no-project --with pytest==9.2.0 python3 -m pytest -q paper/repro/test_check.py
-# 15 passed
+# 17 passed
 ```
 
 They cover table parsing, provenance inheritance, frozen-row exclusion, scorer
@@ -227,6 +243,9 @@ column changes, duplicate evidence rows, budget exhaustion and timeout caching,
 the labelled E7 fallback, E8 CPU replay under GPU provenance, and a real CLI
 failure in a temporary repository when a source constant differs. Changing an
 E8 ledger claim also produces DIFF while using the same replayed evidence.
+E8b tests replay both datasets after historical E8 in the same checker process,
+reject changed recovery claims, and reject a changed non-floor row anywhere in
+the committed table.
 
 
 Figure checker regression tests (stdlib, no plotting dependency needed):
