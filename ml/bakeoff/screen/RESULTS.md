@@ -14,7 +14,11 @@ learns the training layouts.
 
 What is left is a small local encoder: **773,026 parameters, 0.83 MB int8**, which scores like D1 (1.85 M
 parameters) on every dev set here, at 2.5 against 10.8 ms per screen. Differences of 0.001-0.003 in held-out AUC and
-of one realdev value are inside what one seed can show; seeds 1 and 2 and a D1 trained on the same rows are queued.
+of one realdev value are inside what one seed can show.
+
+**Bet stopped 2026-11-28 20:30** (orch2 moved this worker to the paper's figures). Seeds 1 and 2, the D1 control on
+the same rows (`control_data.py`) and the context-dropout variant (`--context-drop 0.5`) were queued, never got a GPU
+slot, and were cancelled: **not run**.
 
 All models below were trained without comms, media, orders, travel and wallet. Scorer: PR #312 at `45e17d3`, core and
 eval `f1b50e2`, `--budget 105`.
@@ -38,7 +42,7 @@ Held-out AUC per family (fp32):
 
 Not equal between D1 and the D1-S rows:
 - D1-S and the ablation train on the same screens as D1 re-encoded with every negative (3.75 M rows; D1: 2.47 M, 60%
-  of negatives) for 4 epochs (D1: 3). The queued control gives D1 the same rows.
+  of negatives) for 4 epochs (D1: 3).
 - Part of the speed gain is batching: D1 runs one candidate per call, as the phone does today. D1 batched per screen
   was not timed.
 - The ablation's graph has no `node` input, so `time_onnx.py` calls it once per candidate; its ms is the per-candidate
