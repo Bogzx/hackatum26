@@ -3,8 +3,7 @@
 How we used AI tools to build Blindfold at hackaTUM 2026 (Huawei / Oniro challenge). What the AI feature inside the
 product does with data is a separate document, [docs/AI-INTEGRATION.md](docs/AI-INTEGRATION.md).
 
-This file is updated during the build. State on 2026-11-28 05:20 EET: the research, the idea document, the repo
-rules and CI are on main; the product code is being written on feature branches.
+State on 2026-11-28 07:00 EET. Results and lessons from the build are near the end.
 
 ## Tools and models
 
@@ -82,7 +81,22 @@ it works on any app's accessibility tree and nothing may branch on a demo app's 
 - Anything on the device counts as done only when it ran on the emulator. Otherwise it is reported as done offline.
 - Cross-model review: a model from a different family or tier checks work that another produced.
 
-Results of the build's tests and emulator runs: TODO (orchestrator), once the product code is merged.
+## Results and lessons from the build
+
+- By 07:02 EET on 2026-11-28 the orchestrator had merged 61 pull requests, after CI. Each worker worked in its own git
+  worktree.
+- A cross-model review (Codex) of the code that Claude workers had written found 13 issues. Pull requests #53, #54, #56
+  and #57 fixed seven of them and narrowed an eighth. The ones still open are listed in
+  [docs/KNOWN.md](docs/KNOWN.md). A separate leak hunt on the masker led to more fixes (#61).
+- The live evaluation changed the product. Its first run had the payment tasks at 10 of 15 with Blindfold on against 13
+  of 15 off. A masker change (#37) and two new planner prompt versions (#35, #45) followed, and the final run had 14 of
+  15 against 13 of 15 ([eval/RESULTS.md](eval/RESULTS.md)). Earlier runs also showed that the planner forgot what it
+  had read on previous screens (#27).
+- Running on the emulator found what host tests could not: a tap on a Settings tile that reported success and did
+  nothing (#33), and a soft keyboard that took the tap meant for the bank's Review button (#50). Both fixes came with
+  on-device tests that failed before them.
+- A live rehearsal, tapping through the demo as a judge would, showed that the approval dialog opens in the agent app
+  behind the app in front, so the phone seems to freeze, and that the task fails after the answer.
 
 ## What went wrong and what we changed
 
@@ -97,8 +111,6 @@ Results of the build's tests and emulator runs: TODO (orchestrator), once the pr
   without an error. All checkers now use one table format and a script rejects invalid files.
 - Two scoring rules changed in the middle of a round, after some files had been scored under the old ones. Rule
   changes now bump a version number.
-
-More entries will be added as the build goes.
 
 ## Known limits of this workflow
 
