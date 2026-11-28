@@ -63,25 +63,29 @@ export class DeepSeekClient implements LlmClient {
     const requestText = this.requestText(call);
     const exchanges: ProviderExchange[] = [];
     for (let attempt = 0; ; attempt++) {
-      let status: number;
-      let responseText: string;
+      let response: Response;
       try {
-        const response = await fetch(this.url, {
+        response = await fetch(this.url, {
           method: 'POST',
           headers: { authorization: `Bearer ${this.apiKey}`, 'content-type': 'application/json' },
           body: requestText,
           signal: AbortSignal.timeout(this.timeoutMs),
         });
-        status = response.status;
-        responseText = this.redact(await response.text());
       } catch (error) {
         exchanges.push({ requestText, status: 0, responseText: '' });
-        const name = error instanceof Error ? error.name : '';
-        if (name === 'TimeoutError' || name === 'AbortError') {
-          return { kind: 'timeout', message: `no reply within ${this.timeoutMs} ms`, exchanges };
-        }
-        const message = error instanceof Error ? error.message : String(error);
-        return this.failed(`provider unreachable: ${message}`, NO_TOKENS, 0, exchanges);
+        if (isTimeout(error)) return { kind: 'timeout', message: `no reply within ${this.timeoutMs} ms`, exchanges };
+        return this.failed(`provider unreachable: ${errorMessage(error)}`, NO_TOKENS, 0, exchanges);
+      }
+      const status = response.status;
+      let responseText: string;
+      try {
+        responseText = this.redact(await response.text());
+      } catch (error) {
+        exchanges.push({ requestText, status, responseText: '' });
+        if (isTimeout(error)) return { kind: 'timeout', message: `no reply within ${this.timeoutMs} ms`, exchanges };
+        // A 2xx answer may have been billed although its body never arrived.
+        const cost = status >= 200 && status <= 299 ? this.worstCaseCostMicroUsd(call) : 0;
+        return this.failed(`provider reply could not be read: ${errorMessage(error)}`, NO_TOKENS, cost, exchanges);
       }
       exchanges.push({ requestText, status, responseText });
 
@@ -164,4 +168,13 @@ function readUsage(value: unknown): { kind: 'ok'; usage: TokenUsage } | { kind: 
 
 function isCount(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0;
+}
+
+function isTimeout(error: unknown): boolean {
+  const name = error instanceof Error ? error.name : '';
+  return name === 'TimeoutError' || name === 'AbortError';
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
