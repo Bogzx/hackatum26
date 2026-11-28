@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@ohos/hypium';
 import {
-  CATALOG, DeliveryCheck, checkDelivery, emptyCart, formatEuros, itemCount, orderLines, setQuantity, totalCents
+  CATALOG, DeliveryCheck, checkDelivery, emptyCart, formatEuros, itemCount, itemsLabel, orderLines, setQuantity,
+  totalCents
 } from '../../../main/ets/model/Order';
 
 function delivery(name: string, phone: string, street: string, city: string): DeliveryCheck {
@@ -49,6 +50,10 @@ export default function orderTest() {
       const check = delivery('Jonas Weber', '12-34', 'Lindenstrasse 12', '80331 Munich');
       expect(check.kind).assertEqual('invalid');
       expect(check.missing.join(',')).assertEqual('phone');
+    })
+    it('one_item_in_the_basket_is_counted_as_one_item_not_items', 0, () => {
+      expect(itemsLabel(1)).assertEqual('1 item');
+      expect(itemsLabel(6)).assertEqual('6 items');
     })
   })
 }
