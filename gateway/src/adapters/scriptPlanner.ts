@@ -2,7 +2,8 @@
 // (blank lines skipped) is the reply for step N:
 //   {"thought": "open the chat", "action": {"type": "tap", "target": {"text": "Landlord"}}}
 // `target` is a node id or a selector resolved against the current masked screen: `text` and `hint`
-// match by substring (an exact text match wins), `role` and `flag` must be equal. Script files live with
+// match by substring (an exact text match wins), `role` and `flag` must be equal. A tap or long press on a
+// node that is not clickable goes to its nearest clickable ancestor (a label inside a row). Script files live with
 // the tests that use them, never in product code. Every reply is labelled as scripted.
 import type { PlanRequest, WireNode } from '../../../core/src/wire';
 import type { PlanScript, ScriptReply } from '../ports';
@@ -87,6 +88,18 @@ export function resolveSelector(nodes: WireNode[], selector: Selector): WireNode
   return candidates.find((node) => node.text.toLowerCase() === exact) ?? candidates[0];
 }
 
+/** Where a finger on `node` lands: the node itself if clickable, else its nearest clickable ancestor. */
+function clickTarget(nodes: WireNode[], node: WireNode): WireNode {
+  const seen = new Set<number>();
+  for (let current: WireNode | undefined = node; current !== undefined; ) {
+    if (current.flags.includes('clickable')) return current;
+    seen.add(current.id);
+    const parent: number = current.parent;
+    current = seen.has(parent) ? undefined : nodes.find((n) => n.id === parent);
+  }
+  return node;
+}
+
 export class FileScript implements PlanScript {
   constructor(readonly lines: ScriptLine[]) {}
 
@@ -107,7 +120,9 @@ export class FileScript implements PlanScript {
         message: `${SCRIPTED}: step ${request.step} selector ${JSON.stringify(target)} matches no node on the screen`,
       };
     }
-    return this.content(line.thought, { ...line.action, target: node.id });
+    const press = line.action.type === 'tap' || line.action.type === 'long_press';
+    const resolved = press ? clickTarget(request.screen.nodes, node) : node;
+    return this.content(line.thought, { ...line.action, target: resolved.id });
   }
 
   private content(thought: string, action: Record<string, unknown>): ScriptReply {
