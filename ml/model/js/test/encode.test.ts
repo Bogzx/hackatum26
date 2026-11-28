@@ -7,7 +7,7 @@ import { candidateKeys, encodeCandidate, fnv1a32, PiiCandidateV2, SEQ_LEN, VOCAB
 import { goldenScreens } from '../src/golden';
 
 const words = defaultWords();
-const golden = JSON.parse(readFileSync(new URL('../../golden/pii-encode-v2.json', import.meta.url), 'utf8'));
+const golden = JSON.parse(readFileSync(new URL('../../golden/pii-encode-v3.json', import.meta.url), 'utf8'));
 
 function allCandidates(): PiiCandidateV2[] {
   const out: PiiCandidateV2[] = [];
@@ -19,7 +19,7 @@ function allCandidates(): PiiCandidateV2[] {
   return out;
 }
 
-describe('pii-encode-v2', () => {
+describe('pii-encode-v3', () => {
   it('matches the committed golden vectors, so the phone and the trainer see the same ids', () => {
     const cases = allCandidates();
     expect(cases.length).toBe(golden.cases.length);
@@ -64,9 +64,33 @@ describe('pii-encode-v2', () => {
   it('reports a candidate whose start is not a word instead of encoding a wrong one', () => {
     const c: PiiCandidateV2 = {
       id: 0, text: 'world', nodeText: 'Hello, world', start: 5, role: 'Text', label: '', neighbours: [],
-      flags: [], parentRole: '', parentFlags: [], fieldKind: '',
+      flags: [], parentRole: '', parentFlags: [], fieldKind: '', gist: { title: '', types: [] },
     };
     expect(encodeCandidate(c, words, VOCAB).kind).toBe('no_word');
+  });
+});
+
+describe('screen gist', () => {
+  it('gives the same node text different ids under a different screen title, so screen context reaches the model', () => {
+    const screen = (title: string): RawScreen => ({
+      kind: 'ok',
+      app: 'test',
+      nodes: [
+        { id: 0, role: 'root', text: '', hint: '', bounds: [0, 0, 720, 1440], flags: [], parent: -1 },
+        { id: 1, role: 'Text', text: 'Golden Market', hint: '', bounds: [0, 200, 720, 240], flags: [], parent: 0 },
+        { id: 2, role: 'Button', text: 'Back', hint: '', bounds: [0, 40, 100, 100], flags: ['clickable'], parent: 0 },
+        { id: 3, role: 'Text', text: title, hint: '', bounds: [120, 40, 720, 100], flags: [], parent: 0 },
+        { id: 4, role: 'Text', text: 'Paid 25.00 EUR', hint: '', bounds: [0, 260, 720, 300], flags: [], parent: 0 },
+      ],
+    });
+    const encode = (title: string): number[] => {
+      const c = screenCandidates(screen(title), words).find((x: PiiCandidateV2) => x.text === 'Golden');
+      const e = encodeCandidate(c as PiiCandidateV2, words, VOCAB);
+      return e.kind === 'ok' ? e.ids : [];
+    };
+    const keys = candidateKeys(screenCandidates(screen('Transactions'), words)[0], words);
+    expect(keys.kind === 'ok' ? keys.keys.filter((k: string) => k.startsWith('g')) : []).toEqual(['g:transactions', 'gy:AMOUNT']);
+    expect(encode('Transactions')).not.toEqual(encode('Top charts'));
   });
 });
 

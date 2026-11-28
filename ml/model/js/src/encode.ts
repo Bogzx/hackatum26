@@ -1,5 +1,5 @@
-// pii-encode-v2: one PII candidate -> 64 int32 ids for the on-phone reviewer model. The reference for
-// core/src/pii-encode.ts (core owns the product copy; ml/model/golden/pii-encode-v2.json pins both).
+// pii-encode-v3: one PII candidate -> 64 int32 ids for the on-phone reviewer model. The reference for
+// core/src/pii-encode.ts (core owns the product copy; ml/model/golden/pii-encode-v3.json pins both).
 // Written in the ArkTS-compatible subset so core can take it as is. The spec is ml/model/ENCODING.md.
 
 import { CommonWords } from '../../../../core/src/masker';
@@ -7,7 +7,7 @@ import { PiiCandidate } from '../../../../core/src/ports';
 import { findSpans } from '../../../../core/src/rules/index';
 import { isInvisible, isLetter, Span } from '../../../../core/src/rules/span';
 
-export const ENCODER_NAME = 'pii-encode-v2';
+export const ENCODER_NAME = 'pii-encode-v3';
 export const SEQ_LEN = 64;
 export const VOCAB = 8192;
 
@@ -22,13 +22,22 @@ const NODE_AFTER = 9;
 const LABEL_MAX = 4;
 const NEIGHBOUR_MAX = 4;
 const PER_NEIGHBOUR = 5;
+const GIST_WORDS = 2;
+const GIST_TYPES = 2;
 
 const FLAGS: string[] = ['clickable', 'editable', 'checkable', 'scrollable'];
 const PUNCT = '.,:;!?()/&@#';
 const SENTENCE_END = '.!?';
 
-// What v2 needs beyond core's PiiCandidate (proposed as new PiiCandidate fields).
+// The screen around a candidate, the same for every candidate of one screen (screenGist in candidates.ts).
+export interface ScreenGist {
+  title: string; // the screen's title text ('' when none)
+  types: string[]; // rule span types present in the screen's texts, in GIST_ORDER
+}
+
+// What the encoder needs beyond PiiCandidate's v2 fields: the screen gist (proposed as a new PiiCandidate field).
 export interface PiiCandidateV2 extends PiiCandidate {
+  gist: ScreenGist;
   flags: string[]; // the node's own flags
   parentRole: string; // '' for a root
   parentFlags: string[];
@@ -226,6 +235,16 @@ export function candidateKeys(c: PiiCandidateV2, words: CommonWords): KeysResult
   }
   if (c.fieldKind.length > 0) {
     keys.push('k:' + c.fieldKind);
+  }
+  let g = 0;
+  for (const t of tokenize(c.gist.title, words)) {
+    if (t.kind === 'w' && g < GIST_WORDS) {
+      keys.push('g:' + t.value);
+      g++;
+    }
+  }
+  for (let i = 0; i < c.gist.types.length && i < GIST_TYPES; i++) {
+    keys.push('gy:' + c.gist.types[i]);
   }
   keys.push(SEP_KEY);
   const from = Math.max(0, ci - NODE_BEFORE);

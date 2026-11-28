@@ -1,4 +1,4 @@
-// Writes the pii-encode-v2 golden vectors: hand-made synthetic screens -> candidates -> keys and ids, plus raw
+// Writes the pii-encode-v3 golden vectors: hand-made synthetic screens -> candidates -> keys and ids, plus raw
 // FNV-1a values. Core's encoder and the phone test against this file. Usage: tsx src/golden-cli.ts <out.json>
 
 import { writeFileSync } from 'node:fs';

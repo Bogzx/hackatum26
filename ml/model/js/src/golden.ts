@@ -46,6 +46,7 @@ export function goldenScreens(): RawScreen[] {
       node(2, 'Text', 'Display & brightness', 1, [], [16, 110, 300, 140]),
       node(3, 'Toggle', 'Dark mode', 0, ['clickable', 'checkable', 'checked'], [0, 160, 360, 200]),
       node(4, 'List', 'Wi-Fi Bluetooth Mobile network Battery Storage', 0, ['scrollable'], [0, 210, 360, 600]),
+      node(5, 'Text', 'Settings', 0, [], [16, 40, 344, 90]),
     ],
   };
   return [chat, bank, settings];
