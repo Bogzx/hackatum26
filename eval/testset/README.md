@@ -86,6 +86,11 @@ transaction descriptions ("Groceries", "Refund").
   Young, May Green, ...). `onWordList` marks the values whose every word is on today's common-word list; at the
   freeze only 2 values were (Hope Banks, Summer Lake), because the list is smaller than ordinary English.
 
+For the report's table, `npm run testset:board -- <dir> [--threshold <t>] [--budget <words>]` scores every
+`<name>.jsonl` in a directory and prints one markdown table: the floor, then each system alone and as floor +
+model, at the fixed threshold and at matched over-masking, with values leaked, common-word names leaked and
+harmless words hidden. A `<name>.meta.json` holding `{"size": "4.1 MB"}` next to a file fills its size column.
+
 The floor at the freeze: 22 of 179 values leaked (13 of the 26 common-word names), 81 of 584 harmless words hidden.
 
 ## Disjointness
