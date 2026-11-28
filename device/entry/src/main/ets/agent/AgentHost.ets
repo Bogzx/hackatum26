@@ -16,15 +16,26 @@ import {
   TaskOptions,
   TaskResult,
 } from 'blindfold_core';
-import { EVENT_TO_UI, publish } from '../bus/Bus';
+import { AGENT_BUNDLE, EVENT_TO_UI, publish } from '../bus/Bus';
 import { BusCommand, DebugCommand, DebugReply } from '../bus/Messages';
 import { errorText, sleep } from './A11yRead';
 import { BusUserChannel } from './BusUserChannel';
 import { compose } from './composition';
+import { Foreground } from './Foreground';
+import { LauncherAppCatalog } from './LauncherAppCatalog';
 
 const DOMAIN = 0xB1F0;
 const TAG = 'BFHOST';
-const LOG_CHUNK = 3000;
+
+// What a log line may show of an event: its kind and counters, never screen text or a value. hilog is readable by
+// anyone with hdc, and events carry real values (an approval's value, a debug screen).
+interface LoggedFields {
+  kind: string;
+  step?: number;
+  stage?: string;
+  requestId?: string;
+  cmd?: string;
+}
 
 class DebugError {
   error: string;
@@ -74,6 +85,10 @@ export class AgentHost {
     }
   }
 
+  private foreground(): Foreground {
+    return new Foreground(this.ctx, new LauncherAppCatalog(this.ctx, AGENT_BUNDLE), AGENT_BUNDLE);
+  }
+
   private commonWords(): CommonWords {
     if (!this.words) {
       this.words = defaultWords();
@@ -91,7 +106,8 @@ export class AgentHost {
       hilog.warn(DOMAIN, TAG, 'start ignored: empty task');
       return;
     }
-    const user = new BusUserChannel((event: Object) => this.send(event));
+    const foreground = this.foreground();
+    const user = new BusUserChannel((event: Object) => this.send(event), foreground);
     this.user = user;
     const options: TaskOptions = {
       sessionId: 'dev-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e6).toString(36),
@@ -102,12 +118,14 @@ export class AgentHost {
     hilog.info(DOMAIN, TAG, 'task start session=%{public}s blindfold=%{public}s gateway=%{public}s',
       options.sessionId, options.blindfold, cmd.gateway ?? '');
     const deps = compose(this.ctx, cmd.gateway ?? '', user, this.commonWords());
-    runTask(deps, options).then((result: TaskResult) => {
+    runTask(deps, options).then(async (result: TaskResult) => {
       // The e2e driver waits for this exact line.
       hilog.info(DOMAIN, 'BlindfoldAgent', 'task_end result=%{public}s steps=%{public}d session=%{public}s',
         result.kind, result.history.length, options.sessionId);
       const done: FinishedMessage = { kind: 'finished', result: result };
       this.send(done);
+      // The result is shown on the agent's screen; the task usually ends in another app.
+      await foreground.bringOwn();
     }).catch((e: Object) => {
       hilog.error(DOMAIN, TAG, 'task crashed session=%{public}s: %{public}s', options.sessionId, errorText(e));
       hilog.info(DOMAIN, 'BlindfoldAgent', 'task_end result=crashed steps=0 session=%{public}s', options.sessionId);
@@ -126,8 +144,8 @@ export class AgentHost {
 
   private async debugCommand(cmd: DebugCommand): Promise<string> {
     if (!this.debugDeps) {
-      this.debugDeps = compose(this.ctx, cmd.gateway ?? '', new BusUserChannel((e: Object) => this.send(e)),
-        this.commonWords());
+      const user = new BusUserChannel((e: Object) => this.send(e), this.foreground());
+      this.debugDeps = compose(this.ctx, cmd.gateway ?? '', user, this.commonWords());
     }
     const d = this.debugDeps;
     if ((cmd.delayMs ?? 0) > 0) {
@@ -152,8 +170,8 @@ export class AgentHost {
           protocol: PROTOCOL, sessionId: 'device-smoke', step: 0, task: 'smoke test', blindfold: 'on',
           screen: screen, apps: [], history: [], handles: []
         };
-        const planner = compose(this.ctx, cmd.gateway ?? '', new BusUserChannel((e: Object) => this.send(e)),
-          this.commonWords()).planner;
+        const user = new BusUserChannel((e: Object) => this.send(e), this.foreground());
+        const planner = compose(this.ctx, cmd.gateway ?? '', user, this.commonWords()).planner;
         return JSON.stringify(await planner.plan(req));
       }
       default:
@@ -168,12 +186,9 @@ export class AgentHost {
 
   private send(event: Object): void {
     const data = JSON.stringify(event);
-    // hilog cuts lines at about 4 KB: long events go out in numbered chunks (`to ui [i/n] ...`).
-    const n = Math.max(1, Math.ceil(data.length / LOG_CHUNK));
-    for (let i = 0; i < n; i++) {
-      hilog.info(DOMAIN, TAG, 'to ui [%{public}d/%{public}d] %{public}s', i + 1, n,
-        data.substring(i * LOG_CHUNK, (i + 1) * LOG_CHUNK));
-    }
+    const e = JSON.parse(data) as LoggedFields;
+    hilog.info(DOMAIN, TAG, 'to ui %{public}s step=%{public}d stage=%{public}s request=%{public}s cmd=%{public}s',
+      e.kind, e.step ?? -1, e.stage ?? '', e.requestId ?? '', e.cmd ?? '');
     publish(EVENT_TO_UI, data).catch((e: Object) => {
       hilog.error(DOMAIN, TAG, 'publish failed %{public}s', errorText(e));
     });
