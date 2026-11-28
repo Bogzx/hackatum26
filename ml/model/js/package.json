@@ -2,14 +2,14 @@
   "name": "blindfold-ml-model",
   "version": "0.1.0",
   "private": true,
-  "description": "Node side of the on-phone PII reviewer: pii-encode-v2 reference, candidates, golden vectors, training-id driver.",
+  "description": "Node side of the on-phone PII reviewer: pii-encode-v3 reference, candidates, golden vectors, training-id driver.",
   "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
-    "golden": "tsx src/golden-cli.ts ../golden/pii-encode-v2.json",
+    "golden": "tsx src/golden-cli.ts ../golden/pii-encode-v3.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "ci": "npm run typecheck && npm run test"

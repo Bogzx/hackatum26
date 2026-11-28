@@ -1,4 +1,5 @@
-// Token-level default-deny masker. Rules name typed spans first (IBAN, card, email, ...). Every other word
+// Token-level default-deny masker. The owner's saved values come first (owner.ts), then rules name typed spans
+// (IBAN, card, email, ...). Every other word
 // passes only if it is in the common-word allow-list; runs of other words become one <TEXT_n>. Punctuation and
 // whitespace are kept. Chrome is not special: labels, hints and titles go through the same filter.
 // The task is the exception: each of its unknown words gets its own handle, and a screen word the task named
@@ -10,6 +11,7 @@ import { WORDS_PL } from './data/words_pl';
 import { WORDS_UI } from './data/words_ui';
 import { classifyField, freeTextTag, FreeTextTag, isInputNode } from './fieldkind';
 import { RawNode, RawScreen } from './result';
+import { ownerSpans } from './owner';
 import { findSpans } from './rules/index';
 import { isInvisible, isLetter, span, Span, ValueType } from './rules/span';
 import { Origin, Vault } from './vault';
@@ -65,7 +67,7 @@ export function maskTask(text: string, vault: Vault, words: CommonWords): string
 // `personal`: [start, end) pairs, flattened, of words the PII detector judged personal; they only add masking.
 function maskSpans(text: string, vault: Vault, words: CommonWords, origin: Origin, isTask: boolean,
   tag: FreeTextTag, prose: boolean, personal: number[]): string {
-  const rules: Span[] = findSpans(text);
+  const rules: Span[] = withSpans(ownerSpans(text, vault.ownerSecrets()), findSpans(text));
   const known: Span[] = isTask ? rules : withSpans(rules, stickySpans(text, vault, words, tag));
   const named: Span[] = prose ? withSpans(known, nameRuns(text, words, tag)) : known;
   const spans: Span[] = withSpans(named, personalRuns(text, personal, tag));

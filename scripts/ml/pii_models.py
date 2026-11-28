@@ -1,7 +1,9 @@
 """Models for the phone's PII model contract: ids int32 [1,64] in, p float32 [1,2] softmax out.
 
-  pii_placeholder  4 x 128 encoder, random weights (seed 0), head bias so p[1] ~ 0: runs the whole path on the
-                   phone and marks nothing personal (the release placeholder, not in git).
+  d1_random        design D1 placeholder: 4 x 128 encoder, 4 heads, FFN 512, GELU, CLS pooling, random weights
+                   (seed 0). Scores 0.18-0.38 on the 59 pii-encode-v2 golden candidates, so at threshold 0.5 it
+                   marks none of them (5 MB, not in git; scripts/fetch-model.sh puts it in the HAP).
+  pii_placeholder  same size, head bias so p[1] ~ 0 for every input: marks nothing personal, ever.
   pii_probe        tiny test model (device/entry/src/ohosTest/resources/rawfile/mltest/probe and otherencoder):
                    p[1] ~ 1 only if token id 5 is in the input, else ~ 0.
   mlp              float32 [1,64] input, the wrong shape on purpose (mltest/wrongshape).
@@ -38,6 +40,21 @@ class Placeholder(nn.Module):
         return torch.softmax(self.head(h[:, 0, :]), dim=-1)
 
 
+class D1(nn.Module):
+    def __init__(self, d=128, layers=4, heads=4):
+        super().__init__()
+        self.emb = nn.Embedding(VOCAB, d, padding_idx=0)
+        self.pos = nn.Parameter(torch.randn(1, SEQ, d) * 0.02)
+        layer = nn.TransformerEncoderLayer(d, heads, dim_feedforward=4 * d, dropout=0.0, batch_first=True,
+                                           activation="gelu")
+        self.enc = nn.TransformerEncoder(layer, layers, enable_nested_tensor=False)
+        self.head = nn.Linear(d, 2)
+
+    def forward(self, ids):
+        h = self.enc(self.emb(ids) + self.pos)
+        return torch.softmax(self.head(h[:, 0, :]), dim=-1)
+
+
 class Probe(nn.Module):
     def __init__(self):
         super().__init__()
@@ -66,6 +83,8 @@ def export(model, name, example, input_name):
 
 
 ids = torch.zeros(1, SEQ, dtype=torch.int32)
+torch.manual_seed(0)
+export(D1(), "d1_random", ids, "ids")
 torch.manual_seed(0)
 export(Placeholder(), "pii_placeholder", ids, "ids")
 export(Probe(), "pii_probe", ids, "ids")
