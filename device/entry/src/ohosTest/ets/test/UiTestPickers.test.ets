@@ -167,5 +167,39 @@ export default function uiTestPickersTest() {
         await shell('aa force-stop ' + SETTINGS);
       }
     });
+
+    // With a dialog open only the dialog is read: the time dialog's picker and buttons, none of the Date & time rows
+    // behind it, which take no taps while it is open (on the Mate the covered screen held most of the nodes).
+    it('with_a_dialog_open_only_the_dialog_is_read', 0, async () => {
+      const driver = Driver.create();
+      const reader = new UiTestScreenReader(new DriverLookupSource(driver, AGENT_BUNDLE, defaultWords()));
+      const performer = new UiTestActionPerformer(driver, reader);
+      let s = await openDateTime(reader, performer);
+      const wasAuto = autoToggle(s).flags.indexOf('checked') >= 0;
+      try {
+        if (wasAuto) {
+          expect((await performer.perform({ type: 'tap', target: autoToggle(s).id })).kind).assertEqual('ok');
+          await sleep(1000);
+          s = await observe(reader);
+        }
+        const row = first(s, (n: RawNode) => n.text === 'Time') as RawNode;
+        expect((await performer.perform({ type: 'tap', target: row.id })).kind).assertEqual('ok');
+        await sleep(1500);
+        s = await observe(reader);
+        expect(first(s, (n: RawNode) => n.role === 'TimePicker') !== undefined).assertTrue();
+        expect(first(s, (n: RawNode) => n.text === 'Cancel') !== undefined).assertTrue();
+        expect(first(s, (n: RawNode) => n.text === 'Set automatically') === undefined).assertTrue();
+        expect(first(s, (n: RawNode) => n.role === 'Toggle') === undefined).assertTrue();
+        const cancel = first(s, (n: RawNode) => n.text === 'Cancel') as RawNode;
+        expect((await performer.perform({ type: 'tap', target: cancel.id })).kind).assertEqual('ok');
+        await sleep(1000);
+      } finally {
+        if (wasAuto) {
+          s = await observe(reader);
+          await performer.perform({ type: 'tap', target: autoToggle(s).id });
+        }
+        await shell('aa force-stop ' + SETTINGS);
+      }
+    });
   });
 }
