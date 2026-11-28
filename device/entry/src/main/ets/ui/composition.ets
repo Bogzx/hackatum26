@@ -3,6 +3,8 @@ import { commonEventManager } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { subscribe } from '../bus/Bus';
 import { AssetOwnerSecrets, OWNER_SPACE } from '../vault/AssetOwnerSecrets';
+import { photoImport, StoreDetailSaver } from '../vault/PhotoImportModel';
+import { PickedPhotoSource } from '../vault/PhotoSource';
 import { BusAgentControl } from './control/BusAgentControl';
 import { HttpGatewayProbe } from './control/HttpGatewayProbe';
 import { detailsModel } from './details/DetailsModel';
@@ -37,6 +39,7 @@ export function connectUi(context: common.UIAbilityContext): void {
   const secrets = new AssetOwnerSecrets(OWNER_SPACE);
   agentSession.connect(new BusAgentControl(), new HttpGatewayProbe());
   detailsModel.connect(secrets);
+  photoImport.connect(new PickedPhotoSource(context), new StoreDetailSaver(secrets));
   houseModel.connect(agentSession, secrets, new ShadeNotifier());
   listen(EVENT_SWITCH_ON, true);
   listen(EVENT_SWITCH_OFF, false);
