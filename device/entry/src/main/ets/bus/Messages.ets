@@ -1,8 +1,9 @@
-import { AgentCommand, DeviceAction } from 'blindfold_core';
+import { AgentCommand, DeviceAction, FinishedMessage } from 'blindfold_core';
 
 // The UI <-> extension bus (Bus.ets) carries core's control.ts messages as JSON in the common event's `data`:
 // AgentCommand (UI -> extension) and AgentEvent (extension -> UI), tagged with `kind`. On top of those, debug
-// commands for on-device tests and manual checks; their replies come back as DebugReply.
+// commands for on-device tests and manual checks; their replies come back as DebugReply. `finished` also carries
+// HiddenCounts.
 export interface DebugCommand {
   kind: 'debug';
   cmd: string; // observe | apps | open | perform | plan_smoke
@@ -19,3 +20,15 @@ export interface DebugReply {
 }
 
 export type BusCommand = AgentCommand | DebugCommand;
+
+// How many of the task's placeholders hide a value that the on-device model, or the reading of a photo, caught
+// first. Counts only.
+export interface HiddenCounts {
+  model: number;
+  image: number;
+}
+
+// The extension's `finished` message: core's, plus what it counted for the result card.
+export interface PhoneFinishedMessage extends FinishedMessage {
+  hidden?: HiddenCounts;
+}

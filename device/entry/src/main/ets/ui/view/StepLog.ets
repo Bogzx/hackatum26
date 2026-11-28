@@ -39,6 +39,12 @@ export struct ResultCard {
               .maxLines(4)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
           }
+          if ((this.session.result as ResultView).hidden.length > 0) {
+            Text((this.session.result as ResultView).hidden)
+              .id('result_hidden')
+              .fontSize(12)
+              .fontColor(Theme.text)
+          }
         }
         .id('task_result')
         .alignItems(HorizontalAlign.Start)

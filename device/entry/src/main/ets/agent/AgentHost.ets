@@ -6,7 +6,6 @@ import {
   ApproveCommand,
   CommonWords,
   defaultWords,
-  FinishedMessage,
   MAX_STEPS,
   PlanRequest,
   PROTOCOL,
@@ -17,11 +16,12 @@ import {
   TaskResult,
 } from 'blindfold_core';
 import { AGENT_BUNDLE, EVENT_TO_UI, publish } from '../bus/Bus';
-import { BusCommand, DebugCommand, DebugReply } from '../bus/Messages';
+import { BusCommand, DebugCommand, DebugReply, PhoneFinishedMessage } from '../bus/Messages';
 import { errorText, sleep } from './A11yRead';
 import { BusUserChannel } from './BusUserChannel';
 import { compose } from './composition';
 import { Foreground } from './Foreground';
+import { HiddenTally } from './HiddenTally';
 import { LauncherAppCatalog } from './LauncherAppCatalog';
 import { captureDebug } from '../vision/VisionDebug';
 
@@ -118,12 +118,14 @@ export class AgentHost {
     hilog.info(DOMAIN, TAG, 'task start session=%{public}s blindfold=%{public}s gateway=%{public}s',
       options.sessionId, options.blindfold, cmd.gateway ?? '');
     const deps = compose(this.ctx, cmd.gateway ?? '', user, this.commonWords());
+    const tally = new HiddenTally(deps.planner);
+    deps.planner = tally;
     // The phone stays where the task ended (GP1: the bank's review screen); the result waits on the agent's screen.
     runTask(deps, options).then((result: TaskResult) => {
       // The e2e driver waits for this exact line.
       hilog.info(DOMAIN, 'BlindfoldAgent', 'task_end result=%{public}s steps=%{public}d session=%{public}s',
         result.kind, result.history.length, options.sessionId);
-      const done: FinishedMessage = { kind: 'finished', result: result };
+      const done: PhoneFinishedMessage = { kind: 'finished', result: result, hidden: tally.counts() };
       this.send(done);
     }).catch((e: Object) => {
       hilog.error(DOMAIN, TAG, 'task crashed session=%{public}s: %{public}s', options.sessionId, errorText(e));

@@ -1,6 +1,6 @@
 import {
-  Action, OpenAppAction, RefusalNotice, LongPressAction, ScrollAction, StepOutcome, TapAction, TaskDone, TaskFailCause,
-  TaskFailed, TaskPlannerError, TaskResult, TypeAction, WaitAction
+  Action, HiddenCounts, OpenAppAction, RefusalNotice, LongPressAction, ScrollAction, StepOutcome, TapAction, TaskDone,
+  TaskFailCause, TaskFailed, TaskPlannerError, TaskResult, TypeAction, WaitAction
 } from '../control/Protocol';
 
 export type AppNames = (app: string) => string;
@@ -157,12 +157,14 @@ export class ResultView {
   readonly tone: Tone;
   readonly title: string;
   readonly detail: string;
+  readonly hidden: string; // what masked values beyond the rules; '' when there is nothing to say
 
-  constructor(kind: string, tone: Tone, title: string, detail: string) {
+  constructor(kind: string, tone: Tone, title: string, detail: string, hidden: string = '') {
     this.kind = kind;
     this.tone = tone;
     this.title = title;
     this.detail = detail;
+    this.hidden = hidden;
   }
 }
 
@@ -238,20 +240,34 @@ function blockedTitle(blocked: number, byYou: number): string {
   return `${who} blocked ${blocked} ${blocked === 1 ? 'attempt' : 'attempts'}. Nothing was typed there.`;
 }
 
+// "2 hidden by the on-device model · 1 read from a photo", leaving out what is 0.
+export function hiddenLine(counts: HiddenCounts | undefined): string {
+  const parts: string[] = [];
+  if (counts !== undefined && counts.model > 0) {
+    parts.push(`${counts.model} hidden by the on-device model`);
+  }
+  if (counts !== undefined && counts.image > 0) {
+    parts.push(`${counts.image} read from a photo`);
+  }
+  return parts.join(' · ');
+}
+
 // `blocked` counts this task's refusals: values Blindfold's policy or the owner (`byYou`) kept from being typed.
 // With any, the card leads with that in the `protected` tone, whatever the end; the planner's words or the failure
 // come second.
-export function describeResult(result: TaskResult, blocked: number, byYou: number): ResultView {
+export function describeResult(result: TaskResult, blocked: number, byYou: number,
+  hidden?: HiddenCounts): ResultView {
   const view = describeEnd(result);
+  const line = hiddenLine(hidden);
   if (blocked === 0) {
-    return view;
+    return new ResultView(view.kind, view.tone, view.title, view.detail, line);
   }
   const title = blockedTitle(blocked, byYou);
   if (result.kind === 'done') {
-    return new ResultView(view.kind, 'protected', title, view.detail);
+    return new ResultView(view.kind, 'protected', title, view.detail, line);
   }
   const detail = view.detail.length === 0 ? view.title : `${view.title}. ${view.detail}`;
-  return new ResultView(view.kind, 'protected', title, detail);
+  return new ResultView(view.kind, 'protected', title, detail, line);
 }
 
 function describeEnd(result: TaskResult): ResultView {
