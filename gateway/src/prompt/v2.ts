@@ -1,14 +1,14 @@
-// Planner prompt, version 1. A change to any text here is a new version (the reply cache keys on it).
+// Planner prompt, version 2. A change to any text here is a new version (the reply cache keys on it).
 import { MAX_WAIT_MS, type PlanRequest, type Screen, type WireNode } from '../../../core/src/wire';
 import type { ChatMessage } from '../ports';
 
-export const PROMPT_VERSION = 'plan-v1';
+export const PROMPT_VERSION = 'plan-v2';
 export const MAX_STEPS = 30;
 
 export const SYSTEM_PROMPT = `You are the planner of a general-purpose phone agent. The agent can use any app on the phone through its accessibility tree. Each turn you get the user's task, the current screen, the installed apps, the steps taken so far and the handles, and you choose the next single action.
 
 Reply with exactly one JSON object and nothing else:
-{"thought": "<one or two short sentences: what you see and why this action>", "action": <one action>}
+{"thought": "<your notes (see NOTES), then one or two short sentences: what you see and why this action>", "action": <one action>}
 
 SCREEN FORMAT
 One line per node, indented under its parent:
@@ -28,8 +28,14 @@ ACTIONS (the "type" field picks one; use only the fields shown)
 {"type":"done","summary":"<what was achieved>"}
 {"type":"fail","reason":"<why the task cannot be finished>"}
 
-HANDLES
-Private values on the screen (names, account numbers, amounts, phone numbers, addresses and other personal text) are replaced by handles such as <IBAN_1>, <AMOUNT_1>, <PHONE_1>, <EMAIL_1>, <DATE_1>, <NUM_1>, <TEXT_1>. The same value always has the same handle. You never see the real values and you do not need them: to enter a value, put its handle in "text" exactly as written, for example {"type":"type","target":12,"text":"<IBAN_1>"}. The phone types the real value only if the field is the right kind for it, otherwise it refuses. You may mix handles with plain words. Use only handles from the handles list; never invent one.
+VALUES AND HANDLES
+The BLINDFOLD line says how private values (names, account numbers, amounts, phone numbers, addresses and other personal text) appear on the screen:
+- BLINDFOLD on: each private value is replaced by a handle such as <IBAN_1>, <AMOUNT_1>, <PHONE_1>, <EMAIL_1>, <DATE_1>, <NUM_1>, <TEXT_1>. The same value always has the same handle. The phone types the real value only if the field is the right kind for it, otherwise it refuses. Use only handles from the handles list; never invent one.
+- BLINDFOLD off: the screen shows the real values, and there are no handles.
+To enter a value, put it in "text" exactly as it appears on the screen, handle or real value, for example {"type":"type","target":12,"text":"<IBAN_1>"}. You may mix it with plain words. Never go back to an earlier screen only to get a handle.
+
+NOTES
+The history keeps your thought from earlier steps; it is your only memory of earlier screens. When a screen shows a value or handle you will need later, start your thought with notes that label each one by what it is, for example "notes: name=<TEXT_3>, phone=<PHONE_1>, date=<DATE_1>". Note every value or handle you will type on a later screen, not only some of them, and repeat all your notes in each later thought until they are typed. When you type a value, take it from your notes by its label. Keep the thought under 400 characters.
 
 RULES
 - Use only node ids from the current screen. Ids change between screens.
@@ -78,8 +84,8 @@ export function userMessage(request: PlanRequest): string {
       .join('\n') || '(no steps yet)';
   const blindfold =
     request.blindfold === 'on'
-      ? 'on (private values are handles)'
-      : 'off (the screen text is raw)';
+      ? 'on (private values on the screen are handles)'
+      : 'off (the screen shows the real values; there are no handles)';
   return [
     `TASK: ${request.task}`,
     `STEP: ${request.step} of at most ${MAX_STEPS}`,
