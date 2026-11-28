@@ -1,6 +1,8 @@
 // Token-level default-deny masker. Rules name typed spans first (IBAN, card, email, ...). Every other word
 // passes only if it is in the common-word allow-list; runs of other words become one <TEXT_n>. Punctuation and
 // whitespace are kept. Chrome is not special: labels, hints and titles go through the same filter.
+// The task is the exception: each of its unknown words gets its own handle, and a screen word the task named
+// keeps that handle inside a run ("send <TEXT_1> the rent" ... "to <TEXT_1> <TEXT_9>").
 
 import { WORDS_DE } from './data/words_de';
 import { WORDS_EN } from './data/words_en';
@@ -49,20 +51,31 @@ export function defaultWords(): CommonWords {
 const RUN_JOINERS = " -'’ ";
 
 export function maskText(text: string, vault: Vault, words: CommonWords, origin: Origin): string {
+  return maskSpans(text, vault, words, origin, false);
+}
+
+// The task text, masked before any screen of the session.
+export function maskTask(text: string, vault: Vault, words: CommonWords): string {
+  const origin: Origin = { app: '', node: -1, fieldKind: 'task' };
+  return maskSpans(text, vault, words, origin, true);
+}
+
+function maskSpans(text: string, vault: Vault, words: CommonWords, origin: Origin, isTask: boolean): string {
   const spans: Span[] = findSpans(text);
   let out = '';
   let pos = 0;
   for (const s of spans) {
-    out += maskWords(text.substring(pos, s.start), vault, words, origin);
+    out += maskWords(text.substring(pos, s.start), vault, words, origin, isTask);
     out += vault.handleFor(s.type, s.value, origin);
     pos = s.end;
   }
-  out += maskWords(text.substring(pos), vault, words, origin);
+  out += maskWords(text.substring(pos), vault, words, origin, isTask);
   return out;
 }
 
-// Masks a piece of text that holds no rule span: words are kept or merged into <TEXT_n> runs.
-function maskWords(text: string, vault: Vault, words: CommonWords, origin: Origin): string {
+// Masks a piece of text that holds no rule span: words are kept, take the task's handle, or are merged into
+// <TEXT_n> runs.
+function maskWords(text: string, vault: Vault, words: CommonWords, origin: Origin, isTask: boolean): string {
   let out = '';
   let i = 0;
   let runStart = -1; // start of the current run of unknown words
@@ -84,12 +97,13 @@ function maskWords(text: string, vault: Vault, words: CommonWords, origin: Origi
       j++;
     }
     const word = text.substring(i, j);
-    if (words.has(word)) {
+    const own = ownToken(word, vault, words, origin, isTask);
+    if (own !== undefined) {
       if (runStart >= 0) {
         out += vault.handleFor('TEXT', text.substring(runStart, runEnd), origin) + text.substring(runEnd, i);
         runStart = -1;
       }
-      out += word;
+      out += own;
     } else {
       if (runStart < 0) {
         runStart = i;
@@ -102,6 +116,15 @@ function maskWords(text: string, vault: Vault, words: CommonWords, origin: Origi
     out += vault.handleFor('TEXT', text.substring(runStart, runEnd), origin) + text.substring(runEnd);
   }
   return out;
+}
+
+// What a word stands for on its own: itself if common, a handle of its own if the task has it, else undefined
+// (it joins the run of unknown words around it).
+function ownToken(word: string, vault: Vault, words: CommonWords, origin: Origin, isTask: boolean): string | undefined {
+  if (words.has(word)) {
+    return word;
+  }
+  return isTask ? vault.handleForTaskWord(word, origin) : vault.taskWordHandle(word);
 }
 
 // Letters of any script count as word characters; digits are handled by the rules (every digit run is a span).

@@ -1,5 +1,6 @@
 // The on-device vault: handle -> real value, per session, in memory. Values never leave the device.
-// The same value seen again (on a later screen, in the task) gets the same handle.
+// The same value seen again (on a later screen, in the task) gets the same handle. Each unknown word of the task
+// has its own handle, and keeps it on every screen, so "Maria" in the task and "Maria Nowak" in a chat share one.
 
 import { compactIban } from './rules/iban';
 import { digitsOf, ValueType } from './rules/span';
@@ -36,10 +37,12 @@ export class Vault {
   private byKey: Map<string, string> = new Map<string, string>();
   private counters: Map<string, number> = new Map<string, number>();
   private order: string[] = [];
+  private taskWords: Set<string> = new Set<string>(); // keys of the task's unknown words
+  private taskSpelled: Set<string> = new Set<string>(); // task words no screen has shown yet
 
   // The handle for a value, issuing a new one the first time the value is seen.
   handleFor(type: ValueType, value: string, origin: Origin): string {
-    const key = type + '\u0000' + normalize(type, value);
+    const key = keyOf(type, value);
     const known = this.byKey.get(key);
     if (known !== undefined) {
       return known;
@@ -58,6 +61,35 @@ export class Vault {
     this.byHandle.set(handle, entry);
     this.byKey.set(key, handle);
     this.order.push(handle);
+    return handle;
+  }
+
+  // The handle for an unknown word of the task.
+  handleForTaskWord(word: string, origin: Origin): string {
+    const key = keyOf('TEXT', word);
+    const handle = this.handleFor('TEXT', word, origin);
+    if (!this.taskWords.has(key)) {
+      this.taskWords.add(key);
+      this.taskSpelled.add(key);
+    }
+    return handle;
+  }
+
+  // The task's handle for a word a screen shows, or undefined when the task has no such word. The first screen
+  // spelling replaces the task's ("maria" -> "Maria"), so restore types the name the way the app writes it.
+  taskWordHandle(word: string): string | undefined {
+    const key = keyOf('TEXT', word);
+    if (!this.taskWords.has(key)) {
+      return undefined;
+    }
+    const handle = this.byKey.get(key);
+    if (handle !== undefined && this.taskSpelled.has(key)) {
+      this.taskSpelled.delete(key);
+      const entry = this.byHandle.get(handle);
+      if (entry !== undefined) {
+        entry.value = word;
+      }
+    }
     return handle;
   }
 
@@ -99,6 +131,10 @@ export class Vault {
     }
     return out;
   }
+}
+
+function keyOf(type: ValueType, value: string): string {
+  return type + '\u0000' + normalize(type, value);
 }
 
 // Spellings of one value that should share a handle.
