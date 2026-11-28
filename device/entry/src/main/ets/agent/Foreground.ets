@@ -2,6 +2,7 @@ import { AccessibilityExtensionContext } from '@kit.AccessibilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { ActionOutcome, OutcomeNotFound, OutcomeOk } from 'blindfold_core';
 import { activeRoot, errorText, readString } from './A11yRead';
+import { ForegroundSwitch } from './BusUserChannel';
 import { LauncherAppCatalog } from './LauncherAppCatalog';
 
 const DOMAIN = 0xB1F0;
@@ -10,7 +11,7 @@ const TAG = 'BFHOST';
 // While the agent waits for the user (a question or an approval), its own screen has to be in front so the dialog
 // is seen. Afterwards the app the task was working in comes back, so the next observe reads that app, never ours.
 // Both go through the launcher, the same path open_app uses (a normal app cannot start another one).
-export class Foreground {
+export class Foreground implements ForegroundSwitch {
   private ctx: AccessibilityExtensionContext;
   private launcher: LauncherAppCatalog;
   private ownBundle: string;

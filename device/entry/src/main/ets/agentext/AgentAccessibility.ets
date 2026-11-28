@@ -2,6 +2,7 @@ import { AccessibilityExtensionAbility, AccessibilityEvent } from '@kit.Accessib
 import { commonEventManager } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { AgentHost } from '../agent/AgentHost';
+import { A11yDevice } from '../agent/composition';
 import { EVENT_TO_EXT, subscribe, unsubscribe } from '../bus/Bus';
 import { BusCommand } from '../bus/Messages';
 
@@ -16,7 +17,7 @@ export default class AgentAccessibility extends AccessibilityExtensionAbility {
 
   onConnect(): void {
     hilog.info(DOMAIN, TAG, 'onConnect');
-    this.host = new AgentHost(this.context);
+    this.host = new AgentHost(new A11yDevice(this.context));
     subscribe(EVENT_TO_EXT, (data: string) => {
       this.onData(data);
     }).then((s: commonEventManager.CommonEventSubscriber) => {

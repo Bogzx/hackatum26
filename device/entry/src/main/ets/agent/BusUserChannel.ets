@@ -1,4 +1,5 @@
 import {
+  ActionOutcome,
   AnswerCommand,
   ApproveCommand,
   Approval,
@@ -16,10 +17,17 @@ import {
   UserCancelled,
   UserChannel,
 } from 'blindfold_core';
-import { Foreground } from './Foreground';
 
 // No reply from the phone in this time counts as cancel (ask) or deny (approve).
 const REPLY_TIMEOUT_MS = 120000;
+
+// Brings the agent's own screen forward for a question or an approval, and the app that was in front back after.
+export interface ForegroundSwitch {
+  // The app that was in front ('' if it could not be read).
+  bringOwn(): Promise<string>;
+  // ok once `app` is in front again.
+  restore(app: string): Promise<ActionOutcome>;
+}
 
 type Send = (event: Object) => void;
 type AnswerWaiter = (answer: AnswerCommand | undefined) => void;
@@ -31,13 +39,13 @@ type ApprovalWaiter = (approve: ApproveCommand | undefined) => void;
 // after the reply (or the timeout), so the next observe reads that app.
 export class BusUserChannel implements UserChannel {
   private send: Send;
-  private foreground: Foreground;
+  private foreground: ForegroundSwitch;
   private cancelled: boolean = false;
   private answerWaiter: AnswerWaiter | undefined = undefined;
   private approvalWaiters: Map<string, ApprovalWaiter> = new Map<string, ApprovalWaiter>();
   private nextRequest: number = 1;
 
-  constructor(send: Send, foreground: Foreground) {
+  constructor(send: Send, foreground: ForegroundSwitch) {
     this.send = send;
     this.foreground = foreground;
   }
