@@ -12,6 +12,9 @@ interface DumpNode {
   click?: boolean;
   longClick?: boolean;
   scroll?: boolean;
+  check?: boolean;
+  checked?: boolean;
+  sel?: boolean;
   children?: DumpNode[];
 }
 
@@ -38,6 +41,10 @@ export function loadDump(dump: Dump): LoadedScreen {
     if (n.click) flags.push('clickable');
     if (n.scroll && !INPUTS.includes(n.type ?? '')) flags.push('scrollable');
     if (INPUTS.includes(n.type ?? '')) flags.push('editable');
+    // The states the device's screen reader also reports (checkable, checked, selected).
+    if (n.check) flags.push('checkable');
+    if (n.checked) flags.push('checked');
+    if (n.sel) flags.push('selected');
     const b = n.b ?? [0, 0, 0, 0];
     nodes.push({
       id,

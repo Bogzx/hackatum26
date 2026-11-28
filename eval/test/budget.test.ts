@@ -24,6 +24,11 @@ describe('the eval budget', () => {
     expect(spend(50_000, Array.from({ length: 6 }, () => 7_000)).started).toBe(6);
   });
 
+  it('a lower per-run cap holds every run to it, so six runs that loop cannot spend more than the cap each', () => {
+    expect(runCap(50_000, 0, 0, 10_000)).toBe(10_000);
+    expect(runCap(50_000, 45_000, 0, 10_000)).toBe(0);
+  });
+
   it('no run starts on a remainder too small to finish one, so no run is cut short by the budget', () => {
     expect(spend(50_000, Array.from({ length: 8 }, () => 7_000)).started).toBe(6);
   });
