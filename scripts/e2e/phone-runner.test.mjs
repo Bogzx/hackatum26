@@ -18,7 +18,9 @@ const clients = (...bundles) => [
   `client num:  ${bundles.length}`,
   ...bundles.map((b, i) => `client[${i}] info details: \\n    bundleName: ${b}\\n    abilityName: ${b}`),
 ].join('\\n');
-const HDCD = clients('hdcd'); // UiTest's connection from the last test run, still there
+// UiTest's connection from the last test run, still there, listed first in a dump longer than a pipe's buffer
+// (64 KiB), so a reader that stops at the first match makes the writer fail.
+const HDCD = clients('hdcd', ...Array.from({ length: 1200 }, (_, i) => `com.example.service${i}`));
 const FOREIGN = clients('com.example.phoneagent'); // another app's accessibility service on the phone
 
 // `answers`: what the AAMS dump prints on each call, the last one repeated. `aa test` reports ready.
@@ -63,10 +65,10 @@ test('the runner starts only after the last test run\'s UiTest connection is gon
   const r = run();
   assert.equal(r.status, 0, r.stderr);
   const log = calls();
-  const lastHdcd = log.findLastIndex((l) => l === 'aams answered client num:  1');
   const start = log.findIndex((l) => l.includes('shell aa test'));
-  assert.ok(lastHdcd >= 0, 'the AAMS clients were never asked');
-  assert.ok(start > lastHdcd, 'aa test started while the hdcd client was still connected');
+  const answers = log.slice(0, start).filter((l) => l.startsWith('aams answered'));
+  assert.ok(start >= 0, 'aa test was not started');
+  assert.equal(answers.at(-1), 'aams answered client num:  0', 'aa test started while the hdcd client was still connected');
 });
 
 test('another app\'s accessibility service on the phone does not keep the runner from starting', () => {

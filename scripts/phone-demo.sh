@@ -216,7 +216,7 @@ print(d.get("versionCode"), d.get("updateTime"), ",".join(d.get("moduleNames", [
 }
 aams_clients() { dev hidumper -s AccessibilityManagerService -a -c | sed -n 's/^ *bundleName: *//p'; }
 gateway_pid() { [ -f "$GATEWAY_PID_FILE" ] && cat "$GATEWAY_PID_FILE" || true; }
-is_our_gateway() { [ -n "${1:-}" ] && ps -o command= -p "$1" 2>/dev/null | grep -q 'src/main.ts'; }
+is_our_gateway() { [ -n "${1:-}" ] && ps -o command= -p "$1" 2>/dev/null | grep 'src/main.ts' >/dev/null; }
 health() { curl -sf --max-time 3 "http://127.0.0.1:$PORT/api/health"; }
 
 check() {
@@ -250,7 +250,7 @@ check() {
     else
       fail 12 "runner is not running or never reported ready (scripts/phone-demo.sh deploy starts it)"
     fi
-    if "$HDC" -t "$SERIAL" fport ls 2>&1 | tr -d '\r' | grep -F "$SERIAL" | grep -F "tcp:$PORT tcp:$PORT" | grep -q Reverse; then
+    if "$HDC" -t "$SERIAL" fport ls 2>&1 | tr -d '\r' | grep -F "$SERIAL" | grep -F "tcp:$PORT tcp:$PORT" | grep Reverse >/dev/null; then
       ok "phone 127.0.0.1:$PORT forwarded to this machine"
     else
       fail 13 "phone port $PORT is not forwarded (hdc rport)"
@@ -263,7 +263,7 @@ check() {
     fail 14 "no gateway on 127.0.0.1:$PORT"
   fi
   if [ "$first" != 10 ]; then
-    if dev hidumper -s ScreenlockService -a -all | grep -Eq '^[[:space:]]*\*[[:space:]]*screenLocked[[:space:]]+false'; then
+    if dev hidumper -s ScreenlockService -a -all | grep -E '^[[:space:]]*\*[[:space:]]*screenLocked[[:space:]]+false' >/dev/null; then
       ok "screen unlocked"
     else
       fail 15 "screen locked (unlock the phone)"
@@ -361,7 +361,7 @@ while IFS=$'\t' read -r name bundle code _sha; do
   printf '%s\t%s\t%s\t%s\n' "$name" "$bundle" "$code" "$(echo "$now" | cut -d' ' -f2)" >>"$DEPLOYED.new"
 done <"$STAGE/manifest.tsv"
 mv "$DEPLOYED.new" "$DEPLOYED"
-if aams_clients | grep -qx "$AGENT"; then
+if aams_clients | grep -x "$AGENT" >/dev/null; then
   die 5 "the agent's accessibility extension is on: it and the runner would both act (reinstall the agent alone)"
 fi
 

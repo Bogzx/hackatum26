@@ -97,16 +97,17 @@ running && die 3 "a runner is already running on $SERIAL (stop it first: $0 stop
 
 # Right after an install or a test run, the last UiTest connection to the accessibility service (client hdcd) can
 # still be there, and a runner started then fails with RET_ERR_CONNECTION_EXIST. Other apps' accessibility services
-# (the Mate has one) stay connected, so only hdcd is waited for.
+# (the Mate has one) stay connected, so only hdcd is waited for. Under pipefail, greps at the end of a pipe read
+# all their input (no -q): one that stops at the first match can kill the writer and turn a match into a failure.
 for i in $(seq 1 "$AAMS_POLLS"); do
-  dev hidumper -s AccessibilityManagerService -a -c | grep -q 'bundleName: hdcd' || break
+  dev hidumper -s AccessibilityManagerService -a -c | grep 'bundleName: hdcd' >/dev/null || break
   [ "$i" -lt "$AAMS_POLLS" ] || die 5 "UiTest's last connection (hdcd) is still open after ${AAMS_POLLS}s; try again"
   sleep 1
 done
 
 if [ -n "$PORT" ]; then
   # A runner started with another --log leaves its forward; a second rport of the same port fails, so reuse it.
-  if "$HDC" -t "$SERIAL" fport ls 2>&1 | tr -d '\r' | grep -F "$SERIAL" | grep -F "tcp:$PORT tcp:$PORT" | grep -q Reverse; then
+  if "$HDC" -t "$SERIAL" fport ls 2>&1 | tr -d '\r' | grep -F "$SERIAL" | grep -F "tcp:$PORT tcp:$PORT" | grep Reverse >/dev/null; then
     log "phone 127.0.0.1:$PORT -> this machine's port $PORT (forward already there)"
   else
     out=$("$HDC" -t "$SERIAL" rport "tcp:$PORT" "tcp:$PORT" 2>&1 | tr -d '\r')
