@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { layoutScreen, matchedIn, nodeLabel, screenBounds, sessionName, sessionStart, shownText, splitNotes, switchState } from '../public/steps.js';
+import { alignSteps, comparePair, layoutScreen, matchedIn, nodeLabel, screenBounds, sessionName, sessionStart, shownText, splitNotes, switchState } from '../public/steps.js';
 
 // Screens cut from real emulator runs (Blindfold on): the home screen, the chat list, the bank's empty form and
 // three Settings screens, and the first records of a recorded session.
@@ -220,5 +220,74 @@ describe('splitNotes', () => {
 
   it('accepts notes with nothing after them', () => {
     expect(splitNotes('Notes: name=<TEXT_3>')).toEqual({ kind: 'notes', notes: [{ label: 'name', value: '<TEXT_3>' }], rest: '' });
+  });
+});
+
+// Two recorded rehearsal runs of "Pay the latest invoice from the landlord" (request and response records only):
+// Blindfold on took 8 steps; Blindfold off took 13, with a detour through the bank's search first.
+function session(name: string): unknown[] {
+  return readFileSync(resolve(import.meta.dirname, 'samples', name), 'utf8').trim().split('\n').map((line) => JSON.parse(line));
+}
+
+describe('alignSteps', () => {
+  const pairs = alignSteps(session('pay-invoice-on.jsonl'), session('pay-invoice-off.jsonl'));
+
+  it('pairs each form field of the protected run with the same field of the raw run, not the same step number', () => {
+    expect(pairs).toContainEqual({ on: 4, off: 8 });
+    expect(pairs).toContainEqual({ on: 5, off: 9 });
+    expect(pairs).toContainEqual({ on: 6, off: 10 });
+    expect(pairs).toContainEqual({ on: 7, off: 12 });
+  });
+
+  it('ends on the two review screens, so the compare view opens where all three values are filled in', () => {
+    expect(pairs.at(-1)).toEqual({ on: 8, off: 13 });
+  });
+
+  it("pairs the chat screens of both runs and leaves out the raw run's detour through the bank search", () => {
+    expect(pairs).toContainEqual({ on: 2, off: 6 });
+    const offSteps = pairs.map((p) => p.off);
+    for (const detour of [2, 3, 4, 5, 11]) expect(offSteps).not.toContain(detour);
+  });
+
+  it('keeps both runs in order', () => {
+    for (let i = 1; i < pairs.length; i++) {
+      expect(pairs[i]!.on).toBeGreaterThan(pairs[i - 1]!.on);
+      expect(pairs[i]!.off).toBeGreaterThan(pairs[i - 1]!.off);
+    }
+  });
+
+  it('pairs nothing when a run sent no screens', () => {
+    expect(alignSteps(session('pay-invoice-on.jsonl'), [])).toEqual([]);
+  });
+});
+
+describe('comparePair', () => {
+  const pay = 'Pay the latest invoice from the landlord';
+  const starts = new Map([
+    ['s5', { task: 'Turn on dark mode' }],
+    ['s4', { task: pay }],
+    ['s3', { task: pay }],
+    ['s2', { task: pay }],
+    ['s1', { task: 'Turn on dark mode' }],
+  ]);
+
+  it('picks the newest on run and the newest off run of the same task', () => {
+    const sessions = [
+      { id: 's5', blindfoldOff: false },
+      { id: 's4', blindfoldOff: false },
+      { id: 's3', blindfoldOff: true },
+      { id: 's2', blindfoldOff: false },
+      { id: 's1', blindfoldOff: false },
+    ];
+    expect(comparePair(sessions, starts)).toEqual({ kind: 'ok', on: 's4', off: 's3', task: pay });
+  });
+
+  it('offers no comparison until a task has run both with and without Blindfold', () => {
+    const sessions = [
+      { id: 's4', blindfoldOff: false },
+      { id: 's2', blindfoldOff: false },
+      { id: 's1', blindfoldOff: true },
+    ];
+    expect(comparePair(sessions, starts)).toEqual({ kind: 'none' });
   });
 });
