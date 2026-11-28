@@ -25,6 +25,8 @@ export const MAX_STEPS: number = 30;
 export const MAX_INVALID_IN_A_ROW: number = 3;
 export const OBSERVE_RETRY_MS: number = 500;
 export const SETTLE_MS: number = 400;
+// The planner's thought is kept as the step's note: its only memory of what it read on earlier screens.
+export const MAX_THOUGHT_NOTE: number = 500;
 
 export interface AgentDeps {
   screen: ScreenReader;
@@ -132,19 +134,19 @@ class TaskRun {
       return continueLoop();
     }
     this.invalidInARow = 0;
-    return this.act(step, checked.action, raw);
+    return this.act(step, checked.action, raw, planned.thought.slice(0, MAX_THOUGHT_NOTE));
   }
 
-  private async act(step: number, action: Action, raw: RawScreen): Promise<StepEnd> {
+  private async act(step: number, action: Action, raw: RawScreen, thought: string): Promise<StepEnd> {
     this.progress(step, 'act', action.type);
     switch (action.type) {
       case 'done': {
-        this.record(step, action, 'ok', '');
+        this.record(step, action, 'ok', thought);
         const done: TaskDone = { kind: 'done', summary: action.summary, history: this.history };
         return done;
       }
       case 'fail':
-        this.record(step, action, 'ok', '');
+        this.record(step, action, 'ok', thought);
         return this.failed('agent_gave_up', action.reason);
       case 'ask_user': {
         const answer = await this.deps.user.ask(action.question);
@@ -157,12 +159,12 @@ class TaskRun {
       }
       case 'wait':
         await this.deps.clock.sleep(action.ms);
-        this.record(step, action, 'ok', '');
+        this.record(step, action, 'ok', thought);
         return continueLoop();
       case 'open_app': {
         const opened = await this.deps.apps.open(action.app);
         await this.settle(opened);
-        this.record(step, action, outcomeOf(opened), '');
+        this.record(step, action, outcomeOf(opened), thought);
         return continueLoop();
       }
       case 'type': {
@@ -173,13 +175,13 @@ class TaskRun {
         }
         const typed = await this.deps.performer.perform(restored.action);
         await this.settle(typed);
-        this.record(step, action, outcomeOf(typed), '');
+        this.record(step, action, outcomeOf(typed), thought);
         return continueLoop();
       }
       default: {
         const performed = await this.deps.performer.perform(toDeviceAction(action));
         await this.settle(performed);
-        this.record(step, action, outcomeOf(performed), '');
+        this.record(step, action, outcomeOf(performed), thought);
         return continueLoop();
       }
     }
