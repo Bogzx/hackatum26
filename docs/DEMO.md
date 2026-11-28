@@ -91,8 +91,8 @@ On stage:
    the round selector on the file's row, then Done (it stays grey and reads "0 selected" until then). The newest file is
    on top. The phone reads the card on the device (6 to 8 s), and the judge checks the list of fields before tapping Save
    (7 of 7 were exact in the rehearsal). A surname with an umlaut, ß or an accent shows without the "Matches the
-   machine-readable lines" check mark; the value is still right. With several judges in a row, each new card's details
-   replace the previous judge's by label (#527, on main); the review row says it replaces the saved value.
+   machine-readable lines" check mark until vision's cross-check of the machine-readable lines lands; the value is still right. With several judges in a row, each new card's details
+   replace the previous judge's under the same labels (#527, merged); the review row says it replaces the saved value.
 3. Open Agent Assistant, type "check me in at the hotel" and press Start. Watch the phone about 13 s after Start: House
    Rules asks once, in a banner, before the saved details go into Demo Check-in. If the banner folds into the shade,
    answer from the shade (#482). The task finishes in about 40 s with the review screen showing the judge's real values;
