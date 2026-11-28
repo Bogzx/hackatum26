@@ -34,7 +34,7 @@ def main() -> None:
     fig, ax = plt.subplots(figsize=(style.W2, 2.7))
     looks = {
         'other': dict(color=style.C['neutral'], hatch=None, alpha=0.35, label='other words'),
-        'name': dict(color=style.C['model'], hatch='////', alpha=0.25, label='names of 100 or more people (Wikidata)'),
+        'name': dict(color=style.C['model'], hatch='////', alpha=0.25, label='names: 100 or more\npeople on Wikidata'),
     }
     top = 0.0
     for g in ('other', 'name'):
@@ -47,7 +47,7 @@ def main() -> None:
         edges = np.append(lo, hi[-1])
         ax.stairs(share, edges, fill=True, color=lk['color'], alpha=lk['alpha'], hatch=lk['hatch'], linewidth=0)
         ax.stairs(share, edges, color=lk['color'], linewidth=1.1,
-                  label=f"{lk['label']}, {int(n.sum()):,}")
+                  label=f"{lk['label']} ({int(n.sum()):,})")
     ax.axvline(0, color=style.C['floor'], linewidth=0.7, linestyle=(0, (3, 2)))
     ax.text(0.12, top * 0.78, 'a word not in\nthe table: 0', fontsize=7, va='top', ha='left')
     # Examples: a tick on the axis and the word above, in three staggered rows.
@@ -64,7 +64,7 @@ def main() -> None:
     ax.set_ylabel('share of words per unit')
     ax.set_yticks([])
     ax.spines['left'].set_visible(False)
-    ax.legend(loc='upper right', bbox_to_anchor=(1.0, 0.70), frameon=True, facecolor='white', edgecolor='none',
+    ax.legend(loc='center left', bbox_to_anchor=(0.0, 0.47), frameon=True, facecolor='white', edgecolor='none',
               framealpha=1.0)
     ax.set_title(f"The word prior of the {int(meta['words']):,} words on the common-word list", loc='left',
                  fontsize=9)
