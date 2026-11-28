@@ -1,0 +1,13 @@
+e6-full-v1-s0 --prior P/pi-v1.json --beta 0.5 --learn-beta --seed 0
+e6-lam0-v1-s0 --prior P/pi-v1.json --beta 0.5 --learn-beta --lam 0 --seed 0
+e6-mu0-v1-s0 --prior P/pi-v1.json --beta 0.5 --learn-beta --mu 0 --seed 0
+e6-beta0-s0 --beta 0 --seed 0
+e6-wordid-s0 --word-identity --beta 0 --seed 0
+e6-full-v2c-s0 --prior P/pi-v2.components.json --beta 0.5 --learn-beta --seed 0
+e6-full-v2n-s0 --prior P/pi-v2-name.json --beta 0.5 --learn-beta --seed 0
+d1rep-s0 --word-identity --beta 0 --lam 0 --mu 0 --vocab 8192 --emb 128 --width 128 --layers 4 --lr 5e-4 --seed 0
+e6-d1g-v1-s0 --prior P/pi-v1.json --beta 0.5 --learn-beta --vocab 8192 --emb 128 --width 128 --layers 4 --seed 0
+e6-full-v1-s1 --prior P/pi-v1.json --beta 0.5 --learn-beta --seed 1
+e6-full-v1-s2 --prior P/pi-v1.json --beta 0.5 --learn-beta --seed 2
+e6-s2048-v1-s0 --prior P/pi-v1.json --beta 0.5 --learn-beta --vocab 2048 --seed 0
+e6-xs1024-v1-s0 --prior P/pi-v1.json --beta 0.5 --learn-beta --vocab 1024 --emb 16 --width 32 --seed 0
