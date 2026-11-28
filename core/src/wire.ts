@@ -79,10 +79,16 @@ export interface AppEntry {
   label: string;
 }
 
+// What on the phone masked a value: the owner's saved values, a rule (typed spans and the default-deny word
+// filter), a run of capitalised words in prose, the on-device PII model, or text read from a picture.
+export type HandleSource = 'owner' | 'rule' | 'name-run' | 'model' | 'image';
+export const HANDLE_SOURCES: HandleSource[] = ['owner', 'rule', 'name-run', 'model', 'image'];
+
 export interface HandleInfo {
   handle: string; // e.g. <IBAN_1>
   type: string; // IBAN, EMAIL, PHONE, CARD, AMOUNT, DATE, NUM, URL, TEXT, NAME, ADDRESS (free text: <TEXT_n>)
   originApp: string;
+  source?: HandleSource; // the first one that masked the value; absent in requests from older phones
 }
 
 export interface TapAction {
