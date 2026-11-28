@@ -36,7 +36,7 @@ demonstrate the layer and to measure it.
 = The words a word list cannot judge
 
 The layer hides text by default: patterns catch values that have a form, and every other word is hidden unless
-it is on a list of common words. What still gets through are common words that are private where they sit.
+it is on a list of common words. Among what still gets through are common words that are private where they sit.
 "Corner Market", a made-up shop, is private in a bank's list of transactions and harmless as the title of the
 shop's own app. No reading of the string settles it.
 
@@ -91,7 +91,7 @@ such pairs measures what a detector takes from the screen.
     table.hline(stroke: 0.7pt),
   ),
   caption: [The numbers of this summary. Pairs are the 545 node pairs of a set of 650; intervals are 95%
-    bootstrap intervals over pairs. The test set has 179 synthetic private values on real OpenHarmony screens;
+    bootstrap intervals over pairs, which ignore that pairs share strings and screens. The test set has 179 synthetic private values on real OpenHarmony screens;
     leaks are counted over the 160 that are not only a clock time, which the rules show on purpose. The floor
     and baseline rows use the freeze commit `5fd5a84` and the floor's budget of 57
     (`eval/gates/freeze-5fd5a84.md`); the E6 row uses `a8fa3d9` and budget 74 = 57 + 17.],
@@ -105,7 +105,7 @@ over-masking the rules already cause, it catches none of the floor's 11 leaks.
 ] else if e6-outcome == "misses" [
   The factorized model misses the target we fixed before training, at most 0.26 MB and at least 84% on node
   pairs, on both counts: its network alone is a 0.84 MB file, and it ranks 56.6% [55.1, 58.1] of the node pairs
-  correctly. Scored once on the test set under later rules that leave 160 values to count, floor plus model
+  correctly. Scored once on the test set, with the rules at `a8fa3d9`, floor plus model
   leaks 6 where the floor leaks 11, and hides 74 of 584 harmless words where the floor hides 57. The identity,
   the benchmark and the measurements above do not depend on it.
 ] else [
@@ -115,7 +115,9 @@ over-masking the rules already cause, it catches none of the floor's 11 leaks.
 
 = Limits, and where to check
 
-The sets are small and one person labelled them. Every private value is made up. The real screens came from the
+The sets are small. An AI coding agent, the same one that wrote the floor's rules, labelled them and wrote
+their made-up private values; there was no second annotator and no human audit, so there is no agreement
+figure. The real screens came from the
 Oniro emulator, training and offline scoring ran on host machines, and there are no physical-phone
 measurements. One agent, ours, was run against the layer, compiled into the same
 app. The restore policy was measured inside a bounded search and not against a language model that was given
