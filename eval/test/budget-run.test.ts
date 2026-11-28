@@ -56,8 +56,13 @@ describe('task success under additional masking', () => {
     const record = await runBudgetOne({ task: TASKS[0], percent: 100, seed: 1 }, {
       planner: 'script', scriptFile, port: 0, dataDir: dir, capMicroUsd: 0,
     });
-    // The first text node on the bank form is the fixture's "Demo app, synthetic data" notice.
-    expect(record).toMatchObject({ invalid: 0, goal: { form: { name: 'Demo' } } });
+    expect(record.invalid).toBe(0);
+    if (record.goal.kind !== 'pay') throw new Error('expected a payment goal');
+    const copied = record.goal.form.name;
+    expect(copied).not.toBe('');
+    expect(copied).not.toMatch(/<[A-Z]+_\d+>/);
+    const hiddenWords = record.masking.flatMap((s) => s.selected.map((key) => JSON.parse(key)[4]));
+    expect(hiddenWords).toContain(copied);
     const entries = readFileSync(join(dir, record.id, 'sessions', `${record.id}.jsonl`), 'utf8')
       .trim().split('\n').map((line) => JSON.parse(line));
     const last = JSON.parse(entries.filter((e) => e.kind === 'request').at(-1).received);

@@ -21,7 +21,6 @@ describe('additional harmless-word masking', () => {
     const got = new HarmlessMask(0, 7, []).apply(req);
     expect(got.request).toEqual(req);
     expect(got.stats.hidden).toBe(0);
-    expect(got.stats.eligible).toBeGreaterThan(20);
   });
 
   it('a seed repeats the same nested sample without modifying core’s screen or handles', () => {
@@ -32,12 +31,19 @@ describe('additional harmless-word masking', () => {
     expect(low.stats.hidden).toBe(Math.floor(low.stats.eligible * 0.2));
     expect(high.stats.hidden).toBe(Math.floor(high.stats.eligible * 0.4));
     expect(new HarmlessMask(40, 7, []).apply(req)).toEqual(high);
-    expect(new HarmlessMask(40, 8, []).apply(req).stats.selected).not.toEqual(high.stats.selected);
     expect(high.stats.selected).toEqual(expect.arrayContaining(low.stats.selected));
     expect(req).toEqual(before);
     expect(high.request.handles).toEqual(expect.arrayContaining(req.handles));
     const originalHandles = JSON.stringify(req.screen).match(/<[A-Z]+_\d+>/g) ?? [];
     for (const handle of originalHandles) expect(JSON.stringify(high.request.screen)).toContain(handle);
+  });
+
+  it('changing the seed changes the sample of a fixed visible label sequence', () => {
+    const req = request();
+    req.screen.nodes = [{ ...req.screen.nodes[0], hint: '', text:
+      'Display brightness settings search contacts phone calendar message account name amount date address city street' }];
+    const first = new HarmlessMask(40, 7, []).apply(req);
+    expect(new HarmlessMask(40, 8, []).apply(req).stats.selected).not.toEqual(first.stats.selected);
   });
 
   it('never counts a visible private name as harmless, even if the floor missed it', () => {

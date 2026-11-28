@@ -39,7 +39,7 @@ starts with less than $0.01 remaining. Invalid budgets and budgets above $0.50 a
 errors abort the sweep instead of freeing a possibly-spent reservation. Transport, provider and spend-cap
 errors are shown separately from the task-success denominator; their recorded spend is still counted.
 
-Verified scripted sweep, five seeds per task and level:
+Verified scripted sweep at commit `9154a20` (core baseline `53e311a`), five seeds per task and level:
 
 | Requested extra % | Payment success | Settings success | Payment hidden / eligible | Settings hidden / eligible |
 |---:|---:|---:|---:|---:|
@@ -76,7 +76,8 @@ PLANNER=fake DATA_DIR=/home/bogdan/Repo/hackatum26-b7-budget/eval/runs/b7-fake-2
   --tasks gp1,dark --seeds 1 --percentages 0,2,5,10,20,40
 ```
 
-Ran the targeted tests: 28 passed. Ran scoped `npm run ci`: typecheck passed and 28 tests passed.
+After removing assertions tied to the floor's current word count, ran the targeted tests: 29 passed.
+Ran scoped `npm run ci`: typecheck passed and 29 tests passed.
 The tests cover stable/nested masking, zero and full masking, private exclusions, successful baseline tasks,
 premature completion, copied supplemental handles and opaque history, hidden Confirm, port reuse, cost/error
 accounting, CLI validation, fresh output directories, and a zero-budget live sweep making no gateway call.
