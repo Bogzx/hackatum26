@@ -1,8 +1,8 @@
-// Planner prompt, version 9. A change to any text here is a new version (the reply cache keys on it).
+// Planner prompt, version 10. A change to any text here is a new version (the reply cache keys on it).
 import { MAX_WAIT_MS, NO_PARENT, type PlanRequest, type Screen, type WireNode } from '../../../core/src/wire';
 import type { ChatMessage } from '../ports';
 
-export const PROMPT_VERSION = 'plan-v9';
+export const PROMPT_VERSION = 'plan-v10';
 export const MAX_STEPS = 30;
 
 export const SYSTEM_PROMPT = `You are the planner of a general-purpose phone agent. The agent can use any app on the phone through its accessibility tree. Each turn you get the user's task, the current screen, the installed apps, the steps taken so far and the handles, and you choose the next single action.
