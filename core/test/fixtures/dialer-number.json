@@ -1,0 +1,943 @@
+{
+  "display": {
+    "width": 360,
+    "height": 720
+  },
+  "tree": {
+    "b": [
+      0,
+      0.054,
+      1,
+      1
+    ],
+    "c": [
+      0.5,
+      0.527
+    ],
+    "type": "root",
+    "bundle": "com.ohos.contacts",
+    "focus": true,
+    "windowId": 31,
+    "children": [
+      {
+        "b": [
+          0,
+          0.054,
+          1,
+          1
+        ],
+        "c": [
+          0.5,
+          0.527
+        ],
+        "type": "Navigation",
+        "children": [
+          {
+            "b": [
+              0,
+              0.054,
+              1,
+              1
+            ],
+            "c": [
+              0.5,
+              0.527
+            ],
+            "type": "NavBar",
+            "children": [
+              {
+                "b": [
+                  0,
+                  0.054,
+                  1,
+                  1
+                ],
+                "c": [
+                  0.5,
+                  0.527
+                ],
+                "type": "NavBarContent",
+                "children": [
+                  {
+                    "b": [
+                      0,
+                      0.054,
+                      1,
+                      0.961
+                    ],
+                    "c": [
+                      0.5,
+                      0.508
+                    ],
+                    "id": "tab_item_1",
+                    "type": "TabContent",
+                    "children": [
+                      {
+                        "b": [
+                          0,
+                          0.054,
+                          1,
+                          0.961
+                        ],
+                        "c": [
+                          0.5,
+                          0.508
+                        ],
+                        "type": "Navigation",
+                        "covered": true,
+                        "children": [
+                          {
+                            "b": [
+                              0,
+                              0.054,
+                              1,
+                              0.961
+                            ],
+                            "c": [
+                              0.5,
+                              0.508
+                            ],
+                            "type": "NavBar",
+                            "covered": true,
+                            "children": [
+                              {
+                                "b": [
+                                  0,
+                                  0.054,
+                                  1,
+                                  0.961
+                                ],
+                                "c": [
+                                  0.5,
+                                  0.508
+                                ],
+                                "type": "NavBarContent",
+                                "covered": true,
+                                "children": [
+                                  {
+                                    "b": [
+                                      0,
+                                      0.09,
+                                      1,
+                                      0.175
+                                    ],
+                                    "c": [
+                                      0.5,
+                                      0.133
+                                    ],
+                                    "type": "TextInput",
+                                    "text": "*151",
+                                    "id": "telNumberInput",
+                                    "click": true,
+                                    "scroll": true,
+                                    "longClick": true
+                                  },
+                                  {
+                                    "b": [
+                                      0,
+                                      0.183,
+                                      1,
+                                      0.961
+                                    ],
+                                    "c": [
+                                      0.5,
+                                      0.572
+                                    ],
+                                    "scroll": true,
+                                    "covered": true,
+                                    "type": "List",
+                                    "children": [
+                                      {
+                                        "b": [
+                                          0,
+                                          0.183,
+                                          1,
+                                          0.261
+                                        ],
+                                        "c": [
+                                          0.5,
+                                          0.222
+                                        ],
+                                        "id": "dialerSearchList_contacts_addContact_row",
+                                        "click": true,
+                                        "type": "Row",
+                                        "children": [
+                                          {
+                                            "b": [
+                                              0.044,
+                                              0.206,
+                                              0.111,
+                                              0.239
+                                            ],
+                                            "c": [
+                                              0.078,
+                                              0.222
+                                            ],
+                                            "type": "SymbolGlyph"
+                                          },
+                                          {
+                                            "b": [
+                                              0.156,
+                                              0.21,
+                                              1,
+                                              0.236
+                                            ],
+                                            "c": [
+                                              0.578,
+                                              0.223
+                                            ],
+                                            "type": "Text",
+                                            "text": "Create new contact"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "b": [
+                                          0,
+                                          0.263,
+                                          1,
+                                          0.34
+                                        ],
+                                        "c": [
+                                          0.5,
+                                          0.301
+                                        ],
+                                        "id": "dialerSearchList_contacts_addContact_row",
+                                        "click": true,
+                                        "type": "Row",
+                                        "children": [
+                                          {
+                                            "b": [
+                                              0.044,
+                                              0.285,
+                                              0.111,
+                                              0.318
+                                            ],
+                                            "c": [
+                                              0.078,
+                                              0.301
+                                            ],
+                                            "type": "SymbolGlyph"
+                                          },
+                                          {
+                                            "b": [
+                                              0.156,
+                                              0.289,
+                                              1,
+                                              0.315
+                                            ],
+                                            "c": [
+                                              0.578,
+                                              0.302
+                                            ],
+                                            "type": "Text",
+                                            "text": "Save to existing contact"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "b": [
+                                          0,
+                                          0.342,
+                                          1,
+                                          0.419
+                                        ],
+                                        "c": [
+                                          0.5,
+                                          0.381
+                                        ],
+                                        "id": "dialerSearchList_contacts_message_row",
+                                        "click": true,
+                                        "type": "Row",
+                                        "children": [
+                                          {
+                                            "b": [
+                                              0.044,
+                                              0.364,
+                                              0.111,
+                                              0.397
+                                            ],
+                                            "c": [
+                                              0.078,
+                                              0.381
+                                            ],
+                                            "type": "SymbolGlyph"
+                                          },
+                                          {
+                                            "b": [
+                                              0.156,
+                                              0.368,
+                                              1,
+                                              0.394
+                                            ],
+                                            "c": [
+                                              0.578,
+                                              0.381
+                                            ],
+                                            "type": "Text",
+                                            "text": "Send message"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "b": [
+                          0.422,
+                          0.939,
+                          0.578,
+                          0.961
+                        ],
+                        "c": [
+                          0.5,
+                          0.95
+                        ],
+                        "type": "Button",
+                        "id": "dialer_contacts_sm_dial_btn",
+                        "click": true,
+                        "covered": true,
+                        "children": [
+                          {
+                            "b": [
+                              0.456,
+                              0.956,
+                              0.547,
+                              0.961
+                            ],
+                            "c": [
+                              0.501,
+                              0.958
+                            ],
+                            "type": "SymbolGlyph",
+                            "covered": true
+                          }
+                        ]
+                      },
+                      {
+                        "b": [
+                          0.044,
+                          0.447,
+                          0.347,
+                          0.531
+                        ],
+                        "c": [
+                          0.196,
+                          0.489
+                        ],
+                        "id": "dialer_bnt",
+                        "click": true,
+                        "longClick": true,
+                        "type": "Column",
+                        "children": [
+                          {
+                            "b": [
+                              0.044,
+                              0.447,
+                              0.347,
+                              0.531
+                            ],
+                            "c": [
+                              0.196,
+                              0.489
+                            ],
+                            "type": "Image"
+                          }
+                        ]
+                      },
+                      {
+                        "b": [
+                          0.347,
+                          0.447,
+                          0.653,
+                          0.531
+                        ],
+                        "c": [
+                          0.5,
+                          0.489
+                        ],
+                        "id": "dialer_bnt",
+                        "click": true,
+                        "longClick": true,
+                        "type": "Column",
+                        "children": [
+                          {
+                            "b": [
+                              0.347,
+                              0.447,
+                              0.65,
+                              0.531
+                            ],
+                            "c": [
+                              0.499,
+                              0.489
+                            ],
+                            "type": "Image"
+                          }
+                        ]
+                      },
+                      {
+                        "b": [
+                          0.653,
+                          0.447,
+                          0.956,
+                          0.531
+                        ],
+                        "c": [
+                          0.804,
+                          0.489
+                        ],
+                        "id": "dialer_bnt",
+                        "click": true,
+                        "longClick": true,
+                        "type": "Column",
+                        "children": [
+                          {
+                            "b": [
+                              0.653,
+                              0.447,
+                              0.956,
+                              0.531
+                            ],
+                            "c": [
+                              0.804,
+                              0.489
+                            ],
+                            "type": "Image"
+                          }
+                        ]
+                      },
+                      {
+                        "b": [
+                          0.044,
+                          0.531,
+                          0.347,
+                          0.614
+                        ],
+                        "c": [
+                          0.196,
+                          0.572
+                        ],
+                        "id": "dialer_bnt",
+                        "click": true,
+                        "longClick": true,
+                        "type": "Column",
+                        "children": [
+                          {
+                            "b": [
+                              0.044,
+                              0.531,
+                              0.347,
+                              0.614
+                            ],
+                            "c": [
+                              0.196,
+                              0.572
+                            ],
+                            "type": "Image"
+                          }
+                        ]
+                      },
+                      {
+                        "b": [
+                          0.347,
+                          0.531,
+                          0.653,
+                          0.614
+                        ],
+                        "c": [
+                          0.5,
+                          0.572
+                        ],
+                        "id": "dialer_bnt",
+                        "click": true,
+                        "longClick": true,
+                        "type": "Column",
+                        "children": [
+                          {
+                            "b": [
+                              0.347,
+                              0.531,
+                              0.65,
+                              0.614
+                            ],
+                            "c": [
+                              0.499,
+                              0.572
+                            ],
+                            "type": "Image"
+                          }
+                        ]
+                      },
+                      {
+                        "b": [
+                          0.653,
+                          0.531,
+                          0.956,
+                          0.614
+                        ],
+                        "c": [
+                          0.804,
+                          0.572
+                        ],
+                        "id": "dialer_bnt",
+                        "click": true,
+                        "longClick": true,
+                        "type": "Column",
+                        "children": [
+                          {
+                            "b": [
+                              0.653,
+                              0.531,
+                              0.956,
+                              0.614
+                            ],
+                            "c": [
+                              0.804,
+                              0.572
+                            ],
+                            "type": "Image"
+                          }
+                        ]
+                      },
+                      {
+                        "b": [
+                          0.044,
+                          0.614,
+                          0.347,
+                          0.697
+                        ],
+                        "c": [
+                          0.196,
+                          0.656
+                        ],
+                        "id": "dialer_bnt",
+                        "click": true,
+                        "longClick": true,
+                        "type": "Column",
+                        "children": [
+                          {
+                            "b": [
+                              0.044,
+                              0.614,
+                              0.347,
+                              0.697
+                            ],
+                            "c": [
+                              0.196,
+                              0.656
+                            ],
+                            "type": "Image"
+                          }
+                        ]
+                      },
+                      {
+                        "b": [
+                          0.347,
+                          0.614,
+                          0.653,
+                          0.697
+                        ],
+                        "c": [
+                          0.5,
+                          0.656
+                        ],
+                        "id": "dialer_bnt",
+                        "click": true,
+                        "longClick": true,
+                        "type": "Column",
+                        "children": [
+                          {
+                            "b": [
+                              0.347,
+                              0.614,
+                              0.65,
+                              0.697
+                            ],
+                            "c": [
+                              0.499,
+                              0.656
+                            ],
+                            "type": "Image"
+                          }
+                        ]
+                      },
+                      {
+                        "b": [
+                          0.653,
+                          0.614,
+                          0.956,
+                          0.697
+                        ],
+                        "c": [
+                          0.804,
+                          0.656
+                        ],
+                        "id": "dialer_bnt",
+                        "click": true,
+                        "longClick": true,
+                        "type": "Column",
+                        "children": [
+                          {
+                            "b": [
+                              0.653,
+                              0.614,
+                              0.956,
+                              0.697
+                            ],
+                            "c": [
+                              0.804,
+                              0.656
+                            ],
+                            "type": "Image"
+                          }
+                        ]
+                      },
+                      {
+                        "b": [
+                          0.044,
+                          0.697,
+                          0.347,
+                          0.781
+                        ],
+                        "c": [
+                          0.196,
+                          0.739
+                        ],
+                        "id": "dialer_bnt",
+                        "click": true,
+                        "longClick": true,
+                        "type": "Column",
+                        "children": [
+                          {
+                            "b": [
+                              0.044,
+                              0.697,
+                              0.347,
+                              0.781
+                            ],
+                            "c": [
+                              0.196,
+                              0.739
+                            ],
+                            "type": "Image"
+                          }
+                        ]
+                      },
+                      {
+                        "b": [
+                          0.347,
+                          0.697,
+                          0.653,
+                          0.781
+                        ],
+                        "c": [
+                          0.5,
+                          0.739
+                        ],
+                        "id": "dialer_bnt",
+                        "click": true,
+                        "longClick": true,
+                        "type": "Column",
+                        "children": [
+                          {
+                            "b": [
+                              0.347,
+                              0.697,
+                              0.65,
+                              0.781
+                            ],
+                            "c": [
+                              0.499,
+                              0.739
+                            ],
+                            "type": "Image"
+                          }
+                        ]
+                      },
+                      {
+                        "b": [
+                          0.653,
+                          0.697,
+                          0.956,
+                          0.781
+                        ],
+                        "c": [
+                          0.804,
+                          0.739
+                        ],
+                        "id": "dialer_bnt",
+                        "click": true,
+                        "longClick": true,
+                        "type": "Column",
+                        "children": [
+                          {
+                            "b": [
+                              0.653,
+                              0.697,
+                              0.956,
+                              0.781
+                            ],
+                            "c": [
+                              0.804,
+                              0.739
+                            ],
+                            "type": "Image"
+                          }
+                        ]
+                      },
+                      {
+                        "b": [
+                          0.119,
+                          0.783,
+                          0.275,
+                          0.861
+                        ],
+                        "c": [
+                          0.197,
+                          0.822
+                        ],
+                        "type": "Button",
+                        "id": "dialer_contacts_sm_dialer_btn_single",
+                        "click": true,
+                        "children": [
+                          {
+                            "b": [
+                              0.164,
+                              0.806,
+                              0.231,
+                              0.839
+                            ],
+                            "c": [
+                              0.197,
+                              0.822
+                            ],
+                            "type": "SymbolGlyph"
+                          }
+                        ]
+                      },
+                      {
+                        "b": [
+                          0.422,
+                          0.783,
+                          0.578,
+                          0.861
+                        ],
+                        "c": [
+                          0.5,
+                          0.822
+                        ],
+                        "type": "Button",
+                        "id": "dialerButtonView_contacts_call_btn",
+                        "click": true,
+                        "children": [
+                          {
+                            "b": [
+                              0.456,
+                              0.8,
+                              0.547,
+                              0.844
+                            ],
+                            "c": [
+                              0.501,
+                              0.822
+                            ],
+                            "type": "SymbolGlyph"
+                          }
+                        ]
+                      },
+                      {
+                        "b": [
+                          0.728,
+                          0.783,
+                          0.883,
+                          0.861
+                        ],
+                        "c": [
+                          0.806,
+                          0.822
+                        ],
+                        "type": "Button",
+                        "id": "dialer_contacts_sm_delete_btn",
+                        "click": true,
+                        "longClick": true,
+                        "children": [
+                          {
+                            "b": [
+                              0.772,
+                              0.806,
+                              0.839,
+                              0.839
+                            ],
+                            "c": [
+                              0.806,
+                              0.822
+                            ],
+                            "type": "SymbolGlyph"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "b": [
+                      0,
+                      0.894,
+                      1,
+                      1
+                    ],
+                    "c": [
+                      0.5,
+                      0.947
+                    ],
+                    "type": "TabBar",
+                    "children": [
+                      {
+                        "b": [
+                          0,
+                          0.894,
+                          0.333,
+                          0.961
+                        ],
+                        "c": [
+                          0.167,
+                          0.928
+                        ],
+                        "text": "Phone",
+                        "click": true,
+                        "sel": true,
+                        "type": "Column",
+                        "children": [
+                          {
+                            "b": [
+                              0.133,
+                              0.901,
+                              0.2,
+                              0.935
+                            ],
+                            "c": [
+                              0.167,
+                              0.918
+                            ],
+                            "type": "SymbolGlyph"
+                          },
+                          {
+                            "b": [
+                              0.125,
+                              0.938,
+                              0.208,
+                              0.954
+                            ],
+                            "c": [
+                              0.167,
+                              0.946
+                            ],
+                            "type": "Text",
+                            "text": "Phone"
+                          }
+                        ]
+                      },
+                      {
+                        "b": [
+                          0.333,
+                          0.894,
+                          0.667,
+                          0.961
+                        ],
+                        "c": [
+                          0.5,
+                          0.928
+                        ],
+                        "text": "Contacts",
+                        "click": true,
+                        "type": "Column",
+                        "children": [
+                          {
+                            "b": [
+                              0.467,
+                              0.901,
+                              0.533,
+                              0.935
+                            ],
+                            "c": [
+                              0.5,
+                              0.918
+                            ],
+                            "type": "SymbolGlyph"
+                          },
+                          {
+                            "b": [
+                              0.442,
+                              0.938,
+                              0.558,
+                              0.954
+                            ],
+                            "c": [
+                              0.5,
+                              0.946
+                            ],
+                            "type": "Text",
+                            "text": "Contacts"
+                          }
+                        ]
+                      },
+                      {
+                        "b": [
+                          0.667,
+                          0.894,
+                          1,
+                          0.961
+                        ],
+                        "c": [
+                          0.833,
+                          0.928
+                        ],
+                        "text": "Favorites",
+                        "click": true,
+                        "type": "Column",
+                        "children": [
+                          {
+                            "b": [
+                              0.8,
+                              0.901,
+                              0.867,
+                              0.935
+                            ],
+                            "c": [
+                              0.833,
+                              0.918
+                            ],
+                            "type": "SymbolGlyph"
+                          },
+                          {
+                            "b": [
+                              0.775,
+                              0.938,
+                              0.894,
+                              0.954
+                            ],
+                            "c": [
+                              0.835,
+                              0.946
+                            ],
+                            "type": "Text",
+                            "text": "Favorites"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -36,6 +36,7 @@ export type ActionErrorCode =
   | 'unexpected_field'
   | 'unknown_type'
   | 'unknown_target'
+  | 'not_a_field'
   | 'unknown_handle'
   | 'bad_direction'
   | 'wait_out_of_range'
@@ -224,6 +225,15 @@ function validateType(obj: Record<string, JsonValue>, scope: ActionScope): Actio
   const target = readTarget(obj, scope, false);
   if (target.kind === 'invalid') {
     return target;
+  }
+  // Text goes only into a field the phone reports as editable: a text that shows a value (a dialer's number
+  // display) or a control that opens a field ("Phone number" in a contact form) takes nothing, and the planner has
+  // to tap or use the keys instead.
+  for (const node of scope.screen.nodes) {
+    if (node.id === target.value && node.flags.indexOf('editable') < 0) {
+      return invalid('not_a_field', 'target', 'target ' + target.value + ' is a ' + node.role +
+        ', not a text field (no editable flag); type only into an editable node, or tap what opens the field first');
+    }
   }
   const text = readString(obj, 'text');
   if (text.kind === 'invalid') {
