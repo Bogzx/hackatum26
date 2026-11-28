@@ -499,7 +499,7 @@ export function maskScreenWith(raw: RawScreen, vault: Vault, words: CommonWords,
     const kind = isInputNode(n) ? classifyField(n, raw) : 'unknown';
     const origin: Origin = { app: raw.app, node: n.id, fieldKind: kind };
     const secret = n.flags.indexOf('password') >= 0 && n.text.length > 0;
-    const key = isArithmetic(n.text, values) || isSliderValue(n) ||
+    const key = isArithmetic(n.text, values) || isSliderValue(n) || isVersionValue(n, raw) ||
       (!isInputNode(n) && (isLoneNumber(n.text) || (sums && isResult(n.text, values))));
     const tag = freeTextTag(n, raw);
     const node: WireNode = {
@@ -602,6 +602,17 @@ function quantities(text: string, found: Span[]): Span[] {
       continue;
     }
     let j = digitsEnd(text, i);
+    const cued = VERSION_CUES.indexOf(wordBefore(text, i).toLowerCase()) >= 0 ? versionShapeEnd(text, i) :
+      buildTaggedEnd(text, i);
+    if (cued > 0) {
+      if (found.filter((s: Span) => s.start < cued && i < s.end &&
+        (s.type !== 'NUM' && s.type !== 'DATE' || s.start <= i && s.type === 'DATE' || s.start < i || s.end > cued))
+        .length === 0) {
+        out.push(span(i, cued, 'NUM', text));
+      }
+      i = cued;
+      continue;
+    }
     const version = Math.max(versionEnd(text, i, j), clockEnd(text, i, j));
     if (version > j) {
       if (found.filter((s: Span) => s.start < version && i < s.end &&
@@ -629,6 +640,61 @@ function quantities(text: string, found: Span[]): Span[] {
 // masked: sort codes and other two-digit groups ("12.34.56"), thousands ("1.234.567"), phone numbers and IP
 // addresses in dotted groups (more parts), and a date (the caller keeps a version only where the rules found
 // plain numbers).
+// Words that name a version: the number right after one is a version, whatever its shape ("API 23",
+// "OpenHarmony 6.1", "Version 7.0.0.39"), and so is a lone version-shaped value whose label has one.
+const VERSION_CUES: string[] = ['version', 'build', 'api', 'sdk', 'openharmony', 'harmonyos', 'android', 'ios',
+  'wersja'];
+
+// The end of a version at i, else -1: a number of at most 3 digits ("API 23"), or 2 to 4 dot-separated numbers
+// of at most 3 digits, the first of at most 2 and one of a single digit ("6.1", "7.0.0.39"), then an optional
+// "(build)" number. A date ("28.11.2026"), a dotted phone, a sort code ("12.34.56") or an IP address
+// ("192.168.4.20") has another shape.
+function versionShapeEnd(text: string, i: number): number {
+  const parts: string[] = [];
+  let k = i;
+  while (true) {
+    const e = digitsEnd(text, k);
+    parts.push(text.substring(k, e));
+    k = e;
+    if (text.charAt(k) !== '.' || !isDigitAt(text, k + 1)) {
+      break;
+    }
+    k++;
+  }
+  if (parts.length > 4 || parts.filter((p: string) => p.length > 3).length > 0 ||
+    (parts.length > 1 && (parts[0].length > 2 || parts.filter((p: string) => p.length === 1).length === 0))) {
+    return -1;
+  }
+  if (text.charAt(k) === '(' && isDigitAt(text, k + 1)) {
+    const e = digitsEnd(text, k + 1);
+    if (text.charAt(e) === ')') {
+      k = e + 1;
+    }
+  }
+  return isWordCharAt(text, k) ? -1 : k;
+}
+
+// A version that says so itself: four or more dotted numbers and a "(build)" number ("7.0.0.39(26)"); -1 otherwise.
+function buildTaggedEnd(text: string, i: number): number {
+  const end = versionShapeEnd(text, i);
+  if (end < 0 || text.charAt(end - 1) !== ')') {
+    return -1;
+  }
+  const dots = text.substring(i, text.indexOf('(', i)).split('.').length - 1;
+  return dots >= 3 ? end : -1;
+}
+
+// A screen value that is only a version ("7.0.0.39") in a row whose label names one ("Software version": a text
+// of the same parent, left of the value).
+function isVersionValue(n: RawNode, raw: RawScreen): boolean {
+  if (isInputNode(n) || !isDigitAt(n.text, 0) || versionShapeEnd(n.text, 0) !== n.text.length) {
+    return false;
+  }
+  return raw.nodes.filter((o: RawNode) => o.id !== n.id && o.parent === n.parent && o.text.length <= 40 &&
+    o.bounds[2] <= n.bounds[0] && o.text.toLowerCase().split(' ').filter((w: string) => VERSION_CUES.indexOf(w) >= 0)
+    .length > 0).length > 0;
+}
+
 function versionEnd(text: string, i: number, j: number): number {
   const parts: string[] = [text.substring(i, j)];
   let k = j;
