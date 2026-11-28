@@ -565,3 +565,31 @@ From `ml/bakeoff/LEADERBOARD.md` (D1 held-out reference, newmean-pii nano, trees
 | s100nopi: file bytes (rounded, .bfgb); held-out AUC; realdev leaked | 99,800; 0.9738; 1/63 | `ml/bakeoff/LEADERBOARD.md` (see `paper/data/smallrev.csv`) | `fig-smallrev` |
 | t100b: file bytes (rounded, .bfgb + prior); held-out AUC; realdev leaked | 432,600; 0.9759; 0/63 | `ml/bakeoff/LEADERBOARD.md` (see `paper/data/smallrev.csv`) | `fig-smallrev` |
 | s50nopi: file bytes (rounded, .bfgb); held-out AUC; realdev leaked | 49,900; 0.9676; 1/63 | `ml/bakeoff/LEADERBOARD.md` (see `paper/data/smallrev.csv`) | `fig-smallrev` |
+
+## The House Rules rule (formula appendix and its figure)
+
+Development data only: devhard (`eval/devhard` at `70e612c`, 33 realdev layouts x 20 variants, 9,685 candidates,
+1,125 personal), realdev, and recorded agent sessions; E6 run F-e6-full-v1-s0 (core `d13af77`) per-candidate
+`logit` and `g`. Leave-one-app-out over devhard's five apps; values leaked excluding clock times, of 1,260, scored by
+`eval/src/testset/cli.ts --dir devhard --budget B` (core at `15d1b0c`). Pre-registered as `ml/formula/PREREG.md`
+(constants sha256 `59669e01...1ad35`, commit `f7f3553`) before its one frozen-set score. Made by
+`ml/formula/fit.py` and `curve.py` (`ml/formula/RESULTS.md`); figure data by `paper/data/make_formula.py` from
+`ml/formula/results/`. **Not from a clone**: E6's per-candidate scores and the session recordings are on the team's
+machine only. Rows proposed by r3-prior for r5-arch.
+
+| Number | Value | Source | In the paper |
+|---|---|---|---|
+| devhard candidates; personal; by slot kind (personal) | 9,685; 1,125; input 80 (80), prose 6,105 (565), row 120 (0), static 3,380 (480) | `ml/formula/RESULTS.md` "Inputs" | formula |
+| Budgets of the curve (harmless words hidden; 1020 is the floor's own); values in all | 1020, 1070, 1120, 1220, 1420; 1,260 | `ml/formula/results/devhard-loao-curve.csv`; `paper/data/formula.csv` | formula, `fig-formula` |
+| Floor alone, values leaked at the five budgets | 308, 308, 308, 308, 308 | same file, rows `floor` | formula, `fig-formula` |
+| Floor + E6 as trained, at the five budgets; mean | 306, 291, 265, 203, 176; 248.2 | same file, rows `e6`; `ml/formula/RESULTS.md` | formula, `fig-formula` |
+| Floor + E6 reweighted with one weight, at the five budgets; mean | 295, 244, 244, 230, 169; 236.4 | same file, rows `w0-e0-noff` | formula, `fig-formula` |
+| Floor + the rule (term 1, omega 2), at the five budgets; mean | 295, 245, 244, 210, 154; 229.6 | same file, rows `w2-e0-noff` | formula, `fig-formula` |
+| Ablation: all three terms; without term 1; without term 2; without term 3 (means) | 231.2; 236.0; 231.2; 229.6 | `ml/formula/RESULTS.md` "Ablation" | formula |
+| Fitted weights per slot kind with 95% bootstrap intervals (33 layouts, 1,000 resamples) | input 0.77 [-0.48, 3.82], prose 2.01 [1.51, 2.89], row 5.89 [2.57, 8.17], static 2.10 [1.72, 2.64] | `ml/formula/results/fit-devhard.json`; `ml/formula/constants.json` | formula, `fig-formula` |
+| Context weight alpha of the rule; one weight for every kind (omega 0) and its alpha; E6's own prior weight | 0.90; 2.05 and 0.92; 0.393 | `fit-devhard.json`; `fit-devhard-onebeta.json`; E6's `config.json` (`beta_final`) | formula, `fig-formula` |
+| Chance the planner acts on a node of each kind (r_kappa): row, static, prose, input | 359/3,045 = 0.118; 836/13,237 = 0.063; 168/3,441 = 0.049; 0/1,107 | `ml/formula/costs.csv` (`costs.py` over 376 recorded sessions, 2,035 steps) | formula |
+| Term 3 at omega 2, means for eta 0, 10, 100, 1000 | 229.6, 231.2, 235.8, 237.6 | `ml/formula/results/devhard-loao-curve.csv` | formula |
+| Device term: devhard candidates with chrome evidence (k- > 0), of them personal | 320, 0 | `ml/formula/RESULTS.md` | formula |
+| realdev at the floor's budget 51: floor; floor + E6; floor + rule (of 63 excl. clock times); personal candidates on realdev | 3/63; 2/63; 1/63; 9 of 444 | `ml/formula/RESULTS.md` "Check on realdev" | formula |
+| Registered frozen score: scoring core; budget (the floor's harmless words hidden at that core); primary endpoint | `a8fa3d9`; 57 of 584; values leaked excluding clock-time-only dates, of 160, strictly fewer than floor + E6 | `ml/formula/PREREG.md` "The command", "The test"; row "E6, frozen set: the floor at `a8fa3d9`" above | formula |
