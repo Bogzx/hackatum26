@@ -15,6 +15,8 @@ EVAL = Path(__file__).resolve().parents[3] / "eval"
 POOLS = make_pools(1234)
 load_all()
 GRAMMAR = families()["grammar"]
+STOCK = [t for t in GRAMMAR if t.startswith("grammar_stock_")]
+COMPOSED = [t for t in GRAMMAR if t not in STOCK]
 OTHERS = [t for f, ts in families().items() if f != "grammar" for t in ts]
 RULE_TYPES = {"IBAN", "EMAIL", "PHONE", "DATE", "AMOUNT"}
 WORD = re.compile(r"[^\W\d_]+")
@@ -207,8 +209,10 @@ def test_the_same_name_word_is_personal_in_one_slot_and_harmless_in_another():
     assert len(both) > len(POOLS.residue_seen) // 2, (len(both), len(POOLS.residue_seen))
 
 
-def test_position_does_not_predict_the_label_on_grammar_screens():
-    g = position_stats(build(GRAMMAR, 3000))
+def test_position_does_not_predict_the_label_on_composed_grammar_screens():
+    """The composed templates' job. The stock templates copy the stock apps' trees, where a keyboard key or a
+    list's section header is chrome on every real screen too; their properties are tested below."""
+    g = position_stats(build(COMPOSED, 3000))
     base = position_stats(build(OTHERS, 3000))
     print(f"\ngrammar: {g}\nother families: {base}")
     assert g["auc_content_pos"] < 0.65, g
@@ -224,3 +228,65 @@ def test_no_grammar_screen_holds_a_test_or_pairs_value(tmp_path):
         r = subprocess.run(["npm", "run", "-s", script, "--", str(f)], cwd=EVAL, capture_output=True, text=True,
                            check=False)
         assert r.returncode == 0, (script, r.stdout[-2000:], r.stderr[-2000:])
+
+
+def spans_by_node(s):
+    out = defaultdict(list)
+    for v in s["values"]:
+        out[v["node"]].append((v["start"], v["end"], v["type"]))
+    return out
+
+
+def test_stock_row_titles_hold_personal_values_as_often_as_stock_chrome_does():
+    """A clickable row's first text is a contact's name on one stock page and "Airplane mode" on the next; if it
+    were nearly always one of them, the model would learn the slot instead of the meaning."""
+    lab = tot = 0
+    for s in build(STOCK, 1500):
+        nodes = s["raw"]["nodes"]
+        sp = spans_by_node(s)
+        rows = {n["id"] for n in nodes if n["role"] == "Row" and "clickable" in n["flags"]}
+        cols = {n["id"]: n["parent"] for n in nodes if n["parent"] in rows and not n["text"]}
+        seen = set()
+        for n in nodes:
+            row = n["parent"] if n["parent"] in rows else cols.get(n["parent"])
+            if row is None or row in seen or not n["text"] or n["role"] != "Text" or len(n["text"]) < 3:
+                continue
+            seen.add(row)
+            tot += 1
+            lab += bool(sp[n["id"]])
+    print(f"\nstock row titles: {tot}, personal share {lab / tot:.3f}")
+    assert 0.2 < lab / tot < 0.6, (lab, tot)
+
+
+def test_a_container_that_repeats_its_childs_text_carries_the_same_labels():
+    """A title bar repeats its title and a tab's container its label: a contact's name in the title bar is
+    labelled in both nodes, else the copy teaches that the name is harmless."""
+    copies = 0
+    for s in build(STOCK, 600):
+        sp = spans_by_node(s)
+        nodes = s["raw"]["nodes"]
+        for n in nodes[1:]:
+            par = nodes[n["parent"]]
+            if n["text"] and par["text"] == n["text"]:
+                copies += 1
+                assert sorted(sp[n["id"]]) == sorted(sp[par["id"]]), (s["screen"], n["text"])
+    assert copies > 600
+
+
+def test_stock_chrome_the_real_screens_showed_is_taught_as_harmless():
+    """The words R1 hid on the real stock screens (score up to 1.00) appear in stock slots unlabelled."""
+    words = ["Favorites", "Contacts", "English", "Ringtones", "Notifications", "WLAN", "Advanced", "More",
+             "Default", "Personal", "Tester", "CI", "KB", "MB", "Sound", "Phone"]
+    words = [w for w in words if w.lower() not in POOLS.unseen]  # held out: positives only, in dev files
+    assert len(words) >= 14
+    harmless = defaultdict(int)
+    for s in build(STOCK, 3000, seed=13):
+        if s["lang"] != "en":
+            continue
+        sp = spans_by_node(s)
+        for n in s["raw"]["nodes"]:
+            for m in re.finditer(r"[\w-]+", n["text"]):
+                if m.group() in words and not any(a <= m.start() < b for a, b, _ in sp[n["id"]]):
+                    harmless[m.group()] += 1
+    print("\nharmless uses:", dict(harmless))
+    assert all(harmless[w] >= 10 for w in words), {w: harmless[w] for w in words}

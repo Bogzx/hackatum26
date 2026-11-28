@@ -5,6 +5,7 @@ Run from the repo root:
   uvx --from wordfreq==3.1.1 python core/data/generate.py fetch-places  # writes core/data/place_pops.tsv
   uvx --from wordfreq==3.1.1 python core/data/generate.py fetch-extra   # names and places of the inflections only
   uvx --from wordfreq==3.1.1 python core/data/generate.py extract-platform <dir of HAPs>  # writes platform-words.txt
+                                                                        #   and platform-zh.tsv
   uvx --from wordfreq==3.1.1 python core/data/generate.py fetch-platform  # names and places of the platform words
   uvx --from wordfreq==3.1.1 python core/data/generate.py build   # writes core/src/data/words_{en,de,pl}.ts
 
@@ -20,6 +21,8 @@ stricter name filter (INFLECT_NAME_MIN), so a surname that looks inflected ("wal
 core/data/ui-words.txt (our own generic UI words) becomes WORDS_UI, also minus sensitive terms.
 core/data/platform-words.txt (the words of the English UI strings of OpenHarmony's stock apps, extracted from their
 HAPs) becomes WORDS_PLATFORM, through the place and sensitive filters and the stricter name filter.
+core/data/platform-zh.tsv (Chinese labels of the same HAPs with the English text of their resource) adds the labels
+whose English text is readable word for word.
 """
 
 import json
@@ -58,6 +61,11 @@ HERE = Path(__file__).resolve().parent
 COUNTS = HERE / 'name_counts.tsv'
 PLACES = HERE / 'place_pops.tsv'
 PLATFORM = HERE / 'platform-words.txt'
+PLATFORM_ZH = HERE / 'platform-zh.tsv'
+CJK = re.compile(r'[\u3400-\u4dbf\u4e00-\u9fff]')
+CJK_RUN = re.compile(r'[\u3400-\u4dbf\u4e00-\u9fff]+')
+LABEL_WORDS = 4
+LABEL_RUN = 8
 # A platform word must be at least this frequent in English on wordfreq (drops resource keys such as "textfield").
 PLATFORM_ZIPF = 2.0
 OUT = HERE.parent / 'src' / 'data'
@@ -108,23 +116,23 @@ def inflections(base):
             if w.isalpha() and w not in top and any(st in base for st in stems(w))]
 
 
-def resource_strings(index):
-    """The strings of the base and English configurations of an OpenHarmony resources.index in the RestoolV2
-    format: a header, the configurations (KEYS: id, then type/value pairs; type 0 = language, 1 = region), the
-    resource ids (IDSS: id, item offset, name), then the items (id, size, count, then per configuration its id and
-    the offset of a u16-length value)."""
+def resource_values(index):
+    """Per resource, the (language, value) pairs of an OpenHarmony resources.index in the RestoolV2 format, for the
+    configurations that set at most a language and a region (language '' = the base configuration). The format: a
+    header, the configurations (KEYS: id, then type/value pairs; type 0 = language, 1 = region), the resource ids
+    (IDSS: id, item offset, name), then the items (id, size, count, then per configuration its id and the offset of a
+    u16-length value)."""
     if not index.startswith(b'RestoolV2'):
         return []
     _, count, data = struct.unpack_from('<III', index, 128)
     pos = 140
-    english = set()
+    langs = {}
     for _ in range(count):
         cid, keys = struct.unpack_from('<II', index, pos + 4)
         params = dict(struct.unpack_from('<II', index, pos + 12 + 8 * k) for k in range(keys))
         pos += 12 + 8 * keys
-        lang = params.get(0, 0).to_bytes(4, 'little').rstrip(b'\0')[::-1]
-        if set(params) <= {0, 1} and (not params or lang == b'en'):
-            english.add(cid)
+        if set(params) <= {0, 1}:
+            langs[cid] = params.get(0, 0).to_bytes(4, 'little').rstrip(b'\0')[::-1].decode('latin1')
     ids = index.find(b'IDSS', pos)
     out = []
     for m in re.finditer(rb'(?s)(....)(....)([\x01-\x7f])\x00\x00\x00', index[ids:data]):
@@ -134,11 +142,34 @@ def resource_strings(index):
         _, size, n = struct.unpack_from('<III', index, item)
         if size != 12 + 8 * n:
             continue
+        values = []
         for k in range(n):
             cid, value = struct.unpack_from('<II', index, item + 12 + 8 * k)
-            if cid in english and value + 2 <= len(index):
+            if cid in langs and value + 2 <= len(index):
                 length, = struct.unpack_from('<H', index, value)
-                out.append(index[value + 2:value + 2 + length].decode('utf8', 'replace'))
+                values.append((langs[cid], index[value + 2:value + 2 + length].decode('utf8', 'replace')))
+        out.append(values)
+    return out
+
+
+def resource_strings(index):
+    """The strings of the base and English configurations of an OpenHarmony resources.index."""
+    return [v for values in resource_values(index) for lang, v in values if lang in ('', 'en')]
+
+
+def chinese_labels(index):
+    """(Chinese run, English text) for every label resource with a Chinese and an English value: zh or a Chinese
+    base, and en or a Latin base. A run is a stretch of CJK letters, the unit the masker looks up. Labels only (an
+    English text of at most LABEL_WORDS words, runs of 2 to LABEL_RUN letters): a single character can be a surname,
+    and a longer run is a sentence that only ever matches itself."""
+    out = []
+    for values in resource_values(index):
+        zh = [v for lang, v in values if lang == 'zh' or (lang == '' and CJK.search(v))]
+        en = [v for lang, v in values if lang == 'en' or (lang == '' and not CJK.search(v))]
+        for z in zh:
+            for e in en:
+                if not re.search(r'[{<%]', z + e) and len(e.split()) <= LABEL_WORDS:
+                    out.extend((run, e) for run in CJK_RUN.findall(z) if 2 <= len(run) <= LABEL_RUN)
     return out
 
 
@@ -148,10 +179,13 @@ def extract_platform():
     frequent in English. Pull the HAPs from the emulator with `hdc file recv /system/app/<app>/<name>.hap`."""
     import zipfile
     words = set()
+    labels = set()
     haps = sorted(Path(sys.argv[2]).glob('*.hap'))
     for hap in haps:
         with zipfile.ZipFile(hap) as z:
-            strings = resource_strings(z.read('resources.index')) if 'resources.index' in z.namelist() else []
+            index = z.read('resources.index') if 'resources.index' in z.namelist() else b''
+        strings = resource_strings(index)
+        labels.update(chinese_labels(index))
         for s in strings:
             if '{' in s or '<' in s:
                 continue
@@ -164,10 +198,26 @@ def extract_platform():
                         'by generate.py extract-platform. One word per line.\n%s\n'
                         % (len(haps), time.strftime('%Y-%m-%d'), '\n'.join(kept)))
     print('platform words', len(kept), file=sys.stderr)
+    rows = '\n'.join('%s\t%s' % (r, ' '.join(e.split())) for r, e in sorted(labels))
+    PLATFORM_ZH.write_text('# Chinese labels of the UI strings of %d OpenHarmony stock app HAPs (Apache-2.0) and the '
+                           'English text of the same resource, extracted %s by generate.py extract-platform.\n%s\n'
+                           % (len(haps), time.strftime('%Y-%m-%d'), rows))
+    print('chinese labels', len(labels), file=sys.stderr)
 
 
 def platform_words():
     return [w for w in PLATFORM.read_text().splitlines() if w and not w.startswith('#')]
+
+
+def chinese_runs():
+    return [line.split('\t', 1) for line in PLATFORM_ZH.read_text().splitlines() if line and not line.startswith('#')]
+
+
+def english_readable(text, readable):
+    """True when every word of an English UI string is on the allow-lists, so the masker would show it whole: then
+    its Chinese translation is as harmless. Names, places and sensitive terms are not on the lists."""
+    words = re.findall(r'[A-Za-z]+', text)
+    return bool(words) and not re.search(r'[0-9@/]', text) and all(w.lower() in readable for w in words)
 
 
 def fetch_platform():
@@ -306,8 +356,11 @@ def build():
     write('ui', ui, '%d generic UI words from core/data/ui-words.txt (MIT); names and place names removed.' % len(ui))
     platform = [w for w in platform_words() if w not in names and w not in rare_names and w not in exact
                 and not any(w.startswith(p) for p in prefixes)]
-    write('platform', platform, '%d words of the English UI strings of OpenHarmony stock apps (core/data/'
-          'platform-words.txt); names, place names and sensitive terms removed.' % len(platform))
+    readable = allowed | set(extra) | set(ui) | set(platform)
+    chinese = sorted({run for run, en in chinese_runs() if english_readable(en, readable)} - set(platform))
+    write('platform', platform + chinese, '%d words of the English UI strings of OpenHarmony stock apps (core/data/'
+          'platform-words.txt); names, place names and sensitive terms removed. %d Chinese runs of their strings '
+          '(core/data/platform-zh.tsv) whose English string is readable word for word.' % (len(platform), len(chinese)))
 
 
 if __name__ == '__main__':

@@ -6,7 +6,7 @@ import { UiTestAppCatalog } from '../runner/UiTestAppCatalog';
 
 // The UiTest runner's app list and launch, on `bm dump` output cut from the emulator (resources/rawfile/runner):
 // Contacts (two home-screen abilities), Demo Bank, the contacts data provider (no home-screen ability) and the
-// agent itself.
+// agent itself, and every bundle's resolved label (`bm dump -a -l`).
 const AGENT = 'org.blindfold.agent';
 const CONTACTS = 'com.ohos.contacts';
 const BANK = 'org.blindfold.fixture.bank';
@@ -22,13 +22,18 @@ async function rawText(name: string): Promise<string> {
 class FakePhone {
   commands: string[] = [];
   fronts: string[];
+  labels: boolean; // false: bm resolves no label (prints nothing for -l)
 
-  constructor(fronts: string[]) {
+  constructor(fronts: string[], labels: boolean = true) {
     this.fronts = fronts;
+    this.labels = labels;
   }
 
   async shell(cmd: string): Promise<string> {
     this.commands.push(cmd);
+    if (cmd === 'bm dump -a -l') {
+      return this.labels ? rawText('bm-labels.txt') : '';
+    }
     if (cmd === 'bm dump -a') {
       return rawText('bm-all.txt');
     }
@@ -78,6 +83,19 @@ export default function uiTestAppsTest() {
       expect(JSON.stringify(apps)).assertEqual(JSON.stringify([CONTACTS, BANK]));
     })
 
+    // The model and the panel name apps as the phone does ("Contacts"), not by bundle (com.ohos.contacts).
+    it('the_app_list_names_each_app_by_its_label_on_the_phone', 0, async () => {
+      const r = await catalog(new FakePhone([''])).list();
+      const labels = (r as AppListOk).apps.map((a: AppEntry) => a.label);
+      expect(JSON.stringify(labels)).assertEqual(JSON.stringify(['Contacts', 'Demo Bank']));
+    })
+
+    it('an_app_whose_label_does_not_resolve_is_named_by_its_bundle', 0, async () => {
+      const r = await catalog(new FakePhone([''], false)).list();
+      const labels = (r as AppListOk).apps.map((a: AppEntry) => a.label);
+      expect(JSON.stringify(labels)).assertEqual(JSON.stringify([CONTACTS, BANK]));
+    })
+
     // open_app on Contacts opens Contacts (its main ability), not its dialer, and reports ok once it is in front.
     it('opening_an_app_starts_its_main_home_screen_ability_and_is_ok_once_it_is_in_front', 0, async () => {
       const phone = new FakePhone(['com.ohos.sceneboard', 'com.ohos.sceneboard', CONTACTS]);
@@ -114,10 +132,13 @@ export default function uiTestAppsTest() {
       const c = new UiTestAppCatalog(realShell, realFront,
         (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)), AGENT);
       const r = await c.list();
-      const apps = r.kind === 'ok' ? (r as AppListOk).apps.map((a: AppEntry) => a.app) : [];
+      const listed = r.kind === 'ok' ? (r as AppListOk).apps : [];
+      const apps = listed.map((a: AppEntry) => a.app);
+      const settings = listed.find((a: AppEntry) => a.app === 'com.ohos.settings');
       const opened = await c.open('com.ohos.settings');
       await realShell('aa force-stop com.ohos.settings');
       expect(apps.indexOf('com.ohos.settings') >= 0).assertTrue();
+      expect(settings !== undefined && settings.label !== 'com.ohos.settings').assertTrue();
       expect(apps.indexOf(AGENT)).assertEqual(-1);
       expect(opened.kind).assertEqual('ok');
     })
