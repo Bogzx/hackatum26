@@ -7,8 +7,8 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
   amountValue, bankFields, bankScreenOf, canaryForms, captureGrantOf, confirmTaps, contactCanaryForms, contactDetail, darkModeOf, deliveryCanaryForms, frontNodes,
-  leakCounts, lockStateOf, parseLayout, placeOrderTaps, requestsOf, screenOffOverrideOf, shopOrder, shopScreenOf,
-  taskEndOf,
+  leakCounts, lockStateOf, parseLayout, placeOrderTaps, requestsOf, runnerTaskEnds, screenOffOverrideOf, shopOrder,
+  shopScreenOf, taskEndOf,
 } from './golden.mjs';
 
 const data = (name) => readFileSync(new URL(`./testdata/${name}`, import.meta.url), 'utf8');
@@ -130,6 +130,14 @@ test('the task end the phone logged is taken from this session, not from an earl
   assert.equal(taskEndOf(log, newer), 'done');
   assert.equal(taskEndOf(log, older), 'failed');
   assert.equal(taskEndOf(log, 'dev-not-in-the-log'), '');
+});
+
+test('on the Mate the task end comes from the runner log, in task order, so an earlier task is not taken for this one', () => {
+  const ends = runnerTaskEnds(data('runner-log.txt'));
+  assert.deepEqual(ends, ['planner_error', 'done']);
+  // The driver counts the ends before it starts a task and takes the next one; none yet while the task runs.
+  assert.equal(ends[1], 'done');
+  assert.equal(ends[2] ?? '', '');
 });
 
 test('shop review screen is read as the order that would be placed: items, name, phone and address', () => {
