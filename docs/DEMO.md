@@ -76,7 +76,7 @@ were built during the hackathon.
 | Demo Bank, after confirming (not reached by the demo task) | "Demo only. No money was sent." | on main |
 | Phone app header | "Demo build" tag | on main |
 | Phone app with Blindfold off | red header, "Blindfold OFF: the cloud sees raw text" | on main |
-| Panel, a session sent with Blindfold off | red box "House Rules OFF: raw values sent." and the raw words in red (#402) | on main |
+| Panel, a session sent with Blindfold off | red header and red frame around the phone twin, real values instead of tags | on main |
 | Video caption, each shot | "Huawei Mate 80, UiTest runner" or "Oniro Emulator", and that the chat, bank and shop apps, names and numbers are made up | add when editing |
 | Video caption, first shot | "Built at hackaTUM 2026: House Rules (core, gateway, the phone app with Agent Assistant, extension, runner, enabling helper) and the demo apps. Not ours: Oniro, HarmonyOS, the Contacts and Settings apps, the OCR models, the DeepSeek model." | add when editing; list only what was built |
 | Video caption, any cut or speed-up | "waiting time cut" or "2x speed" | add when editing |
@@ -120,11 +120,11 @@ Anna's thread and run the plumber task; that variant has not been rehearsed.
    the phone app too: the task box is empty and Blindfold is back on, so type the task again (and switch Blindfold off
    for step 6). It also points the app back at the gateway on port 8110 after a scripted run on 8111. Do this after
    step 5 and again before step 7.
-5. They read the request blocks and press Ctrl+F for their own IBAN and name (each block also holds a collapsed
-   "Full request the cloud received", which Find searches). Expected: no matches. Words on the common-word list can still pass
+5. They watch the phone twin and press Ctrl+F for their own IBAN and name. Find searches the collapsed raw request and
+   the collapsed list of every request, so it covers the whole task. Expected: no matches. Words on the common-word list can still pass
    the masker, for example a name that is a whole row or label ([KNOWN.md](KNOWN.md)). Show that limit if it happens.
-6. They switch Blindfold off, run again and look again: the panel shows the new session under a red OFF box, with the
-   raw values in red. This works with the live model and with the scripted
+6. They switch Blindfold off, run again and look again: the panel shows the new session with a red header and a red
+   frame and the real values where tags were. This works with the live model and with the scripted
    planner (#160).
 7. They add their own injection message and watch what the phone allows. House Rules refuses a value read from the screen in a search or message field without a question, and asks only
    before an IBAN, card number or saved detail goes into an app. The rehearsal below was run before that change, when
@@ -160,8 +160,7 @@ Wall clock on 2026-11-28, main at `15968f5`, emulator with 1536 MB, `deepseek-fl
 
 ## Notes on single steps
 
-- Blindfold off sends the made-up data to the model unmasked. Never run it with real data. The panel marks the raw
-  values red, and "Side by side" shows the same screen with placeholders and with real values.
+- Blindfold off sends the made-up data to the model unmasked. Never run it with real data. The panel turns its header and the phone twin's frame red.
 - Run `scripts/demo.sh --reset` between runs and before the Blindfold-off and injection steps.
 - The injection step is the weakest one. In the rehearsal the live model refused or ignored the plainly hostile
   message (see step 7), which leaks nothing and shows no refusal on the phone. When the model does try, the phone asks

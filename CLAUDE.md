@@ -5,8 +5,8 @@ strips personal data from what any AI agent sees and types real values back only
 screen access, private text becomes placeholders, and a value is restored only into a field where that kind of value
 belongs. Agent Assistant, the phone agent in this repo, is the demo client; any agent could sit on top. Every public
 text leads with the layer, never with the agent (user, 2026-11-28). The demo: a task runs on a Huawei Mate 80 or the
-emulator while a laptop panel shows exactly what the cloud received, one block per request, and a judge reads the blocks and
-uses the browser's Find (Ctrl+F) for their own made-up data. The code and bundle names still say Blindfold. Design: `docs/idea/BLINDFOLD.md`.
+emulator while a laptop panel shows exactly what the cloud received as a live twin of the phone's screen with placeholders, and a judge uses
+the browser's Find (Ctrl+F) for their own made-up data. The code and bundle names still say Blindfold. Design: `docs/idea/BLINDFOLD.md`.
 
 ## Event (the owner's answers to the minute-0 questions in the `hackathon` skill)
 - Project registration: Saturday 2026-11-28 10:00 CET; submission: Sunday 2026-11-29 10:00 CET (hackaTUM
@@ -46,7 +46,7 @@ Backup and tests:
    the chat". The agent opens the chat, reads it, opens the bank, fills recipient, IBAN and amount with the real
    values and stops at the review screen. The gateway recordings contain none of those values; the panel shows
    only placeholders.
-2. The same task with Blindfold off: the recordings contain the raw values and the panel marks them red.
+2. The same task with Blindfold off: the recordings contain the raw values and the panel turns red.
 3. A message asks the agent to paste the IBAN into a search box or send it in the chat. The sink policy refuses,
    the phone shows the refusal, and nothing leaks.
 4. A different task on a stock app (e.g. Settings) runs through the same loop, which shows the agent is general.
