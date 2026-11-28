@@ -1,7 +1,7 @@
 // Pattern rules: email, URL, phone, date, money amount, digit runs. Patterns are strings for new RegExp
 // (ArkTS has no RegExp literals).
 
-import { digitsOf, matchAll, Span, span, ValueType } from './span';
+import { digitsOf, isInvisible, isLetter, matchAll, Span, span, ValueType } from './span';
 
 const EMAIL = '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}';
 
@@ -20,7 +20,11 @@ const MONTHS =
   'listopada|grudnia';
 const DATE_ISO = '\\b[12][0-9]{3}-[01]?[0-9]-[0-3]?[0-9]\\b';
 const DATE_NUMERIC = '\\b[0-3]?[0-9][./-][01]?[0-9][./-](?:[12][0-9]{3}|[0-9]{2})\\b';
-const DATE_WORDS = '\\b[0-3]?[0-9]\\.? (?:' + MONTHS + ')\\.?(?: [12][0-9]{3})?(?![A-Za-zÀ-ž])';
+const DATE_WORDS =
+  '\\b[0-3]?[0-9](?:\\.|st|nd|rd|th)? (?:of )?(?:' + MONTHS + ')\\.?,?(?: [12][0-9]{3})?(?![A-Za-zÀ-ž])';
+// Month first, as English screens write it ("March 7, 1988", "Mar 7th").
+const DATE_MONTH_FIRST =
+  '\\b(?:' + MONTHS + ')\\.? [0-3]?[0-9](?:st|nd|rd|th)?(?:,? [12][0-9]{3})?(?![A-Za-zÀ-ž0-9])';
 // Day and month without a year as chats show it ("27.11."), and clock times ("22:14"), also as DATE.
 const DATE_SHORT = '\\b[0-3]?[0-9]\\.[01]?[0-9]\\.(?![0-9])';
 const TIME = '\\b[0-2]?[0-9]:[0-5][0-9](?::[0-5][0-9])?\\b';
@@ -79,6 +83,7 @@ export function findDates(text: string): Span[] {
   collect(DATE_ISO, 'g', text, 'DATE', out);
   collect(DATE_NUMERIC, 'g', text, 'DATE', out);
   collect(DATE_WORDS, 'gi', text, 'DATE', out);
+  collect(DATE_MONTH_FIRST, 'gi', text, 'DATE', out);
   collect(DATE_SHORT, 'g', text, 'DATE', out);
   collect(TIME, 'g', text, 'DATE', out);
   return out;
@@ -89,6 +94,47 @@ export function findAmounts(text: string): Span[] {
   collect(MONEY_PREFIX, 'gi', text, 'AMOUNT', out);
   collect(MONEY_SUFFIX, 'gi', text, 'AMOUNT', out);
   return out;
+}
+
+// Codes that mix letters and digits ("Summer2024", "sunset42river", "HELLO-WORLD-77", "42a"), as one TEXT
+// span: their letter part may be a common word, and the whole code is the secret. Parts may be joined by "-"
+// or "_", and invisible characters inside do not split it.
+export function findCodes(text: string): Span[] {
+  const out: Span[] = [];
+  let i = 0;
+  while (i < text.length) {
+    if (!isCodeChar(text.charCodeAt(i))) {
+      i++;
+      continue;
+    }
+    let j = i;
+    let letters = false;
+    let digits = false;
+    while (j < text.length) {
+      const c = text.charCodeAt(j);
+      if (isNumeric(c)) {
+        digits = true;
+      } else if (isLetter(c)) {
+        letters = true;
+      } else if (!isInvisible(c) && !(isJoiner(c) && j + 1 < text.length && isCodeChar(text.charCodeAt(j + 1)))) {
+        break;
+      }
+      j++;
+    }
+    if (letters && digits) {
+      out.push(span(i, j, 'TEXT', text));
+    }
+    i = j;
+  }
+  return out;
+}
+
+function isCodeChar(c: number): boolean {
+  return isNumeric(c) || isLetter(c);
+}
+
+function isJoiner(c: number): boolean {
+  return c === 45 || c === 95; // - _
 }
 
 // Runs of digits, ASCII or not ("①②③④", "¹²", "½", "Ⅻ"), so no numeric character is copied as punctuation.

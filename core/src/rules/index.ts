@@ -4,7 +4,7 @@
 
 import { findCards } from './card';
 import { findIbans } from './iban';
-import { findAmounts, findDates, findDigitRuns, findEmails, findPhones, findUrls } from './patterns';
+import { findAmounts, findCodes, findDates, findDigitRuns, findEmails, findPhones, findUrls } from './patterns';
 import { span, Span } from './span';
 
 export { isValidIban, ibanCountry, compactIban } from './iban';
@@ -19,6 +19,7 @@ export function findSpans(text: string): Span[] {
     findAmounts(text),
     findDates(text),
     findPhones(text),
+    findCodes(text),
     findDigitRuns(text),
   ];
   const chosen: Span[] = [];
