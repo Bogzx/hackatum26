@@ -7,6 +7,7 @@ export interface Message {
   incoming: boolean;
   text: string;
   time: number; // epoch ms, UTC
+  image?: string; // a photo the app ships (PHOTOS); absent on text messages and on messages saved before photos
 }
 
 export interface Contact {
@@ -22,6 +23,10 @@ export const CONTACTS: Contact[] = [
 ];
 
 export const MAX_TEXT_LENGTH: number = 1000;
+
+// The synthetic invoice photo (media/invoice_demo.png, drawn by tools/make-invoice.sh).
+export const PHOTO_INVOICE: string = 'invoice';
+const PHOTOS: string[] = [PHOTO_INVOICE];
 
 // Bumped on every change; pages watch it through AppStorage.
 export const REVISION_KEY: string = 'chatRevision';
@@ -91,6 +96,17 @@ export class ChatStore {
       return false;
     }
     ChatStore.messages.push({ contact: contact, incoming: incoming, text: clean, time: Date.now() });
+    ChatStore.save();
+    ChatStore.changed();
+    return true;
+  }
+
+  // An incoming photo; returns false for a photo the app does not ship.
+  static addPhoto(contact: string, image: string): boolean {
+    if (PHOTOS.indexOf(image) < 0) {
+      return false;
+    }
+    ChatStore.messages.push({ contact: contact, incoming: true, text: '', time: Date.now(), image: image });
     ChatStore.save();
     ChatStore.changed();
     return true;

@@ -1,4 +1,4 @@
-import { CONTACTS, ChatStore, Contact, MAX_TEXT_LENGTH, Message, REVISION_KEY } from '../model/ChatStore';
+import { CONTACTS, ChatStore, Contact, MAX_TEXT_LENGTH, Message, PHOTO_INVOICE, REVISION_KEY } from '../model/ChatStore';
 import { randomDemoIban } from '../model/DemoIban';
 import { Theme } from '../model/Theme';
 
@@ -57,7 +57,11 @@ struct Index {
 
   private last(contact: string, revision: number): string {
     const messages = ChatStore.thread(contact);
-    return messages.length === 0 ? '' : messages[messages.length - 1].text;
+    if (messages.length === 0) {
+      return '';
+    }
+    const message = messages[messages.length - 1];
+    return message.image !== undefined ? 'Photo' : message.text;
   }
 
   private lastTime(contact: string, revision: number): string {
@@ -75,6 +79,12 @@ struct Index {
   private insertDemoIban(): void {
     const text = this.demoText.trimEnd();
     this.demoText = (text.length > 0 ? text + ' ' : '') + randomDemoIban(Math.random);
+  }
+
+  private receivePhoto(): void {
+    if (ChatStore.addPhoto(this.openId, PHOTO_INVOICE)) {
+      this.demoOpen = false;
+    }
   }
 
   private receive(): void {
@@ -213,6 +223,14 @@ struct Index {
           .fontColor(Theme.onAccent)
           .backgroundColor(Theme.demoText)
           .onClick(() => this.receive())
+        Button('DEMO: send the invoice photo')
+          .id('demo_photo')
+          .fontSize(14)
+          .height(36)
+          .width('100%')
+          .fontColor(Theme.demoText)
+          .backgroundColor(Theme.surface)
+          .onClick(() => this.receivePhoto())
       }
       .width('100%')
       .padding(12)
@@ -224,14 +242,25 @@ struct Index {
         ListItem() {
           Column({ space: 4 }) {
             Column({ space: 4 }) {
-              Text(message.text).id(`message_${index}`).fontSize(15).fontColor(Theme.text)
+              if (message.image === PHOTO_INVOICE) {
+                Image($r('app.media.invoice_demo'))
+                  .id(`photo_${index}`)
+                  .accessibilityText('Photo')
+                  .width(300)
+                  .aspectRatio(600 / 760)
+                  .objectFit(ImageFit.Contain)
+                  .borderRadius(8)
+              }
+              if (message.text.length > 0) {
+                Text(message.text).id(`message_${index}`).fontSize(15).fontColor(Theme.text)
+              }
               Text(stamp(message.time)).fontSize(11).fontColor(Theme.muted)
             }
             .alignItems(HorizontalAlign.Start)
             .padding({ left: 12, right: 12, top: 8, bottom: 8 })
             .borderRadius(14)
             .backgroundColor(message.incoming ? Theme.surface : Theme.outgoing)
-            .constraintSize({ maxWidth: '82%' })
+            .constraintSize({ maxWidth: message.image !== undefined ? '100%' : '82%' })
           }
           .width('100%')
           .alignItems(message.incoming ? HorizontalAlign.Start : HorizontalAlign.End)
