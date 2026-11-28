@@ -14,26 +14,38 @@ BLOCK_FILES = [REPO / "eval" / "testset" / "values.txt", REPO / "eval" / "pairs"
 NOT_BLOCKED_TYPES = {"DATE", "AMOUNT"}  # times and amounts like "09:41" or "25.00 EUR" are generic
 
 
+def _entries() -> list[tuple[str, str]]:
+    out = []
+    for f in BLOCK_FILES:
+        for line in f.read_text(encoding="utf-8").splitlines():
+            parts = line.split("\t")
+            if len(parts) == 2 and parts[0] not in NOT_BLOCKED_TYPES and parts[1].strip():
+                out.append((parts[0], parts[1].strip().lower()))
+    return out
+
+
 def blocked_values(identifying_only: bool = False) -> list[str]:
     """Every listed value; with identifying_only, the ones the two overlap gates look for in any text: multi-word
     values, values with a digit or '@', and the pairs set's unseen names (a lone ordinary word like "will" is in
     any text, so it is blocked only as a generated value, never as a word)."""
     out: set[str] = set()
-    for f in BLOCK_FILES:
-        for line in f.read_text(encoding="utf-8").splitlines():
-            parts = line.split("\t")
-            if len(parts) != 2 or parts[0] in NOT_BLOCKED_TYPES or not parts[1].strip():
-                continue
-            v = parts[1].strip().lower()
-            if identifying_only and not (" " in v or "@" in v or any(c.isdigit() for c in v) or parts[0] == "unseen"):
-                continue
-            out.add(v)
+    for cls, v in _entries():
+        if identifying_only and not (" " in v or "@" in v or any(c.isdigit() for c in v) or cls == "unseen"):
+            continue
+        out.add(v)
     return sorted(out)
 
 
 def block_pattern(identifying_only: bool = False) -> re.Pattern:
-    alts = "|".join(re.escape(v) for v in sorted(blocked_values(identifying_only), key=len, reverse=True))
-    return re.compile(r"(?<!\w)(?:" + alts + r")(?!\w)", re.IGNORECASE)
+    """Whole-word match of the blocked values; with identifying_only, the pairs set's unseen names match anywhere
+    (its gate matches substrings, so "Rosa" inside "Rosario" counts)."""
+    vals = blocked_values(identifying_only)
+    unseen = {v for cls, v in _entries() if cls == "unseen"} if identifying_only else set()
+    words = "|".join(re.escape(v) for v in sorted(set(vals) - unseen, key=len, reverse=True))
+    parts = [r"(?<!\w)(?:" + words + r")(?!\w)"]
+    if unseen:
+        parts.append("|".join(re.escape(v) for v in sorted(unseen, key=len, reverse=True)))
+    return re.compile("|".join(parts), re.IGNORECASE)
 
 
 def allow_list() -> set[str]:
@@ -44,6 +56,19 @@ def allow_list() -> set[str]:
         s = s[s.index("=") :]
         for chunk in re.findall(r"'([^']*)'", s):
             out.update(chunk.split())
+    return out
+
+
+def allow_lists() -> dict[str, list[str]]:
+    """The allow-list per source file: en, de, pl, ui (for filler phrases made of words the floor lets through)."""
+    out: dict[str, list[str]] = {}
+    for f in sorted(CORE_DATA.glob("words_*.ts")):
+        s = f.read_text(encoding="utf-8")
+        s = s[s.index("=") :]
+        words: list[str] = []
+        for chunk in re.findall(r"'([^']*)'", s):
+            words.extend(w for w in chunk.split() if w.isalpha() and len(w) > 1)
+        out[f.stem.split("_")[1]] = sorted(set(words))
     return out
 
 
