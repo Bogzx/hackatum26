@@ -244,6 +244,30 @@ export default function houseTest() {
       expect(rig.notifier.last().body !== waiting).assertTrue();
     });
 
+    // The shade keeps saying "Waiting for you" if the watcher is not told that cancelling dropped the approval.
+    it('cancelling_a_task_with_an_open_approval_tells_the_watcher_nothing_waits_any_more', 0, () => {
+      const session = new AgentSession();
+      session.connect(new Sink(), new FakeGatewayProbe(true));
+      session.task = 'pay';
+      session.gateway = 'reachable';
+      session.start();
+      const approval: ApprovalMessage = {
+        kind: 'approval', requestId: '1',
+        request: {
+          reason: 'first_app', handle: '<IBAN_1>', values: [{ type: 'IBAN', count: 1 }], labels: [], value: 'x',
+          fieldKind: 'account', app: 'bank', fieldLabel: ''
+        }
+      };
+      let waiting = false;
+      session.watch(() => {
+        waiting = session.approval !== undefined || session.question !== undefined;
+      });
+      session.handle(approval);
+      expect(waiting).assertTrue();
+      session.cancel();
+      expect(waiting).assertFalse();
+    });
+
     it('the_first_app_question_calls_owner_details_saved_details_not_private_texts', 0, () => {
       const q = firstAppQuestion([{ type: 'DETAIL', count: 7 }], 'Demo Check-in', ['Passport number']);
       expect(q.indexOf('private text')).assertEqual(-1);

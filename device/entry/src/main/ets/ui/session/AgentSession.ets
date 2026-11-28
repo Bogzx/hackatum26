@@ -220,6 +220,7 @@ export class AgentSession {
     this.activity = Strings.cancelling;
     this.question = undefined;
     this.approval = undefined;
+    this.watcher();
     const command: CancelCommand = { kind: 'cancel' };
     this.expectReply(CANCEL_TIMEOUT_MS);
     this.deliver(command);
@@ -435,6 +436,7 @@ export class AgentSession {
     this.approval = undefined;
     this.result = result;
     this.revision += 1;
+    this.watcher();
   }
 }
 
