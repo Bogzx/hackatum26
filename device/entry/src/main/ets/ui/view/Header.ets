@@ -1,3 +1,4 @@
+import { detailsModel } from '../details/DetailsModel';
 import { agentSession, AgentSession, DEFAULT_GATEWAY } from '../session/AgentSession';
 import { Strings } from '../strings';
 import { Theme } from './Theme';
@@ -77,6 +78,20 @@ export struct Header {
             .onClick(() => {
               this.session.gateway = 'checking';
               this.session.checkGateway();
+            })
+        }
+
+        // Not during a task: the agent works on other apps, and this screen holds the owner's values.
+        if (!this.session.busy()) {
+          Button(Strings.myDetails)
+            .id('details_open')
+            .fontSize(13)
+            .height(32)
+            .fontColor(Theme.accent)
+            .backgroundColor(Theme.surface)
+            .border({ width: 1, color: Theme.border })
+            .onClick(() => {
+              detailsModel.show();
             })
         }
       }.width('100%')

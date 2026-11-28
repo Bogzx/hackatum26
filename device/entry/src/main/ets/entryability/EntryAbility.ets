@@ -5,7 +5,9 @@ import { StartCommand } from 'blindfold_core';
 import { EVENT_TO_EXT, publish } from '../bus/Bus';
 import { BusAgentControl } from '../ui/control/BusAgentControl';
 import { HttpGatewayProbe } from '../ui/control/HttpGatewayProbe';
+import { detailsModel } from '../ui/details/DetailsModel';
 import { agentSession, DEFAULT_GATEWAY } from '../ui/session/AgentSession';
+import { AssetOwnerSecrets, OWNER_SPACE } from '../vault/AssetOwnerSecrets';
 import { commandFromWant, WantOk, WantRefused } from './WantCommand';
 
 const DOMAIN = 0xB1F0;
@@ -19,6 +21,7 @@ export default class EntryAbility extends UIAbility {
       hilog.error(DOMAIN, TAG, 'Failed to set colorMode. Cause: %{public}s', JSON.stringify(err));
     }
     agentSession.connect(new BusAgentControl(), new HttpGatewayProbe());
+    detailsModel.connect(new AssetOwnerSecrets(OWNER_SPACE));
     this.forward(want);
   }
 
@@ -40,6 +43,7 @@ export default class EntryAbility extends UIAbility {
     // A task goes through the screen's session, so the screen shows it like one typed in.
     if (cmd.kind === 'start') {
       const start = cmd as StartCommand;
+      detailsModel.close();
       agentSession.launch(start.task, start.blindfold, start.gateway === '' ? DEFAULT_GATEWAY : start.gateway);
       return;
     }

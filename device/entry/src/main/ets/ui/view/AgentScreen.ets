@@ -1,3 +1,5 @@
+import { DetailsModel, detailsModel } from '../details/DetailsModel';
+import { DetailsScreen } from '../details/DetailsScreen';
 import { agentSession, AgentSession } from '../session/AgentSession';
 import { ApprovalDialog, AskDialog } from './Dialogs';
 import { Header } from './Header';
@@ -10,6 +12,7 @@ const PROBE_EVERY_MS = 5000;
 @ComponentV2
 export struct AgentScreen {
   @Local session: AgentSession = agentSession;
+  @Local details: DetailsModel = detailsModel;
   private timer: number = -1;
 
   aboutToAppear(): void {
@@ -25,19 +28,23 @@ export struct AgentScreen {
 
   build() {
     Stack() {
-      Column() {
-        Header()
-        TaskPanel()
-        ResultCard()
+      if (this.details.open) {
+        DetailsScreen()
+      } else {
         Column() {
-          StepLog()
+          Header()
+          TaskPanel()
+          ResultCard()
+          Column() {
+            StepLog()
+          }
+          .width('100%')
+          .layoutWeight(1)
         }
         .width('100%')
-        .layoutWeight(1)
+        .height('100%')
+        .backgroundColor(Theme.background)
       }
-      .width('100%')
-      .height('100%')
-      .backgroundColor(Theme.background)
 
       if (this.session.question !== undefined || this.session.approval !== undefined) {
         Column() {

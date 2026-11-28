@@ -1,3 +1,4 @@
+import { detailsModel } from '../ui/details/DetailsModel';
 import { agentSession } from '../ui/session/AgentSession';
 import { AgentScreen } from '../ui/view/AgentScreen';
 import { Theme } from '../ui/view/Theme';
@@ -16,7 +17,14 @@ struct Index {
       agentSession.decide(false);
       return true;
     }
-    return agentSession.question !== undefined;
+    if (agentSession.question !== undefined) {
+      return true;
+    }
+    if (detailsModel.open) {
+      detailsModel.close();
+      return true;
+    }
+    return false;
   }
 
   build() {
