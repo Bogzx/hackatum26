@@ -2,6 +2,7 @@
 // eval/realdev/dumps. Neither shares a dump with the other or with the frozen test sets (README files).
 import { join } from 'node:path';
 import type { SetSpec } from '../testset/build';
+import { HARMLESS, LABELS, realdevSource, SCREENS } from './spec';
 import { TRAIN_REAL } from './trainreal';
 
 export const REALDEV_DIR = join(import.meta.dirname, '..', '..', 'realdev');
@@ -15,4 +16,14 @@ export const TRAIN_REAL_SET: SetSpec = {
   sourceOf: () => '',
   labelled: 'not labelled',
   rules: 'eval/train-real/README.md',
+};
+
+export const REALDEV_SET: SetSpec = {
+  dir: REALDEV_DIR,
+  screens: SCREENS,
+  labels: LABELS,
+  harmless: HARMLESS,
+  sourceOf: realdevSource,
+  labelled: 'by hand (masker agent, 2026-11-28) under the frozen set rules; every private value is synthetic',
+  rules: 'eval/testset/README.md',
 };
