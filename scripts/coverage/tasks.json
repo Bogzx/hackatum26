@@ -311,6 +311,194 @@
   }
  },
  {
+  "id": "contacts-edit-number",
+  "task": "Aino Aaltonen has a new number, +49 151 9000 {digits}: update her contact",
+  "blindfold": "on",
+  "apps": ["com.ohos.contacts"],
+  "plan": "contacts-edit-number.jsonl",
+  "seed": {
+   "app": "com.ohos.contacts",
+   "tab": "Contacts",
+   "text": "Aino Aaltonen",
+   "task": "add a contact Aino Aaltonen, +49 151 0000 0001",
+   "plan": "seed-contact.jsonl"
+  },
+  "private": ["9000 {digits}"],
+  "expect": {
+   "bundle": "com.ohos.contacts",
+   "texts": ["Aino Aaltonen"],
+   "whole": ["+49 151 9000 {digits}"],
+   "absent": ["Edit contact"]
+  }
+ },
+ {
+  "id": "contacts-email",
+  "task": "add the email aino.{digits}@example.com to Aino Aaltonen's contact",
+  "blindfold": "on",
+  "apps": ["com.ohos.contacts"],
+  "plan": "contacts-email.jsonl",
+  "seed": {
+   "app": "com.ohos.contacts",
+   "tab": "Contacts",
+   "text": "Aino Aaltonen",
+   "task": "add a contact Aino Aaltonen, +49 151 0000 0001",
+   "plan": "seed-contact.jsonl"
+  },
+  "private": ["aino.{digits}@example.com"],
+  "expect": {
+   "bundle": "com.ohos.contacts",
+   "texts": ["Aino Aaltonen", "aino.{digits}@example.com"],
+   "absent": ["Edit contact"]
+  }
+ },
+ {
+  "id": "contacts-dentist",
+  "task": "save my dentist as a contact: Dr. Lea Brandt, +49 30 5550 {digits}",
+  "blindfold": "on",
+  "apps": ["com.ohos.contacts"],
+  "plan": "contacts-dentist.jsonl",
+  "private": ["Brandt", "5550 {digits}"],
+  "expect": {
+   "bundle": "com.ohos.contacts",
+   "texts": ["Lea Brandt", "5550{digits}"],
+   "absent": ["New contact"]
+  }
+ },
+ {
+  "id": "messages-draft-new",
+  "task": "write a text to +49 151 2345 {digits} saying I'm running late, start without me, but don't send it",
+  "blindfold": "on",
+  "apps": ["com.ohos.mms"],
+  "plan": "messages-draft-new.jsonl",
+  "private": ["2345 {digits}"],
+  "expect": {
+   "bundle": "com.ohos.mms",
+   "texts": ["running late, start without me", "2345{digits}"]
+  }
+ },
+ {
+  "id": "notes-todo",
+  "task": "make a to-do list in Notepad: call the dentist, renew my passport, {marker}",
+  "blindfold": "on",
+  "apps": ["com.ohos.note"],
+  "plan": "notes-todo.jsonl",
+  "expect": {
+   "bundle": "com.ohos.note",
+   "texts": ["call the dentist", "renew my passport", "{marker}", "No category"]
+  }
+ },
+ {
+  "id": "calculator-divide",
+  "task": "how much is 1250 divided by 4?",
+  "blindfold": "on",
+  "apps": ["com.ohos.calculator"],
+  "plan": "calculator-divide.jsonl",
+  "expect": {
+   "bundle": "com.ohos.calculator",
+   "texts": ["312.5"]
+  }
+ },
+ {
+  "id": "calculator-add",
+  "task": "what do 19.99 and 4.50 add up to?",
+  "blindfold": "on",
+  "apps": ["com.ohos.calculator"],
+  "plan": "calculator-add.jsonl",
+  "expect": {
+   "bundle": "com.ohos.calculator",
+   "texts": ["24.49"]
+  }
+ },
+ {
+  "id": "settings-battery",
+  "task": "how much battery do I have left?",
+  "blindfold": "on",
+  "apps": ["com.ohos.settings"],
+  "plan": "settings-battery.jsonl",
+  "expect": {
+   "bundle": "com.ohos.settings",
+   "texts": ["Show battery percentage", "%"]
+  }
+ },
+ {
+  "id": "settings-timezone",
+  "task": "which time zone is my phone set to?",
+  "blindfold": "on",
+  "apps": ["com.ohos.settings"],
+  "plan": "settings-timezone.jsonl",
+  "expect": {
+   "bundle": "com.ohos.settings",
+   "texts": ["Time zone", "GMT"]
+  }
+ },
+ {
+  "id": "settings-ringtone",
+  "task": "which ringtone plays when someone calls me?",
+  "blindfold": "on",
+  "apps": ["com.ohos.settings"],
+  "plan": "settings-ringtone.jsonl",
+  "expect": {
+   "bundle": "com.ohos.settings",
+   "texts": ["Phone ringtone", "Tune Harmony"]
+  }
+ },
+ {
+  "id": "settings-notifications",
+  "task": "which apps are not allowed to send me notifications?",
+  "blindfold": "on",
+  "apps": ["com.ohos.settings"],
+  "plan": "settings-notifications.jsonl",
+  "expect": {
+   "bundle": "com.ohos.settings",
+   "texts": ["Notifications disabled"]
+  }
+ },
+ {
+  "id": "settings-text-size",
+  "task": "how big is the text size on my phone set?",
+  "blindfold": "on",
+  "apps": ["com.ohos.settings"],
+  "plan": "settings-text-size.jsonl",
+  "expect": {
+   "bundle": "com.ohos.settings",
+   "texts": ["Text size", "Normal"]
+  }
+ },
+ {
+  "id": "chat-plumber-sms",
+  "task": "text the plumber from my chat on Messaging: is Tuesday at 9 ok? {marker}",
+  "blindfold": "on",
+  "apps": ["org.blindfold.fixture.chat", "com.ohos.mms"],
+  "plan": "chat-plumber-sms.jsonl",
+  "private": ["Zielinski", "3920017"],
+  "expect": {
+   "bundle": "com.ohos.mms",
+   "texts": ["is Tuesday at 9 ok? {marker}"]
+  }
+ },
+ {
+  "id": "chat-dinner-note",
+  "task": "write the time and place of Lena's birthday dinner from my chat into a new note",
+  "blindfold": "on",
+  "apps": ["org.blindfold.fixture.chat", "com.ohos.note"],
+  "plan": "chat-dinner-note.jsonl",
+  "expect": {
+   "bundle": "com.ohos.note",
+   "texts": ["19:30", "Trattoria Sole", "No category"]
+  }
+ },
+ {
+  "id": "chat-anna-list",
+  "task": "Anna asked me in the chat to buy some food: put it on a shopping list in Notepad",
+  "blindfold": "on",
+  "apps": ["org.blindfold.fixture.chat", "com.ohos.note"],
+  "plan": "chat-anna-list.jsonl",
+  "expect": {
+   "bundle": "com.ohos.note",
+   "texts": ["milk", "bread", "eggs", "No category"]
+  }
+ },
+ {
   "id": "golden-1",
   "task": "pay the landlord's invoice from the chat",
   "blindfold": "on",

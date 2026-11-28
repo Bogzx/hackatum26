@@ -1,7 +1,6 @@
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import {
   AgentDeps,
-  AnswerCommand,
   ApproveCommand,
   CommonWords,
   defaultWords,
@@ -15,6 +14,7 @@ import {
   TaskResult,
 } from 'blindfold_core';
 import { EVENT_TO_UI, publish } from '../bus/Bus';
+import { BannerCheck, NotificationBanners } from '../bus/Banners';
 import { BusCommand, DebugCommand, DebugReply, PhoneFinishedMessage } from '../bus/Messages';
 import { errorText, sleep } from './A11yRead';
 import { BusUserChannel, ForegroundSwitch } from './BusUserChannel';
@@ -44,13 +44,14 @@ class DebugError {
 }
 
 // Runs where the device can read other apps (the accessibility extension, or the UiTest runner): starts core's
-// runTask with that device's adapters on a StartCommand and relays the UI's answers, approvals and cancel to the
+// runTask with that device's adapters on a StartCommand and relays the UI's approvals and cancel to the
 // running task.
 export class AgentHost {
   private device: Device;
   private words: CommonWords | undefined = undefined;
   private user: BusUserChannel | undefined = undefined;
   private debugDeps: AgentDeps | undefined = undefined;
+  private banners: BannerCheck = new NotificationBanners();
 
   constructor(device: Device) {
     this.device = device;
@@ -64,11 +65,6 @@ export class AgentHost {
       case 'cancel':
         if (this.user) {
           this.user.onCancel();
-        }
-        return;
-      case 'answer':
-        if (this.user) {
-          this.user.onAnswer(cmd as AnswerCommand);
         }
         return;
       case 'approve':
@@ -108,7 +104,7 @@ export class AgentHost {
       hilog.warn(DOMAIN, TAG, 'start ignored: empty task');
       return;
     }
-    const user = new BusUserChannel((event: Object) => this.send(event), this.foreground());
+    const user = new BusUserChannel((event: Object) => this.send(event), this.foreground(), this.banners);
     this.user = user;
     const options: TaskOptions = {
       sessionId: 'dev-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e6).toString(36),
@@ -146,7 +142,7 @@ export class AgentHost {
 
   private async debugCommand(cmd: DebugCommand): Promise<string> {
     if (!this.debugDeps) {
-      const user = new BusUserChannel((e: Object) => this.send(e), this.foreground());
+      const user = new BusUserChannel((e: Object) => this.send(e), this.foreground(), this.banners);
       this.debugDeps = compose(this.device, cmd.gateway ?? '', user, this.commonWords());
     }
     const d = this.debugDeps;
@@ -174,7 +170,7 @@ export class AgentHost {
           protocol: PROTOCOL, sessionId: 'device-smoke', step: 0, task: 'smoke test', blindfold: 'on',
           screen: screen, apps: [], history: [], handles: []
         };
-        const user = new BusUserChannel((e: Object) => this.send(e), this.foreground());
+        const user = new BusUserChannel((e: Object) => this.send(e), this.foreground(), this.banners);
         const planner = compose(this.device, cmd.gateway ?? '', user, this.commonWords()).planner;
         return JSON.stringify(await planner.plan(req));
       }

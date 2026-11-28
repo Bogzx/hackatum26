@@ -39,7 +39,12 @@ import flatContactsStart from '../fixtures/flat/contacts-start.json';
 import flatSettingsDisplayDark from '../fixtures/flat/settings-display-dark.json';
 import flatSettingsDisplay from '../fixtures/flat/settings-display.json';
 import flatSettingsHome from '../fixtures/flat/settings-home.json';
-import { boundsOf, loadLookup, LookupOptions } from './lookup';
+import calendarForm from '../fixtures/mate/calendar-new-event-form.json';
+import calendarLocation from '../fixtures/mate/calendar-location-search.json';
+import calendarMonth from '../fixtures/mate/calendar-month-empty.json';
+import calendarPicker from '../fixtures/mate/calendar-start-time-picker.json';
+import flatChatThreadDinner from '../fixtures/flat/chat-thread-dinner.json';
+import { boundsOf, fromUitest, loadLookup, LookupOptions } from './lookup';
 import { formatEuros, formatIban, parseAmountCents } from './bank';
 import { Dump, loadDump, LoadedScreen, withMessage } from './dump';
 
@@ -47,6 +52,7 @@ export const CHAT = 'org.blindfold.fixture.chat';
 export const BANK = 'org.blindfold.fixture.bank';
 export const SETTINGS = 'com.ohos.settings';
 export const CONTACTS = 'com.ohos.contacts';
+export const CALENDAR = 'com.huawei.hmos.calendar';
 export const PORTAL = 'org.example.portal';
 
 export interface Phone {
@@ -65,7 +71,6 @@ export interface World extends Phone {
 export interface PhoneOptions {
   injection?: string;
   approve?: boolean;
-  answers?: string[];
   cancelAfter?: number;
   detector?: PiiDetector;
   secrets?: OwnerSecrets;
@@ -323,6 +328,142 @@ export function flatPhone(planner: Planner, read: LookupOptions, opts: PhoneOpti
   return boot(planner, opts, screens, transitions, apps, echoes);
 }
 
+// Golden path 8 on the Mate: Demo Chat's "Birthday (group)" thread (cut from the emulator), then the Mate's stock
+// Calendar as raw UiTest dumps from the phone (core/test/fixtures/mate), read as the Mate's reader reads them. The
+// Calendar flow is the phone's: "+" opens the new-event form; a tap on Location opens a location search page whose
+// typed text shows as a row, and a tap on that row puts it in the form's Location; a tap on the start time opens the
+// date and time pickers, where a tap on an unselected item selects it (device-app checked this on the Mate), and OK
+// puts the time in the form; the unlabelled check mark top right saves. Derived from the captures, not captured: the
+// device tester's own typed values ("PlumberVisit", "Lindenweg") are cleared, the picker states after a tap (rows
+// re-centred on the tapped item, as the phone does), and the form after OK (the start time as picked, the end an
+// hour later). The day column is taken not to wrap (a stated limit: golden 8 needs one day forward only).
+export function calendarWorld(turns: PlannerTurn[], opts: PhoneOptions = {}): World {
+  const planner = new FakePlanner(turns);
+  return { ...calendarPhone(planner, opts), planner };
+}
+
+const MATE_READ: LookupOptions = { statusBar: true, buttonKeys: true };
+const TESTER_VALUES = ['PlumberVisit', 'Lindenweg'];
+const NNBSP = '\u202f'; // the narrow space the Mate puts before AM/PM
+
+export function calendarPhone(planner: Planner, opts: PhoneOptions = {}): Phone {
+  const cleared = (d: Dump) => editDump(d, (n) => {
+    if (n.text !== undefined && TESTER_VALUES.includes(n.text)) n.text = '';
+  });
+  const picker = cleared(fromUitest(calendarPicker));
+  const dayPicked = turned(picker, 'DatePicker', 1, 29, range(1, 30), 'Nov292026');
+  const timePicked = turned(dayPicked, 'TimePicker', 0, 7, range(1, 12), 'PM 7:30');
+  const formSet = editDump(fromUitest(calendarForm), (n) => {
+    if (n.id === 'add_agenda_start_time_text') n.text = 'November 29 7:30' + NNBSP + 'PM';
+    if (n.id === 'add_agenda_end_time_text') n.text = '8:30' + NNBSP + 'PM';
+  });
+  const dumps = new Map<string, Dump>([
+    ['chat-list', flatChatList as Dump],
+    ['chat-thread-dinner', flatChatThreadDinner as Dump],
+    ['cal-month', fromUitest(calendarMonth)],
+    ['cal-form', fromUitest(calendarForm)],
+    ['cal-location', cleared(fromUitest(calendarLocation))],
+    ['cal-picker', picker],
+    ['cal-picker-day', dayPicked],
+    ['cal-picker-time', timePicked],
+    ['cal-form-set', formSet],
+  ]);
+  const screens = new Map<string, LoadedScreen>();
+  for (const [k, d] of dumps) screens.set(k, loadLookup(d, MATE_READ));
+  const nodes = (st: string): RawNode[] => screens.get(st)!.screen.nodes;
+  const centreIn = (n: RawNode, b: number[]): boolean => {
+    const x = (n.bounds[0] + n.bounds[2]) / 2;
+    const y = (n.bounds[1] + n.bounds[3]) / 2;
+    return b.length === 4 && x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3];
+  };
+  const tapIn = (from: string, region: number[], to: string): FakeTransition[] =>
+    nodes(from).filter((n) => n.id > 0 && centreIn(n, region)).map((n) => ({ from, action: 'tap', target: n.id, to }));
+  const tap = (from: string, element: string, to: string) => tapIn(from, boundsOf(dumps.get(from)!, element), to);
+  const at = (st: string, b: number[]): RawNode => nodes(st).find((n) => n.bounds.join() === b.join())!;
+  const tapAt = (from: string, b: number[], to: string): FakeTransition => ({ from, action: 'tap', target: at(from, b).id, to });
+  // Picker rows (pixels on the Mate's 1280 x 2832 screen): the day column's item below the selected one, the hour
+  // column's second item below it.
+  const DAY_BELOW = [340, 1528, 540, 1654];
+  const HOUR_TWO_BELOW = [740, 1654, 873, 1780];
+  const SUGGESTION = [141, 467, 479, 533]; // the location search page's row with the typed text
+  const SAVE = [1084, 220, 1224, 360]; // the form's check mark (a Button with no text and no key)
+  const transitions: FakeTransition[] = [
+    ...tap('chat-list', 'conversation_dinner', 'chat-thread-dinner'),
+    ...tap('chat-thread-dinner', 'back_button', 'chat-list'),
+    ...tap('cal-month', 'phone_add_agenda', 'cal-form'),
+    ...tap('cal-form', 'add_agenda_location', 'cal-location'),
+    tapAt('cal-location', SUGGESTION, 'cal-form'),
+    ...tap('cal-form', 'add_agenda_start_time_text', 'cal-picker'),
+    tapAt('cal-picker', DAY_BELOW, 'cal-picker-day'),
+    tapAt('cal-picker-day', HOUR_TWO_BELOW, 'cal-picker-time'),
+    ...tap('cal-picker-time', 'confirms', 'cal-form-set'),
+    ...tapIn('cal-picker-time', boundsOf(dumps.get('cal-picker-time')!, { type: 'Text', text: 'OK' }), 'cal-form-set'),
+    tapAt('cal-form-set', SAVE, 'cal-month'),
+  ];
+  transitions.push({ from: 'chat-thread-dinner', action: 'back', target: -1, to: 'chat-list' });
+  const apps: [AppEntry, string][] = [
+    [{ app: CHAT, label: 'Demo Chat' }, 'chat-list'],
+    [{ app: CALENDAR, label: 'Calendar' }, 'cal-month'],
+  ];
+  const field = (st: string, hint: string): number => nodes(st).find((n) => n.hint === hint)!.id;
+  const search = field('cal-location', 'Enter location');
+  const echo = (state: string, node: number, from: string, source: number): FakeEcho =>
+    ({ state, node, from, source, render: (t) => t });
+  const echoes = [
+    echo('cal-form', field('cal-form', 'Title'), 'cal-form', field('cal-form', 'Title')),
+    echo('cal-location', search, 'cal-location', search),
+    echo('cal-location', at('cal-location', SUGGESTION).id, 'cal-location', search),
+    echo('cal-form', field('cal-form', 'Location'), 'cal-location', search),
+    echo('cal-form-set', field('cal-form-set', 'Title'), 'cal-form', field('cal-form', 'Title')),
+    echo('cal-form-set', field('cal-form-set', 'Location'), 'cal-location', search),
+  ];
+  return boot(planner, opts, screens, transitions, apps, echoes);
+}
+
+interface TreeNode {
+  type?: string;
+  text?: string;
+  id?: string;
+  children?: TreeNode[];
+}
+
+// A copy of a dump with `change` applied to every node.
+function editDump(dump: Dump, change: (n: TreeNode) => void): Dump {
+  const copy = JSON.parse(JSON.stringify(dump)) as Dump;
+  const walk = (n: TreeNode): void => {
+    change(n);
+    for (const c of n.children ?? []) walk(c);
+  };
+  walk(copy.tree as unknown as TreeNode);
+  return copy;
+}
+
+// The picker's `column` (0-based, left to right inside it) turned to `value`: its rows show the values around it in
+// `cycle`, the selected one in the middle row (a row past either end of `cycle` is an empty padding item: columns
+// are taken not to wrap), and the picker's own text becomes `text`, as the phone redraws a column after a tap.
+function turned(dump: Dump, picker: string, column: number, value: number, cycle: number[], text: string): Dump {
+  return editDump(dump, (n) => {
+    if (n.type !== picker) return;
+    n.text = text;
+    const columns: TreeNode[] = [];
+    const find = (c: TreeNode): void => {
+      if ((c.children ?? []).some((k) => k.type === 'Text')) columns.push(c);
+      else for (const k of c.children ?? []) find(k);
+    };
+    find(n);
+    const rows = (columns[column].children ?? []).filter((k) => k.type === 'Text');
+    const at = cycle.indexOf(value);
+    rows.forEach((r, k) => {
+      const i = at + k - 2;
+      r.text = i >= 0 && i < cycle.length ? String(cycle[i]) : '';
+    });
+  });
+}
+
+function range(from: number, to: number): number[] {
+  return Array.from({ length: to - from + 1 }, (_, i) => from + i);
+}
+
 // A tap lands on the clickable element whichever of its descendants the planner names (a tap at the centre).
 export function tapInside(screens: Map<string, LoadedScreen>, from: string, element: number, to: string): FakeTransition[] {
   const nodes = screens.get(from)!.screen.nodes;
@@ -348,7 +489,7 @@ export function boot(
     new Map(apps.map(([a, start]) => [a.app, start])),
     reader,
   );
-  const user = new FakeUserChannel(opts.answers ?? [], opts.approve ?? false, opts.cancelAfter ?? -1, opts.destination ?? '');
+  const user = new FakeUserChannel(opts.approve ?? false, opts.cancelAfter ?? -1, opts.destination ?? '');
   const clock = new FakeClock(Date.UTC(2026, 10, 28, 5, 0, 0));
   const deps: AgentDeps = {
     screen: reader,

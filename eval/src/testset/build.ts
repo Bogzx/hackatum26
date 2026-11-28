@@ -34,6 +34,7 @@ export type BuildResult = { kind: 'ok'; built: Built } | { kind: 'invalid'; erro
 // test set is one; the dev set (src/realdev) is another, so both are checked by the same rules.
 export interface SetSpec {
   dir: string; // holds dumps/ and the built files
+  read?: (json: string) => Dump; // a dump file in another format (src/realdev/mate.ts); default: oniro-app dump layout
   screens: ScreenSpec[];
   labels: Record<string, string>;
   harmless: string[];
@@ -67,7 +68,8 @@ export function preorder(tree: DumpNode): DumpNode[] {
 }
 
 function readDump(set: SetSpec, spec: ScreenSpec): Dump {
-  return JSON.parse(readFileSync(join(set.dir, 'dumps', spec.from), 'utf8')) as Dump;
+  const json = readFileSync(join(set.dir, 'dumps', spec.from), 'utf8');
+  return set.read === undefined ? (JSON.parse(json) as Dump) : set.read(json);
 }
 
 // Only leaf text nodes are scored: a container's text repeats its children's ("Column: Light" over "Text:

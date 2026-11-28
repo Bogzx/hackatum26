@@ -3,11 +3,13 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { defaultWords } from '../../core/src/masker';
 import { frozenCandidates } from '../../scripts/ml/frozen_candidates';
-import { floorOf, wordRecords, type Screenish } from '../src/recur/measure';
+import { floorOf, recurAll, systems, wordRecords, type Screenish } from '../src/recur/measure';
 import { indexScreen, recurrence } from '../src/recur/recur';
 import { lastScreenWords, SESSIONS } from '../src/recur/sessions';
 import { REALDEV_DIR, TRAIN_REAL_DIR } from '../src/realdev/sets';
 import { loadTestSet } from '../src/testset/load';
+import { scoreNodes } from '../src/testset/score';
+import type { Prediction } from '../src/testset/types';
 
 const dev = loadTestSet(REALDEV_DIR);
 const train = readFileSync(join(TRAIN_REAL_DIR, 'screens.jsonl'), 'utf8')
@@ -33,6 +35,16 @@ describe('B8 recurrence measurement', () => {
     if (occ === undefined) throw new Error('no occurrence');
     const r = recurrence('ringtone', occ, [indexScreen(screen(train, 'contact-saved-1').raw)]);
     expect([r.text, r.pos, r.nb]).toEqual([1, 1, 1]);
+  });
+});
+
+describe('B8 systems at the floor\'s budget', () => {
+  it('reports a detector as over budget, not matched, when even the floor alone hides more harmless words', () => {
+    const floor = floorOf(dev);
+    const recs = wordRecords(dev, floor);
+    const tight = scoreNodes(dev.nodes, floor).harmlessHidden - 1;
+    const s = systems(dev, floor, recs, recurAll(recs, new Map()), 'text', tight, new Map<string, Prediction>());
+    expect([s.model?.kind, s.modelVeto?.kind]).toEqual(['over_budget', 'over_budget']);
   });
 });
 

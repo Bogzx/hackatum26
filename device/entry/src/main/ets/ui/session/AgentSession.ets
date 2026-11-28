@@ -66,6 +66,7 @@ export class AgentSession {
   @Trace phase: Phase = 'idle';
   @Trace task: string = '';
   @Trace blindfold: boolean = true;
+  private taskBlindfold: boolean = true; // the mode the running task started with
   @Trace gatewayUrl: string = DEFAULT_GATEWAY;
   @Trace gateway: GatewayState = 'checking';
   @Trace activity: string = '';
@@ -129,6 +130,11 @@ export class AgentSession {
     this.watcher();
   }
 
+  // The mode in force: the running task's, which the switch cannot change, or the switch between tasks.
+  activeBlindfold(): boolean {
+    return this.busy() ? this.taskBlindfold : this.blindfold;
+  }
+
   hiddenCount(): number {
     return this.hidden === undefined ? -1 : this.hidden.total;
   }
@@ -180,6 +186,7 @@ export class AgentSession {
     this.question = undefined;
     this.approval = undefined;
     this.phase = 'starting';
+    this.taskBlindfold = this.blindfold;
     this.activity = Strings.starting;
     const command: StartCommand = {
       kind: 'start', task: this.task.trim(), blindfold: this.blindfold ? 'on' : 'off', gateway: this.gatewayUrl

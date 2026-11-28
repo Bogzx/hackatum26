@@ -69,7 +69,7 @@
         {
           "file": "product-panel",
           "title": "The cloud saw",
-          "describe": "Panel: Side by side, the same screen with placeholders and with real values",
+          "describe": "Panel: a request block, the screen with placeholders in place of the values, and its 'Full request the cloud received'",
           "standin": "panel-compare.png"
         }
       ]
@@ -241,7 +241,7 @@
         {
           "file": "judge-panel",
           "title": "The cloud saw",
-          "describe": "Panel: paste that IBAN into the search box after the run, 0 matches",
+          "describe": "Panel: expand 'Full request the cloud received', then Ctrl+F in the browser for that IBAN, 0 matches",
           "standin": "panel-search-zero.png"
         }
       ]

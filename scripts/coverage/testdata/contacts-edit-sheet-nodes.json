@@ -1,0 +1,436 @@
+[
+ {
+  "id": "",
+  "type": "root",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Navigation",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "NavigationContent",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "detail_onBack",
+  "type": "NavDestination",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "NavDestinationContent",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "ContactDetail_DetailNavigation_Flex_Button",
+  "type": "Button",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "ContactDetail_Navigation_Flex_Button_Image",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "detail_edit_menu",
+  "type": "Button",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "add_favorite_info",
+  "type": "Button",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "more_btn",
+  "type": "Button",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "List",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Column",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "ContactDetail_displayNameText",
+  "type": "Text",
+  "text": "Aino Aaltonen",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "GridRow",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "GridCol",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "phone_fill",
+  "type": "Button",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "message_fill",
+  "type": "Button",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Column",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "+4915100000001+4915100000013",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "Mobile - Unknown",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "ListItem",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "Default",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "Ringtone",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "SheetWrapper",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "SheetPage",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "cancel_btn",
+  "type": "Button",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "Edit contact",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "save_click_btn",
+  "type": "Button",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "call_no_bnt",
+  "type": "List",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "avatar",
+  "type": "RelativeContainer",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Image",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "Save to: Phone",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "ListItemGroup",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "TextInput",
+  "text": "Aino Aaltonen",
+  "hint": "Name",
+  "selected": false
+ },
+ {
+  "id": "chevron_btn",
+  "type": "Button",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Divider",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "workItemInitially",
+  "type": "TextInput",
+  "text": "",
+  "hint": "Work",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "TextInput",
+  "text": "",
+  "hint": "Title",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "TextArea",
+  "text": "",
+  "hint": "Notes",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "ListItemGroup",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Select",
+  "text": "Mobile",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "phone1",
+  "type": "TextInput",
+  "text": "+4915100000001+4915100000013",
+  "hint": "Phone number",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Button",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Divider",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "phoneAddItem",
+  "type": "Button",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "Add phone number",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "ListItemGroup",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "emailItemInitially",
+  "type": "Button",
+  "text": "Email",
+  "hint": "",
+  "selected": false
+ }
+]

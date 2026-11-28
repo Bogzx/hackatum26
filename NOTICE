@@ -1,1 +1,25 @@
+Code: MIT (LICENSE), except the files below.
+
+Generated word lists (core/src/data/, built by core/data/generate.py; sources and method in core/data/README.md)
+
+CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), derived from wordfreq 3.1.1 (https://github.com/rspeer/wordfreq,
+Robyn Speer; its data includes Wikipedia, OpenSubtitles, Google Books, SUBTLEX and others listed in its README). Changes:
+top 5000 words per language, alphabetic tokens, lowercased, names, place names and sensitive terms removed:
+- words_en.ts: top English words plus inflections of them from wordfreq's top 30000.
+- words_de.ts: top German words.
+- words_pl.ts: top Polish words.
+- words_names.ts: the words among those candidates (wordfreq's top lists) that at least 50 Wikidata people carry as a
+  given or family name. It selects from wordfreq words, so we treat it as derived and share it under the same licence.
+  The counts come from Wikidata (CC0).
+
+Not derived from wordfreq's word data:
+- words_ui.ts: our own list, core/data/ui-words.txt (MIT). Only the name and place filters (Wikidata, CC0) apply.
+- words_platform.ts: words of the English UI strings of OpenHarmony stock apps (Apache-2.0), plus Chinese labels from
+  the same apps. wordfreq is used only to drop rare words (a frequency filter); no wordfreq word list is copied.
+  Wikidata (CC0) supplies the name and place filters.
+
+Data tables: core/data/name_counts.tsv and core/data/place_pops.tsv. Their word column holds wordfreq's candidate words, so the
+files are CC BY-SA 4.0 (wordfreq attribution as above). The counts and populations in them come from Wikidata
+(https://www.wikidata.org, CC0 1.0).
+
 Resource-string inventory: eval/src/strings/inventory.json contains compiled resource strings from OpenHarmony stock apps (com.ohos.*, Apache-2.0) and the Oniro App Store. These are application resources, not user data.

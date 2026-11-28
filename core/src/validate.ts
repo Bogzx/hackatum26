@@ -6,7 +6,6 @@ import {
   Action,
   ACTION_TYPES,
   AppEntry,
-  AskUserAction,
   BackAction,
   Direction,
   DIRECTIONS,
@@ -40,8 +39,7 @@ export type ActionErrorCode =
   | 'unknown_handle'
   | 'bad_direction'
   | 'wait_out_of_range'
-  | 'unknown_app'
-  | 'empty_text';
+  | 'unknown_app';
 
 export interface ValidAction {
   kind: 'ok';
@@ -194,8 +192,6 @@ export function validateAction(raw: JsonValue, scope: ActionScope): ActionValida
       return validateOpenApp(obj, scope);
     case 'wait':
       return validateWait(obj);
-    case 'ask_user':
-      return validateAskUser(obj);
     case 'done':
       return validateDone(obj);
     default:
@@ -303,15 +299,6 @@ function validateWait(obj: Record<string, JsonValue>): ActionValidation {
   return ok(action);
 }
 
-function validateAskUser(obj: Record<string, JsonValue>): ActionValidation {
-  const question = readNonEmpty(obj, 'question');
-  if (question.kind === 'invalid') {
-    return question;
-  }
-  const action: AskUserAction = { type: 'ask_user', question: question.value };
-  return ok(action);
-}
-
 function validateDone(obj: Record<string, JsonValue>): ActionValidation {
   const summary = readString(obj, 'summary');
   if (summary.kind === 'invalid') {
@@ -352,8 +339,6 @@ function fieldsOf(type: string): string[] {
       return ['type', 'app'];
     case 'wait':
       return ['type', 'ms'];
-    case 'ask_user':
-      return ['type', 'question'];
     case 'done':
       return ['type', 'summary'];
     case 'fail':
@@ -411,14 +396,6 @@ function readString(obj: Record<string, JsonValue>, key: string): StringRead {
   }
   const field: StringField = { kind: 'ok', value: v };
   return field;
-}
-
-function readNonEmpty(obj: Record<string, JsonValue>, key: string): StringRead {
-  const read = readString(obj, key);
-  if (read.kind === 'ok' && read.value.trim().length === 0) {
-    return invalid('empty_text', key, 'field "' + key + '" must not be empty');
-  }
-  return read;
 }
 
 function ok(action: Action): ValidAction {

@@ -85,8 +85,8 @@ export struct ApprovalDialog {
       return '';
     }
     const request = (this.session.approval as ApprovalMessage).request;
-    return request.reason === 'first_app' ? firstAppTitle(request.valueType, this.app()) :
-    approvalTitle(request.valueType, request.fieldKind);
+    return request.reason === 'first_app' ? firstAppTitle(request.values, this.app()) :
+    approvalTitle(request.values, request.fieldKind);
   }
 
   // The request's reason as the id of the buttons' row, so a test driver tells the questions apart without reading
@@ -94,6 +94,12 @@ export struct ApprovalDialog {
   private reasonKey(): string {
     return this.session.approval === undefined ? 'approval_reason' :
       'approval_reason_' + (this.session.approval as ApprovalMessage).request.reason;
+  }
+
+  // The owner details a yes lets into the app, by their labels ('' when none).
+  private details(): string {
+    return this.session.approval === undefined ? '' :
+    (this.session.approval as ApprovalMessage).request.labels.join(', ');
   }
 
   private handle(): string {
@@ -130,6 +136,9 @@ export struct ApprovalDialog {
       .backgroundColor(Theme.warningSurface)
       this.Fact('Into', this.field(), 'approval_field')
       this.Fact('App', this.app(), 'approval_app')
+      if (this.details().length > 0) {
+        this.Fact('Details', this.details(), 'approval_details')
+      }
       Row({ space: 12 }) {
         Button(Strings.block)
           .id('approval_block')

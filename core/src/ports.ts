@@ -12,7 +12,6 @@ import {
   OwnerSecretsResult,
   PiiResult,
   PlanResult,
-  UserAnswer,
 } from './result';
 import { ValueType } from './rules/span';
 import { BackAction, HomeAction, LongPressAction, PlanRequest, ScrollAction, StepRecord, TapAction } from './wire';
@@ -49,17 +48,24 @@ export interface Planner {
 }
 
 // The phone asks before vault values go into a field the sink policy does not accept by itself, once per type
-// action: `handle` lists the values asked about (space-separated), `valueType` is their type (TEXT when they
-// differ), and `value` is the whole text that would be typed, real values included: shown on the phone only.
-// Why the owner is asked: the field takes any text (search, message, unknown); the first time an IBAN or card number
-// goes into an app (approving binds it there for the task); the value is bound to another app; it was read from a
-// password field; it is an IBAN read from a picture that fails its checksum.
-export type ApprovalReason = 'free_field' | 'first_app' | 'other_app' | 'secret_origin' | 'misread';
+// action: `handle` lists the values asked about (space-separated), `values` counts them by type in the order they
+// come (the dialog names each type with its count; a yes releases exactly these values), and `value` is the whole
+// text that would be typed, real values included: shown on the phone only.
+// Why the owner is asked, the only two cases left (owner, 2026-11-28): an IBAN, card number or owner detail going into
+// an app it has not gone into in this task (first_app), and a value read from a password field going into an app
+// (secret_origin). A yes allows that app for the rest of the task.
+export type ApprovalReason = 'first_app' | 'secret_origin';
+
+export interface ApprovalValue {
+  type: string;
+  count: number;
+}
 
 export interface ApprovalRequest {
   reason: ApprovalReason;
   handle: string;
-  valueType: string;
+  values: ApprovalValue[];
+  labels: string[]; // the labels of the owner details the yes releases, for the phone's dialog ([] when none)
   value: string;
   fieldKind: string;
   app: string;
@@ -103,9 +109,9 @@ export interface HiddenValue {
   originApp: string;
 }
 
-// The user on the phone: questions, approvals, refusals, progress and cancel.
+// The user on the phone: approvals, refusals, progress and cancel. The agent never asks the owner a question
+// (owner, 2026-11-28): a model that tries gets an invalid action and a repair turn.
 export interface UserChannel {
-  ask(question: string): Promise<UserAnswer>;
   approve(request: ApprovalRequest): Promise<Approval>;
   showRefusal(notice: RefusalNotice): void;
   progress(event: ProgressEvent): void;
