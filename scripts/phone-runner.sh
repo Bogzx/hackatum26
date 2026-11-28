@@ -17,12 +17,13 @@
 # switched on, both would run each task: install the agent without starting the helper.
 # `stop` force-stops the agent app (the runner lives in its process).
 # Exit codes: 0 done (status: running), 1 status: not running, 2 usage or missing tool, 3 device unreachable or a
-# runner already running, 4 the runner did not report ready.
+# runner already running, 4 the runner did not report ready, 5 UiTest's last connection did not close.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 AGENT_BUNDLE=org.blindfold.agent
 READY_TIMEOUT_S=60
+AAMS_POLLS=30 # one a second
 # The runner serves for at most a day per start.
 RUN_TIMEOUT_MS=86400000
 
@@ -94,10 +95,24 @@ fi
 
 running && die 3 "a runner is already running on $SERIAL (stop it first: $0 stop --serial $SERIAL)"
 
+# Right after an install or a test run, the last UiTest connection to the accessibility service (client hdcd) can
+# still be there, and a runner started then fails with RET_ERR_CONNECTION_EXIST. Other apps' accessibility services
+# (the Mate has one) stay connected, so only hdcd is waited for.
+for i in $(seq 1 "$AAMS_POLLS"); do
+  dev hidumper -s AccessibilityManagerService -a -c | grep -q 'bundleName: hdcd' || break
+  [ "$i" -lt "$AAMS_POLLS" ] || die 5 "UiTest's last connection (hdcd) is still open after ${AAMS_POLLS}s; try again"
+  sleep 1
+done
+
 if [ -n "$PORT" ]; then
-  out=$("$HDC" -t "$SERIAL" rport "tcp:$PORT" "tcp:$PORT" 2>&1 | tr -d '\r')
-  case "$out" in *OK*|*"already"*) ;; *) die 3 "hdc rport tcp:$PORT failed: $out" ;; esac
-  log "phone 127.0.0.1:$PORT -> this machine's port $PORT"
+  # A runner started with another --log leaves its forward; a second rport of the same port fails, so reuse it.
+  if "$HDC" -t "$SERIAL" fport ls 2>&1 | tr -d '\r' | grep -F "$SERIAL" | grep -F "tcp:$PORT tcp:$PORT" | grep -q Reverse; then
+    log "phone 127.0.0.1:$PORT -> this machine's port $PORT (forward already there)"
+  else
+    out=$("$HDC" -t "$SERIAL" rport "tcp:$PORT" "tcp:$PORT" 2>&1 | tr -d '\r')
+    case "$out" in *OK*|*"already"*) ;; *) die 3 "hdc rport tcp:$PORT failed: $out" ;; esac
+    log "phone 127.0.0.1:$PORT -> this machine's port $PORT"
+  fi
 fi
 
 mkdir -p "$(dirname "$LOG")"
@@ -108,7 +123,9 @@ nohup "$HDC" -t "$SERIAL" shell aa test -b "$AGENT_BUNDLE" -m entry_test -s unit
 echo $! >"$PIDFILE"
 deadline=$((SECONDS + READY_TIMEOUT_S))
 until grep -q 'blindfold-runner: ready' "$LOG"; do
-  if ! kill -0 "$(cat "$PIDFILE")" 2>/dev/null || [ $SECONDS -ge $deadline ]; then
+  # An `aa test` that has exited has written all it will; read the log once more before giving up.
+  if { ! kill -0 "$(cat "$PIDFILE")" 2>/dev/null && ! grep -q 'blindfold-runner: ready' "$LOG"; } ||
+    [ $SECONDS -ge $deadline ]; then
     tail -20 "$LOG" >&2
     die 4 "the runner did not report ready within ${READY_TIMEOUT_S}s (log: $LOG)"
   fi
