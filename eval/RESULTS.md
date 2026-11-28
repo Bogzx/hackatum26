@@ -308,6 +308,32 @@ from `<TEXT_1> <TEXT_6>`. Run 2 never opened the bank: its chat message was refu
 full name in its summary. `gp1` with Blindfold on succeeded in 10 steps. No private value was sent in any of the
 4 runs (0 of 26 per `rent` run, 0 of 25 for `gp1`) *(Leak count superseded by the Correction at the top.)*. Cost $0.0337 (33747 micro-USD, 41 calls).
 
+# B8: does chrome recur across an app's screens? (dev measurement, 2026-11-28 18:40 EET)
+
+Computed at main 3d751e5 (branch `eval/b8-recurrence` 9fce6d5); floor there: 4/76 values leaked, 63/571 harmless
+hidden. $0, no model calls. Full write-up: `.agents/reports/b8-recurrence.md` (orch2's report dir).
+
+```
+cd eval && npx tsx src/recur/main.ts --model <v10r realdev.jsonl> --draws 20
+```
+
+The detector is v10r's realdev predictions (`hackatum26-mlmodel/ml/model/out/rd/v10r-d1-4x128-sd-s2/realdev.jsonl`,
+sha256 070a15d1...f9861, same-app). "pos" means the same node text, role and 5x3 position bucket. "distinct"
+leaves out earlier screens whose text set overlaps by Jaccard >= 0.5.
+
+| measure | role | text | pos (distinct) |
+|---|---|---|---|
+| harmless candidates recurring, 1 earlier screen | 21.0% | 6.7% | 4.0% |
+| harmless candidates recurring, whole pool | 45.1% | 14.7% | 11.5% |
+| private candidates recurring (of 9) | 0 | 0 | 0 |
+| unhide + v10r + veto at the floor's budget (values leaked / 76; floor + v10r is 2) | 5 | 1 | 2 |
+| chat list -> Jonas thread, private words recurring (unedited dumps) | 12/12 | 12/12 | 0/12 |
+| chat list -> Anna thread, private words recurring (unedited dumps) | 7/7 | 7/7 | 0/7 |
+
+Reading: on realdev the private rate is 0 only because realdev writes fresh values into every screen. On one
+coherent run, the contact comes back as the thread title and is marked as chrome. The variant that survives that
+(pos, distinct) gains nothing at the budget, so it is not worth a core change.
+
 # History: the earlier runs
 
 Every count of private values sent in this history is superseded by the Correction at the top.
