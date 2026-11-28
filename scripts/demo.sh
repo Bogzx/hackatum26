@@ -134,6 +134,27 @@ write_state() {
 }
 write_state
 
+# The phone keeps its own time zone (Europe/London on a fresh image), so its status bar and the panel next to it
+# would show different times. The guest's time service reads persist.time.timezone only at boot: set it to the
+# laptop's zone, save it (a persist parameter set right before a restart is otherwise lost), then restart an instance
+# demo.sh started. A reused instance shows it after its next restart.
+HOST_TZ=$(timedatectl show -p Timezone --value 2>/dev/null || cat /etc/timezone 2>/dev/null || true)
+if [[ "$HOST_TZ" =~ ^[A-Za-z0-9_+/-]+$ ]]; then
+  HDC=$(oniro-app hdc --path)
+  guest_tz=$("$HDC" -t "$SERIAL" shell "param get persist.time.timezone" | tr -d '\r ')
+  if [ "$guest_tz" != "$HOST_TZ" ] &&
+    "$HDC" -t "$SERIAL" shell "param set persist.time.timezone $HOST_TZ && param save" | grep -q 'Save persist parameters success'; then
+    if [ "$STARTED_EMULATOR" = 1 ]; then
+      log "set the phone's time zone to $HOST_TZ; restarting instance $INSTANCE once to apply it"
+      oniro-app emulator stop --instance "$INSTANCE" >/dev/null
+      oniro-app emulator start --instance "$INSTANCE" --memory "$MEMORY" --wait-ready 180 >/dev/null ||
+        die 3 "emulator instance $INSTANCE did not come back after setting the time zone"
+    else
+      log "set the phone's time zone to $HOST_TZ; it shows after the next restart of instance $INSTANCE"
+    fi
+  fi
+fi
+
 # 2. HAPs.
 if [ "$BUILD" = 1 ] || [ "$missing" = 1 ]; then
   log "building the HAPs into dist/ (about a minute)"
