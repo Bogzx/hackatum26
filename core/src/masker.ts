@@ -74,12 +74,13 @@ function maskSpans(text: string, vault: Vault, words: CommonWords, origin: Origi
 }
 
 // Masks a piece of text that holds no rule span: words are kept, take the task's handle, or are merged into
-// <TEXT_n> runs.
+// <TEXT_n> runs of words of one letter case.
 function maskWords(text: string, vault: Vault, words: CommonWords, origin: Origin, isTask: boolean): string {
   let out = '';
   let i = 0;
   let runStart = -1; // start of the current run of unknown words
   let runEnd = -1; // end of its last word
+  let runCase = NO_CASE; // the letter case of the run's words
   while (i < text.length) {
     if (!isLetter(text.charCodeAt(i))) {
       if (runStart < 0 || RUN_JOINERS.indexOf(text.charAt(i)) < 0) {
@@ -102,8 +103,16 @@ function maskWords(text: string, vault: Vault, words: CommonWords, origin: Origi
       }
       out += own;
     } else {
+      const c = caseOf(word);
+      if (runStart >= 0 && runCase !== NO_CASE && c !== NO_CASE && c !== runCase) {
+        out += vault.handleFor('TEXT', text.substring(runStart, runEnd), origin) + text.substring(runEnd, i);
+        runStart = -1;
+      }
       if (runStart < 0) {
         runStart = i;
+        runCase = c;
+      } else if (runCase === NO_CASE) {
+        runCase = c;
       }
       runEnd = j;
     }
@@ -113,6 +122,21 @@ function maskWords(text: string, vault: Vault, words: CommonWords, origin: Origi
     out += vault.handleFor('TEXT', text.substring(runStart, runEnd), origin) + text.substring(runEnd);
   }
   return out;
+}
+
+const NO_CASE = 0;
+const UPPER = 1;
+const LOWER = 2;
+
+// Whether a word starts with a capital. A run of unknown words splits where the case changes, so a name in
+// prose of a language without a word list ("sono Giuseppe Bianchi") keeps a handle of its own.
+function caseOf(word: string): number {
+  const first = word.charAt(0);
+  const upper = first.toUpperCase();
+  if (upper === first.toLowerCase()) {
+    return NO_CASE;
+  }
+  return first === upper ? UPPER : LOWER;
 }
 
 // The end of the word starting at i. Invisible characters between letters belong to the word.
