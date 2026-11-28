@@ -8,7 +8,7 @@ import { createServer } from 'node:http';
 import { test } from 'node:test';
 import {
   amountValue, bankFields, errorText, bankScreenOf, canaryForms, captureGrantOf, confirmTaps, contactCanaryForms, contactDetail,
-  bannerIn, contactListOf, contactShown, contactStepOf, darkModeOf, deliveryCanaryForms, frontNodes, heldTaskOf,
+  bannerIn, contactListOf, contactShown, contactStepOf, darkModeOf, deliveryCanaryForms, frontNodes, heldTaskOf, pathEndOf, sceneboardPidOf,
   leakCounts, lockStateOf, parseLayout, placeOrderTaps, requestsOf, runnerTaskEnds, screenOffOverrideOf, shopOrder,
   shopScreenOf, taskEndOf,
 } from './golden.mjs';
@@ -269,6 +269,29 @@ test('a task that logged its end is not held, so a path is not failed for an ear
 
 test('a task whose agent process is gone (reinstall, force-stop) is not held', () => {
   assert.equal(heldTaskOf(data('hilog-held-task.txt'), PS_NO_AGENT), '');
+});
+
+// `ps -ef` on instance 8 before and after SceneBoard restarted mid-task (2026-11-28 18:22 UTC, golden 7 of a
+// five-path run): the new SceneBoard came up on its lock screen and the agent's next step read that.
+const PS_RESTARTED = data('ps-sceneboard-restarted.txt');
+
+test('SceneBoard\'s pid is read from ps, not its theme extension\'s', () => {
+  assert.equal(sceneboardPidOf(PS), '1301');
+  assert.equal(sceneboardPidOf(PS_RESTARTED), '23709');
+  assert.equal(sceneboardPidOf(PS_NO_AGENT.split('\n').filter((l) => !l.includes('sceneboard')).join('\n')), '');
+});
+
+test('a path that failed because SceneBoard restarted under the agent is named sceneboard_restarted, not planner_error', () => {
+  const before = sceneboardPidOf(PS);
+  const after = sceneboardPidOf(PS_RESTARTED);
+  assert.equal(pathEndOf('planner_error', before, after), 'sceneboard_restarted');
+  assert.equal(pathEndOf('quiet', before, after), 'sceneboard_restarted');
+});
+
+test('a path keeps its own end when SceneBoard did not restart, or when the task finished anyway', () => {
+  assert.equal(pathEndOf('planner_error', '1301', '1301'), 'planner_error');
+  assert.equal(pathEndOf('done', '1301', '23709'), 'done');
+  assert.equal(pathEndOf('quiet', '', '23709'), 'quiet');
 });
 
 test('a gateway request that fails says why (refused, reset), not only "fetch failed", so a broken run can be routed', async () => {

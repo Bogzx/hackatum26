@@ -444,6 +444,20 @@ export function taskEndOf(log, session) {
   return ends.at(-1)?.[1] ?? '';
 }
 
+/** SceneBoard's pid in `ps -ef` output, not its extensions' ('' when it is not running). */
+export function sceneboardPidOf(ps) {
+  return ps.split('\n').find((l) => /\scom\.ohos\.sceneboard\s*$/.test(l))?.trim().split(/\s+/)[1] ?? '';
+}
+
+/**
+ * A path's end: 'sceneboard_restarted' when SceneBoard (home and lock screen) has another pid after a task that did
+ * not finish than before it. A new SceneBoard starts on its lock screen, which the agent's next step reads, so the
+ * task ends in planner_error or quiet for a reason that is the emulator's, not the agent's.
+ */
+export function pathEndOf(end, sceneboardBefore, sceneboardAfter) {
+  return end !== 'done' && sceneboardBefore !== '' && sceneboardAfter !== sceneboardBefore ? 'sceneboard_restarted' : end;
+}
+
 /**
  * The session of a task the agent still holds: the last "task start" in its log with no task_end for that session,
  * logged by a process `ps -ef` still lists as the agent's ('' when none). A process that is gone holds nothing.
@@ -857,6 +871,7 @@ async function runGolden(args, key) {
   check('screen is unlocked when the task starts', lock === 'unlocked', lock);
   const sessionsBefore = await sessionIds(args.gateway);
   const runnerEndsBefore = args.runnerLog ? runnerTaskEnds(runnerLog(args)).length : 0;
+  const sceneboard = sceneboardPidOf(dev('ps -ef'));
   start(AGENT, [['task', golden.task], ['blindfold', golden.blindfold], ['gateway', args.deviceGateway]]);
   let approvals = 0;
   const onQuiet = () => {
@@ -868,6 +883,7 @@ async function runGolden(args, key) {
     return answered !== '';
   };
   const task = await waitForTask(args, sessionsBefore, runnerEndsBefore, onQuiet);
+  task.end = pathEndOf(task.end, sceneboard, sceneboardPidOf(dev('ps -ef')));
 
   const prefix = join(args.out, `golden${key}`);
   oniro(['screenshot', '-o', `${prefix}-end.jpeg`]);
