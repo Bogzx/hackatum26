@@ -29,28 +29,35 @@
 
 #v(0.8em)
 
+// Figure 1 is anchored before the abstract so that it takes the bottom of page 1 at full text width.
+#slot("frontier1", placement: bottom, [Context separates identical words, and a larger detector that
+  reads only the string still ties at exactly 50%. Node-pair accuracy with 95% bootstrap intervals (545 pairs;
+  the whole screen as input, except GLiNER-PII edge with the label context). Left: systems with a measured file
+  or directory size, rounded, which is not a complete deployment. Right: systems whose reported size is a
+  parameter estimate, so only their accuracy is drawn (@method). The dashed corner is the target fixed before
+  training for the factorized model (E6): at most 0.26 MB and at least 84%. No result is drawn there.])
+<fig-frontier>
+
 // Two abstracts. They share everything that does not depend on experiment E6 and differ in the last
 // sentences. `e6-outcome` in common.typ picks the one that is shown; until the score exists the draft shows the
 // shared part and the open result.
 #let abstract-common = [
   An AI agent that operates a phone sends what is on the screen to a model in the cloud. House Rules is a layer
-  on the phone that sits between any such agent and the screen. The layer alone reads the screen, replaces
-  private text with placeholders before an agent sees it, and types the real values back only where they
-  belong. The agent is a client of the layer; ours exists to demonstrate and measure it. The layer hides text
-  with a default-deny rule: patterns catch values that have a form, and every other word is hidden unless it is
-  on a list of common words. What this floor still lets through are common words that are private where they
-  sit. "Corner Market" is private as the other side of a payment in a bank's list of transactions and harmless
-  as the title of the shop's own app. On a frozen test set of 179 synthetic private values on real OpenHarmony
-  screens the floor leaks 12, all of this kind. We model the decision that is left as a sum of two terms in
-  log-odds: a prior for the word, computed offline from public name and word frequencies, and a context score
-  from a small network whose input holds the masked screen around the word and the word's shape, but not which
-  word it is. The sum is Bayes'
-  rule when word and context are independent given the label. It has a consequence that can be tested: for one
-  string on two screens the word term cancels, so the ranking depends on the context term alone, and a detector
-  that reads only the string scores exactly 50%. We built a benchmark of 650 such pairs on real screens. Every
-  detector we ran on the string alone scores exactly 50.0%; an 8-billion-parameter language model given the
-  whole screen scores 94.1%, and a 2.6 MB tagger 84.2%. Yet held to the floor's own amount of over-masking, the
-  language model catches none of the 12 leaks: it ranks contexts well and scores single words badly.
+  on the phone between any such agent and the screen: it alone reads the screen, replaces private text with
+  placeholders, and types the real values back only where they belong. The layer hides text by default:
+  patterns catch values that have a form, and every other word is hidden unless it is on a list of common
+  words. What this floor still lets through are common words that are private where they sit. "Corner Market"
+  is private as the other side of a payment in a bank's list of transactions and harmless as the title of the
+  shop's own app. On a frozen test set of 179 synthetic private values on real OpenHarmony screens the floor
+  leaks 12, all of this kind. We model the decision that is left as a sum of two terms in log-odds: a prior for
+  the word, computed offline from public name and word frequencies, and a context score from a small network
+  whose input holds the masked screen and the word's shape, but not which word it is. The sum is Bayes' rule
+  when word and context are independent given the label, and it can be tested: for one string on two screens
+  the word term cancels, so a detector that reads only the string scores exactly 50%. On our benchmark of 650
+  such pairs, every detector we ran on the string alone scores exactly 50.0%, an
+  8-billion-parameter language model given the whole screen 94.1%, and a 2.6 MB tagger 84.2%. Yet held to the
+  floor's own amount of over-masking, the language model catches none of the 12 leaks: it ranks contexts well
+  and scores single words badly.
 ]
 #let abstract-meets = [
   #abstract-common
@@ -74,20 +81,13 @@
   node pairs.]
 ]
 
-#block(inset: (x: 0.5cm))[
+#block(inset: (x: 0.3cm))[
+  #set text(size: 10pt)
   *Abstract.*
   #if e6-outcome == "meets" { abstract-meets } else if e6-outcome == "misses" { abstract-misses } else {
     abstract-pending
   }
 ]
-
-#slot("frontier1", placement: none, width: 68%, [Context separates identical words, and a larger detector that
-  reads only the string still ties at exactly 50%. Node-pair accuracy with 95% bootstrap intervals (545 pairs;
-  the whole screen as input, except GLiNER-PII edge with the label context). Left: systems with a measured file
-  or directory size, rounded, which is not a complete deployment. Right: systems whose reported size is a
-  parameter estimate, so only their accuracy is drawn (@method). The dashed corner is the target fixed before
-  training for the factorized model (E6): at most 0.26 MB and at least 84%. No result is drawn there.])
-<fig-frontier>
 
 = Introduction
 
@@ -161,9 +161,10 @@ scoring over an accessibility tree @minim. What we claim is the decomposition fo
 problem, the identity that ties it to a benchmark, and the measurements. We do not claim a new loss, and we are
 not the first to use name frequencies as evidence for personal data.
 
-The main text is short on purpose. The appendices hold the theory in full (@theory) and the details of the
-layer (@app-layer), of the sets (@app-sets) and of the experiments (@app-results). Every number has a row in `paper/NUMBERS.md` with the file
-or command it comes from, and @repro lists what a clean clone can and cannot re-run.
+The main text is short on purpose. The appendices hold the theory in full (@theory), an extension of its rule
+(@formula) and the details of the layer (@app-layer), of the sets (@app-sets) and of the experiments
+(@app-results). Every number has a row in `paper/NUMBERS.md` with the file or command it comes from, and @repro
+lists what a clean clone can and cannot re-run.
 
 = Setting <setting>
 
@@ -356,6 +357,10 @@ at most a budget of harmless words, the one that leaks least is the Neyman-Pears
 the false-alarm limit counted in harmless words. It is the same rule we use to compare systems, where we call
 it matched over-masking (@method).
 
+@formula extends the rule in three steps: a weight for the word that depends on the kind of slot, what the
+phone has itself seen of the word, and a threshold that depends on what hiding costs in that kind of slot. Its
+constants are not fitted yet.
+
 = Measuring the two terms <method>
 
 #claim[Two frozen sets measure the two terms. A hand-labelled test set counts leaks at a fixed amount of
@@ -510,8 +515,11 @@ entries and the size of the table; a word with no source gets 0]
 
 @theory-prior is the smoothed ratio the builder computes.
 
-#slot("prior", [#tbd[`prior`: the distribution of $pi(w)$ for names and for common words in the shipped
-  table, with example words marked; the caption comes with the figure]])
+#slot("prior", [Names sit higher on the word prior than other words, but the two groups overlap, and "Corner"
+  and "Market" score like ordinary words: the prior alone cannot settle "Corner Market". Share of each group's
+  words per unit of $pi(w)$, in bins of 0.5, for the 17,457 words of the table. The groups come from a source the
+  prior was not built from: the 468 words that 100 or more people on Wikidata carry as a given or family name,
+  and the 16,989 others. Twelve words are marked at their values. A word that is not in the table gets 0.])
 <fig-prior>
 
 == The context network
@@ -900,6 +908,9 @@ apps, and the bound on the restore policy.
 
 // The formal version of the theory section, with its symbol table. Its checks: paper/repro/test_theory.py.
 #include "theory.typ"
+
+// An extension of the rule of the theory section; its constants are not frozen yet. Code: ml/formula/.
+#include "formula.typ"
 
 = The layer in detail <app-layer>
 
@@ -1355,8 +1366,12 @@ recurrence result of @shortcuts.
 
 == What the cloud can still infer: the full table <app-infer>
 
-#slot("attack", placement: none, [#tbd[`attack`: what a local attacker gives back from each system's view of the development
-  set; the caption comes with the figure]])
+#slot("attack", placement: none, [On the development set the attacker gives back 2 of 76 values from the
+  floor's screens and none when the earlier model (R1 in the figure) is added, against 6 to 56 from the
+  detectors alone at a threshold of 0.5. (a) Values among the attacker's three guesses, a guess being right if
+  it equals the value up to case, spaces and punctuation; values a system left readable are counted. (b)
+  Harmless words hidden, of 571. The detectors are not held to the floor's budget here. One run of one attacker
+  (Qwen3-8B) on made-up values, with the rules at `bcbc7e9`; @tab-infer has the same counts.])
 <fig-attack>
 
 Counting values that leak as text says how much a masker hides. It does not say what a reader of the masked
@@ -1581,7 +1596,3 @@ needs the 8B model on a GPU, and rebuilding the views needs the earlier model's 
 on the development set are not committed, so the last
 number of @shortcuts (2 of 76 with the recurrence rule and without it) cannot be re-run. The recordings of the
 live agent runs quoted in @app-write and @limits are on our machine only. `paper/NUMBERS.md` marks each such number.
-
-// "Our own formula" (paper/formula.typ, a fitted extension of the factorization) comes in its own pull
-// request. Uncomment when it is on main.
-// #include "formula.typ"

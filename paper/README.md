@@ -6,8 +6,9 @@ that has not been delivered.
 
 | File | What it is |
 |---|---|
-| `paper.typ` | The source (typst): the main text with its figures, then appendices A to G |
+| `paper.typ` | The source (typst): the main text with its figures, then appendices A to H |
 | `theory.typ` | Appendix A: the theory in full, with a symbol table and the line of code behind each equation |
+| `formula.typ` | Appendix B: an extension of the rule, with its own symbol table; its constants are not fitted yet |
 | `short.typ` | A two-page summary with figures 1 to 3 and the main numbers |
 | `common.typ` | What both share: the TBD mark, the boxed section opener, the figure slots and the `e6-outcome` flag |
 | `refs.bib` | References. Only entries whose authors and title we read on arXiv |
@@ -28,11 +29,9 @@ Rules for this directory:
   are measured file bytes.
 - All data in the evaluation is synthetic. No real person, account or business is named.
 
-Three switches:
+Two switches:
 
 - A figure shows up once its name is in `figures-ready` in `common.typ`. Until then its place is a dashed box
   with the script's name, because typst cannot ask whether a file exists.
 - `e6-outcome` in `common.typ` is `"pending"`, `"meets"` or `"misses"`. It picks the abstract of `paper.typ`
   (`abstract-meets` or `abstract-misses`) and the result line of `short.typ`.
-- `formula.typ` is an `#include` line at the end of `paper.typ` that stays commented out until that file is
-  on main.

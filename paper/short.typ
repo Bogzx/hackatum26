@@ -54,7 +54,7 @@ prior cancels: $op("logit") p(w, c^+) - op("logit") p(w, c^-) = g_theta (c^+) - 
 reads only the string therefore scores exactly one half on such pairs, whatever its size, and a benchmark of
 such pairs measures what a detector takes from the screen.
 
-#slot("frontier1", placement: none, width: 72%, [Context separates identical words, and a larger detector that
+#slot("frontier1", placement: none, [Context separates identical words, and a larger detector that
   reads only the string still ties at exactly 50%. Left: systems with a measured file or directory size. Right:
   systems whose reported size is a parameter estimate, so only their accuracy is drawn. The dashed corner is
   the target fixed before training for the factorized model (E6), not a result.])
