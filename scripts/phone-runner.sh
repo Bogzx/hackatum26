@@ -11,8 +11,8 @@
 # (the emulator); `lookup` reads per component type, for the Mate, where the app cannot read a dump.
 # --gateway-port P forwards the phone's 127.0.0.1:P to this machine's port P (`hdc rport`), and the runner runs every
 # task against http://127.0.0.1:P, also tasks typed in the app (whose default is the emulator's 10.0.2.2:8110). A
-# runner started without --gateway-port refuses tasks. The runner's output (its `blindfold-runner:` lines, task_end included)
-# goes to --log (default dist/phone-runner-<serial>.log); start keeps its source and port next to it, so stop
+# runner started without --gateway-port uses the gateway each task names (`aa start --ps gateway`). The runner's
+# output (its `blindfold-runner:` lines, task_end included) goes to --log (default dist/phone-runner-<serial>.log); start keeps its source and port next to it, so stop
 # removes the forward and status reports them.
 # Needs the agent and its test HAP installed (`oniro-app test` installs both). On an emulator with the extension
 # switched on, both would run each task: install the agent without starting the helper.
@@ -120,7 +120,7 @@ fi
 mkdir -p "$(dirname "$LOG")"
 : >"$LOG"
 printf 'source=%s\nport=%s\n' "$SOURCE" "$PORT" >"$STATE"
-# The runner runs every task against this gateway, whatever the app asks for; without one it runs no task.
+# The runner runs every task against this gateway, whatever the app asks for; without one, the task's own.
 GATEWAY_ARGS=()
 [ -z "$PORT" ] || GATEWAY_ARGS=(-s runner_gateway "http://127.0.0.1:$PORT")
 nohup "$HDC" -t "$SERIAL" shell aa test -b "$AGENT_BUNDLE" -m entry_test -s unittest OpenHarmonyTestRunner \

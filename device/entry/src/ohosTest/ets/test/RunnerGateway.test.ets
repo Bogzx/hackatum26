@@ -68,8 +68,19 @@ export default function runnerGatewayTest() {
       }
     });
 
-    it('a_runner_started_without_a_gateway_refuses_the_task_instead_of_calling_the_emulators_address', 0, () => {
-      const r: RunnerStart = routeStart(typed, '');
+    // Emulator runs start the runner without --gateway-port and name the gateway per task (`--ps gateway`).
+    it('a_runner_started_without_a_gateway_runs_the_task_against_the_gateway_the_task_names', 0, () => {
+      const perTask: StartCommand = { kind: 'start', task: 't', blindfold: 'on', gateway: 'http://10.0.2.2:8113' };
+      const r: RunnerStart = routeStart(perTask, '');
+      expect(r.kind).assertEqual('ok');
+      if (r.kind === 'ok') {
+        expect(r.command.gateway).assertEqual('http://10.0.2.2:8113');
+      }
+    });
+
+    it('a_task_with_no_gateway_on_a_runner_without_one_is_refused', 0, () => {
+      const none: StartCommand = { kind: 'start', task: 't', blindfold: 'on', gateway: '' };
+      const r: RunnerStart = routeStart(none, '');
       expect(r.kind).assertEqual('refused');
       if (r.kind === 'refused') {
         const result = r.finished.result as TaskPlannerError;

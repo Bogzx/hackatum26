@@ -12,7 +12,8 @@ import { SourceKind, UiTestDevice } from '../runner/UiTestDevice';
 // The UiTest runner: hosts the agent loop where the accessibility extension cannot be switched on (the Mate). It is
 // not a test: it runs only when started with `-s agent_runner dump|lookup` (scripts/phone-runner.sh), takes the agent app's
 // commands from the bus as the extension does, and serves until the run's timeout or a force-stop. Every task runs
-// against `-s runner_gateway <url>` (phone-runner.sh --gateway-port), which it tells the screen.
+// against `-s runner_gateway <url>` (phone-runner.sh --gateway-port), which it tells the screen; without it, against the
+// gateway the task names.
 const DOMAIN = 0xB1F0;
 const TAG = 'BFRUN';
 
