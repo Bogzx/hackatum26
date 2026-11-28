@@ -31,6 +31,11 @@ export class ScreenCache {
     }
   }
 
+  // true while this is the newest observation and it was not abandoned.
+  isNewest(generation: number): boolean {
+    return generation === this.newest;
+  }
+
   // false, and nothing changes, unless this is the newest observation and it was not abandoned.
   publish(generation: number, app: string, nodes: RawNode[], elements: Map<number, AccessibilityElement>,
     componentIds: Map<number, number>, screenBounds: number[]): boolean {
