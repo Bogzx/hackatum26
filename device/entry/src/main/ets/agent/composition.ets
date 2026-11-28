@@ -1,5 +1,5 @@
 import { AccessibilityExtensionContext } from '@kit.AccessibilityKit';
-import { AgentDeps, CommonWords, NoImageText, PiiDetector } from 'blindfold_core';
+import { AgentDeps, CommonWords, ImageText, PiiDetector } from 'blindfold_core';
 import { AGENT_BUNDLE } from '../bus/Bus';
 import { A11yActionPerformer } from './A11yActionPerformer';
 import { A11yScreenReader } from './A11yScreenReader';
@@ -12,6 +12,7 @@ import { AssetOwnerSecrets, OWNER_SPACE } from '../vault/AssetOwnerSecrets';
 import { CorePiiEncoder } from '../ml/CorePiiEncoder';
 import { MsLitePiiDetector } from '../ml/MsLitePiiDetector';
 import { RawFileModelFiles } from '../ml/RawFileModelFiles';
+import { OcrImageText } from '../vision/OcrImageText';
 
 // The one place that picks the device adapters for core's ports.
 export const DEFAULT_GATEWAY = 'http://10.0.2.2:8110';
@@ -30,6 +31,16 @@ function sharedDetector(ctx: AccessibilityExtensionContext, words: CommonWords):
   return piiDetector;
 }
 
+// The image text reader holds the text detector model: also one per extension process, for the same reason.
+let imageText: OcrImageText | undefined = undefined;
+
+function sharedImageText(ctx: AccessibilityExtensionContext): ImageText {
+  if (imageText === undefined) {
+    imageText = new OcrImageText(ctx);
+  }
+  return imageText;
+}
+
 export function gatewayUrl(gateway: string): string {
   return gateway.trim() !== '' ? gateway.trim() : DEFAULT_GATEWAY;
 }
@@ -46,7 +57,7 @@ export function compose(ctx: AccessibilityExtensionContext, gateway: string, use
     clock: new SystemClock(),
     words: words,
     detector: sharedDetector(ctx, words),
-    imageText: new NoImageText(),
+    imageText: sharedImageText(ctx),
     secrets: new AssetOwnerSecrets(OWNER_SPACE),
   };
   return deps;
