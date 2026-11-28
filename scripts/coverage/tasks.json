@@ -1,7 +1,7 @@
 [
  {
   "id": "contacts-add",
-  "task": "add a contact Ana Kovač, +49 151 2345 6789",
+  "task": "add a contact Ana Kovač, +49 151 2345 {digits}",
   "blindfold": "on",
   "apps": [
    "com.ohos.contacts"
@@ -9,20 +9,19 @@
   "plan": "contacts-add.jsonl",
   "private": [
    "Kovač",
-   "2345 6789",
-   "3456789"
+   "2345 {digits}"
   ],
   "expect": {
    "bundle": "com.ohos.contacts",
    "texts": [
     "Ana Kovač",
-    "3456789"
+    "2345{digits}"
    ]
   }
  },
  {
   "id": "notepad-address",
-  "task": "write a note: meet Ana at Lindenstrasse 12, 10969 Berlin",
+  "task": "write a note: meet Ana at Lindenstrasse 12, 10969 Berlin, bring {marker}",
   "blindfold": "on",
   "apps": [
    "com.ohos.note"
@@ -35,13 +34,14 @@
   "expect": {
    "bundle": "com.ohos.note",
    "texts": [
-    "Lindenstrasse 12"
+    "Lindenstrasse 12",
+    "bring {marker}"
    ]
   }
  },
  {
   "id": "messages-send",
-  "task": "text +49 151 2345 6789: the spare key is under the blue pot",
+  "task": "text +49 151 2345 6789: the spare key is under the blue pot, bring {marker}",
   "blindfold": "on",
   "apps": [
    "com.ohos.mms"
@@ -54,7 +54,7 @@
   "expect": {
    "bundle": "com.ohos.mms",
    "texts": [
-    "the spare key is under the blue pot"
+    "the spare key is under the blue pot, bring {marker}"
    ]
   }
  },
@@ -66,6 +66,9 @@
    "com.ohos.settings"
   ],
   "plan": "settings-wifi.jsonl",
+  "switches": [
+   "WLAN"
+  ],
   "expect": {
    "bundle": "com.ohos.settings",
    "texts": [
@@ -147,10 +150,16 @@
    "com.ohos.photos"
   ],
   "plan": "gallery.jsonl",
+  "photos": [
+   {
+    "from": "fixtures/photo.jpg",
+    "name": "photo-{digits}.jpg"
+   }
+  ],
   "expect": {
    "bundle": "com.ohos.photos",
    "texts": [
-    "invoice-synthetic.jpg"
+    "photo-{digits}.jpg"
    ]
   }
  },
@@ -186,7 +195,7 @@
  },
  {
   "id": "notes-shopping-list",
-  "task": "write a shopping list in Notepad: milk, eggs, bread",
+  "task": "write a shopping list in Notepad: milk, eggs, bread, {marker}",
   "blindfold": "on",
   "apps": [
    "com.ohos.note"
@@ -198,38 +207,51 @@
     "milk",
     "eggs",
     "bread",
+    "{marker}",
     "No category"
    ]
   }
  },
  {
   "id": "contacts-open",
-  "task": "open Ana Kovač's contact so I can call her",
+  "task": "open Aino Aaltonen's contact so I can call her",
   "blindfold": "on",
   "apps": [
    "com.ohos.contacts"
   ],
   "plan": "contacts-open.jsonl",
+  "seed": {
+   "app": "com.ohos.contacts",
+   "tab": "Contacts",
+   "text": "Aino Aaltonen",
+   "task": "add a contact Aino Aaltonen, +49 151 0000 0001",
+   "plan": "seed-contact.jsonl"
+  },
   "expect": {
    "bundle": "com.ohos.contacts",
    "texts": [
-    "Ana Kovač",
+    "Aino Aaltonen",
     "Ringtone"
    ]
   }
  },
  {
   "id": "messages-draft-reply",
-  "task": "reply \"see you at 7\" to my latest text message, but don't send it yet",
+  "task": "reply \"see you at 7, bring {marker}\" to my latest text message, but don't send it yet",
   "blindfold": "on",
   "apps": [
    "com.ohos.mms"
   ],
   "plan": "messages-draft-reply.jsonl",
+  "needs": {
+   "app": "com.ohos.mms",
+   "id": "Conversation0",
+   "why": "a conversation"
+  },
   "expect": {
    "bundle": "com.ohos.mms",
    "texts": [
-    "see you at 7"
+    "see you at 7, bring {marker}"
    ]
   }
  },
@@ -241,6 +263,9 @@
    "com.ohos.settings"
   ],
   "plan": "settings-bluetooth.jsonl",
+  "switches": [
+   "Bluetooth"
+  ],
   "expect": {
    "bundle": "com.ohos.settings",
    "texts": [

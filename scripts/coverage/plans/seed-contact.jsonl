@@ -1,0 +1,8 @@
+{"thought": "open Contacts", "action": {"type": "open_app", "app": "com.ohos.contacts"}}
+{"thought": "go to the contacts tab", "action": {"type": "tap", "target": {"text": "Contacts", "role": "Column"}}}
+{"thought": "the first icon button in the title bar adds a contact", "action": {"type": "tap", "target": 73}}
+{"thought": "type the seeded name", "action": {"type": "type", "target": {"hint": "Name", "flag": "editable"}, "text": "Aino Aaltonen"}}
+{"thought": "add a phone number field", "action": {"type": "tap", "target": {"text": "Phone number", "role": "Button"}}}
+{"thought": "type the seeded number", "action": {"type": "type", "target": {"hint": "Phone number", "flag": "editable"}, "text": "+49 151 0000 0001"}}
+{"thought": "the icon button at the top right of the sheet saves", "action": {"type": "tap", "target": 18}}
+{"thought": "the contact page shows the seeded contact", "action": {"type": "done", "summary": "The seed contact is saved."}}

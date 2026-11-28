@@ -6,7 +6,18 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { parseLayout } from '../e2e/golden.mjs';
-import { firstStartDialog, homeAbility, missingTexts, privateCounts, selectTasks, stepsOf } from './run.mjs';
+import {
+  firstStartDialog,
+  homeAbility,
+  mediaUri,
+  missingTexts,
+  privateCounts,
+  runMarker,
+  selectTasks,
+  stepsOf,
+  switchState,
+  withMarker,
+} from './run.mjs';
 
 const data = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const records = (path) => data(path).trim().split('\n').map((line) => JSON.parse(line));
@@ -110,7 +121,60 @@ test('every file a task puts on the phone first is in the suite', () => {
       assert.ok(existsSync(new URL(`./${file.from}`, import.meta.url)), `${task.id}: no file ${file.from}`);
       assert.match(file.to, /^\/storage\//, `${task.id}: ${file.to} is not on the phone's storage`);
     }
+    for (const photo of task.photos ?? []) {
+      assert.ok(existsSync(new URL(`./${photo.from}`, import.meta.url)), `${task.id}: no photo ${photo.from}`);
+    }
+    if (task.seed !== undefined) {
+      assert.ok(existsSync(new URL(`./plans/${task.seed.plan}`, import.meta.url)), `${task.id}: no seed plan`);
+    }
   }
+});
+
+// The app screen after each create task of coverage pass 3: the contact, notes and messages it made stay on the
+// phone. A later run that ends on one of them (or on a list showing them) has not done its own task.
+test('a contact, note or message an earlier run left on the phone cannot pass the task that creates it', () => {
+  for (const id of ['contacts-add', 'notes-shopping-list', 'notepad-address', 'messages-send', 'messages-draft-reply']) {
+    const task = TASKS.find((t) => t.id === id);
+    const leftover = JSON.parse(data(`./testdata/leftover-${id}.json`));
+    for (const n of [1, 2, 37]) {
+      const texts = withMarker(task, runMarker(n)).expect.texts;
+      assert.notDeepEqual(missingTexts(leftover, texts), [], `${id} run ${n} passes on pass 3's leftover`);
+    }
+  }
+});
+
+test('the same run marker fills the task, its checks and its private values, so the check looks for what was typed', () => {
+  const task = withMarker(TASKS.find((t) => t.id === 'contacts-add'), runMarker(7));
+  const digits = runMarker(7).digits;
+  assert.match(task.task, new RegExp(`2345 ${digits}$`));
+  assert.ok(task.expect.texts.includes(`2345${digits}`));
+  assert.ok(task.private.includes(`2345 ${digits}`));
+  assert.doesNotMatch(JSON.stringify(task), /\{(marker|digits)\}/);
+});
+
+test('runs on one phone get different markers', () => {
+  const seen = new Set();
+  for (let n = 0; n < 500; n++) {
+    const { marker, digits } = runMarker(n);
+    assert.ok(!seen.has(marker) && !seen.has(digits), `run ${n} repeats ${marker} / ${digits}`);
+    seen.add(marker);
+    seen.add(digits);
+  }
+});
+
+test('a Settings switch reads on or off from the page dump, so the stage can switch it off and set it back', () => {
+  assert.deepEqual(switchState(data('./testdata/settings-wlan-on-layout.json')), { kind: 'on' });
+  assert.deepEqual(switchState(data('./testdata/settings-wlan-off-layout.json')), { kind: 'off' });
+  assert.deepEqual(switchState(data('./testdata/settings-bluetooth-off-layout.json')), { kind: 'off' });
+  assert.deepEqual(switchState(data('./testdata/short-settings-1.json')), { kind: 'not_found' });
+});
+
+test('the photo the gallery task puts on the phone is removed by the exact media URI mediatool gave it', () => {
+  assert.deepEqual(mediaUri(data('./testdata/mediatool-send.txt')), {
+    kind: 'ok',
+    uri: 'file://media/Photo/2/IMG_1795876474_001/photo-0001.jpg',
+  });
+  assert.deepEqual(mediaUri('send file failed\n'), { kind: 'not_found' });
 });
 
 test('every task has a plan file and an app screen to check afterwards', () => {
