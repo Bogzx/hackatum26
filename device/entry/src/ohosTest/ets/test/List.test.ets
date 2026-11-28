@@ -4,6 +4,7 @@ import cropTest from './Crop.test';
 import emptyFieldTest from './EmptyField.test';
 import httpPlannerTest from './HttpPlanner.test';
 import screenGenerationTest from './ScreenGeneration.test';
+import textDetectorTest from './TextDetector.test';
 import settledReadTest from './SettledRead.test';
 import touchGuardTest from './TouchGuard.test';
 import userChannelForegroundTest from './UserChannelForeground.test';
@@ -20,4 +21,5 @@ export default function testsuite() {
   touchGuardTest();
   cropTest();
   wantCommandTest();
+  textDetectorTest();
 }
