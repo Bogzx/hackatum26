@@ -92,6 +92,10 @@ it works on any app's accessibility tree and nothing may branch on a demo app's 
   of 15 off. A masker change (#37) and two new planner prompt versions (#35, #45) followed, and the final run had 14 of
   15 against 13 of 15 ([eval/RESULTS.md](eval/RESULTS.md)). Earlier runs also showed that the planner forgot what it
   had read on previous screens (#27).
+- The evaluation measured privacy with the masker's own output: it searched the recordings for the values the masker
+  had found, so a missed value could not count, and it reported 0 of 426 sent. A worker's audit of the recordings
+  found this. #89 switched the count to a hand-written list and re-scored the runs offline: 43 of 408 in the final
+  run, all three values made of common words.
 - Running on the emulator found what host tests could not: a tap on a Settings tile that reported success and did
   nothing (#33), and a soft keyboard that took the tap meant for the bank's Review button (#50). Both fixes came with
   on-device tests that failed before them.
