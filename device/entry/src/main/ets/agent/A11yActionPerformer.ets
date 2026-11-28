@@ -33,6 +33,8 @@ const SETTLE_MS = 500;
 const FOCUS_MS = 200;
 // Time for the app to take a typed text before it is read back.
 const READ_BACK_MS = 200;
+// Time for a clicked field to get the input focus.
+const CLICK_FOCUS_MS = 600;
 
 // Apps reformat what they show (spaces in an IBAN or a phone number, separators in an amount), so a typed text is
 // compared with the field without spaces and separators.
@@ -337,15 +339,30 @@ export class A11yActionPerformer implements ActionPerformer {
     const args = new SetTextArgs();
     args.setText = value;
     await t.el.performAction('setText', args);
-    // A field that shows the app's own state (a dialer's number, a calculator's expression) can ignore the text.
-    // An element keeps the attributes it was read with, so the field is found again to read what it shows now.
+    if (await this.shows(id, value)) {
+      return ok();
+    }
+    // An ArkUI SearchField takes a text only with the input focus, which the click action gives (and the soft
+    // keyboard with it, closed again once the text is in).
+    await t.el.performAction('click');
+    await sleep(CLICK_FOCUS_MS);
+    const clicked = await findLive(await activeRoot(this.ctx), this.cache.componentId(id), FIND_LIMIT);
+    if (clicked !== undefined) {
+      await clicked.performAction('setText', args);
+    }
+    const taken = await this.shows(id, value);
+    await hideKeyboard(this.ctx, this.cache.app);
+    // A field that shows the app's own state (a dialer's number, a calculator's expression) ignores the text.
+    return taken ? ok() : failed(`not_taken: node ${id} does not show the typed text; use the app's own keys`);
+  }
+
+  // Whether the field `id` shows `value`. An element keeps the attributes it was read with, so the field is found
+  // again to read what it shows now.
+  private async shows(id: number, value: string): Promise<boolean> {
     await sleep(READ_BACK_MS);
     const now = await findLive(await activeRoot(this.ctx), this.cache.componentId(id), FIND_LIMIT);
     const shown = now !== undefined ? await readString(now.attributeValue('text')) : '';
-    if (comparable(shown) !== comparable(value)) {
-      return failed(`not_taken: node ${id} does not show the typed text; use the app's own keys`);
-    }
-    return ok();
+    return comparable(shown) === comparable(value);
   }
 
   // The screen target scrolls the largest scrollable, non-editable node (the main content), or the whole window
