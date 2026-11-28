@@ -1,5 +1,6 @@
 // A small simulated phone for runTask tests: fixture screens, transitions, apps and fakes wired together.
 import { AgentDeps, MAX_STEPS, runTask, TaskOptions } from '../../src/agent';
+import { NoImageText, NoOwnerSecrets, NoPiiDetector } from '../../src/defaults';
 import { FakeAppCatalog, FakeClock, FakePlanner, FakeUserChannel, PlannerTurn } from '../../src/fakes/others';
 import { FakeEcho, FakeScreenReader, FakeTransition } from '../../src/fakes/screen';
 import { defaultWords } from '../../src/masker';
@@ -152,7 +153,18 @@ function boot(
   );
   const user = new FakeUserChannel(opts.answers ?? [], opts.approve ?? false, opts.cancelAfter ?? -1);
   const clock = new FakeClock(Date.UTC(2026, 10, 28, 5, 0, 0));
-  const deps: AgentDeps = { screen: reader, performer: reader, apps: catalog, planner, user, clock, words: defaultWords() };
+  const deps: AgentDeps = {
+    screen: reader,
+    performer: reader,
+    apps: catalog,
+    planner,
+    user,
+    clock,
+    words: defaultWords(),
+    detector: new NoPiiDetector(),
+    imageText: new NoImageText(),
+    secrets: new NoOwnerSecrets(),
+  };
   return {
     reader,
     apps: catalog,
