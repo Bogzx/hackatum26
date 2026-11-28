@@ -5,5 +5,6 @@ export default defineConfig({
   test: {
     include: ['test/live/**/*.test.ts'],
     testTimeout: 60_000,
+    silent: false,
   },
 });
