@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest';
+import { join } from 'node:path';
+import { hiddenSet, hiddenWith, load, ruleSpans, type Rule } from '../src/fieldread/analyze';
+import { scoreNodes } from '../src/testset/score';
+import type { RawNode, RawScreen } from '../../core/src/result';
+
+const set = load(join(import.meta.dirname, '..', 'realdev'));
+
+function screen(id: string): RawScreen {
+  const s = set.screens.find((x) => x.screen === id);
+  if (s === undefined) throw new Error(`no screen ${id}`);
+  return s.raw;
+}
+
+function rawNode(id: string, node: number): RawNode {
+  const n = screen(id).nodes.find((x) => x.id === node);
+  if (n === undefined) throw new Error(`no node ${id}:${node}`);
+  return n;
+}
+
+function covered(text: string, spans: number[]): string[] {
+  const out: string[] = [];
+  for (let k = 0; k + 1 < spans.length; k += 2) out.push(text.slice(spans[k], spans[k + 1]));
+  return out;
+}
+
+describe('read-side field and container rules', () => {
+  it('hides a name typed into a name field even when its words are ordinary', () => {
+    const name = rawNode('contact-new-2', 32);
+    expect(name.text).toBe('Dawn Rivers');
+    expect(hiddenWith(screen('contact-new-2'), ['form']).get(32)?.every(Boolean)).toBe(true);
+  });
+
+  it('leaves a field of no personal kind alone (the calculator expression)', () => {
+    expect(ruleSpans('form', rawNode('calculator', 11), screen('calculator'))).toEqual([]);
+  });
+
+  // realdev's note title with devhard's value for the same slot: a name made of two common words.
+  function withTitle(text: string): RawScreen {
+    const raw = screen('note-1');
+    return { ...raw, nodes: raw.nodes.map((n) => (n.id === 5 ? { ...n, text } : n)) };
+  }
+
+  it('masks the name in a clickable note title but keeps the verb that opens it readable', () => {
+    const raw = withTitle('Ask Peace Lake about the spare key');
+    const title = raw.nodes.find((n) => n.id === 5) as RawNode;
+    expect(covered(title.text, ruleSpans('clickable-prose', title, raw))).toEqual(['Peace Lake']);
+    expect(hiddenWith(raw, []).get(5)?.slice(4, 14).every(Boolean)).toBe(false);
+    expect(hiddenWith(raw, ['clickable-prose']).get(5)?.slice(4, 14).every(Boolean)).toBe(true);
+  });
+
+  it('gives a button no prose treatment', () => {
+    const send = screen('chat-thread-1').nodes.find((n) => n.role === 'Button' && n.text === 'Send');
+    expect(send).toBeDefined();
+    if (send !== undefined) expect(ruleSpans('clickable-prose', send, screen('chat-thread-1'))).toEqual([]);
+  });
+
+  it('hides no harmless word the floor shows when form and clickable-prose are on', () => {
+    const rules: Rule[] = ['form', 'clickable-prose'];
+    const with_ = scoreNodes(set.nodes, hiddenSet(set, rules));
+    const floor = scoreNodes(set.nodes, hiddenSet(set, []));
+    expect(with_.harmlessHidden).toBe(floor.harmlessHidden);
+    expect(with_.leaked).toBeLessThanOrEqual(floor.leaked);
+  });
+
+  it('cannot tell a name opening a sentence from an imperative verb: opening-run hides "Ask"', () => {
+    const raw = withTitle('Ask Peace Lake about the spare key');
+    const title = raw.nodes.find((n) => n.id === 5) as RawNode;
+    expect(covered(title.text, ruleSpans('opening-run', title, raw))).toEqual(['Ask Peace Lake']);
+  });
+
+  it('reads a label that only mentions a personal kind as one: labelled hides harmless words', () => {
+    const floor = scoreNodes(set.nodes, hiddenSet(set, []));
+    expect(scoreNodes(set.nodes, hiddenSet(set, ['labelled'])).harmlessHidden).toBeGreaterThan(floor.harmlessHidden);
+  });
+});
