@@ -120,9 +120,16 @@ offline measures that.
 
 == Fitting and selection
 
-All constants were fitted on development data; the frozen sets were not read. The grid and the selection rule are
-first in git together with the constants (commit `f7f3553`); they were the development search and are not extended
-after the frozen score. Each of devhard's five apps is scored by the fit on the other four, with
+All constants were fitted on development data; the frozen sets were not read. The timing matters, because the
+frozen score compares the rule with E6. E6's frozen-set and pairs aggregates were shared at 21:53 EET and were on
+main (`eval/gates/e6.md`, merge `0578aab`) from 21:54; the constants were committed at 22:26 (commit `f7f3553`),
+32 minutes later.
+We state that we had not read those aggregates when the constants were committed at 22:26. We read E6's
+test-set text in the paper at about 22:30 and `eval/gates/e6.md` in full at about 22:50, both after that commit,
+and the rule and its constants did not change afterwards. Git cannot show what was read (`ml/formula/PREREG.md`,
+"Timing and exposure"). The grid and the selection rule are first in git together with
+the constants; our notes put the grid at 20:40, which git cannot confirm. They were the development search and are
+not extended after the frozen score. Each of devhard's five apps is scored by the fit on the other four, with
 the repository's own scorer, at five over-masking budgets, from the floor's own (1020 harmless words hidden) up
 to 1420. The criterion is the mean number of values leaked (of 1,260). A term stays only if it lowers the mean against
 the rule without it, and ties go to the simpler rule. The grid was $omega in {0, 0.25, 0.5, 1, 2}$,
@@ -171,7 +178,8 @@ These points were written down before the frozen-set score.
 - *The frozen score tests the whole rule.* It compares the refitted rule with E6 as trained; it does not isolate
   the slot weights from one refitted weight, and no frozen term-level ablation is registered.
 
-The registration (`ml/formula/PREREG.md`) fixes the frozen score in advance. Both rows are built from E6's
+The registration (`ml/formula/PREREG.md`) fixes the frozen score in advance. It was made after E6's frozen
+aggregates were on main (Fitting and selection gives the times). Both rows are built from E6's
 hash-verified per-candidate file at the scoring core `a8fa3d9`: floor + E6 as trained, $sigma$ of E6's logit, and
 floor + the rule. Each is matched separately to the floor's own over-masking on the frozen set, 57 harmless words
 of 584. The primary endpoint is values leaked excluding clock-time-only dates (of 160); a strictly smaller count
