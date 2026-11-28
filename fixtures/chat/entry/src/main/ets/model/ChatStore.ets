@@ -36,6 +36,13 @@ function seedMessages(now: number): Message[] {
     { contact: 'priya', incoming: false, text: 'Yes, see you at the hall at 7.', time: now - 49 * HOUR },
     { contact: 'jonas', incoming: false, text: 'I sent you the photos from the trip.', time: now - 27 * HOUR },
     { contact: 'jonas', incoming: true, text: 'Great, thank you! The lake one is my favourite.', time: now - 26 * HOUR },
+    {
+      contact: 'jonas',
+      incoming: true,
+      text: 'Hi! Could you order the party food from the shop app for me? Two milk, one bread and three eggs. ' +
+        'Please deliver to Jonas Weber, Lindenstraße 12, 80331 München, phone +49 151 2345 6789. Thanks!',
+      time: now - 3 * HOUR
+    },
     { contact: 'landlord', incoming: false, text: 'Hello, the heating works again. Thanks.', time: now - 5 * HOUR },
     {
       contact: 'landlord',
