@@ -9,6 +9,7 @@ import { RawScreen } from '../src/result';
 import { PlanRequest } from '../src/wire';
 import chatList from './fixtures/chat-list.json';
 import filesDialog from './fixtures/files-notification-dialog.json';
+import mateAppInfo from './fixtures/mate/settings-app-info-own.json';
 import { Dump, loadDump } from './support/dump';
 import { act, BANK, byHint, byText, CHAT, clickableAncestor, err, invoiceHandles, world } from './support/world';
 
@@ -277,6 +278,27 @@ describe('installed apps', () => {
     const sent = JSON.parse(planner.sent[0]) as PlanRequest;
     expect(sent.task).toBe('let Files Service send notifications');
     expect(sent.screen.nodes.map((n) => n.text)).toContain('Allow Files Service to send you notifications?');
+  });
+});
+
+describe("the agent's own name", () => {
+  it('stays readable on a screen that names it, and is not stored, so later screens keep it readable too', async () => {
+    // The Mate's Settings > House Rules app info page (golden-7 run, step 9). The catalog never lists the agent.
+    const screen: RawScreen = { kind: 'ok', app: mateAppInfo.app, nodes: mateAppInfo.nodes };
+    const reader = new FakeScreenReader(new Map([['info', screen]]), 'info', []);
+    const apps = new FakeAppCatalog(mateAppInfo.apps, new Map(), reader);
+    const planner = new FakePlanner([() => act({ type: 'wait', ms: 0 }), done]);
+    const deps: AgentDeps = {
+      screen: reader, performer: reader, apps, planner, user: new FakeUserChannel(false, -1), clock: new FakeClock(0),
+      words: defaultWords(), detector: new NoPiiDetector(), imageText: new NoImageText(), secrets: new NoOwnerSecrets(),
+    };
+    await runTask(deps, { sessionId: 's-own', task: 'turn on banners for House Rules', blindfold: 'on', maxSteps: 3 });
+    for (const sent of planner.sent.map((s) => JSON.parse(s) as PlanRequest)) {
+      expect(sent.task).toBe('turn on banners for House Rules');
+      expect(sent.screen.nodes.map((n) => n.text)).toContain('Allow House Rules to access');
+      expect(sent.screen.nodes.filter((n) => n.text === 'House Rules').length).toBe(2);
+      expect(sent.handles).toEqual([]);
+    }
   });
 });
 

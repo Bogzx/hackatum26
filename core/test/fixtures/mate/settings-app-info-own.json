@@ -1,0 +1,636 @@
+{
+ "_source": "Mate golden-7 run 2026-11-28 20:57 (gateway session dev-mx0rvp1s-fxna), step 9: Settings > House Rules app info as the lookup reader read it, with the one masked text put back (node 7). apps: the runner's list of installed apps, cut to the demo apps and the stock com.huawei/com.ohos apps (the agent itself is never listed).",
+ "app": "com.huawei.hmos.settings",
+ "nodes": [
+  {
+   "id": 0,
+   "role": "root",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    0,
+    0,
+    1280,
+    2832
+   ],
+   "flags": [],
+   "parent": -1
+  },
+  {
+   "id": 1,
+   "role": "Button",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    56,
+    164,
+    196,
+    304
+   ],
+   "flags": [
+    "clickable"
+   ],
+   "parent": 0
+  },
+  {
+   "id": 2,
+   "role": "Text",
+   "text": "House Rules",
+   "hint": "",
+   "bounds": [
+    224,
+    193,
+    635,
+    275
+   ],
+   "flags": [],
+   "parent": 0
+  },
+  {
+   "id": 3,
+   "role": "Text",
+   "text": "House Rules",
+   "hint": "",
+   "bounds": [
+    336,
+    467,
+    657,
+    533
+   ],
+   "flags": [],
+   "parent": 0
+  },
+  {
+   "id": 4,
+   "role": "Text",
+   "text": "Version 1.0.0",
+   "hint": "",
+   "bounds": [
+    336,
+    533,
+    622,
+    590
+   ],
+   "flags": [],
+   "parent": 0
+  },
+  {
+   "id": 5,
+   "role": "Button",
+   "text": "Uninstall",
+   "hint": "",
+   "bounds": [
+    56,
+    724,
+    612,
+    864
+   ],
+   "flags": [
+    "clickable"
+   ],
+   "parent": 0
+  },
+  {
+   "id": 6,
+   "role": "Button",
+   "text": "Force stop",
+   "hint": "",
+   "bounds": [
+    668,
+    724,
+    1224,
+    864
+   ],
+   "flags": [
+    "clickable"
+   ],
+   "parent": 0
+  },
+  {
+   "id": 7,
+   "role": "Text",
+   "text": "Allow House Rules to access",
+   "hint": "",
+   "bounds": [
+    98,
+    975,
+    1182,
+    1032
+   ],
+   "flags": [],
+   "parent": 0
+  },
+  {
+   "id": 8,
+   "role": "Text",
+   "text": "Notifications",
+   "hint": "",
+   "bounds": [
+    98,
+    1125,
+    428,
+    1191
+   ],
+   "flags": [],
+   "parent": 0
+  },
+  {
+   "id": 9,
+   "role": "Text",
+   "text": "Network access",
+   "hint": "",
+   "bounds": [
+    98,
+    1363,
+    561,
+    1429
+   ],
+   "flags": [],
+   "parent": 0
+  },
+  {
+   "id": 10,
+   "role": "Text",
+   "text": "WLAN & mobile data",
+   "hint": "",
+   "bounds": [
+    654,
+    1368,
+    1125,
+    1425
+   ],
+   "flags": [],
+   "parent": 0
+  },
+  {
+   "id": 11,
+   "role": "Text",
+   "text": "",
+   "hint": "",
+   "bounds": [
+    98,
+    1606,
+    183,
+    1690
+   ],
+   "flags": [],
+   "parent": 0
+  },
+  {
+   "id": 12,
+   "role": "Toggle",
+   "text": "",
+   "hint": "screenshot toggle",
+   "bounds": [
+    1056,
+    1613,
+    1182,
+    1683
+   ],
+   "flags": [
+    "clickable",
+    "checkable",
+    "checked"
+   ],
+   "parent": 0
+  },
+  {
+   "id": 13,
+   "role": "Text",
+   "text": "Screen capture",
+   "hint": "",
+   "bounds": [
+    239,
+    1615,
+    628,
+    1681
+   ],
+   "flags": [],
+   "parent": 0
+  },
+  {
+   "id": 14,
+   "role": "Text",
+   "text": "View permission history",
+   "hint": "",
+   "bounds": [
+    98,
+    1867,
+    716,
+    1933
+   ],
+   "flags": [],
+   "parent": 0
+  }
+ ],
+ "apps": [
+  {
+   "app": "com.huawei.hmos.accountcontactsservice",
+   "label": "Account contacts service"
+  },
+  {
+   "app": "com.huawei.hmos.advisor",
+   "label": "Feature Advisor"
+  },
+  {
+   "app": "com.huawei.hmos.aidispatchservice",
+   "label": "AIDispatchService"
+  },
+  {
+   "app": "com.huawei.hmos.ailife",
+   "label": "AI Life"
+  },
+  {
+   "app": "com.huawei.hmos.ailifesvc",
+   "label": "HarmonyOS Connect Basic services"
+  },
+  {
+   "app": "com.huawei.hmos.armeasure",
+   "label": "HUAWEI AR Measure"
+  },
+  {
+   "app": "com.huawei.hmos.asde",
+   "label": "Lite Service Ability Center"
+  },
+  {
+   "app": "com.huawei.hmos.audioaccessorymanager",
+   "label": "Audio Accessory Manager"
+  },
+  {
+   "app": "com.huawei.hmos.betaclub",
+   "label": "BetaClub"
+  },
+  {
+   "app": "com.huawei.hmos.browser",
+   "label": "Browser"
+  },
+  {
+   "app": "com.huawei.hmos.calculator",
+   "label": "Calculator"
+  },
+  {
+   "app": "com.huawei.hmos.calendar",
+   "label": "Calendar"
+  },
+  {
+   "app": "com.huawei.hmos.callaiservice",
+   "label": "CallAIService"
+  },
+  {
+   "app": "com.huawei.hmos.callsetting",
+   "label": "call settings"
+  },
+  {
+   "app": "com.huawei.hmos.camera",
+   "label": "Camera"
+  },
+  {
+   "app": "com.huawei.hmos.carrescueassist",
+   "label": "Safe travel assist"
+  },
+  {
+   "app": "com.huawei.hmos.carsatelliteassist",
+   "label": "In-Car Satellite Communications Assistant"
+  },
+  {
+   "app": "com.huawei.hmos.clock",
+   "label": "Clock"
+  },
+  {
+   "app": "com.huawei.hmos.clouddrive",
+   "label": "Cloud"
+  },
+  {
+   "app": "com.huawei.hmos.databackup",
+   "label": "Backup & Restore"
+  },
+  {
+   "app": "com.huawei.hmos.dataclone",
+   "label": "Data Clone"
+  },
+  {
+   "app": "com.huawei.hmos.devicecollaboration",
+   "label": "Device Collaboration"
+  },
+  {
+   "app": "com.huawei.hmos.deviceinterconnectivity",
+   "label": "Device interconnectivity"
+  },
+  {
+   "app": "com.huawei.hmos.dlpcredmgr",
+   "label": "Encrypted sharing"
+  },
+  {
+   "app": "com.huawei.hmos.email",
+   "label": "Email"
+  },
+  {
+   "app": "com.huawei.hmos.emergencycommunication",
+   "label": "Emergency SOS"
+  },
+  {
+   "app": "com.huawei.hmos.filemanager",
+   "label": "Files Service"
+  },
+  {
+   "app": "com.huawei.hmos.files",
+   "label": "Files"
+  },
+  {
+   "app": "com.huawei.hmos.finddevice",
+   "label": "Find Device"
+  },
+  {
+   "app": "com.huawei.hmos.findservice",
+   "label": "Find Service"
+  },
+  {
+   "app": "com.huawei.hmos.fut",
+   "label": "BETA"
+  },
+  {
+   "app": "com.huawei.hmos.health",
+   "label": "Health"
+  },
+  {
+   "app": "com.huawei.hmos.helpfeedback",
+   "label": "Help & feedback"
+  },
+  {
+   "app": "com.huawei.hmos.hicar",
+   "label": "HUAWEI HiCar"
+  },
+  {
+   "app": "com.huawei.hmos.hipreview",
+   "label": "File Preview"
+  },
+  {
+   "app": "com.huawei.hmos.hiskytone",
+   "label": "SkyTone"
+  },
+  {
+   "app": "com.huawei.hmos.hisuite",
+   "label": "HiSuite"
+  },
+  {
+   "app": "com.huawei.hmos.hiviewcare",
+   "label": "Smart Diagnosis"
+  },
+  {
+   "app": "com.huawei.hmos.hwstartupguide",
+   "label": "OOBE"
+  },
+  {
+   "app": "com.huawei.hmos.inputmethod",
+   "label": "Celia Keyboard"
+  },
+  {
+   "app": "com.huawei.hmos.instantshare",
+   "label": "Huawei Share"
+  },
+  {
+   "app": "com.huawei.hmos.intelligentscene",
+   "label": "Focus"
+  },
+  {
+   "app": "com.huawei.hmos.maps.app",
+   "label": "Maps"
+  },
+  {
+   "app": "com.huawei.hmos.meetime",
+   "label": "MeeTime"
+  },
+  {
+   "app": "com.huawei.hmos.meetimeservice",
+   "label": "MeeTime Communications"
+  },
+  {
+   "app": "com.huawei.hmos.migrateclient",
+   "label": "Data Conversion"
+  },
+  {
+   "app": "com.huawei.hmos.minorsprotection",
+   "label": "Youth mode"
+  },
+  {
+   "app": "com.huawei.hmos.mmiautotest",
+   "label": "HwAutoTest"
+  },
+  {
+   "app": "com.huawei.hmos.mmitest",
+   "label": "HwMMITest"
+  },
+  {
+   "app": "com.huawei.hmos.motiongesture",
+   "label": "Air gestures"
+  },
+  {
+   "app": "com.huawei.hmos.myhuawei",
+   "label": "My HUAWEI"
+  },
+  {
+   "app": "com.huawei.hmos.newcallingdcsdk",
+   "label": "Advanced Calling"
+  },
+  {
+   "app": "com.huawei.hmos.notepad",
+   "label": "Notepad"
+  },
+  {
+   "app": "com.huawei.hmos.ouc",
+   "label": "Software update"
+  },
+  {
+   "app": "com.huawei.hmos.penglaimodeassistant",
+   "label": "Expedition mode"
+  },
+  {
+   "app": "com.huawei.hmos.photos",
+   "label": "Gallery"
+  },
+  {
+   "app": "com.huawei.hmos.privatespacemanager",
+   "label": "PrivateSpace"
+  },
+  {
+   "app": "com.huawei.hmos.projectmenu",
+   "label": "HwProjectMenu"
+  },
+  {
+   "app": "com.huawei.hmos.remotecontroller",
+   "label": "Smart Remote"
+  },
+  {
+   "app": "com.huawei.hmos.screenrecorder",
+   "label": "Screen recorder"
+  },
+  {
+   "app": "com.huawei.hmos.settings",
+   "label": "Settings"
+  },
+  {
+   "app": "com.huawei.hmos.skytone",
+   "label": "SkyTone Engine service"
+  },
+  {
+   "app": "com.huawei.hmos.soundrecorder",
+   "label": "Recorder"
+  },
+  {
+   "app": "com.huawei.hmos.suggestion",
+   "label": "Celia Suggestions"
+  },
+  {
+   "app": "com.huawei.hmos.tips",
+   "label": "Tips"
+  },
+  {
+   "app": "com.huawei.hmos.vassistant",
+   "label": "Celia service"
+  },
+  {
+   "app": "com.huawei.hmos.vassistant.launcher",
+   "label": "Celia"
+  },
+  {
+   "app": "com.huawei.hmos.videoplayer",
+   "label": "Video Player"
+  },
+  {
+   "app": "com.huawei.hmos.vmall",
+   "label": "VMALL"
+  },
+  {
+   "app": "com.huawei.hmos.wallet",
+   "label": "Wallet"
+  },
+  {
+   "app": "com.huawei.hms.accountglobalservice",
+   "label": "AccountGlobalService"
+  },
+  {
+   "app": "com.huawei.hms.musicservice",
+   "label": "Music services"
+  },
+  {
+   "app": "com.huawei.hms.myfamily",
+   "label": "My circle"
+  },
+  {
+   "app": "com.huawei.hms.payment",
+   "label": "Huawei Pay"
+  },
+  {
+   "app": "com.huawei.hmsapp.appgallery",
+   "label": "AppGallery"
+  },
+  {
+   "app": "com.huawei.hmsapp.books",
+   "label": "Books"
+  },
+  {
+   "app": "com.huawei.hmsapp.compass",
+   "label": "Compass"
+  },
+  {
+   "app": "com.huawei.hmsapp.gamecenter",
+   "label": "GameCenter"
+  },
+  {
+   "app": "com.huawei.hmsapp.hiai",
+   "label": "HwHiAIEngine"
+  },
+  {
+   "app": "com.huawei.hmsapp.himovie",
+   "label": "Video"
+  },
+  {
+   "app": "com.huawei.hmsapp.hisearch",
+   "label": "Celia Search"
+  },
+  {
+   "app": "com.huawei.hmsapp.intelligent",
+   "label": "Assistant·TODAY"
+  },
+  {
+   "app": "com.huawei.hmsapp.litegamelauncher",
+   "label": "Mini Games Service"
+  },
+  {
+   "app": "com.huawei.hmsapp.litegames",
+   "label": "Mini Games"
+  },
+  {
+   "app": "com.huawei.hmsapp.music",
+   "label": "Music"
+  },
+  {
+   "app": "com.huawei.hmsapp.samplemanagement",
+   "label": "Sample Mgmt"
+  },
+  {
+   "app": "com.huawei.hmsapp.thememanager",
+   "label": "Themes"
+  },
+  {
+   "app": "com.huawei.hmsapp.totemweather",
+   "label": "Weather"
+  },
+  {
+   "app": "com.huawei.msdp.antimisoperation",
+   "label": "Mistouch prevention"
+  },
+  {
+   "app": "com.ohos.UserFile.ExternalFileManager",
+   "label": "label"
+  },
+  {
+   "app": "com.ohos.bluetooth",
+   "label": "Bluetooth"
+  },
+  {
+   "app": "com.ohos.callui",
+   "label": "Phone"
+  },
+  {
+   "app": "com.ohos.certmanager",
+   "label": "Certificate Manager"
+  },
+  {
+   "app": "com.ohos.contacts",
+   "label": "Contacts"
+  },
+  {
+   "app": "com.ohos.dhardwareui",
+   "label": "DHardwareUI"
+  },
+  {
+   "app": "com.ohos.locationdialog",
+   "label": "Bluetooth"
+  },
+  {
+   "app": "com.ohos.mms",
+   "label": "Messaging"
+  },
+  {
+   "app": "com.ohos.sceneboard",
+   "label": "Home screen & faces"
+  },
+  {
+   "app": "org.blindfold.fixture.bank",
+   "label": "Demo Bank"
+  },
+  {
+   "app": "org.blindfold.fixture.chat",
+   "label": "Demo Chat"
+  },
+  {
+   "app": "org.blindfold.fixture.checkin",
+   "label": "Demo Check-in"
+  },
+  {
+   "app": "org.blindfold.fixture.shop",
+   "label": "Demo Shop"
+  }
+ ]
+}
