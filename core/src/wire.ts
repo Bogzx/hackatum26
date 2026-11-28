@@ -89,6 +89,7 @@ export interface HandleInfo {
   type: string; // IBAN, EMAIL, PHONE, CARD, AMOUNT, DATE, NUM, URL, TEXT, NAME, ADDRESS (free text: <TEXT_n>)
   originApp: string;
   source?: HandleSource; // the first one that masked the value; absent in requests from older phones
+  label?: string; // an owner detail's label, masked like screen text; absent for every other handle
 }
 
 export interface TapAction {
