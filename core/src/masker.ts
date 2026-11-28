@@ -8,7 +8,7 @@ import { WORDS_DE } from './data/words_de';
 import { WORDS_EN } from './data/words_en';
 import { WORDS_PL } from './data/words_pl';
 import { WORDS_UI } from './data/words_ui';
-import { classifyField, isInputNode } from './fieldkind';
+import { classifyField, freeTextTag, FreeTextTag, isInputNode } from './fieldkind';
 import { RawScreen } from './result';
 import { findSpans } from './rules/index';
 import { isInvisible, isLetter, Span } from './rules/span';
@@ -51,31 +51,34 @@ export function defaultWords(): CommonWords {
 const RUN_JOINERS = " -'’ ";
 
 export function maskText(text: string, vault: Vault, words: CommonWords, origin: Origin): string {
-  return maskSpans(text, vault, words, origin, false);
+  return maskSpans(text, vault, words, origin, false, 'TEXT');
 }
 
 // The task text, masked before any screen of the session.
 export function maskTask(text: string, vault: Vault, words: CommonWords): string {
   const origin: Origin = { app: '', node: -1, fieldKind: 'task' };
-  return maskSpans(text, vault, words, origin, true);
+  return maskSpans(text, vault, words, origin, true, 'TEXT');
 }
 
-function maskSpans(text: string, vault: Vault, words: CommonWords, origin: Origin, isTask: boolean): string {
+// `tag` is the type every run of unknown words gets (TEXT, or NAME/ADDRESS from the node's field or label).
+function maskSpans(text: string, vault: Vault, words: CommonWords, origin: Origin, isTask: boolean,
+  tag: FreeTextTag): string {
   const spans: Span[] = findSpans(text);
   let out = '';
   let pos = 0;
   for (const s of spans) {
-    out += maskWords(text.substring(pos, s.start), vault, words, origin, isTask);
+    out += maskWords(text.substring(pos, s.start), vault, words, origin, isTask, tag);
     out += vault.handleFor(s.type, s.value, origin);
     pos = s.end;
   }
-  out += maskWords(text.substring(pos), vault, words, origin, isTask);
+  out += maskWords(text.substring(pos), vault, words, origin, isTask, tag);
   return out;
 }
 
 // Masks a piece of text that holds no rule span: words are kept, take the task's handle, or are merged into
 // <TEXT_n> runs of words of one letter case.
-function maskWords(text: string, vault: Vault, words: CommonWords, origin: Origin, isTask: boolean): string {
+function maskWords(text: string, vault: Vault, words: CommonWords, origin: Origin, isTask: boolean,
+  tag: FreeTextTag): string {
   let out = '';
   let i = 0;
   let runStart = -1; // start of the current run of unknown words
@@ -85,7 +88,7 @@ function maskWords(text: string, vault: Vault, words: CommonWords, origin: Origi
     if (!isLetter(text.charCodeAt(i))) {
       if (runStart < 0 || RUN_JOINERS.indexOf(text.charAt(i)) < 0) {
         if (runStart >= 0) {
-          out += vault.handleFor('TEXT', text.substring(runStart, runEnd), origin) + text.substring(runEnd, i);
+          out += vault.handleFor(tag, text.substring(runStart, runEnd), origin) + text.substring(runEnd, i);
           runStart = -1;
         }
         out += text.charAt(i);
@@ -98,14 +101,14 @@ function maskWords(text: string, vault: Vault, words: CommonWords, origin: Origi
     const own = ownToken(word, vault, words, origin, isTask);
     if (own !== undefined) {
       if (runStart >= 0) {
-        out += vault.handleFor('TEXT', text.substring(runStart, runEnd), origin) + text.substring(runEnd, i);
+        out += vault.handleFor(tag, text.substring(runStart, runEnd), origin) + text.substring(runEnd, i);
         runStart = -1;
       }
       out += own;
     } else {
       const c = caseOf(word);
       if (runStart >= 0 && runCase !== NO_CASE && c !== NO_CASE && c !== runCase) {
-        out += vault.handleFor('TEXT', text.substring(runStart, runEnd), origin) + text.substring(runEnd, i);
+        out += vault.handleFor(tag, text.substring(runStart, runEnd), origin) + text.substring(runEnd, i);
         runStart = -1;
       }
       if (runStart < 0) {
@@ -119,7 +122,7 @@ function maskWords(text: string, vault: Vault, words: CommonWords, origin: Origi
     i = j;
   }
   if (runStart >= 0) {
-    out += vault.handleFor('TEXT', text.substring(runStart, runEnd), origin) + text.substring(runEnd);
+    out += vault.handleFor(tag, text.substring(runStart, runEnd), origin) + text.substring(runEnd);
   }
   return out;
 }
@@ -184,10 +187,11 @@ export function maskScreen(raw: RawScreen, vault: Vault, words: CommonWords): Sc
     const kind = isInputNode(n) ? classifyField(n, raw) : 'unknown';
     const origin: Origin = { app: raw.app, node: n.id, fieldKind: kind };
     const secret = n.flags.indexOf('password') >= 0 && n.text.length > 0;
+    const tag = freeTextTag(n, raw);
     const node: WireNode = {
       id: n.id,
       role: n.role,
-      text: secret ? vault.handleFor('TEXT', n.text, origin) : maskText(n.text, vault, words, origin),
+      text: secret ? vault.handleFor('TEXT', n.text, origin) : maskSpans(n.text, vault, words, origin, false, tag),
       hint: maskText(n.hint, vault, words, origin),
       bounds: n.bounds.slice(),
       flags: n.flags.slice(),
