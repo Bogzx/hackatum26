@@ -4,7 +4,7 @@ import { hiddenSet, hiddenWith, load, ruleSpans, type Rule } from '../src/fieldr
 import { scoreNodes } from '../src/testset/score';
 import type { RawNode, RawScreen } from '../../core/src/result';
 import { autoLexicon } from '../src/fieldread/people';
-import { scoreCandidate } from '../src/fieldread/prereg';
+import { scoreRows } from '../src/fieldread/prereg';
 
 const set = load(join(import.meta.dirname, '..', 'realdev'));
 
@@ -88,9 +88,17 @@ describe('the pre-registered candidate', () => {
     expect(all).not.toContain('Teodor Marinov'); // named inside a message
   });
 
-  it('hides no harmless word the floor shows and leaks no more than it', () => {
-    const r = scoreCandidate(set);
-    expect(r.candidate.harmlessHidden).toBe(r.floor.harmlessHidden);
-    expect(r.candidate.leaked).toBeLessThanOrEqual(r.floor.leaked);
+  it('reports floor, floor+form, floor+B10 and floor+B9+B10 in that order, each adding catches', () => {
+    const rows = scoreRows(set);
+    expect(rows.map((r) => r.system)).toEqual(['floor', 'floor+form', 'floor+B10', 'floor+B9+B10']);
+    const leaked = rows.map((r) => r.score.leaked);
+    for (let k = 1; k < leaked.length; k++) expect(leaked[k]).toBeLessThanOrEqual(leaked[k - 1]);
+  });
+
+  it('hides at least as many harmless words down the rows, and on realdev no more than the floor', () => {
+    const rows = scoreRows(set);
+    const harmless = rows.map((r) => r.score.harmlessHidden);
+    for (let k = 1; k < harmless.length; k++) expect(harmless[k]).toBeGreaterThanOrEqual(harmless[k - 1]);
+    expect(harmless[harmless.length - 1]).toBe(harmless[0]);
   });
 });
