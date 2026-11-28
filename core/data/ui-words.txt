@@ -1,6 +1,8 @@
 # Generic UI, banking, messaging and settings words added to the allow-list (written for this repo, MIT).
 # wordfreq ranks many of these below its top 5000 ("recipient", "invoice", "iban"), but the planner needs them
-# to tell fields apart. No app names, no person names. One word per line, lowercase.
+# to tell fields apart, and who someone is to the owner ("plumber", "neighbour"), which the labels treat as not
+# private. No app names, no person names; the role and home-repair words (plumber ... thermostat) each have fewer
+# than 100 people with them as a name on Wikidata (barber, carpenter, painter, nanny left out). Lowercase.
 # en
 iban bic swift sepa invoice invoices recipient recipients payee landlord tenant transfer transfers amount
 currency balance beneficiary sender reference payment payments pay paid unpaid due overdue rent deposit
@@ -18,6 +20,11 @@ groceries grocery transit utilities dining subscription subscriptions wallet cas
 deposits withdrawal overdraft subtotal payees digits heating hall
 folder folders subtract minus equals multiply divide scan
 dial dials dialed dialled dialing dialling redial mute unmute swipe torch accessibility biometrics
+plumber plumbers electrician electricians locksmith handyman mechanic babysitter cleaner cleaners gardener roofer
+decorator neighbour neighbours neighbor neighbors flatmate flatmates housemate roommate roommates coworker coworkers
+colleague colleagues classmate landlady caretaker janitor vet dentist physio physiotherapist hairdresser tutor
+courier technician installer builder builders boiler radiator radiators plumbing wiring faucet sink fridge freezer
+dishwasher washer dryer oven leak leaking leaks mould mold heater thermostat
 # de
 überweisung überweisungen empfänger empfängerin absender betrag beträge verwendungszweck zahlung zahlungen
 rechnung rechnungen vermieter vermieterin miete kaution konto kontonummer kontostand bestätigen bestätigung
