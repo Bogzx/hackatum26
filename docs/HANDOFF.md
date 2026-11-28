@@ -2,13 +2,17 @@
 
 Replace this file, don't append to it. Keep it under 150 lines. History lives in git.
 
-## NOW (2026-11-28 08:19 EET)
+## NOW (2026-11-28 09:42 EET)
 
 - Goal: build Blindfold (decided 2026-11-28 ~04:30 by Bogdan) for the Huawei challenge at hackaTUM 2026. Design in
   [idea/BLINDFOLD.md](idea/BLINDFOLD.md); rules, golden paths and the LLM spend cap in [CLAUDE.md](../CLAUDE.md).
   The build narrows the design: accessibility tree only (no screenshots or ML models), a rule and word-list masker,
   DeepSeek `deepseek-flash` as the planner behind the gateway.
-- Build window: until 08:30-09:00 EET.
+- UX hour (09:00-09:55 EET): PRs #101-#111 merged. The panel is side by side with a chip key and a refused badge;
+  the phone shows the real typed values with "cloud saw <TEXT_n>" and has a clearer approval dialog and blocked card;
+  the apps have their own icons; the phone takes the laptop's time zone; README and DEMO screenshots were retaken.
+  `make ci` on d88ad75: core 161, gateway 128, eval 10, driver 26 passed. Golden paths 1-4, scripted, passed on
+  d1f6f56 (instance 2).
 - Organisation: one orchestrator drives workers, each in its own git worktree and branch with owned paths (below).
   A build contract kept with the briefs (outside git) fixes ports, wire format, masker, sink policy and agent loop.
   Workers open PRs; the orchestrator merges green PRs one at a time.
@@ -17,7 +21,7 @@ Replace this file, don't append to it. Keep it under 150 lines. History lives in
 
 ## State
 
-- On main (cc8dc65, up to PR #99): core, gateway and panel, phone app, extension and helper, demo chat and bank,
+- On main (up to PR #111): core, gateway and panel, phone app, extension and helper, demo chat and bank,
   build, install, demo (`demo.sh --reset`) and e2e scripts, live eval, `docs/ARCHITECTURE.md`, screenshots (#77).
   Prompt `plan-v5`.
 - Works: emulator e2e with scripted plans, independent rerun on f582a93, three rounds: golden paths 1, 2 and 3 passed
