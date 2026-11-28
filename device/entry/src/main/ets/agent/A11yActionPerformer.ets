@@ -15,7 +15,8 @@ import {
   TapAction,
 } from 'blindfold_core';
 import {
-  activeRoot, centreOf, errorText, findLive, globalAction, hasArea, readBounds, readString, sleep, swipeGesture, tapGesture
+  activeRoot, centreOf, errorText, findLive, globalAction, hasArea, hideKeyboard, readBounds, readString, sleep,
+  swipeGesture, tapGesture
 } from './A11yRead';
 import { ScreenCache } from './ScreenCache';
 
@@ -100,6 +101,11 @@ export class A11yActionPerformer implements ActionPerformer {
 
   async perform(action: DeviceAction): Promise<ActionOutcome> {
     try {
+      // Targets are read and touched with the keyboard down, so a node under it gets the touch, not a key.
+      const touches = action.type !== 'back' && action.type !== 'home';
+      if (touches && !(await hideKeyboard(this.ctx))) {
+        return failed('the soft keyboard covers the app and did not close');
+      }
       let outcome: ActionOutcome;
       switch (action.type) {
         case 'tap':
@@ -205,10 +211,10 @@ export class A11yActionPerformer implements ActionPerformer {
     if (t.node.flags.indexOf('editable') < 0) {
       return failed(`node ${id} is not editable`);
     }
-    if (t.node.flags.indexOf('focused') < 0) {
-      await t.el.performAction('click');
-      await sleep(FOCUS_MS);
-    }
+    // Always focus: the observed focus flag can be stale (hiding the keyboard takes the focus away). The focus
+    // action, not a click: a click also brings up the soft keyboard over the app.
+    await t.el.performAction('focus');
+    await sleep(FOCUS_MS);
     const args = new SetTextArgs();
     args.setText = value;
     await t.el.performAction('setText', args);

@@ -1,4 +1,5 @@
 import { AccessibilityElement, AccessibilityExtensionContext, GesturePath, GesturePoint, Rect } from '@kit.AccessibilityKit';
+import { inputMethod } from '@kit.IMEKit';
 
 // Small typed wrappers over the accessibility element API. Every read that fails becomes a neutral value, so one
 // odd node never breaks a whole observation.
@@ -90,6 +91,44 @@ export async function globalAction(ctx: AccessibilityExtensionContext, action: s
     }
   }
   throw last;
+}
+
+// The keyboard's window stays listed for about 3 s after Back while it slides away (measured on the emulator).
+const KEYBOARD_POLLS = 25;
+const KEYBOARD_POLL_MS = 200;
+
+// The soft keyboard is a window of the current input method's bundle, listed only while it is shown.
+async function keyboardShown(ctx: AccessibilityExtensionContext): Promise<boolean> {
+  const ime = inputMethod.getCurrentInputMethod().name;
+  for (const w of await ctx.getWindows()) {
+    try {
+      const root: AccessibilityElement = await w.attributeValue('rootElement');
+      if ((await readString(root.attributeValue('bundleName'))) === ime) {
+        return true;
+      }
+    } catch (e) {
+      // A window that refuses the connection (9300000) is not the keyboard: the keyboard's window answers.
+    }
+  }
+  return false;
+}
+
+// The agent types with setText and never uses the soft keyboard, but a tap on a text field brings it up over the
+// lower part of the app, where it takes the next touch. Back hides it without navigating; it is sent only while the
+// keyboard is shown, and the wait lasts until its window is gone, so a second Back never lands on the app. false if
+// the keyboard is still up afterwards.
+export async function hideKeyboard(ctx: AccessibilityExtensionContext): Promise<boolean> {
+  if (!(await keyboardShown(ctx))) {
+    return true;
+  }
+  await globalAction(ctx, 'back');
+  for (let i = 0; i < KEYBOARD_POLLS; i++) {
+    await sleep(KEYBOARD_POLL_MS);
+    if (!(await keyboardShown(ctx))) {
+      return true;
+    }
+  }
+  return false;
 }
 
 // The visible element with this accessibility id in the live tree under `root`, or undefined. Element attributes
