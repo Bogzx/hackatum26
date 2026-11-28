@@ -96,9 +96,8 @@ export interface TaskDone {
   history: StepRecord[];
 }
 
-// agent_gave_up: the planner chose `fail`. observe_failed: the screen could not be read (OBSERVE_ATTEMPTS reads in
-// a row timed out, or two failed otherwise). invalid_actions: three invalid actions in a row. apps_unavailable: the
-// installed apps could not be listed.
+// agent_gave_up: the planner chose `fail`. observe_failed: OBSERVE_ATTEMPTS screen reads in a row failed.
+// invalid_actions: three invalid actions in a row. apps_unavailable: the installed apps could not be listed.
 export type TaskFailCause = 'agent_gave_up' | 'observe_failed' | 'invalid_actions' | 'apps_unavailable';
 
 export interface TaskFailed {

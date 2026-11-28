@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_THOUGHT_NOTE, OBSERVE_ATTEMPTS } from '../src/agent';
+import { MAX_THOUGHT_NOTE } from '../src/agent';
 import { PlanRequest } from '../src/wire';
 import { act, BANK, byHint, byText, CHAT, err, invoiceHandles, world } from './support/world';
 
@@ -73,27 +73,16 @@ describe('runTask stops for the right reason', () => {
     expect(r.kind === 'planner_error' && r.code).toBe('unavailable');
   });
 
-  it('a screen read that fails for a reason other than a timeout is retried once; two in a row fail the task', async () => {
-    const once = world([done]);
-    once.reader.failNextObserves(1, 'no_window');
-    expect((await once.run('x')).kind).toBe('done');
-    const twice = world([done]);
-    twice.reader.failNextObserves(2, 'no_window');
-    const r = await twice.run('x');
-    expect(r.kind === 'failed' && r.cause).toBe('observe_failed');
-    expect(twice.planner.sent.length).toBe(0);
-  });
-
-  it('an app still starting up does not fail the task: timed-out screen reads are retried until it answers', async () => {
+  it('an app whose window is still coming up does not fail the task: a timeout, then no window, then the screen', async () => {
     const w = world([done]);
-    w.reader.failNextObserves(OBSERVE_ATTEMPTS - 1, 'timeout');
+    w.reader.failNextObserves(['timeout', 'no_window', 'no_window']);
     expect((await w.run('x')).kind).toBe('done');
     expect(w.planner.sent.length).toBe(1);
   });
 
-  it('a screen that never answers fails the task as observe_failed after the last timed-out read; nothing reaches the cloud', async () => {
+  it('a screen that never answers fails the task as observe_failed after the last failed read; nothing reaches the cloud', async () => {
     const w = world([done]);
-    w.reader.failNextObserves(OBSERVE_ATTEMPTS, 'timeout');
+    w.reader.failNextObserves(['timeout', 'no_window', 'failed', 'timeout']);
     const r = await w.run('x');
     expect(r.kind === 'failed' && r.cause).toBe('observe_failed');
     expect(w.planner.sent.length).toBe(0);

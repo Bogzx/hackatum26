@@ -27,8 +27,7 @@ export class FakeScreenReader implements ScreenReader, ActionPerformer {
   private transitions: FakeTransition[];
   private echoes: FakeEcho[];
   private state: string;
-  private failing: number = 0;
-  private failCode: ObserveErrorCode = 'timeout';
+  private failing: ObserveErrorCode[] = [];
   private typed: Map<string, string> = new Map<string, string>();
 
   constructor(screens: Map<string, RawScreen>, start: string, transitions: FakeTransition[], echoes: FakeEcho[] = []) {
@@ -50,10 +49,9 @@ export class FakeScreenReader implements ScreenReader, ActionPerformer {
     return true;
   }
 
-  // The next n observe() calls fail with this code.
-  failNextObserves(n: number, code: ObserveErrorCode): void {
-    this.failing = n;
-    this.failCode = code;
+  // The next observe() calls fail with these codes, in order.
+  failNextObserves(codes: ObserveErrorCode[]): void {
+    this.failing = codes.slice();
   }
 
   // What was typed into a node of a screen, or '' when nothing was.
@@ -62,9 +60,9 @@ export class FakeScreenReader implements ScreenReader, ActionPerformer {
   }
 
   async observe(): Promise<ObserveResult> {
-    if (this.failing > 0) {
-      this.failing--;
-      const err: ObserveError = { kind: 'error', code: this.failCode, message: 'fake observe ' + this.failCode };
+    const failCode = this.failing.shift();
+    if (failCode !== undefined) {
+      const err: ObserveError = { kind: 'error', code: failCode, message: 'fake observe ' + failCode };
       return err;
     }
     const screen = this.screens.get(this.state);
