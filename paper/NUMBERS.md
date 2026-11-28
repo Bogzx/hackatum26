@@ -552,3 +552,16 @@ From `ml/model/E6.md` (Sizes paragraph): the prior v1 table's values as int8 are
 | Number | Value | Source | In the paper |
 |---|---|---|---|
 | E6 prior v1: values as int8 (word list not counted) | 17,457 bytes | `ml/model/E6.md` Sizes | figure 4 caption |
+
+## Three ways to about 100 KB (figure 15)
+
+From `ml/bakeoff/LEADERBOARD.md` (D1 held-out reference, newmean-pii nano, trees rows; sizes are the rounded KB/MB printed there, so the byte values are that rounding) and the E9 frontier points already listed under figure 10. Dev sets only: held-out-family AUC pooled over the five held-out families; realdev values leaked of 63 excluding clock times at floor + 17 harmless words, with the threshold set on realdev; one seed per system. The frozen set is not scored here. BX (PR 440) and E6's held-out AUC are not in a committed file yet and are left out. Made by `paper/data/make_smallrev.py`. Rows proposed by tpl-health for r5-arch to adopt or reword.
+
+| Number | Value | Source | In the paper |
+|---|---|---|---|
+| D1 reference: file bytes (rounded, .onnx); held-out AUC; realdev leaked | 7,460,000; 0.9571; 2/63 | `ml/bakeoff/LEADERBOARD.md` (see `paper/data/smallrev.csv`) | figure 15 |
+| newmean nano: file bytes (rounded, q4 .onnx); held-out AUC; realdev leaked | 2,600,000; 0.8064; 2/63 | `ml/bakeoff/LEADERBOARD.md` (see `paper/data/smallrev.csv`) | figure 15 |
+| s100pc: file bytes (rounded, .bfgb); held-out AUC; realdev leaked | 99,900; 0.9685; 0/63 | `ml/bakeoff/LEADERBOARD.md` (see `paper/data/smallrev.csv`) | figure 15 |
+| s100nopi: file bytes (rounded, .bfgb); held-out AUC; realdev leaked | 99,800; 0.9738; 1/63 | `ml/bakeoff/LEADERBOARD.md` (see `paper/data/smallrev.csv`) | figure 15 |
+| t100b: file bytes (rounded, .bfgb + prior); held-out AUC; realdev leaked | 432,600; 0.9759; 0/63 | `ml/bakeoff/LEADERBOARD.md` (see `paper/data/smallrev.csv`) | figure 15 |
+| s50nopi: file bytes (rounded, .bfgb); held-out AUC; realdev leaked | 49,900; 0.9676; 1/63 | `ml/bakeoff/LEADERBOARD.md` (see `paper/data/smallrev.csv`) | figure 15 |

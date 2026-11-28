@@ -1,0 +1,21 @@
+# Command: python3 paper/data/make_smallrev.py
+# Sources: ml/bakeoff/LEADERBOARD.md and ml/model/py/size/results/pareto.csv (E9 frontier, pareto=*)
+# ho_auc = held-out-family AUC pooled over the five held-out families; rd_leaked = realdev values leaked of 63,
+# excluding clock times, at floor + 17 harmless words. Dev sets; threshold set on realdev; one seed.
+family,name,file_kind,bytes,size_basis,ho_auc,rd_leaked,source
+D1,D1 reference,.onnx,7460000,rounded in LEADERBOARD.md,0.9571,2,"ml/bakeoff/LEADERBOARD.md row ""D1 held-out reference (data-v13 without the five)"""
+newmean,newmean nano,q4 .onnx,2600000,rounded in LEADERBOARD.md,0.8064,2,"ml/bakeoff/LEADERBOARD.md row ""newmean-pii nano (screen)"""
+trees,s100pc,.bfgb,99900,rounded in LEADERBOARD.md,0.9685,0,"ml/bakeoff/LEADERBOARD.md row ""trees s100pc (GBDT, today's PiiCandidate fields)"""
+trees,s100nopi,.bfgb,99800,rounded in LEADERBOARD.md,0.9738,1,"ml/bakeoff/LEADERBOARD.md row ""trees s100nopi (GBDT)"""
+trees,t100b,.bfgb + prior,432600,rounded in LEADERBOARD.md,0.9759,0,"ml/bakeoff/LEADERBOARD.md row ""trees t100b (GBDT + name prior)"""
+trees,s50nopi,.bfgb,49900,rounded in LEADERBOARD.md,0.9676,1,"ml/bakeoff/LEADERBOARD.md row ""trees s50nopi (GBDT)"""
+E9,d1.fp16,BFW1,3705504,exact file bytes,0.955,1,ml/model/py/size/results/pareto.csv row d1.fp16
+E9,d1.q8,BFW1,1887604,exact file bytes,0.955,1,ml/model/py/size/results/pareto.csv row d1.q8
+E9,d1.q4+q8,BFW1,1363292,exact file bytes,0.955,1,ml/model/py/size/results/pareto.csv row d1.q4+q8
+E9,d1.q4,BFW1,965820,exact file bytes,0.955,1,ml/model/py/size/results/pareto.csv row d1.q4
+E9,d1.t,BFW1,412792,exact file bytes,0.894,2,ml/model/py/size/results/pareto.csv row d1.t
+E9,s64.q4,BFW1,134636,exact file bytes,0.952,2,ml/model/py/size/results/pareto.csv row s64.q4
+E9,s32-nokd.q4+q8,BFW1,105988,exact file bytes,0.946,0,ml/model/py/size/results/pareto.csv row s32-nokd.q4+q8
+E9,s32.q4+q8,BFW1,105988,exact file bytes,0.947,1,ml/model/py/size/results/pareto.csv row s32.q4+q8
+E9,s32-nokd.q4,BFW1,92632,exact file bytes,0.945,0,ml/model/py/size/results/pareto.csv row s32-nokd.q4
+E9,s32.q4,BFW1,92632,exact file bytes,0.947,1,ml/model/py/size/results/pareto.csv row s32.q4
