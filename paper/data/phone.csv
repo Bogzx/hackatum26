@@ -1,0 +1,7 @@
+panel,label,low,high,unit,source
+screen,14,125,125,ms,e3-phone.md row 6 (emulator; extension)
+screen,26,230,248,ms,e3-phone.md row 6 (emulator; extension)
+screen,48,431,476,ms,e3-phone.md row 6 (emulator; extension)
+memory,Idle,29.2,29.2,MB,e3-phone.md row 12 (emulator; extension)
+memory,Detector loaded,83.0,83.0,MB,e3-phone.md row 12 (emulator; extension)
+file,Unfactorized detector,7.44,7.44,MB,e3-phone.md row 1 (7439536 bytes)
