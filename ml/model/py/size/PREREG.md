@@ -30,8 +30,15 @@ run id: `s32-s2.q4`
 model file: `ml/model/py/size/prereg/model.bfw` (92,632 bytes)
 model sha256: `b1c17fcdcb8f8294e196975c6a8101cfa464e508c23d8b854bb876701242c6e2`
 
-Dev rows of this file at core `f1b50e2`: `results/seeds.csv`, point `s32.q4`, seed 2. The freeze commit and the two
-thresholds are added when the freeze commit exists.
+Dev rows of this file at core `f1b50e2`: `results/seeds.csv`, point `s32.q4`, seed 2.
+
+freeze commit: `5fd5a8476e76f70a8775f3eb2869878ca70e232f` (origin/main 2026-11-28 23:59, sent by orch2 at 00:00)
+
+Thresholds on realdev at the freeze commit (444 candidates, pred file sha256
+`9642c2135af76ee2527a5874aee6eaa9df1c4351c66e2d8325079db539cd3b94`), full precision, from `rd-threshold-cli.ts`:
+- floor + 0 (budget 51 harmless hidden): `0.9951185266429342`. Leaks 21/76 all types, 3/63 without clock-time-only
+  spans. The floor alone leaks the same 21/76, so at this budget the model adds nothing on realdev.
+- floor + 17 (budget 68): `0.020867286172992622`. Leaks 20/76 all types, 2/63 without clock-time-only spans.
 <!-- candidate:end -->
 
 ## Recipe (masker)

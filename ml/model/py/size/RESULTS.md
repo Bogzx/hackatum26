@@ -4,6 +4,29 @@ Compression sweep of today's reviewer (D1, 4 layers x 128, pii-encode-v3) and a 
 points. Run on 2026-11-28 (EET). Selection data only: the generated dev split, devpairs-v2 and realdev. The frozen
 test set and `eval/pairs` were not read.
 
+## What the sweep says
+
+All dev numbers below are scored at core `f1b50e2` (the encodings the models were trained on). The floor has moved
+since: at the freeze commit `5fd5a84` it leaks 21/76 realdev values (3/63 without clock-time-only spans) with 51/571
+harmless hidden, so the leak columns here are not comparable with that. `PREREG.md` has the numbers at the freeze commit.
+
+- Post-training int4 on the embedding and int8 elsewhere cost D1 nothing measurable (7.4 MB fp32 to 1.36 MB, AUC .955
+  both). Full int4 gives 966 kB with node accuracy 97.0 and AUC .955.
+- Small students: s64 at int4 is 135 kB (node 96.7, AUC .952), s32 is 93 kB, within about 0.3 to 1 AUC point of D1.
+  Quantisation-aware training takes s64 to 64 kB (node 95.7, AUC .952) and s32 to 45 kB (node 96.9, AUC .943).
+- A vocabulary of 1024 at D1 shape loses about 2.4 AUC points. s16v1k at int4 is 14.6 kB (AUC .888, 3/63 leaked,
+  0.5 ms per screen). s32v1k (node 89) is worse than the smaller s16v1k (94.7); one seed each, not explained.
+- Post-training ternary hurts D1 (AUC .894); ternary with QAT recovers it (.951).
+- Distillation: over seeds 0 to 2, s32 with the teacher has mean held-out AUC .9445 and node 95.1; without it .9415 and
+  95.5. No clear difference.
+- Realdev leak counts swing between 0 and 3 across seeds of the same recipe, so they cannot rank points.
+- Magnitude pruning at 50, 75 and 90 percent (per matrix) keeps AUC .955, .953, .937. Sizes stay large because the
+  weights are stored dense.
+- The D1 int4 QAT point was dropped on purpose (its slot went to the seeds). No E6 checkpoints were given, so there are
+  no E6 points.
+- `npm run ci` in `ml/model/js` fails at typecheck in `src/rd-threshold-cli.ts` (not touched here); the size tests pass.
+- The pre-registered pick (rule, candidate and thresholds) is in `PREREG.md`.
+
 ## Results
 
 <!-- table:begin -->
@@ -13,11 +36,14 @@ test set and `eval/pairs` were not read.
 | d1.fp16 | fp16 | 3,705,504 | 1,850,114 | 96.7 [95.7, 97.6] | 0.955 | 1/63 / 1/76 | 1/7 / 105/571 | 0.00432537030428648 | 2/63 / 2/76, 90/571 | 461.4 |  |
 | v4096.fp16 | fp16 | 2,656,928 | 1,325,826 | 96.6 [95.6, 97.5] | 0.958 | 1/63 / 1/76 | 0/7 / 105/571 | 0.00812498852610588 | 2/63 / 2/76, 95/571 | 461.0 |  |
 | e32.fp16 | fp16 | 2,140,896 | 1,067,778 | 96.9 [96.0, 97.8] | 0.953 | 2/63 / 2/76 | 1/7 / 105/571 | 0.0033678850159049034 | 2/63 / 2/76, 91/571 | 470.0 |  |
+| p50.s16 | pruned, fp16 | 2,100,644 | 1,850,114 | 96.3 [95.1, 97.2] | 0.955 | 1/63 / 1/76 | 1/7 / 105/571 | 0.0025295563973486423 | 2/63 / 2/76, 92/571 | 461.4 |  |
 | d1.q8 | int8 | 1,887,604 | 1,850,114 | 96.7 [95.7, 97.6] | 0.955 | 1/63 / 1/76 | 1/7 / 105/571 | 0.00474384892731905 | 2/63 / 2/76, 90/571 | 461.4 |  |
 | e16.fp16 | fp16 | 1,874,652 | 934,658 | 96.9 [96.0, 97.7] | 0.957 | 2/63 / 2/76 | 1/7 / 105/571 | 0.01075764000415802 | 2/63 / 2/76, 95/571 | 470.0 |  |
 | v1024.fp16 | fp16 | 1,870,476 | 932,610 | 95.3 [94.1, 96.4] | 0.931 | 2/63 / 2/76 | 1/7 / 105/571 | 0.017276473343372345 | 2/63 / 2/76, 97/571 | 464.0 |  |
 | d1.q4+q8 | int4 embedding, int8 rest | 1,363,292 | 1,850,114 | 96.9 [96.0, 97.7] | 0.955 | 1/63 / 1/76 | 1/7 / 105/571 | 0.003193650394678116 | 2/63 / 2/76, 90/571 | 461.4 |  |
 | v4096.q8 | int8 | 1,355,096 | 1,325,826 | 96.6 [95.6, 97.5] | 0.958 | 1/63 / 1/76 | 0/7 / 105/571 | 0.008732406422495842 | 2/63 / 2/76, 95/571 | 461.0 |  |
+| p50.s8 | pruned, int8 | 1,200,376 | 1,850,114 | 96.3 [95.1, 97.2] | 0.955 | 1/63 / 1/76 | 1/7 / 105/571 | 0.0025180650409311056 | 2/63 / 2/76, 92/571 | 461.4 |  |
+| p75.s16 | pruned, fp16 | 1,182,980 | 1,850,114 | 96.4 [95.3, 97.4] | 0.953 | 2/63 / 2/76 | 1/7 / 105/571 | 0.007572093512862921 | 2/63 / 2/76, 95/571 | 461.4 |  |
 | e32.q8 | int8 | 1,105,560 | 1,067,778 | 96.9 [96.0, 97.8] | 0.953 | 2/63 / 2/76 | 1/7 / 105/571 | 0.003123954404145479 | 2/63 / 2/76, 91/571 | 470.0 |  |
 | v4096.q4+q8 | int4 embedding, int8 rest | 1,092,940 | 1,325,826 | 96.8 [95.8, 97.7] | 0.959 | 1/63 / 1/76 | 0/7 / 105/571 | 0.015139022842049599 | 3/63 / 3/76, 95/571 | 461.0 | * |
 | d1.t+q8 | ternary embedding, int8 rest | 1,048,700 | 1,850,114 | 95.6 [94.3, 96.8] | 0.935 | 2/63 / 2/76 | 1/7 / 105/571 | 0.09857485443353653 | 2/63 / 2/76, 96/571 | 461.4 |  |
@@ -27,11 +53,14 @@ test set and `eval/pairs` were not read.
 | v1024.q8 | int8 | 955,712 | 932,610 | 95.3 [94.1, 96.4] | 0.931 | 2/63 / 2/76 | 1/7 / 105/571 | 0.01684332638978958 | 2/63 / 2/76, 97/571 | 464.0 |  |
 | e16.q4+q8 | int4 embedding, int8 rest | 906,896 | 934,658 | 97.0 [96.1, 97.9] | 0.957 | 2/63 / 2/76 | 1/7 / 105/571 | 0.017698507755994797 | 2/63 / 2/76, 95/571 | 470.0 |  |
 | v1024.q4+q8 | int4 embedding, int8 rest | 890,180 | 932,610 | 94.9 [93.7, 96.1] | 0.931 | 2/63 / 2/76 | 1/7 / 105/571 | 0.011912856251001358 | 2/63 / 2/76, 96/571 | 464.0 |  |
+| p75.s8 | pruned, int8 | 741,532 | 1,850,114 | 96.4 [95.3, 97.4] | 0.953 | 2/63 / 2/76 | 1/7 / 105/571 | 0.008863484486937523 | 2/63 / 2/76, 95/571 | 461.4 |  |
 | v4096.q4 | int4 | 695,484 | 1,325,826 | 96.7 [95.8, 97.6] | 0.958 | 2/63 / 2/76 | 1/7 / 105/571 | 0.016153205186128616 | 3/63 / 3/76, 95/571 | 461.0 | * |
+| p90.s16 | pruned, fp16 | 632,404 | 1,850,114 | 97.0 [96.1, 97.9] | 0.937 | 3/63 / 3/76 | 2/7 / 105/571 | 0.049337323755025864 | 3/63 / 3/76, 94/571 | 461.4 |  |
 | e32.q4 | int4 | 574,988 | 1,067,778 | 97.0 [96.1, 97.9] | 0.952 | 2/63 / 2/76 | 1/7 / 105/571 | 0.004287656396627426 | 2/63 / 2/76, 91/571 | 470.0 |  |
 | e16.q4 | int4 | 508,424 | 934,658 | 97.1 [96.3, 97.9] | 0.957 | 2/63 / 2/76 | 1/7 / 105/571 | 0.008824536576867104 | 2/63 / 2/76, 94/571 | 470.0 | * |
 | v1024.q4 | int4 | 492,728 | 932,610 | 95.2 [94.0, 96.3] | 0.931 | 2/63 / 2/76 | 1/7 / 105/571 | 0.005988461896777153 | 2/63 / 2/76, 95/571 | 464.0 |  |
 | s64.fp16 | fp16 | 477,520 | 237,314 | 96.6 [95.7, 97.5] | 0.952 | 2/63 / 2/76 | 1/7 / 105/571 | 0.004213352221995592 | 3/63 / 3/76, 94/571 | 52.0 |  |
+| p90.s8 | pruned, int8 | 466,276 | 1,850,114 | 97.0 [96.1, 97.9] | 0.937 | 3/63 / 3/76 | 2/7 / 105/571 | 0.04998266324400902 | 3/63 / 3/76, 93/571 | 461.4 | * |
 | d1-t.qat | ternary, trained for it | 412,792 | 1,850,114 | 96.0 [94.9, 97.1] | 0.951 | 2/63 / 2/76 | 1/7 / 105/571 | 0.0012413740623742342 | 2/63 / 2/76, 92/571 | 461.4 |  |
 | d1.t | ternary | 412,792 | 1,850,114 | 97.1 [96.2, 98.0] | 0.894 | 2/63 / 2/76 | 1/7 / 105/571 | 0.2724299132823944 | 3/63 / 3/76, 94/571 | 461.4 | * |
 | s32-nokd.fp16 | fp16 | 319,976 | 158,594 | 96.0 [94.9, 97.1] | 0.946 | 0/63 / 0/76 | 0/7 / 105/571 | 0.11974313110113144 | 0/63 / 0/76, 96/571 | 18.0 |  |
@@ -86,10 +115,10 @@ The smallest students, trained again with other seeds (same data and recipe). Th
 | s32-nokd.q4 | 0, 1, 2 | 0.9415 (0.9449, 0.9434, 0.9363) | 95.5 (95.9, 95.8, 94.8) | 0, 2, 3 |
 | s32-nokd.q4+q8 | 0, 1, 2 | 0.9427 (0.9456, 0.9440, 0.9384) | 95.4 (95.8, 95.4, 95.0) | 0, 2, 3 |
 | s32-nokd.q8 | 0, 1, 2 | 0.9434 (0.9460, 0.9432, 0.9410) | 95.6 (96.0, 95.3, 95.5) | 0, 3, 3 |
-| s32.fp16 | 0, 1 | 0.9458 (0.9469, 0.9448) | 95.6 (96.3, 94.9) | 2, 3 |
+| s32.fp16 | 0, 1, 2 | 0.9454 (0.9469, 0.9448, 0.9445) | 95.3 (96.3, 94.9, 94.7) | 2, 3, 2 |
 | s32.q4 | 0, 1, 2 | 0.9445 (0.9471, 0.9410, 0.9455) | 95.1 (95.4, 95.0, 94.9) | 1, 2, 2 |
-| s32.q4+q8 | 0, 1 | 0.9443 (0.9474, 0.9411) | 95.4 (95.5, 95.4) | 1, 2 |
-| s32.q8 | 0, 1 | 0.9458 (0.9468, 0.9448) | 95.4 (96.0, 94.8) | 2, 3 |
+| s32.q4+q8 | 0, 1, 2 | 0.9448 (0.9474, 0.9411, 0.9458) | 95.1 (95.5, 95.4, 94.5) | 1, 2, 2 |
+| s32.q8 | 0, 1, 2 | 0.9454 (0.9468, 0.9448, 0.9446) | 95.2 (96.0, 94.8, 94.7) | 2, 3, 2 |
 <!-- seeds:end -->
 
 ## Plain-code runner
@@ -98,7 +127,7 @@ The smallest students, trained again with other seeds (same data and recipe). Th
 dependency, no platform import. It has not been run on a phone or compiled as ArkTS.
 
 <!-- runner:begin -->
-Equality with PyTorch (same file, float32 on the CPU), 64 weight files, 200 or 1000 devpairs candidates each (200 for the 128-wide models): largest |difference| in P(personal) 2.4e-06. The committed test allows 1e-5.
+Equality with PyTorch (same file, float32 on the CPU), 73 weight files, 200 or 1000 devpairs candidates each (200 for the 128-wide models): largest |difference| in P(personal) 2.4e-06. The committed test allows 1e-5.
 
 Node v24.20.0 on dev1 (16 cores, one thread used), the 30 realdev screens that have candidates (17.6 per screen on average), three passes after a warm-up:
 
