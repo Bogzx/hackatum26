@@ -33,7 +33,7 @@ export interface ScreenAccess {
 export interface Device {
   // The context the models and the screen capture load from (the entry module's resources).
   context(): common.Context;
-  screenAccess(): ScreenAccess;
+  screenAccess(words: CommonWords): ScreenAccess;
   foreground(): ForegroundSwitch;
 }
 
@@ -48,10 +48,10 @@ export class A11yDevice implements Device {
     return this.ctx;
   }
 
-  screenAccess(): ScreenAccess {
+  screenAccess(words: CommonWords): ScreenAccess {
     const cache = new ScreenCache();
     const access: ScreenAccess = {
-      screen: new A11yScreenReader(this.ctx, cache, AGENT_BUNDLE),
+      screen: new A11yScreenReader(this.ctx, cache, AGENT_BUNDLE, words),
       performer: new A11yActionPerformer(this.ctx, cache),
       apps: new LauncherAppCatalog(this.ctx, AGENT_BUNDLE),
     };
@@ -93,7 +93,7 @@ export function gatewayUrl(gateway: string): string {
 }
 
 export function compose(device: Device, gateway: string, user: UserChannel, words: CommonWords): AgentDeps {
-  const access = device.screenAccess();
+  const access = device.screenAccess(words);
   const deps: AgentDeps = {
     screen: access.screen,
     performer: access.performer,

@@ -1,5 +1,7 @@
 import { AccessibilityElement, AccessibilityExtensionContext } from '@kit.AccessibilityKit';
-import { NO_PARENT, ObserveError, ObserveErrorCode, ObserveResult, RawNode, RawScreen, ScreenReader } from 'blindfold_core';
+import {
+  CommonWords, NO_PARENT, ObserveError, ObserveErrorCode, ObserveResult, RawNode, RawScreen, ScreenReader, withKeyHints
+} from 'blindfold_core';
 import { activeRoot, errorText, readBool, readBounds, readChildren, readNumber, readString, sleep } from './A11yRead';
 import { ScreenCache } from './ScreenCache';
 
@@ -63,6 +65,20 @@ class Snapshot {
 
 type ReadResult = Snapshot | ObserveError;
 
+// The developer keys of the controls that may be icon-only (clickable, no text or hint of their own), for core's
+// withKeyHints. Read once per observation, from the screen that is published.
+async function iconKeys(s: Snapshot): Promise<Map<number, string>> {
+  const ids = s.nodes.filter((n: RawNode) => n.text === '' && n.hint === '' && n.flags.indexOf('clickable') >= 0 &&
+    s.elements.has(n.id)).map((n: RawNode) => n.id);
+  const values = await Promise.all<string>(ids.map((id: number) =>
+    readString((s.elements.get(id) as AccessibilityElement).attributeValue('inspectorKey'))));
+  const keys = new Map<number, string>();
+  for (let i = 0; i < ids.length; i++) {
+    keys.set(ids[i], values[i]);
+  }
+  return keys;
+}
+
 function observeError(code: ObserveErrorCode, message: string): ObserveError {
   const e: ObserveError = { kind: 'error', code: code, message: message };
   return e;
@@ -74,11 +90,13 @@ export class A11yScreenReader implements ScreenReader {
   private ctx: AccessibilityExtensionContext;
   private cache: ScreenCache;
   private ownBundle: string;
+  private words: CommonWords;
 
-  constructor(ctx: AccessibilityExtensionContext, cache: ScreenCache, ownBundle: string) {
+  constructor(ctx: AccessibilityExtensionContext, cache: ScreenCache, ownBundle: string, words: CommonWords) {
     this.ctx = ctx;
     this.cache = cache;
     this.ownBundle = ownBundle;
+    this.words = words;
   }
 
   async observe(): Promise<ObserveResult> {
@@ -119,11 +137,12 @@ export class A11yScreenReader implements ScreenReader {
       }
     }
     const s = last as Snapshot;
-    const screenBounds = s.nodes.length > 0 ? s.nodes[0].bounds : [];
-    if (!this.cache.publish(generation, s.app, s.nodes, s.elements, s.componentIds, screenBounds)) {
+    const nodes = withKeyHints(s.nodes, await iconKeys(s), this.words);
+    const screenBounds = nodes.length > 0 ? nodes[0].bounds : [];
+    if (!this.cache.publish(generation, s.app, nodes, s.elements, s.componentIds, screenBounds)) {
       return observeError('timeout', 'a newer observation replaced this one');
     }
-    const screen: RawScreen = { kind: 'ok', app: s.app, nodes: s.nodes };
+    const screen: RawScreen = { kind: 'ok', app: s.app, nodes: nodes };
     return screen;
   }
 

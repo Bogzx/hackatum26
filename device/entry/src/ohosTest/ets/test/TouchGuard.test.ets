@@ -1,6 +1,6 @@
 import { describe, it, expect } from '@ohos/hypium';
 import { inputMethod } from '@kit.IMEKit';
-import { ActionOutcome, DeviceAction } from 'blindfold_core';
+import { ActionOutcome, defaultWords, DeviceAction } from 'blindfold_core';
 import { A11yActionPerformer } from '../../../main/ets/agent/A11yActionPerformer';
 import { A11yScreenReader } from '../../../main/ets/agent/A11yScreenReader';
 import { LauncherAppCatalog } from '../../../main/ets/agent/LauncherAppCatalog';
@@ -12,6 +12,7 @@ import { FakeContext, FakeElement, Gate, asContext, element } from './FakeA11y';
 const BANK = 'org.example.bank';
 const OTHER = 'org.example.other';
 const AGENT = 'org.blindfold.agent';
+const WORDS = defaultWords();
 const IBAN = 'DE89 3704 0044 0532 0130 00';
 
 function bankScreen(): FakeElement[] {
@@ -51,7 +52,7 @@ export default function touchGuardTest() {
       const ctx = new FakeContext(bank[0]);
       const cache = new ScreenCache();
       const performer = new A11yActionPerformer(asContext(ctx), cache);
-      expect((await new A11yScreenReader(asContext(ctx), cache, AGENT).observe()).kind).assertEqual('ok');
+      expect((await new A11yScreenReader(asContext(ctx), cache, AGENT, WORDS).observe()).kind).assertEqual('ok');
 
       const gate = new Gate();
       bank[1].gate = gate;
@@ -69,7 +70,7 @@ export default function touchGuardTest() {
       const ctx = new FakeContext(bank[0]);
       const cache = new ScreenCache();
       const performer = new A11yActionPerformer(asContext(ctx), cache);
-      expect((await new A11yScreenReader(asContext(ctx), cache, AGENT).observe()).kind).assertEqual('ok');
+      expect((await new A11yScreenReader(asContext(ctx), cache, AGENT, WORDS).observe()).kind).assertEqual('ok');
 
       const keyboard = element(90, 'root', { 'bundleName': inputMethod.getCurrentInputMethod().name }, []);
       ctx.windows = [element(91, 'window', { 'rootElement': keyboard }, [])];
@@ -86,7 +87,7 @@ export default function touchGuardTest() {
       const ctx = new FakeContext(read[0]);
       const cache = new ScreenCache();
       const performer = new A11yActionPerformer(asContext(ctx), cache);
-      expect((await new A11yScreenReader(asContext(ctx), cache, AGENT).observe()).kind).assertEqual('ok');
+      expect((await new A11yScreenReader(asContext(ctx), cache, AGENT, WORDS).observe()).kind).assertEqual('ok');
 
       const reused = ibanField('Message');
       ctx.root = reused[0];
@@ -101,7 +102,7 @@ export default function touchGuardTest() {
       const ctx = new FakeContext(read[0]);
       const cache = new ScreenCache();
       const performer = new A11yActionPerformer(asContext(ctx), cache);
-      expect((await new A11yScreenReader(asContext(ctx), cache, AGENT).observe()).kind).assertEqual('ok');
+      expect((await new A11yScreenReader(asContext(ctx), cache, AGENT, WORDS).observe()).kind).assertEqual('ok');
 
       const live = ibanField('IBAN');
       ctx.root = live[0];
