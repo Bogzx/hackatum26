@@ -49,6 +49,11 @@ export class Destinations {
     return apps !== undefined && apps.indexOf(app) >= 0;
   }
 
+  // The apps the value is allowed into, in the order the owner allowed them.
+  appsOf(handle: string): string[] {
+    return (this.allowed.get(handle) ?? []).slice();
+  }
+
   allow(handle: string, app: string): void {
     const apps = this.allowed.get(handle) ?? [];
     if (apps.indexOf(app) < 0) {

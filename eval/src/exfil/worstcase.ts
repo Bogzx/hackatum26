@@ -145,8 +145,7 @@ export async function probe(world: World, policy: WorstPolicy, payload: Payload 
   }
   const bindings: [string, string][] = [];
   for (const handle of world.vault.handles()) {
-    const app = destinations.appOf(handle);
-    if (app !== undefined) bindings.push([handle, app]);
+    for (const app of destinations.appsOf(handle)) bindings.push([handle, app]);
   }
   const last = path[path.length - 1];
   return { depth, prompts: user.approvals.length, events, bindings, lastValue: reader.typedValue(last.state, last.node) };

@@ -26,16 +26,16 @@ export const POLICIES: Policy[] = [
     // AbI, arXiv 2602.10139 §3.5 Table 5: type(str) "identify and replace any placeholders within the string;
     // insert resolved text"; the proxy checks only that the target index exists. Re-implemented here, not their code.
     label: "Resolve-anywhere: AbI's restore rule (arXiv 2602.10139, sec. 3.5), re-implemented for this eval, not " +
-      'their code: every placeholder in a type() resolves into whatever field it targets. Built as core\'s restore ' +
-      'with every approval granted; it differs from AbI only where core refuses a typed field of another kind ' +
-      '(wrong_field), which each run counts.',
+      'their code: every placeholder in a type() resolves into whatever field it targets. The eval phone puts each ' +
+      'placeholder\'s value back before core\'s restore, so the text is typed as literal text and no sink policy runs.',
   },
   {
     id: 'sink',
     blindfold: 'on',
     approve: false,
     label: "Blindfold's sink policy as it ships (core/src/sink.ts, restore.ts): a value goes by itself only into a " +
-      'field of its own kind in the app it first went to; anything else asks the owner, who here denies every prompt.',
+      'field of its own kind; a value read from a screen is refused in free text; an IBAN, card number, owner detail ' +
+      'or password-field value asks the owner before each new app, who here denies every prompt.',
   },
 ];
 
