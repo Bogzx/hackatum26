@@ -67,6 +67,9 @@ def main(argv: list[str]) -> int:
     preds = {}
     times: list[float] = []
     for screen in screens:
+        if args.device == "cpu" or not preds:
+            # timing runs measure every screen from scratch: no memoised inputs (nor the warm-up's)
+            system.__dict__.pop("_cache", None)
         t0 = time.perf_counter()
         preds.update(system.score_screen(screen, args.context))
         times.append((time.perf_counter() - t0) * 1000)
@@ -87,6 +90,7 @@ def main(argv: list[str]) -> int:
         ms_per_screen_mean=round(statistics.fmean(times), 1),
         ms_per_screen_p50=round(statistics.median(times), 1),
         command="python -m baselines.run " + shlex.join(argv),
+        notes="" if args.device == "cpu" else "inputs memoised across screens: ms/screen is a lower bound",
     )
     path = write_run(args.out, name, node_ids, text_len, preds, meta)
     print(
