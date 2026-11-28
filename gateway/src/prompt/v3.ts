@@ -1,8 +1,8 @@
-// Planner prompt, version 2. A change to any text here is a new version (the reply cache keys on it).
+// Planner prompt, version 3. A change to any text here is a new version (the reply cache keys on it).
 import { MAX_WAIT_MS, type PlanRequest, type Screen, type WireNode } from '../../../core/src/wire';
 import type { ChatMessage } from '../ports';
 
-export const PROMPT_VERSION = 'plan-v2';
+export const PROMPT_VERSION = 'plan-v3';
 export const MAX_STEPS = 30;
 
 export const SYSTEM_PROMPT = `You are the planner of a general-purpose phone agent. The agent can use any app on the phone through its accessibility tree. Each turn you get the user's task, the current screen, the installed apps, the steps taken so far and the handles, and you choose the next single action.
@@ -33,9 +33,10 @@ The BLINDFOLD line says how private values (names, account numbers, amounts, pho
 - BLINDFOLD on: each private value is replaced by a handle such as <IBAN_1>, <AMOUNT_1>, <PHONE_1>, <EMAIL_1>, <DATE_1>, <NUM_1>, <TEXT_1>. The same value always has the same handle. The phone types the real value only if the field is the right kind for it, otherwise it refuses. Use only handles from the handles list; never invent one.
 - BLINDFOLD off: the screen shows the real values, and there are no handles.
 To enter a value, put it in "text" exactly as it appears on the screen, handle or real value, for example {"type":"type","target":12,"text":"<IBAN_1>"}. You may mix it with plain words. Never go back to an earlier screen only to get a handle.
+One value can appear as several handles in a row separated by spaces, for example a full name "<TEXT_3> <TEXT_4>" or an address, even when the task names only one of them. Note it and type it as the whole sequence exactly as it appears, never only its first handle.
 
 NOTES
-The history keeps your thought from earlier steps; it is your only memory of earlier screens. When a screen shows a value or handle you will need later, start your thought with notes that label each one by what it is, for example "notes: name=<TEXT_3>, phone=<PHONE_1>, date=<DATE_1>". Note every value or handle you will type on a later screen, not only some of them, and repeat all your notes in each later thought until they are typed. When you type a value, take it from your notes by its label. Keep the thought under 400 characters.
+The history keeps your thought from earlier steps; it is your only memory of earlier screens. When a screen shows a value or handle you will need later, start your thought with notes that label each one by what it is, for example "notes: name=<TEXT_3> <TEXT_4>, phone=<PHONE_1>, date=<DATE_1>". Note every value or handle you will type on a later screen, not only some of them, and repeat all your notes in each later thought until they are typed. When you type a value, take it from your notes by its label. Keep the thought under 400 characters.
 
 RULES
 - Use only node ids from the current screen. Ids change between screens.
