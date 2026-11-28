@@ -3,8 +3,8 @@
 # sign and install them on the machine the phone is plugged into, start a gateway and the UiTest runner there, and
 # check the lot.
 #
-#   scripts/phone-demo.sh deploy [--host H] [--serial S] [--port P] [--emulator] [--no-build]
-#                                [--planner script|deepseek] [--env-file F]
+#   scripts/phone-demo.sh deploy --env-file F [--host H] [--serial S] [--port P] [--emulator] [--no-build]
+#   scripts/phone-demo.sh deploy --planner script [--host H] [--serial S] [--port P] [--emulator] [--no-build]
 #   scripts/phone-demo.sh check  [--host H] [--serial S] [--port P]
 #   scripts/phone-demo.sh task   [--host H] [--serial S] [--port P] [--blindfold off] "<task>"
 #   scripts/phone-demo.sh stop   [--host H] [--serial S] [--port P]
@@ -15,9 +15,11 @@
 #   --host, copies the staged HAPs, this script, phone-runner.sh, gateway/ and core/src to H:~/blindfold-phone-demo
 #   and runs the rest there over ssh (no build on H). There: signs each HAP with `oniro-app sign --harmonyos` (needs
 #   that machine's `oniro-app auth` session; --emulator: the HAPs keep their emulator signature), installs them,
-#   records each install time, starts a gateway on 127.0.0.1:P (P default 8115; planner `script` replays golden path
-#   1, `deepseek` needs --env-file with DEEPSEEK_API_KEY), starts the runner (phone-runner.sh --source lookup
-#   --gateway-port P), then runs check.
+#   records each install time, starts a gateway on 127.0.0.1:P (P default 8115), starts the runner (phone-runner.sh
+#   --source lookup --gateway-port P), then runs check. The gateway's planner is DeepSeek, so a judge's own task works:
+#   the key comes from --env-file F (DEEPSEEK_API_KEY, on the phone's machine with --host; never printed), and so do
+#   the spend cap (SPEND_CAP_USD, else the gateway's default) and its ledger in that machine's
+#   dist/phone-demo-state/gateway-data. `--planner script` replays golden path 1 with no model and no key instead.
 # check: changes nothing. One line per check, then the exit code of the first failed one:
 #   10 phone not reachable, 11 a HAP is missing or not the deployed build, 12 runner not running or not ready,
 #   13 the phone's port P is not forwarded, 14 gateway not healthy on P, 15 screen locked, 16 no DEEPSEEK key for the
@@ -49,7 +51,7 @@ ACTION=${1:-}
 case "$ACTION" in deploy|check|task|stop|up) ;; *) die 2 "usage: $0 deploy|check|task|stop [--host H] [--serial S] [--port P] (see the header)" ;; esac
 shift
 ARGS=("$@")
-HOST="" SERIAL=${ONIRO_DEVICE_SERIAL:-} PORT=8115 EMULATOR=0 BUILD=1 PLANNER=script ENV_FILE="" BLINDFOLD=on TASK=""
+HOST="" SERIAL=${ONIRO_DEVICE_SERIAL:-} PORT=8115 EMULATOR=0 BUILD=1 PLANNER=deepseek ENV_FILE="" BLINDFOLD=on TASK=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --host) HOST=${2:?--host needs a machine}; shift 2 ;;
@@ -68,7 +70,12 @@ done
 case "$PLANNER" in script|deepseek) ;; *) die 2 "--planner is script or deepseek, not $PLANNER" ;; esac
 case "$BLINDFOLD" in on|off) ;; *) die 2 "--blindfold is on or off, not $BLINDFOLD" ;; esac
 [ "$ACTION" != task ] || [ -n "$TASK" ] || die 2 "task needs the task text"
-[ "$PLANNER" = script ] || [ -n "$ENV_FILE" ] || die 2 "--planner deepseek needs --env-file with DEEPSEEK_API_KEY"
+if [ "$ACTION" = deploy ] || [ "$ACTION" = up ]; then
+  [ "$PLANNER" = script ] || [ -n "$ENV_FILE" ] ||
+    die 2 "deploy runs DeepSeek: pass --env-file F with DEEPSEEK_API_KEY (or --planner script for no model)"
+fi
+# Whether env file $1 sets DEEPSEEK_API_KEY (the value is never read into this script).
+KEY_LINE='^[[:space:]]*DEEPSEEK_API_KEY[[:space:]]*=[[:space:]]*[^[:space:]]'
 
 bundle_of() {
   case "$1" in
@@ -159,6 +166,11 @@ remote() {
 
 if [ -n "$HOST" ] && [ "$ACTION" != up ]; then
   if [ "$ACTION" = deploy ]; then
+    if [ "$PLANNER" = deepseek ]; then
+      # shellcheck disable=SC2029  # the file name is quoted for the remote shell
+      ssh "$HOST" "grep -Eq '$KEY_LINE' $(printf '%q' "$ENV_FILE")" ||
+        die 2 "no DEEPSEEK_API_KEY in $HOST:$ENV_FILE"
+    fi
     if [ "$BUILD" = 1 ]; then build; fi
     stage "$([ "$EMULATOR" = 1 ] && echo emulator || echo phone)"
     push
@@ -180,6 +192,9 @@ if [ -n "$HOST" ] && [ "$ACTION" != up ]; then
   exit "$status"
 fi
 
+if [ "$PLANNER" = deepseek ] && { [ "$ACTION" = deploy ] || [ "$ACTION" = up ]; }; then
+  grep -Eq "$KEY_LINE" "$ENV_FILE" 2>/dev/null || die 2 "no DEEPSEEK_API_KEY in $ENV_FILE"
+fi
 if [ "$ACTION" = deploy ]; then
   if [ "$BUILD" = 1 ]; then build; fi
   stage "$([ "$EMULATOR" = 1 ] && echo emulator || echo phone)"
@@ -278,7 +293,7 @@ check() {
     local planner=${line%% *} rest=${line#* }
     local key=no envfile
     envfile=$(sed -n 's/^env_file=//p' "$STATE/gateway.env" 2>/dev/null || true)
-    if [ -n "$envfile" ] && grep -Eq '^[[:space:]]*DEEPSEEK_API_KEY[[:space:]]*=[[:space:]]*[^[:space:]]' "$envfile"; then
+    if [ -n "$envfile" ] && grep -Eq "$KEY_LINE" "$envfile"; then
       key=yes
     fi
     if [ "$planner" = deepseek ] && [ "$key" = no ]; then
