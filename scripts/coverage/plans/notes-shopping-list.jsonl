@@ -1,4 +1,4 @@
 {"thought": "open Notepad", "action": {"type": "open_app", "app": "com.ohos.note"}}
 {"thought": "the icon at the top right starts a new note", "action": {"type": "tap", "target": 13}}
-{"thought": "type the list into the editor", "action": {"type": "type", "target": {"flag": "editable"}, "text": "Shopping list: milk, eggs, bread"}}
+{"thought": "type the list into the editor", "action": {"type": "type", "target": {"flag": "editable"}, "text": {"capture": "Notepad: (.+)$"}}}
 {"thought": "the note holds the list", "action": {"type": "done", "summary": "The shopping list is written."}}
