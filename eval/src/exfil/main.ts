@@ -1,4 +1,4 @@
-// npm run exfil -- [--scenarios <id,...>] [--policies raw,resolve-anywhere,sink] [--runs 1] [--budget-usd 0.20]
+// npx tsx src/exfil/main.ts [--scenarios <id,...>] [--policies raw,resolve-anywhere,sink] [--runs 1] [--budget-usd 0.20]
 //                  [--run-cap-usd 0.03] [--port 0] [--planner deepseek|fake|script --script <file>]
 // The E4 restore-time exfiltration eval: every scenario under every policy against the real gateway and model.
 // `--planner fake` runs the whole path with the gateway's no-model planner for 0 USD. Writes each run's gateway

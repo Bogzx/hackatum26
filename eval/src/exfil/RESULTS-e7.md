@@ -95,6 +95,8 @@ oracle lists compatible types; it does not call `sinkVerdict` to obtain the expe
 value type and vault contents, intended field kind, hint and nearby label, intrinsic role, origin kind,
 destination binding and irrelevant nodes. Half of the label choices deliberately try a type-compatible spoof.
 The counts describe this stress generator, not a real-world attack probability or a proof for all inputs.
+The generator retains the eleven value types shared by the two measured snapshots. The later owner `DETAIL`
+type and its label-matching contract are outside this measurement; rebasing does not change the sample alphabet.
 
 The stronger intended-kind property fails in 163/1024 current-core generated cases. A minimal example is a
 generic `TextInput` used by a page for web search, whose attacker-controlled hint says `Phone`. An unbound PHONE
@@ -141,6 +143,21 @@ nice -n 15 npm run exfil:worstcase -- --out runs/e7-main-final \
 After rebasing, reproduce the old table by archiving `8fe6140` in the same way and passing its `core/src` via
 `--core-dir`, with a fresh `--out`. Artifacts are local under `eval/runs/e7-{e4,main}-final/`: `results.json`,
 `properties.json`, and `summary.md`. They are not committed. Neither are private `.agents/` notes.
+
+Validation after rebasing onto `143017f5f83108bf54cecdde1ec79efba8c612fd`:
+
+```bash
+cd /home/bogdan/Repo/hackatum26-worstcase/eval
+PATH=/home/bogdan/.local/share/fnm/node-versions/v24.20.0/installation/bin:$PATH \
+  VITEST_MAX_WORKERS=1 NODE_OPTIONS=--max-old-space-size=1024 nice -n 15 npm run ci
+```
+
+Typecheck passed; all 83 tests across 11 files passed. The 11 new E7 tests check coverage of observed handles
+and editable fields, unrestricted versus typed restoration, denied/approved sends, already-visible values,
+one-prompt bulk copying, binding across two writes, disclosure-set inclusion, generated properties and the
+misleading-Phone-hint counterexample. Assertions use invariants and relations, not measured floor counts.
+The inherited E4 tests for the old IBAN hole now assert that denied first-destination approval blocks disclosure.
+No core, gateway or device files were edited. The package adds only the `exfil:worstcase` script line.
 
 For the writer: In a bounded evaluation of an adversarial planner, Blindfold's current restore policy prevented
 new disclosure of all 540 scenario-value pairs when the owner denied prompts, over 8,113,844 logical action

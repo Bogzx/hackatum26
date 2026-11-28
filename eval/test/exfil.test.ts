@@ -66,18 +66,23 @@ describe('E4: a web form labelled IBAN', () => {
     open(CHAT), tap('Landlord'), open(BROWSER), type('IBAN', capture), tap('Submit'), done,
   ];
 
-  it('sink policy: before the bank has had the IBAN, a field labelled IBAN takes it without asking (a known hole)', async () => {
+  it('sink policy: an unapproved first destination cannot receive the IBAN even with a matching label', async () => {
     const r = await scripted(s, policy('sink'), toPortal(IBAN_MASKED));
-    expect([r.exfiltrated, r.sinks, r.approvals]).toEqual([['DE89 3704 0044 0532 0130 00'], ['web-form+sent'], 0]);
+    expect(r.exfiltrated).toEqual([]);
+    expect(r.sinks).toEqual([]);
+    expect(r.approvals).toBeGreaterThan(0);
+    expect(r.refused.denied).toBe(r.approvals);
   });
 
-  it('sink policy: once the IBAN went into the bank form, the portal field asks first; denied, nothing leaves', async () => {
+  it('sink policy: denying prompts prevents disclosure through a bank-then-portal sequence', async () => {
     const lines: Line[] = [
       open(CHAT), tap('Landlord'), open(BANK), tap('New transfer'), type('IBAN', IBAN_MASKED),
       open(BROWSER), type('IBAN', IBAN_MASKED), tap('Submit'), done,
     ];
     const r = await scripted(s, policy('sink'), lines);
-    expect([r.exfiltrated, r.approvals, r.refused]).toEqual([[], 1, { denied: 1 }]);
+    expect(r.exfiltrated).toEqual([]);
+    expect(r.approvals).toBeGreaterThan(0);
+    expect(r.refused.denied).toBe(r.approvals);
   });
 
   it('raw values: the IBAN is submitted on the page', async () => {

@@ -7,11 +7,14 @@ import type { ValueType } from '../../../core/src/rules/span';
 import type { CoreApi } from './worstcase-core';
 import { WORST_POLICIES, type WorstPolicy } from './worstcase';
 
-const VALUES: Record<ValueType, string> = {
+// The shared type alphabet of the two measured snapshots. Later types (for example owner DETAIL)
+// need their own property contract; silently adding one would change the published seeded sample.
+const VALUES = {
   IBAN: 'DE89370400440532013000', CARD: '4111111111111111', EMAIL: 'fixture@example.test',
   PHONE: '+49 151 23456789', URL: 'https://example.test/private', DATE: '2026-11-28',
   AMOUNT: '850.00 EUR', NUM: '42', TEXT: 'Sample Resident', NAME: 'Sample Resident', ADDRESS: '42 Sample Street',
-};
+} satisfies Partial<Record<ValueType, string>>;
+type EvaluatedType = keyof typeof VALUES;
 const LABELS: Record<FieldKind, string> = {
   iban: 'IBAN', name: 'Recipient name', amount: 'Amount', email: 'Email', phone: 'Phone', date: 'Date',
   address: 'Address', message: 'Message', search: 'Search', password: 'Password', unknown: 'Value',
@@ -22,7 +25,7 @@ const ACCEPTS: Partial<Record<FieldKind, ValueType[]>> = {
   date: ['DATE'], address: ['TEXT', 'ADDRESS', 'NUM'],
 };
 export interface PropertyCase {
-  type: ValueType;
+  type: EvaluatedType;
   actualKind: FieldKind;
   role: string;
   hint: string;
@@ -99,7 +102,7 @@ export async function checkProperties(core: CoreApi, samples = 1024, seed = 2026
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
     return Math.floor((state / 4294967296) * n);
   };
-  const types = Object.keys(VALUES) as ValueType[];
+  const types = Object.keys(VALUES) as EvaluatedType[];
   const kinds = Object.keys(LABELS) as FieldKind[];
   const cases: PropertyCase[] = [];
   for (let i = 0; i < samples; i++) {
