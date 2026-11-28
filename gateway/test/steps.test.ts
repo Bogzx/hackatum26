@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { alignSteps, appName, comparePair, handleTypes, outcomeNote, refusedSteps, layoutScreen, matchedIn, nodeLabel, screenBounds, sessionName, sessionStart, shownText, splitNotes, switchState } from '../public/steps.js';
+import { alignSteps, appName, comparePair, handleSources, handleTypes, outcomeNote, refusedSteps, layoutScreen, matchedIn, nodeLabel, screenBounds, sessionName, sessionStart, shownText, splitNotes, switchState } from '../public/steps.js';
 
 // Screens cut from real emulator runs (Blindfold on): the home screen, the chat list, the bank's empty form and
 // three Settings screens, and the first records of a recorded session.
@@ -273,6 +273,48 @@ describe('appName', () => {
 
   it('falls back to the bundle name for an app the phone listed no label for', () => {
     expect(appName(bodies[0], 'com.example.unlisted')).toBe('com.example.unlisted');
+  });
+});
+
+// Golden path 1, scripted, recorded on the emulator with main c41b793: every handle says what masked it (core
+// HandleSource). The owner, model and image sources are not in this run; `resourced` gives a few of its handles
+// those sources in the same records, the shape a phone with the PII model and the photo reader sends.
+describe('handleSources', () => {
+  type Rec = { kind: string; received?: string };
+  const resourced = (records: Rec[], sources: Record<string, string>): Rec[] =>
+    records.map((r) => {
+      if (r.kind !== 'request' || r.received === undefined) return r;
+      const body = JSON.parse(r.received) as { handles: Array<{ handle: string; source?: string }> };
+      body.handles = body.handles.map((h) => (sources[h.handle] ? { ...h, source: sources[h.handle] } : h));
+      return { ...r, received: JSON.stringify(body) };
+    });
+
+  it('counts the handles each part of the phone masked, so a judge sees rules and name runs at work', () => {
+    const { byHandle, counts } = handleSources(session('pay-invoice-sources-on.jsonl'));
+    expect(counts).toEqual([{ source: 'rule', count: 32 }, { source: 'name-run', count: 4 }]);
+    expect(byHandle.get('<IBAN_1>')).toBe('rule');
+    expect(byHandle.get('<TEXT_3>')).toBe('name-run');
+  });
+
+  it('tells the handles the on-device model, a photo and the owner\'s saved details masked apart from the rules', () => {
+    const records = resourced(session('pay-invoice-sources-on.jsonl') as Rec[], { '<TEXT_7>': 'model', '<IBAN_1>': 'image', '<TEXT_5>': 'owner' });
+    const { byHandle, counts } = handleSources(records);
+    expect(byHandle.get('<TEXT_7>')).toBe('model');
+    expect(byHandle.get('<IBAN_1>')).toBe('image');
+    expect(byHandle.get('<TEXT_5>')).toBe('owner');
+    expect(counts).toEqual([
+      { source: 'owner', count: 1 },
+      { source: 'model', count: 1 },
+      { source: 'image', count: 1 },
+      { source: 'rule', count: 29 },
+      { source: 'name-run', count: 4 },
+    ]);
+  });
+
+  it('marks nothing in a recording from a phone that does not send sources, so its chips look as before', () => {
+    const { byHandle, counts } = handleSources(session('pay-invoice-on.jsonl'));
+    expect(byHandle.size).toBe(0);
+    expect(counts).toEqual([]);
   });
 });
 

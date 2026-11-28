@@ -491,6 +491,36 @@ export function appName(body, app) {
  * @returns {{ type: string, count: number }[]}
  */
 export function handleTypes(records) {
+  const counts = new Map();
+  for (const h of latestHandles(records)) {
+    const type = str(h?.type);
+    if (type !== '') counts.set(type, (counts.get(type) ?? 0) + 1);
+  }
+  return [...counts].map(([type, count]) => ({ type, count }));
+}
+
+// What on the phone can mask a value (core's HandleSource), in the order the panel's key lists them.
+const SOURCES = ['owner', 'model', 'image', 'rule', 'name-run'];
+
+/**
+ * What on the phone masked each handle of a session (the owner's saved details, the on-device model, a photo, a
+ * rule or a name run) and how many handles each masked. Read from the handles list of the session's latest
+ * request; a phone that sends no sources gives an empty map and no counts.
+ * @param {unknown[]} records a session's records as `/api/sessions/<id>` returns them
+ * @returns {{ byHandle: Map<string, string>, counts: { source: string, count: number }[] }}
+ */
+export function handleSources(records) {
+  const byHandle = new Map();
+  for (const h of latestHandles(records)) {
+    const source = str(h?.source);
+    if (SOURCES.includes(source)) byHandle.set(str(h?.handle), source);
+  }
+  const counts = SOURCES.map((source) => ({ source, count: [...byHandle.values()].filter((s) => s === source).length }));
+  return { byHandle, counts: counts.filter((c) => c.count > 0) };
+}
+
+/** The handles list of a session's latest readable request, which holds every handle so far. @param {unknown[]} records */
+function latestHandles(records) {
   let handles = [];
   for (const record of records) {
     const { kind, received } = /** @type {{ kind?: unknown, received?: unknown }} */ (record ?? {});
@@ -502,12 +532,7 @@ export function handleTypes(records) {
       // an unreadable request keeps the list from the one before
     }
   }
-  const counts = new Map();
-  for (const h of handles) {
-    const type = str(h?.type);
-    if (type !== '') counts.set(type, (counts.get(type) ?? 0) + 1);
-  }
-  return [...counts].map(([type, count]) => ({ type, count }));
+  return handles;
 }
 
 /**
