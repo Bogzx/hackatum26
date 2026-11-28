@@ -80,6 +80,11 @@ export class RecentsDevice {
   dialogOnOpen: boolean = false;
   private behind: DeviceElement | undefined = undefined;
   front: DeviceElement = this.agent;
+  // A slow guest: a window switch from the recent tasks (opening that view, or a task in it) shows only after this
+  // many more reads of the front window.
+  recentsLag: number = 0;
+  private coming: DeviceElement | undefined = undefined;
+  private readsLeft: number = 0;
 
   constructor() {
     for (const w of [this.phoneTab, this.contactsTab, this.agent, this.home, this.recents]) {
@@ -87,13 +92,28 @@ export class RecentsDevice {
         if (name === 'home') {
           this.front = this.home;
         } else if (name === 'recentTask') {
-          this.front = this.recents;
+          this.switchLate(this.recents);
         }
       };
     }
   }
 
+  private switchLate(to: DeviceElement): void {
+    this.coming = to;
+    this.readsLeft = this.recentsLag;
+    this.arrive();
+  }
+
+  private arrive(): void {
+    if (this.coming !== undefined && this.readsLeft <= 0) {
+      this.front = this.coming;
+      this.coming = undefined;
+    }
+  }
+
   getWindowRootElement(): Promise<FakeElement> {
+    this.arrive();
+    this.readsLeft--;
     return Promise.resolve(this.front);
   }
 
@@ -110,7 +130,7 @@ export class RecentsDevice {
     } else if (this.front === this.home && inside(p, ICON_CELL)) {
       this.front = this.contactsTab;
     } else if (this.front === this.recents && (inside(p, TASK_ROW) || inside(p, TASK_CARD))) {
-      this.front = this.phoneTab;
+      this.switchLate(this.phoneTab);
     }
   }
 }

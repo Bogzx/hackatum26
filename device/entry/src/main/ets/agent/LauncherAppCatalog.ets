@@ -29,6 +29,9 @@ const LAUNCHER_BUNDLE = 'com.ohos.sceneboard';
 const RECENT_ROW_PREFIX = 'RecentTitleView_Row_';
 const RECENTS_SETTLE_MS = 900;
 const RECENTS_FIND_LIMIT = 200;
+// A loaded phone can take longer than a settle time to switch windows: how long to keep looking, and how often.
+const SWITCH_WAIT_MS = 5000;
+const SWITCH_POLL_MS = 200;
 const HOME_SETTLE_MS = 900;
 const PAGE_SETTLE_MS = 700;
 const OPEN_SETTLE_MS = 1200;
@@ -232,6 +235,9 @@ export class LauncherAppCatalog implements AppCatalog {
     try {
       await globalAction(this.ctx, 'recentTask');
       await sleep(RECENTS_SETTLE_MS);
+      if ((await this.frontOnceShown(LAUNCHER_BUNDLE)) > 0) {
+        await sleep(RECENTS_SETTLE_MS); // it opened late, so its cards may still be moving
+      }
       const root = await activeRoot(this.ctx);
       if ((await readString(root.attributeValue('bundleName'))) !== LAUNCHER_BUNDLE) {
         const f: OutcomeFailed = { kind: 'failed', message: 'the recent tasks view did not open' };
@@ -252,6 +258,7 @@ export class LauncherAppCatalog implements AppCatalog {
       const c = centreOf(b);
       tapGesture(this.ctx, c[0], c[1], TAP_MS);
       await sleep(OPEN_SETTLE_MS);
+      await this.frontOnceShown(app);
       const now = await readString((await activeRoot(this.ctx)).attributeValue('bundleName'));
       if (now === app) {
         const ok: OutcomeOk = { kind: 'ok' };
@@ -263,6 +270,17 @@ export class LauncherAppCatalog implements AppCatalog {
       const f: OutcomeFailed = { kind: 'failed', message: errorText(e as Object) };
       return f;
     }
+  }
+
+  // Waits until `app`'s window is in front, for SWITCH_WAIT_MS at most; returns how long it waited.
+  private async frontOnceShown(app: string): Promise<number> {
+    let waited = 0;
+    while (waited < SWITCH_WAIT_MS &&
+      (await readString((await activeRoot(this.ctx)).attributeValue('bundleName'))) !== app) {
+      await sleep(SWITCH_POLL_MS);
+      waited += SWITCH_POLL_MS;
+    }
+    return waited;
   }
 
   private async hasWindow(app: string): Promise<boolean> {
