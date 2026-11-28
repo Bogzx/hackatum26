@@ -5,7 +5,7 @@ import {
 } from '../control/Protocol';
 import { HttpGatewayProbe } from '../control/HttpGatewayProbe';
 import { Strings } from '../strings';
-import { describeAction, describeResult, refusalTitle, ResultView } from './Describe';
+import { cloudSaw, describeAction, describeResult, refusalTitle, ResultView } from './Describe';
 
 export type Phase = 'idle' | 'starting' | 'running' | 'cancelling' | 'finished';
 export type GatewayState = 'checking' | 'reachable' | 'unreachable';
@@ -26,9 +26,10 @@ export class LogEntry {
   readonly blocked: boolean;
   readonly action: string; // blocked rows only: what the agent tried
   readonly app: string; // blocked rows only
+  readonly cloud: string; // a type step whose placeholders the phone filled in: what the cloud saw instead
 
   constructor(key: string, step: number, title: string, detail: string, outcome: string, blocked: boolean,
-    action: string, app: string) {
+    action: string, app: string, cloud: string = '') {
     this.key = key;
     this.step = step;
     this.title = title;
@@ -37,6 +38,7 @@ export class LogEntry {
     this.blocked = blocked;
     this.action = action;
     this.app = app;
+    this.cloud = cloud;
   }
 }
 
@@ -217,19 +219,20 @@ export class AgentSession {
       this.appLabels.set((record.action as OpenAppAction).app, label);
     }
     const title = describeAction(record.action, (app: string) => this.appName(app), message.targetLabel,
-      message.appLabel);
+      message.appLabel, message.displayText);
+    const cloud = cloudSaw(record.action, message.displayText);
     const last = this.entries.length - 1;
     if (record.outcome === 'refused' && last >= 0) {
       const row = this.entries[last];
       if (row.blocked && row.step < 0) {
         this.replace(last, new LogEntry(`${row.key}s`, record.step, row.title, row.detail, row.outcome, true, title,
-          row.app));
+          row.app, cloud));
         return;
       }
     }
     const detail = record.outcome === 'ok' ? '' : message.displayNote ?? record.note;
     this.append(new LogEntry(this.nextKey(), record.step, title, detail, record.outcome,
-      record.outcome === 'refused', '', ''));
+      record.outcome === 'refused', '', '', cloud));
   }
 
   private refused(notice: RefusalNotice): void {
@@ -243,7 +246,7 @@ export class AgentSession {
       // The step record came first: turn its row into the refusal.
       if (row.blocked && row.app === '') {
         this.replace(last, new LogEntry(`${row.key}n`, row.step, title, reason, 'refused', true, row.title,
-          app));
+          app, row.cloud));
         return;
       }
     }

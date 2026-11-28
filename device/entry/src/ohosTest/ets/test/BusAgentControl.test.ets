@@ -36,6 +36,10 @@ const OPEN_BANK: string =
 const DONE_SENT: string =
   '{"kind":"finished","result":{"kind":"done","summary":"sent","history":[]}}';
 
+// Golden path 1's name field, with the phone-only copies BusUserChannel adds to a type step.
+const TYPE_NAME: string =
+  '{"kind":"progress","step":5,"stage":"act","note":"ok","record":{"step":5,"action":{"type":"type","target":7,"text":"<TEXT_7>"},"outcome":"ok","note":""},"targetLabel":"Recipient name","displayText":"Maria Nowak"}';
+
 // Publishes one message as the extension does and resolves once a plain subscriber on the bus has it.
 async function deliver(data: string): Promise<boolean> {
   let sub: commonEventManager.CommonEventSubscriber | undefined = undefined;
@@ -126,6 +130,25 @@ export default function busAgentControlTest() {
       const session = new AgentSession();
       session.handle(event(DONE_SENT));
       expect(session.result?.tone).assertEqual('success');
+    });
+
+    // Without the two, the owner cannot see that the phone typed the real value and the cloud only a placeholder.
+    it('shows_the_real_value_a_type_step_typed_and_the_placeholder_the_cloud_saw', 0, () => {
+      const session = new AgentSession();
+      session.handle(event(TYPE_NAME));
+      const row = session.entries[0];
+      expect(row.title).assertContain('Maria Nowak');
+      expect(row.title).assertContain('Recipient name');
+      expect(row.title.includes('<TEXT_7>')).assertFalse();
+      expect(row.cloud).assertContain('<TEXT_7>');
+      expect(row.cloud.includes('Maria')).assertFalse();
+    });
+
+    // A step the model wrote in plain words has no second view to show.
+    it('adds_no_cloud_line_to_a_step_the_cloud_saw_as_typed', 0, () => {
+      const session = new AgentSession();
+      session.handle(event(TYPE_NAME.replace('<TEXT_7>', 'Rent Nov').replace('Maria Nowak', 'Rent Nov')));
+      expect(session.entries[0].cloud).assertEqual('');
     });
 
     it('names_a_refusals_app_by_the_label_this_task_opened_it_with', 0, () => {

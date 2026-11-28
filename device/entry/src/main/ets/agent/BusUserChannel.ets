@@ -164,6 +164,9 @@ export class BusUserChannel implements UserChannel {
     if (event.displayNote !== undefined) {
       msg.displayNote = event.displayNote;
     }
+    if (event.displayText !== undefined) {
+      msg.displayText = event.displayText;
+    }
     this.send(msg);
   }
 

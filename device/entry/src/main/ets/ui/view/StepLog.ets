@@ -83,6 +83,9 @@ export struct StepRow {
         Text(this.entry.detail).fontSize(13).fontColor(Theme.text)
       }
       Text(this.context()).fontSize(12).fontColor(Theme.muted)
+      if (this.entry.cloud.length > 0) {
+        Text(this.entry.cloud).id(`step_cloud_${this.entry.step}`).fontSize(12).fontColor(Theme.muted)
+      }
     }
     .id('refusal_banner')
     .alignItems(HorizontalAlign.Start)
@@ -108,6 +111,14 @@ export struct StepRow {
           .fontColor(Theme.text)
           .maxLines(2)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
+        if (this.entry.cloud.length > 0) {
+          Text(this.entry.cloud)
+            .id(`step_cloud_${this.entry.step}`)
+            .fontSize(12)
+            .fontColor(Theme.muted)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+        }
         if (this.entry.detail.length > 0) {
           Text(this.entry.detail).fontSize(12).fontColor(Theme.warning)
         }
