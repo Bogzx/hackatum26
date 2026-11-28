@@ -39,7 +39,7 @@ done < <(find "$SRC" -name '*.ts' -not -name '*.d.ts' -not -path "$SRC/fakes/*" 
 echo "sync-core: copied $count file(s) from core/src to ${OUT#"$ROOT"/}"
 
 # The encoder's golden vectors, so an on-device test checks that the phone's runtime gives the trainer's ids.
-GOLDEN_SRC="$ROOT/ml/model/golden/pii-encode-v2.json"
+GOLDEN_SRC="$ROOT/ml/model/golden/pii-encode-v3.json"
 GOLDEN_DIR="$ROOT/device/entry/src/ohosTest/resources/rawfile/golden"
 mkdir -p "$GOLDEN_DIR"
-cp "$GOLDEN_SRC" "$GOLDEN_DIR/pii-encode-v2.json"
+cp "$GOLDEN_SRC" "$GOLDEN_DIR/pii-encode-v3.json"

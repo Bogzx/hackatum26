@@ -34,7 +34,7 @@ class TestEncoder implements CandidateEncoder {
 function candidate(id: number, text: string): PiiCandidate {
   return {
     id: id, text: text, nodeText: text, start: 0, role: 'Text', label: '', neighbours: [], flags: [], parentRole: '',
-    parentFlags: [], fieldKind: '',
+    parentFlags: [], fieldKind: '', gist: { title: '', types: [] },
   };
 }
 
@@ -85,7 +85,7 @@ export default function piiDetectorTest() {
     it('a_candidate_the_encoder_cannot_place_keeps_the_rules_decision_and_the_rest_are_scored', 0, async () => {
       const broken: PiiCandidate = {
         id: 3, text: 'secret', nodeText: 'secret', start: 99, role: 'Text', label: '', neighbours: [], flags: [],
-        parentRole: '', parentFlags: [], fieldKind: '',
+        parentRole: '', parentFlags: [], fieldKind: '', gist: { title: '', types: [] },
       };
       const r = verdicts(await detector('mltest/probe').detect([broken, candidate(4, 'secret')]));
       expect(r.verdicts[0].id).assertEqual(3);
@@ -116,7 +116,7 @@ export default function piiDetectorTest() {
       for (const text of bad) {
         expect(parsePiiManifest(text).kind).assertEqual('invalid');
       }
-      const ok = parsePiiManifest('{"encoder":"pii-encode-v2","seqLen":64,"vocab":8192,"threshold":0.5,"version":"p1"}');
+      const ok = parsePiiManifest('{"encoder":"pii-encode-v3","seqLen":64,"vocab":8192,"threshold":0.5,"version":"p1"}');
       expect(ok.kind).assertEqual('ok');
     })
   })
