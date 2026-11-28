@@ -124,3 +124,23 @@ def test_a_span_outside_the_text_is_refused_instead_of_sent_to_the_scorer(tmp_pa
 def test_a_score_outside_0_1_is_refused(tmp_path, bad):
     with pytest.raises(ValueError, match="score must be"):
         write_run(tmp_path, "sys", ["a:1"], {"a:1": 3}, {"a:1": [Entity(0, 3, bad, "")]}, _meta())
+
+
+def test_near_certain_scores_stay_distinct_so_the_threshold_sweep_can_separate_them(tmp_path):
+    preds = {"a:1": [Entity(0, 1, 0.9999999, ""), Entity(2, 3, 1.0, "")]}
+    path = write_run(tmp_path, "sys", ["a:1"], {"a:1": 3}, preds, _meta())
+    scores = [s["score"] for s in json.loads(path.read_text())["spans"]]
+    assert scores == [0.9999999, 1.0]
+
+
+def test_label_mode_prepends_the_field_label_and_counts_only_entities_on_the_value(testset):
+    from common.textmap import clip, label_input
+
+    screen = screen_of(testset, "bank-form-a")
+    value = next(s for s in screen.spans if s.span_id == "bank-form-a:6")
+    text, off = label_input(value)
+    assert text.split("\n")[0] == "Recipient name"
+    assert text[off:] == "Zsófia Nagy"
+    label_hit = Entity(0, len("Recipient name"), 0.9, "x")
+    value_hit = Entity(off, off + 6, 0.8, "person")
+    assert clip([label_hit, value_hit], off, off + len(value.text)) == [Entity(0, 6, 0.8, "person")]
