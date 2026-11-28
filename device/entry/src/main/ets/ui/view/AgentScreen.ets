@@ -5,6 +5,7 @@ import { ApprovalDialog, AskDialog } from './Dialogs';
 import { Header } from './Header';
 import { ResultCard, StepLog } from './StepLog';
 import { TaskPanel } from './TaskPanel';
+import { Strings } from '../strings';
 import { Theme } from './Theme';
 
 const PROBE_EVERY_MS = 5000;
@@ -34,6 +35,15 @@ export struct AgentScreen {
         Column() {
           Header()
           TaskPanel()
+          if (this.session.detailsMissing) {
+            Text(Strings.detailsMissing)
+              .id('details_missing')
+              .fontSize(13)
+              .fontColor(Theme.warning)
+              .width('100%')
+              .padding({ left: 16, right: 16, top: 8, bottom: 8 })
+              .backgroundColor(Theme.warningSurface)
+          }
           ResultCard()
           Column() {
             StepLog()
