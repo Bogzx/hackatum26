@@ -7,7 +7,7 @@ import { BusAgentControl } from '../../../main/ets/ui/control/BusAgentControl';
 import { AgentControl, AgentListener, Unsubscribe } from '../../../main/ets/ui/control/AgentControl';
 import { FakeGatewayProbe } from '../../../main/ets/ui/control/FakeAgentControl';
 import { AgentSession } from '../../../main/ets/ui/session/AgentSession';
-import { approvalTitle } from '../../../main/ets/ui/session/Describe';
+import { approvalTitle, intoField } from '../../../main/ets/ui/session/Describe';
 import { Strings } from '../../../main/ets/ui/strings';
 import { commonEventManager } from '@kit.BasicServicesKit';
 
@@ -200,6 +200,32 @@ export default function busAgentControlTest() {
       session.handle(event(REFUSAL));
       const detail = session.entries[session.entries.length - 1].detail;
       expect(detail.startsWith('The user did not approve')).assertTrue();
+    });
+
+    // "unknown field" is the app's internal word: the owner cannot decide anything from it.
+    it('names_a_field_of_unknown_kind_in_plain_words', 0, () => {
+      expect(approvalTitle('IBAN', 'unknown').includes('unknown')).assertFalse();
+      expect(intoField('Reference', 'unknown')).assertContain('Reference');
+      expect(intoField('Reference', 'unknown').includes('unknown')).assertFalse();
+      expect(intoField('', 'unknown').includes('unknown')).assertFalse();
+      expect(intoField('Find', 'search')).assertContain('search');
+      expect(intoField('Street', 'address')).assertContain('address');
+    });
+
+    // Without the line, a task that runs without the saved values looks exactly like one that hides them.
+    it('says_when_the_saved_details_could_not_be_loaded_until_the_next_task', 0, () => {
+      for (const note of ['owner_secrets_unavailable', 'owner_secrets_failed']) {
+        const session = new AgentSession();
+        session.connect(new QuietControl(), new FakeGatewayProbe(true));
+        session.handle(event(PLAN));
+        expect(session.detailsMissing).assertFalse();
+        session.handle(event(`{"kind":"progress","step":0,"stage":"observe","note":"${note}"}`));
+        session.handle(event(DONE_SENT));
+        expect(session.detailsMissing).assertTrue();
+        session.task = 'pay the invoice';
+        session.start();
+        expect(session.detailsMissing).assertFalse();
+      }
     });
 
     it('shows_a_finished_task_with_nothing_blocked_as_a_success', 0, () => {

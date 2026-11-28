@@ -32,6 +32,7 @@ export class Strings {
   static readonly allowOnce: string = 'Allow once';
   static readonly block: string = 'Block';
   static readonly youBlocked: string = 'You pressed Block. Nothing was typed.';
+  static readonly detailsMissing: string = 'Your saved details could not be loaded; the usual masking still runs.';
   static readonly myDetails: string = 'My details';
   static readonly detailsHint: string = 'Hidden from the cloud. Typed only where it fits, or after you approve.';
   static readonly back: string = '‹ Back';

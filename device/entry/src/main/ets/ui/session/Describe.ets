@@ -105,6 +105,8 @@ export function fieldName(kind: string): string {
       return 'a name field';
     case 'amount':
       return 'an amount field';
+    case 'address':
+      return 'an address field';
     case 'email':
       return 'an email field';
     case 'phone':
@@ -119,8 +121,17 @@ export function fieldName(kind: string): string {
     case 'password':
       return 'a password field';
     default:
-      return 'an unknown field';
+      return 'this field';
   }
+}
+
+// The approval dialog's "Into" line: the field's label, with its kind when the phone knows it.
+export function intoField(label: string, fieldKind: string): string {
+  const kind = fieldName(fieldKind);
+  if (label.length === 0) {
+    return kind;
+  }
+  return kind === 'this field' ? `"${label}"` : `"${label}", ${kind}`;
 }
 
 // The approval dialog's question: which value, into what.

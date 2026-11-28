@@ -1,0 +1,24 @@
+{
+  "tokenID": 537031223,
+  "tokenAttr": 0,
+  "ver": 1,
+  "userId": 100,
+  "bundleName": "org.blindfold.agent",
+  "instIndex": 0,
+  "dlpType": 0,
+  "isRemote": false,
+  "isPermDialogForbidden": false,
+  "permStateList": [
+    {
+      "permissionName": "ohos.permission.CUSTOM_SCREEN_CAPTURE",
+      "grantStatus": 0,
+      "grantFlag": 2
+    },
+    {
+      "permissionName": "ohos.permission.INTERNET",
+      "grantStatus": 0,
+      "grantFlag": 4
+    }
+  ]
+}
+

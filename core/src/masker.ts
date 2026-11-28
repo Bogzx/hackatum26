@@ -289,7 +289,7 @@ function maskWords(text: string, vault: Vault, words: CommonWords, origin: Origi
     }
     const j = wordEnd(text, i);
     const word = text.substring(i, j);
-    const own = ownToken(word, vault, words, origin, isTask, tag);
+    const own = isNegationStem(word, text, j, words) ? word : ownToken(word, vault, words, origin, isTask, tag);
     if (own !== undefined) {
       if (runStart >= 0) {
         out += vault.handleFor(tag, text.substring(runStart, runEnd), origin, source) + text.substring(runEnd, i);
@@ -367,6 +367,18 @@ function ownToken(word: string, vault: Vault, words: CommonWords, origin: Origin
   return handle !== undefined && tag !== 'TEXT' ? vault.handleFor(tag, word, origin, 'rule') : handle;
 }
 
+// The first half of an English negation ("don't", "isn't", "wouldn’t"): a common word plus "n", right before 't.
+// The allow-list has no "don" or "haven" of its own, and gets none: as words they can be names.
+function isNegationStem(word: string, text: string, end: number, words: CommonWords): boolean {
+  const apostrophe = text.charAt(end);
+  if ((apostrophe !== "'" && apostrophe !== '’') || text.charAt(end + 1).toLowerCase() !== 't' ||
+    (end + 2 < text.length && isLetter(text.charCodeAt(end + 2)))) {
+    return false;
+  }
+  const w = visible(word);
+  return w.length > 2 && w.charAt(w.length - 1).toLowerCase() === 'n' && words.has(w.substring(0, w.length - 1));
+}
+
 // The word without its invisible characters, as the allow-list compares it.
 export function visible(word: string): string {
   let out = '';
@@ -386,11 +398,17 @@ export function maskScreen(raw: RawScreen, vault: Vault, words: CommonWords): Sc
 // judged personal. They are masked on top of what the rules mask, and as vault values they stay masked (sticky).
 export function maskScreenWith(raw: RawScreen, vault: Vault, words: CommonWords, personal: Map<number, number[]>): Screen {
   const nodes: WireNode[] = [];
+  const values = vault.values();
+  let sums = false; // the screen shows an arithmetic expression: its plain numbers are results
+  for (const n of raw.nodes) {
+    sums = sums || isArithmetic(n.text, values);
+  }
   for (const n of raw.nodes) {
     const kind = isInputNode(n) ? classifyField(n, raw) : 'unknown';
     const origin: Origin = { app: raw.app, node: n.id, fieldKind: kind };
     const secret = n.flags.indexOf('password') >= 0 && n.text.length > 0;
-    const key = !isInputNode(n) && isLoneNumber(n.text);
+    const key = isArithmetic(n.text, values) ||
+      (!isInputNode(n) && (isLoneNumber(n.text) || (sums && isResult(n.text, values))));
     const tag = freeTextTag(n, raw);
     const node: WireNode = {
       id: n.id,
@@ -469,6 +487,85 @@ function isAsciiDigits(value: string): boolean {
 function isLoneNumber(text: string): boolean {
   const t = text.trim();
   return t.length <= MAX_SMALL_DIGITS && isAsciiDigits(t);
+}
+
+// An arithmetic expression as a calculator shows it ("12×13", "9,999×999", "6+89-3"): numbers joined by operators,
+// at least one of them + × ÷ *. Numbers joined only by - or / stay masked: a date, a phone number, a sort code or a
+// postcode looks the same. A number the vault holds keeps the whole text masked.
+const OPERATORS = '+-×÷*/';
+const SUM_OPERATORS = '+×÷*';
+
+function isArithmetic(text: string, values: string[]): boolean {
+  const t = text.trim();
+  let i = t.charAt(0) === '-' ? 1 : 0;
+  let operands = 0;
+  let sum = false;
+  while (i < t.length) {
+    const end = numberEnd(t, i);
+    if (end === i || isVaultNumber(t.substring(i, end), values)) {
+      return false;
+    }
+    operands++;
+    i = spacesEnd(t, end);
+    if (i >= t.length) {
+      break;
+    }
+    const op = t.charAt(i);
+    if (OPERATORS.indexOf(op) < 0) {
+      return false;
+    }
+    sum = sum || SUM_OPERATORS.indexOf(op) >= 0;
+    i = spacesEnd(t, i + 1);
+    if (i >= t.length) {
+      return false;
+    }
+  }
+  return operands >= 2 && sum;
+}
+
+// A result next to an expression: one number, maybe negative, that the vault does not hold.
+function isResult(text: string, values: string[]): boolean {
+  const t = text.trim();
+  const start = t.charAt(0) === '-' ? 1 : 0;
+  return start < t.length && numberEnd(t, start) === t.length && !isVaultNumber(t.substring(start), values);
+}
+
+// The end of the number at i as a calculator writes it: digits, with thousands commas and a decimal point.
+function numberEnd(t: string, i: number): number {
+  let j = i;
+  while (j < t.length) {
+    const c = t.charCodeAt(j);
+    if (c >= 48 && c <= 57) {
+      j++;
+    } else if ((c === 44 || c === 46) && j > i && j + 1 < t.length && isAsciiDigits(t.charAt(j + 1))) {
+      j++;
+    } else {
+      break;
+    }
+  }
+  return j;
+}
+
+function spacesEnd(t: string, i: number): number {
+  let j = i;
+  while (j < t.length && t.charAt(j) === ' ') {
+    j++;
+  }
+  return j;
+}
+
+// Whether a number longer than a small one is a vault value's digits ("850.00" of "850.00 EUR").
+function isVaultNumber(n: string, values: string[]): boolean {
+  if (n.length <= MAX_SMALL_DIGITS) {
+    return false;
+  }
+  for (const v of values) {
+    const at = v.indexOf(n);
+    if (at >= 0 && !isAsciiDigits(v.charAt(at - 1)) && !isAsciiDigits(v.charAt(at + n.length))) {
+      return true;
+    }
+  }
+  return false;
 }
 
 // A button, field or other clickable node: its text names the control, not a person.
