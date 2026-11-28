@@ -40,7 +40,7 @@ export struct ResultCard {
               .textOverflow({ overflow: TextOverflow.Ellipsis })
           }
         }
-        .id('result_card')
+        .id('task_result')
         .alignItems(HorizontalAlign.Start)
         .width('100%')
         .padding(12)
@@ -84,7 +84,7 @@ export struct StepRow {
       }
       Text(this.context()).fontSize(12).fontColor(Theme.muted)
     }
-    .id(`blocked_${this.entry.step}`)
+    .id('refusal_banner')
     .alignItems(HorizontalAlign.Start)
     .width('100%')
     .padding({ left: 12, right: 12, top: 10, bottom: 10 })
