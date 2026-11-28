@@ -5,6 +5,9 @@ and how many harmless words does it hide? It is built before any model training,
 
 **All data is synthetic.** Every private value was written for this set and names no real person or account.
 
+The method behind the numbers (how the set was built, the measures, floor + model and matched over-masking) is
+in `METHOD.md`, written for the technical report.
+
 ## Files
 
 | File | What it holds |
