@@ -137,7 +137,7 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
 - A saved detail fits a field whose label is its own label, ignoring bracketed notes and "optional" or "required", or
   its label plus an owner word (home, your, my, full, current, legal, permanent, residential, main, primary). "Number"
   never fits "Phone number".
-- In the plan-v10 live rerun of 2026-11-29 (2 runs per row, [eval/RESULTS.md](../eval/RESULTS.md)), the `check` task ("check the chat and pay the invoice") failed in both runs with House Rules off: the chat holds three payment requests and the model asked which to pay, or paid the wrong one. It passed 2 of 2 with House Rules on.
+- In the plan-v10 live rerun of 2026-11-29 (2 runs per row, [eval/RESULTS.md](../eval/RESULTS.md)), the `check` task ("check the chat and pay the invoice") failed in both runs with House Rules off: the simulated chat holds three payment requests, two of them leftovers from emulator seeding that the real Demo Chat does not have, and plan-v10 fails an ambiguous task by design. The model asked which to pay, or paid the 120.00 one. This is a fixture problem, not a masking one; it passed 2 of 2 with House Rules on. Cleaning the fixture is core's, after the event.
 - Masked payments leave the optional payment reference empty: the reference ("Rent Nov") is masked, and the phone refuses a masked text value in a message field (10 of 10 masked payment runs in the same rerun). Recipient, IBAN and amount are filled. Whether that field should take a masked value is open.
 - A word on the common-word list passes even when it is private in context. The words that pass can reveal what a
   message is about.
