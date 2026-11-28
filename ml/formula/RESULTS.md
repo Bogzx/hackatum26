@@ -18,7 +18,7 @@ r_kappa, how often the planner acts on a node of that kind in a step: row 359/3,
 0.063, prose 168/3,441 = 0.049, input 0/1,107 (text-bearing inputs; typing goes into empty fields). A tap on a node
 without text credits the text nodes under it.
 
-## Selection protocol (written down at 20:40 EET, before E6's scores existed)
+## Selection protocol (first in git with the constants, f7f3553; `PREREG.md` "Timing and exposure")
 
 Leave-one-app-out on devhard: each app's candidates are scored by the fit on the other four apps. Each prediction
 file is scored with eval's own scorer (`curve.py` -> `eval/src/testset/cli.ts --dir devhard --budget B`), column
@@ -100,3 +100,18 @@ python ml/formula/fit.py --train devhard.jsonl --scores <e6 devhard.jsonl> --ome
 
 numpy 2.3.5, scipy 1.16.3; the 80-point grid fits in 30 s on dev1, and scoring it takes about 25 min (82 files x 5
 budgets).
+
+## Files in `results/`
+
+The paper's figure reads these files through `paper/data/make_formula.py`. `<devhard>` is
+`eval/devhard` at 70e612c, `<e6 devhard.jsonl>` is E6's devhard scores (sha256 `7de070ab...cd848`, not committed),
+`devhard.jsonl` is the `extract.ts` output above, and `<costs>` is `costs.csv`.
+
+| file | what | made by |
+|---|---|---|
+| `fit-devhard.json` | the pre-registered fit (omega 2, eta 0, term 2 off) on all of devhard: beta per kind, alpha, b, 95% bootstrap intervals (33 layouts, 1,000 resamples); the same numbers as `constants.json` | `python ml/formula/fit.py --train devhard.jsonl --scores <e6 devhard.jsonl> --omega 2 --costs <costs> --eta 0 --boot --out <dir> --constants-out <dir>/constants.json`, then `<dir>/fit.json` |
+| `fit-devhard-onebeta.json` | the same fit with one beta for every kind (omega 0), no intervals | `python ml/formula/fit.py --train devhard.jsonl --scores <e6 devhard.jsonl> --omega 0 --costs <costs> --eta 0 --out <dir>`, then `<dir>/fit.json` |
+| `devhard-loao-curve.csv` | values leaked excl. clock times (of 1,260) at budgets 1020/1070/1120/1220/1420 for the floor, E6 as trained (`e6`) and all 80 grid rules (`w<omega>-e<eta>-n<nu>`), leave-one-app-out; 82 systems x 5 budgets | one `fit.py ... --loao --out <dir>/<name>` per grid point and E6's `sigmoid(logit)` as `e6`, scored together by `python ml/formula/curve.py --dir <devhard> --budgets 1020,1070,1120,1220,1420 --pred <name>=<dir>/<name>/loao-pred.jsonl ... --out curve.csv`; rows then sorted (`head -1 curve.csv; tail -n +2 curve.csv \| LC_ALL=C sort`) |
+
+The rows `floor`, `e6`, `w0-e0-noff` and `w2-e0-noff` are the four lines of the paper's figure and the table above;
+every grid row is there so the selection can be checked against the protocol.
