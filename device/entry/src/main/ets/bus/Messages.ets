@@ -1,4 +1,4 @@
-import { AgentCommand, DeviceAction, FinishedMessage } from 'blindfold_core';
+import { AgentCommand, DeviceAction, FinishedMessage, HiddenValue, ProgressMessage } from 'blindfold_core';
 
 // The UI <-> extension bus (Bus.ets) carries core's control.ts messages as JSON in the common event's `data`:
 // AgentCommand (UI -> extension) and AgentEvent (extension -> UI), tagged with `kind`. On top of those, debug
@@ -43,4 +43,10 @@ export interface HiddenCounts {
 // The extension's `finished` message: core's, plus what it counted for the result card.
 export interface PhoneFinishedMessage extends FinishedMessage {
   hidden?: HiddenCounts;
+}
+
+// The finished `progress` message also carries every value the task hid, for the House Rules vault. Phone only: it
+// is never logged and never reaches the notification.
+export interface PhoneProgressMessage extends ProgressMessage {
+  hidden?: HiddenValue[];
 }

@@ -2,6 +2,7 @@ import { DetailsModel, detailsModel } from '../details/DetailsModel';
 import { DetailsScreen } from '../details/DetailsScreen';
 import { hiddenLine } from '../session/Describe';
 import { agentSession, AgentSession, TypedBack } from '../session/AgentSession';
+import { HiddenValue } from '../control/Protocol';
 import { Strings } from '../strings';
 import { Prompts } from '../view/Prompts';
 import { Theme } from '../view/Theme';
@@ -74,6 +75,19 @@ export struct HouseScreen {
     Column({ space: 2 }) {
       Text(item.phone).fontSize(15).fontFamily('monospace').fontColor(Theme.text)
       Text(`cloud saw ${item.cloud}`).fontSize(12).fontColor(Theme.muted)
+    }
+    .alignItems(HorizontalAlign.Start)
+    .width('100%')
+    .padding({ left: 12, right: 12, top: 10, bottom: 10 })
+    .backgroundColor(Theme.surface)
+    .borderRadius(Theme.radius)
+  }
+
+  @Builder
+  Hidden(item: HiddenValue) {
+    Column({ space: 2 }) {
+      Text(item.value).fontSize(15).fontFamily('monospace').fontColor(Theme.text)
+      Text(`cloud saw ${item.handle}`).fontSize(12).fontColor(Theme.muted)
     }
     .alignItems(HorizontalAlign.Start)
     .width('100%')
@@ -159,6 +173,17 @@ export struct HouseScreen {
           .padding({ left: 4, right: 4, top: 12 })
 
           // The real values wait until the task ends, like the saved ones.
+          if (!this.session.busy() && this.session.hiddenValues.length > 0) {
+            Text(Strings.hiddenValues)
+              .id('house_hidden_list')
+              .fontSize(13)
+              .fontColor(Theme.muted)
+              .width('100%')
+              .padding({ left: 4, top: 4 })
+            ForEach(this.session.hiddenValues, (item: HiddenValue) => {
+              this.Hidden(item)
+            }, (item: HiddenValue) => item.handle)
+          }
           if (!this.session.busy() && this.session.typedBack.length > 0) {
             Text(Strings.typedBack)
               .fontSize(13)

@@ -1,6 +1,8 @@
 import { describe, expect, it } from '@ohos/hypium';
 import { StartCommand } from 'blindfold_core';
-import { PhoneFinishedMessage, ProgressMessage, RefusalMessage } from '../../../main/ets/ui/control/Protocol';
+import {
+  PhoneFinishedMessage, PhoneProgressMessage, ProgressMessage, RefusalMessage
+} from '../../../main/ets/ui/control/Protocol';
 import { FakeGatewayProbe } from '../../../main/ets/ui/control/FakeAgentControl';
 import { AgentControl, AgentListener, GatewayListener, Unsubscribe } from '../../../main/ets/ui/control/AgentControl';
 import { AgentCommand } from '../../../main/ets/ui/control/Protocol';
@@ -94,6 +96,22 @@ export default function houseTest() {
       rig.session.gateway = 'reachable';
       rig.session.start();
       expect((rig.control.sent[0] as StartCommand).blindfold).assertEqual('off');
+    });
+
+    // Without it the vault cannot show what the cloud saw next to what the phone kept; the list arrives even
+    // after the finished event, and the notification never carries a value.
+    it('the_vault_gets_the_hidden_values_even_when_their_message_arrives_after_the_finish', 0, async () => {
+      const rig = new Rig();
+      rig.session.handle(finished(1));
+      const late: PhoneProgressMessage = {
+        kind: 'progress', step: 3, stage: 'finished', note: '',
+        hidden: [{ handle: '<PHONE_1>', type: 'PHONE', value: '+49 171 3920017', originApp: 'chat' }]
+      };
+      rig.session.handle(late);
+      expect(rig.session.hiddenValues.length).assertEqual(1);
+      expect(rig.session.hiddenValues[0].value).assertEqual('+49 171 3920017');
+      await rig.house.post();
+      expect(rig.notifier.last().body.indexOf('3920017')).assertEqual(-1);
     });
 
     // golden 3 on camera: the refusal must be visible without the app coming forward, and a notification can
