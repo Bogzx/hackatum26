@@ -4,6 +4,9 @@ import { window } from '@kit.ArkUI';
 import { DeviceAction, StartCommand } from 'blindfold_core';
 import { EVENT_TO_EXT, publish } from '../bus/Bus';
 import { BusCommand, DebugCommand } from '../bus/Messages';
+import { BusAgentControl } from '../ui/control/BusAgentControl';
+import { HttpGatewayProbe } from '../ui/control/HttpGatewayProbe';
+import { agentSession, DEFAULT_GATEWAY } from '../ui/session/AgentSession';
 
 const DOMAIN = 0xB1F0;
 const TAG = 'BFUI';
@@ -54,6 +57,7 @@ export default class EntryAbility extends UIAbility {
     } catch (err) {
       hilog.error(DOMAIN, TAG, 'Failed to set colorMode. Cause: %{public}s', JSON.stringify(err));
     }
+    agentSession.connect(new BusAgentControl(), new HttpGatewayProbe());
     this.forward(want);
   }
 
@@ -64,6 +68,12 @@ export default class EntryAbility extends UIAbility {
   private forward(want: Want): void {
     const cmd = commandFromWant(want);
     if (cmd === undefined) {
+      return;
+    }
+    // A task goes through the screen's session, so the screen shows it like one typed in.
+    if (cmd.kind === 'start') {
+      const start = cmd as StartCommand;
+      agentSession.launch(start.task, start.blindfold, start.gateway === '' ? DEFAULT_GATEWAY : start.gateway);
       return;
     }
     publish(EVENT_TO_EXT, JSON.stringify(cmd)).then(() => {

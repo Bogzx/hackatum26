@@ -236,6 +236,11 @@ export class AgentSession {
     this.append(new LogEntry(this.nextKey(), -1, title, notice.reason, 'refused', true, '', app));
   }
 
+  // Asks the view to scroll to the newest row again.
+  showLatest(): void {
+    this.revision += 1;
+  }
+
   appName(app: string): string {
     return this.control === undefined ? app : this.control.appLabel(app);
   }

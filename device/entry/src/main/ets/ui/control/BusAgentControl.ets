@@ -1,0 +1,65 @@
+import { hilog } from '@kit.PerformanceAnalysisKit';
+import { EVENT_TO_EXT, EVENT_TO_UI, publish, subscribe } from '../../bus/Bus';
+import { AgentControl, AgentListener, Unsubscribe } from './AgentControl';
+import { AgentCommand, AgentEvent } from './Protocol';
+
+const DOMAIN = 0xB1F0;
+const TAG = 'BFUI';
+// The extension's other messages on the same channel (debug replies) are not for the screen.
+const EVENT_KINDS: string[] = ['progress', 'ask', 'approval', 'refusal', 'finished'];
+
+// The real agent: core's control.ts messages over the bus to and from the accessibility extension.
+export class BusAgentControl implements AgentControl {
+  private listeners: AgentListener[] = [];
+  private ready: Promise<boolean>;
+
+  constructor() {
+    this.ready = subscribe(EVENT_TO_UI, (data: string) => this.receive(data)).then(() => true)
+      .catch((e: Error) => {
+        hilog.error(DOMAIN, TAG, 'subscribe failed %{public}s', JSON.stringify(e));
+        return false;
+      });
+  }
+
+  // Waits for the subscription, so that the first events of a task it starts are not lost.
+  async send(command: AgentCommand): Promise<boolean> {
+    if (!(await this.ready)) {
+      return false;
+    }
+    try {
+      await publish(EVENT_TO_EXT, JSON.stringify(command));
+    } catch (e) {
+      hilog.error(DOMAIN, TAG, 'send failed %{public}s', JSON.stringify(e));
+      return false;
+    }
+    hilog.info(DOMAIN, TAG, 'sent %{public}s', command.kind);
+    return true;
+  }
+
+  subscribe(listener: AgentListener): Unsubscribe {
+    this.listeners.push(listener);
+    return () => {
+      this.listeners = this.listeners.filter((l: AgentListener) => l !== listener);
+    };
+  }
+
+  // A normal app cannot read other apps' labels, so the screen names them by bundle.
+  appLabel(app: string): string {
+    return app;
+  }
+
+  private receive(data: string): void {
+    let event: AgentEvent;
+    try {
+      event = JSON.parse(data) as AgentEvent;
+    } catch (e) {
+      hilog.error(DOMAIN, TAG, 'event is not JSON');
+      return;
+    }
+    if (event === null || typeof event !== 'object' || !EVENT_KINDS.includes(event.kind)) {
+      return;
+    }
+    hilog.info(DOMAIN, TAG, 'event %{public}s', event.kind);
+    this.listeners.forEach((l: AgentListener) => l(event));
+  }
+}
