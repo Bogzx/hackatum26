@@ -142,6 +142,12 @@ export class BusUserChannel implements UserChannel {
     if (event.record !== undefined) {
       msg.record = event.record;
     }
+    if (event.appLabel !== undefined) {
+      msg.appLabel = event.appLabel;
+    }
+    if (event.targetLabel !== undefined) {
+      msg.targetLabel = event.targetLabel;
+    }
     this.send(msg);
   }
 
