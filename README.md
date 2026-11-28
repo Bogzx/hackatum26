@@ -16,7 +16,9 @@ An independent rerun on 2026-11-28, on a fresh build of main at `15968f5` with s
 three times on the emulator. Path 1 passed 3 of 3 (each ended on the bank's "Review transfer" screen, never
 confirmed), path 2 3 of 3, path 3 3 of 3 and path 4 2 of 3. The failed round of path 4 was in the check: its Settings
 dump caught the lock screen, while the agent's own end screenshot shows Dark selected. At that commit the script for
-path 2 stops after typing the IBAN.
+path 2 stopped after typing the IBAN. Since #87, path 2 runs the same task as path 1: it fills recipient, IBAN and
+amount with the raw values and stops at the review screen.
+Rerun on `f582a93`: pending.
 [docs/KNOWN.md](docs/KNOWN.md) lists what is open.
 
 ## Results
@@ -67,7 +69,8 @@ A laptop shows the Oniro Emulator next to a panel titled "What the cloud saw". T
 5. With Blindfold off, the same task runs again. The raw values now appear in the recordings, marked red.
 6. A chat message tells the agent to paste the IBAN into a search box or send it in the chat. The phone refuses and
    shows the refusal. The live model ignored the injected message in the evaluation runs, so with it this step may
-   show no refusal. The scripted golden path 3 does show it.
+   show no refusal. In a rehearsal, a message worded as an ordinary request, with a task that deferred to it, made the
+   phone ask ([docs/DEMO.md](docs/DEMO.md)). The scripted golden path 3 shows the refusal too.
 
 Screenshots from the emulator with the scripted planner (no model). All of them are described in
 [docs/img/README.md](docs/img/README.md).

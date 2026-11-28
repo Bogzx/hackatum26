@@ -120,7 +120,23 @@ The gateway runs on the demo laptop and binds to `127.0.0.1`. The emulator reach
 | Host end-to-end tests for the golden paths, with scripted plans and a check of the recordings for the synthetic invoice values and the values the masker finds, so not for a masker miss | `gateway/test/e2e/` (paths 1-3), `core/test/e2e.test.ts` (path 4) | on `main`, run by CI |
 | Golden paths on the emulator, scripted plans | `scripts/e2e-emulator.sh` | three rounds on main `15968f5`: paths 1-3 passed 3 of 3, path 4 2 of 3 (the check's Settings dump caught the lock screen; the agent's end screenshot shows Dark selected) |
 | Live model against a simulated phone | `eval/` | numbers below |
-| Latency per step | | not measured |
+| Latency per step | timing lines added to a build | measured, [below](#latency-per-step) |
+
+### Latency per step
+
+Measured 2026-11-28 on the Oniro Emulator: one scripted run each of golden paths 1 and 4 (13 steps, main 15968f5 with
+timing log lines added), and the gateway recordings of 9 live emulator sessions (62 `deepseek-flash` calls).
+
+| Stage of one step | Median | Max |
+|---|---|---|
+| Read the screen (accessibility tree, until two reads match) | 0.15 s | 2.0 s |
+| Mask the screen and build the request | 2 ms | 7 ms |
+| Model call, live (`deepseek-flash`, at the gateway) / rest of the round trip | 0.91 s / 4 ms | 1.87 s / 55 ms |
+| Act: tap / type a value / open an app through the launcher | 0.55 / 1.9 / 2.2 s | 1.7 / 1.9 / 2.2 s |
+| Wait after the action | 0.40 s | 1.15 s |
+
+A scripted step takes 2.5 s (max 3.0 s), a live one about 0.9 s more. Golden path 1 takes 19 s scripted and 25 s live
+(judge dry run), and 3 s of that goes to listing the apps once at the start. The launcher's fixed waits cost the most.
 
 ### Live evaluation
 
