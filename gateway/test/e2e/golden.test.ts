@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { runTask } from '../../../core/src/agent';
 import { defaultWords } from '../../../core/src/masker';
+import { NoImageText, NoOwnerSecrets, NoPiiDetector } from '../../../core/src/defaults';
 import type { TaskResult } from '../../../core/src/result';
 import type { Blindfold } from '../../../core/src/wire';
 import { CHAT_BANK_PRIVATE, KNOWN_PASS, sentValues, unexpectedLeaks } from '../../../core/test/support/private';
@@ -69,6 +70,9 @@ async function run(script: string, sessionId: string, blindfold: Blindfold, inje
       user: w.user,
       clock: w.clock,
       words: defaultWords(),
+      detector: new NoPiiDetector(),
+      imageText: new NoImageText(),
+      secrets: new NoOwnerSecrets(),
     },
     { sessionId, task: TASK, blindfold, maxSteps: 30 },
   );

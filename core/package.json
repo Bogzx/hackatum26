@@ -12,7 +12,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "ci": "npm run typecheck && npm run test",
-    "eval:utility": "vite-node scripts/utility-table.ts"
+    "eval:utility": "vite-node scripts/utility-table.ts",
+    "eval:leaks": "vite-node scripts/leak-table.ts"
   },
   "devDependencies": {
     "typescript": "5.9.3",

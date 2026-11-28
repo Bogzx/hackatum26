@@ -133,7 +133,8 @@ export function refusalTitle(notice: RefusalNotice): string {
   return `Blocked: ${value} into ${fieldName(notice.fieldKind)}`;
 }
 
-export type Tone = 'success' | 'neutral' | 'danger';
+// `protected`: a value was kept from being typed. That is the good outcome, but not the same claim as `success`.
+export type Tone = 'success' | 'protected' | 'neutral' | 'danger';
 
 export class ResultView {
   readonly kind: string;
@@ -195,7 +196,8 @@ function blockedTitle(blocked: number, byYou: number): string {
 }
 
 // `blocked` counts this task's refusals: values Blindfold's policy or the owner (`byYou`) kept from being typed.
-// With any, the card leads with that, the planner's words come second, and it never reads as a success.
+// With any, the card leads with that in the `protected` tone, whatever the end; the planner's words or the failure
+// come second.
 export function describeResult(result: TaskResult, blocked: number, byYou: number): ResultView {
   const view = describeEnd(result);
   if (blocked === 0) {
@@ -203,10 +205,10 @@ export function describeResult(result: TaskResult, blocked: number, byYou: numbe
   }
   const title = blockedTitle(blocked, byYou);
   if (result.kind === 'done') {
-    return new ResultView(view.kind, 'danger', title, view.detail);
+    return new ResultView(view.kind, 'protected', title, view.detail);
   }
   const detail = view.detail.length === 0 ? view.title : `${view.title}. ${view.detail}`;
-  return new ResultView(view.kind, view.tone, title, detail);
+  return new ResultView(view.kind, 'protected', title, detail);
 }
 
 function describeEnd(result: TaskResult): ResultView {
