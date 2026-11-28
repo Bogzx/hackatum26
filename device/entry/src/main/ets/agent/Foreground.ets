@@ -35,7 +35,8 @@ export class Foreground {
     return front;
   }
 
-  // Reopens the app that was in front before bringOwn; ok once it is back (or when the agent itself was in front).
+  // Brings back the app that was in front before bringOwn, as it was (recent tasks), or opens it from its icon when
+  // it is no longer running; ok once it is back (or when the agent itself was in front).
   async restore(app: string): Promise<ActionOutcome> {
     if (app === this.ownBundle) {
       const ok: OutcomeOk = { kind: 'ok' };
@@ -44,6 +45,11 @@ export class Foreground {
     if (app === '') {
       const unknown: OutcomeNotFound = { kind: 'not_found', message: 'the app that was in front is unknown' };
       return unknown;
+    }
+    const resumed = await this.launcher.resume(app);
+    this.report('resume ' + app, resumed);
+    if (resumed.kind !== 'not_found') {
+      return resumed;
     }
     const outcome = await this.launcher.launch(app);
     this.report('reopen ' + app, outcome);
