@@ -202,12 +202,13 @@ export class AgentSession {
     }
     const record = message.record;
     if (record !== undefined) {
-      this.recorded(record);
+      this.recorded(record, message);
     }
   }
 
-  private recorded(record: StepRecord): void {
-    const title = describeAction(record.action, (app: string) => this.appName(app));
+  private recorded(record: StepRecord, message: ProgressMessage): void {
+    const title = describeAction(record.action, (app: string) => this.appName(app), message.targetLabel,
+      message.appLabel);
     const last = this.entries.length - 1;
     if (record.outcome === 'refused' && last >= 0) {
       const row = this.entries[last];

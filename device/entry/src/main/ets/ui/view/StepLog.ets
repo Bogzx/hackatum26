@@ -106,6 +106,8 @@ export struct StepRow {
           .id(`step_title_${this.entry.step}`)
           .fontSize(14)
           .fontColor(Theme.text)
+          .maxLines(2)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
         if (this.entry.detail.length > 0) {
           Text(this.entry.detail).fontSize(12).fontColor(Theme.warning)
         }

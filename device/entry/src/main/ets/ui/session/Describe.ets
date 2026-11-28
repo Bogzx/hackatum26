@@ -5,26 +5,33 @@ import {
 
 export type AppNames = (app: string) => string;
 
-export function describeAction(action: Action, appName: AppNames): string {
+// The node's real name when the agent sent one, else its number on the screen.
+function targetName(id: number, label: string | undefined): string {
+  return label === undefined || label.length === 0 ? `#${id}` : label;
+}
+
+// `targetLabel` and `appLabel` are the progress message's display names (shown on the phone only).
+export function describeAction(action: Action, appName: AppNames, targetLabel?: string, appLabel?: string): string {
   switch (action.type) {
     case 'tap':
-      return `Tap #${(action as TapAction).target}`;
+      return `Tap ${targetName((action as TapAction).target, targetLabel)}`;
     case 'long_press':
-      return `Long-press #${(action as LongPressAction).target}`;
+      return `Long-press ${targetName((action as LongPressAction).target, targetLabel)}`;
     case 'type': {
       const typed = action as TypeAction;
-      return `Type ${typed.text} into #${typed.target}`;
+      return `Type ${typed.text} into ${targetName(typed.target, targetLabel)}`;
     }
     case 'scroll': {
       const scroll = action as ScrollAction;
-      return scroll.target < 0 ? `Scroll ${scroll.direction}` : `Scroll #${scroll.target} ${scroll.direction}`;
+      return scroll.target < 0 ? `Scroll ${scroll.direction}`
+        : `Scroll ${targetName(scroll.target, targetLabel)} ${scroll.direction}`;
     }
     case 'back':
       return 'Go back';
     case 'home':
       return 'Go to the home screen';
     case 'open_app':
-      return `Open ${appName((action as OpenAppAction).app)}`;
+      return `Open ${appLabel === undefined || appLabel.length === 0 ? appName((action as OpenAppAction).app) : appLabel}`;
     case 'wait':
       return `Wait ${(action as WaitAction).ms} ms`;
     case 'ask_user':
