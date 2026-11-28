@@ -65,6 +65,29 @@ describe('golden path 1: pay the landlord from the chat, blindfolded', () => {
     const last = JSON.parse(w.planner.sent[8]) as PlanRequest;
     expect(last.handles.map((x) => x.handle)).toEqual(expect.arrayContaining([h.name, h.iban, h.amount]));
   });
+
+  it('the review screen shows what was typed into the form, so a wrong recipient is visible before done', async () => {
+    const review = (w: World): string[] => {
+      const req = JSON.parse(w.planner.sent[8]) as PlanRequest;
+      const ids = w.screens.get('bank-review')!.ids;
+      const text = (element: string) => req.screen.nodes.find((n) => n.id === ids.get(element))!.text;
+      return [text('review_name'), text('review_iban'), text('review_amount')];
+    };
+    const right = world(script);
+    await right.run(task);
+    expect(review(right)).toEqual([h.name, h.iban, h.amount]);
+
+    let other = '';
+    const typo = [...script];
+    typo[4] = (req: PlanRequest) => {
+      other = req.handles.find((x) => x.type === 'TEXT' && x.handle !== h.name)!.handle;
+      return act({ type: 'type', target: byHint(req, 'Recipient name').id, text: other });
+    };
+    const wrong = world(typo);
+    await wrong.run(task);
+    expect(review(wrong)).toEqual([other, h.iban, h.amount]);
+    expect(other).not.toBe(h.name);
+  });
 });
 
 describe('golden path 2: the same task with Blindfold off', () => {

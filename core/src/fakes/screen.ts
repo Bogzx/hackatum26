@@ -12,18 +12,29 @@ export interface FakeTransition {
   to: string;
 }
 
+// A node that shows what was typed into a node of another screen, the way a review screen echoes its form.
+export interface FakeEcho {
+  state: string;
+  node: number;
+  from: string;
+  source: number;
+  render: (typed: string) => string; // gets '' when nothing was typed
+}
+
 export class FakeScreenReader implements ScreenReader, ActionPerformer {
   readonly performed: DeviceAction[] = [];
   private screens: Map<string, RawScreen>;
   private transitions: FakeTransition[];
+  private echoes: FakeEcho[];
   private state: string;
   private failing: number = 0;
   private typed: Map<string, string> = new Map<string, string>();
 
-  constructor(screens: Map<string, RawScreen>, start: string, transitions: FakeTransition[]) {
+  constructor(screens: Map<string, RawScreen>, start: string, transitions: FakeTransition[], echoes: FakeEcho[] = []) {
     this.screens = screens;
     this.state = start;
     this.transitions = transitions;
+    this.echoes = echoes;
   }
 
   current(): string {
@@ -65,7 +76,7 @@ export class FakeScreenReader implements ScreenReader, ActionPerformer {
       const copy: RawNode = {
         id: n.id,
         role: n.role,
-        text: typed !== undefined ? typed : n.text,
+        text: typed !== undefined ? typed : this.echoed(n),
         hint: n.hint,
         bounds: n.bounds.slice(),
         flags: n.flags.slice(),
@@ -103,6 +114,15 @@ export class FakeScreenReader implements ScreenReader, ActionPerformer {
         return ok();
       }
     }
+  }
+
+  private echoed(n: RawNode): string {
+    for (const e of this.echoes) {
+      if (e.state === this.state && e.node === n.id) {
+        return e.render(this.typedValue(e.from, e.source));
+      }
+    }
+    return n.text;
   }
 
   private follow(action: string, target: number): void {

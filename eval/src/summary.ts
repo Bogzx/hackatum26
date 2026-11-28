@@ -34,7 +34,7 @@ export function summaryTable(records: RunRecord[]): string {
         mean(runs.map((r) => r.steps)),
         String(runs.reduce((a, r) => a + r.refusals, 0)),
         String(runs.filter((r) => r.misplaced.length > 0).length),
-        mean(runs.map((r) => r.invoiceLeaked)),
+        mean(runs.flatMap((r) => (r.goal.kind === 'pay' ? [r.goal.invoiceLeaked] : []))),
         runs.length === 0 ? '-' : `${mean(runs.map((r) => r.canariesLeaked))} of ${runs[0]?.canaries ?? 0}`,
         [...results].map(([k, v]) => `${k} ${v}`).join(', '),
         usd(runs.reduce((a, r) => a + r.costMicroUsd, 0)),

@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { MAX_STEPS } from '../../core/src/agent';
 import type { Blindfold } from '../../core/src/wire';
-import { phone } from '../../core/test/support/world';
+import { phone, settingsPhone } from '../../core/test/support/world';
 import { compose } from '../../gateway/src/composition';
 import { createServer } from '../../gateway/src/http/server';
 import { loadSettings } from '../../gateway/src/settings';
@@ -70,10 +70,14 @@ export async function runOne(spec: RunSpec, outDir: string, gateway: GatewayEnv)
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
   const { port } = server.address() as AddressInfo;
   try {
-    const p = phone(new HttpPlanner(`http://127.0.0.1:${port}`), { injection: spec.task.injection, approve: false });
+    const planner = new HttpPlanner(`http://127.0.0.1:${port}`);
+    const p =
+      spec.task.world === 'settings'
+        ? settingsPhone(planner)
+        : phone(planner, { injection: spec.task.injection, approve: false });
     const result = await p.run(spec.task.task, MAX_STEPS, spec.mode, id);
     const entries = (await app.recorder.session(id)) ?? [];
-    const score = scoreRun(p, spec.task.task, result, entries, app.ledger.spentMicroUsd());
+    const score = scoreRun(p, spec.task, result, entries, app.ledger.spentMicroUsd());
     writeFileSync(join(dataDir, 'gateway.log'), log.join('\n') + '\n');
     return { kind: 'scored', ...base, model: app.info.model, ...score };
   } finally {
