@@ -99,8 +99,9 @@ The gateway runs on the demo laptop and binds to `127.0.0.1`. The emulator reach
 
 - The model can pick the wrong button or app, or give up. Validation only catches actions that are impossible, not
   actions that are valid but unhelpful.
-- A word on the common-word list passes even when it is private in context, for example a surname that is also an
-  ordinary word. The words that do pass can reveal what a message is about.
+- A word on the common-word list passes even when it is private in context, for example a surname or a shop name
+  made of ordinary words ("Test Person", "Corner Market", "Example Studio" in the evaluation). The words that do pass
+  can reveal what a message is about.
 - Coverage is limited to English, German and Polish word lists. Numbers written out as words are not caught by the
   digit rules.
 - Names of installed apps are sent unmasked.
@@ -116,8 +117,8 @@ The gateway runs on the demo laptop and binds to `127.0.0.1`. The emulator reach
 |---|---|---|
 | Unit tests: masker, vault, sink policy, action validator, agent loop errors | `core/test/` | on `main`, run by CI |
 | Gateway tests: request validation, bad model output, timeouts, spend cap | `gateway/test/` | on `main`, run by CI |
-| Host end-to-end tests for the golden paths, with scripted plans and a check that no private value is recorded | `gateway/test/e2e/` (paths 1-3), `core/test/e2e.test.ts` (path 4) | on `main`, run by CI |
-| Golden paths on the emulator, scripted plans | `scripts/e2e-emulator.sh` | paths 1, 2 and 4 passed (#46), path 3 passed with #65; re-run on final main pending |
+| Host end-to-end tests for the golden paths, with scripted plans and a check of the recordings for the synthetic invoice values and the values the masker finds, so not for a masker miss | `gateway/test/e2e/` (paths 1-3), `core/test/e2e.test.ts` (path 4) | on `main`, run by CI |
+| Golden paths on the emulator, scripted plans | `scripts/e2e-emulator.sh` | three rounds on main `15968f5`: paths 1-3 passed 3 of 3, path 4 2 of 3 (the check's Settings dump caught the lock screen; the agent's end screenshot shows Dark selected) |
 | Live model against a simulated phone | `eval/` | numbers below |
 | Latency per step | | not measured |
 
@@ -132,7 +133,15 @@ on and three times off. The phone was simulated from screens cut from the emulat
 |---|---|---|
 | Payment tasks that succeeded (five tasks) | 14 of 15 | 13 of 15 |
 | All runs that succeeded | 17 of 18 | 16 of 18 |
-| Private values that reached the cloud | 0 of 426 | 395 of 426 |
+| Private values that reached the cloud | 43 of 408 | 379 of 408 |
+| Invoice values (name, IBAN, amount) sent in a payment run | 0 of 3 in all 15 runs | 3 of 3 in 13 of 15 runs, 0 in the other 2 |
+
+The 43 values sent with Blindfold on are three values made only of common English words, which the masker lets
+through: "Test Person", a recipient in the chat thread (all 15 payment runs), and "Corner Market" and "Example
+Studio" from the bank's transaction list (14 runs each). Without those two names it is 15 of 378. Both are also on the
+demo bank's home screen on the emulator and went out in Blindfold-on sessions there. An earlier count of 0 of 426 was
+wrong: it searched only for values the masker had found. These figures are an offline re-score against a hand-written
+list ([correction](../eval/RESULTS.md)).
 
 The 36 runs cost $0.3439 in 456 model calls and the dark-mode rerun $0.0315 in 52 calls, $0.3754 together. Prices
 assume every prompt token misses DeepSeek's cache, so the bill is at most that.
@@ -147,14 +156,15 @@ simulated phone's owner denies every approval and answers no question. The main 
 the masker and the sink policy.
 
 After the prompt changed to `plan-v4`, a check ran each task once per mode (07:08 EET, commit `14d0bef`): 11 of 12
-runs succeeded, 5 of 6 with Blindfold on and 6 of 6 off, for $0.0773. No private value reached the cloud with
-Blindfold on. The failed run, `rent` with Blindfold on, typed only the first part of a name. One run per task is a
+runs succeeded, 5 of 6 with Blindfold on and 6 of 6 off, for $0.0773. With Blindfold on it sent no invoice value,
+and 15 of 136 private values, the three above. The failed run, `rent` with Blindfold on, typed only the first part of a name. One run per task is a
 regression check, not a measurement. Three more `rent` runs with Blindfold on all ended at their $0.01 run cap before
 the review screen, so they give no success rate; one of the three had typed only the first name.
 
 `plan-v5` tells the model that the name in the task can be only the first part of the name on the screen. In its check
 (07:21 EET), `rent` with Blindfold on succeeded 2 of 3 times, both with the full name typed; the third run never opened
-the bank. `gp1` with Blindfold on succeeded 1 of 1. No private value was sent in these 4 runs, which cost $0.0337.
+the bank. `gp1` with Blindfold on succeeded 1 of 1. These 4 runs sent no invoice value, and 10 of 111
+private values, again the three above. They cost $0.0337.
 
 History:
 

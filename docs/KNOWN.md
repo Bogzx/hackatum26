@@ -35,7 +35,14 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
   another app.
 - A word on the common-word list passes even when it is private in context. The words that pass can reveal what a
   message is about.
-- First names that are also words, such as Will, Bill, Faith, Hope, Dawn and May, reach the cloud in clear.
+- Names of people and shops made only of common words reach the cloud in clear. In the
+  [live evaluation](../eval/RESULTS.md) these were "Test Person", "Corner Market" and "Example Studio": 43 of 408
+  private values with Blindfold on in the final run. The two shop names are also on the demo bank's home screen on the
+  emulator.
+- First names that are also words, such as Will, Faith, Hope, Dawn and May, reach the cloud in clear. "Bill" and "Hall"
+  are masked since #88; "day" is still let through because Settings screens need it.
+- Until 2026-11-28 07:40 EET the evaluation counted leaks only among values the masker had itself found, and reported
+  0 sent with Blindfold on. #89 replaced that list with a hand-written one and re-scored the recorded runs.
 - Names of places with 50,000 or more inhabitants are removed from the word lists, except some that are everyday words
   (such as "nice" or "reading"). A smaller town whose name is on a word list still reaches the cloud.
 - A capitalised unknown word directly before a name joins the name's placeholder, so the whole phrase would be typed
