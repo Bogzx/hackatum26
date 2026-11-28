@@ -22,8 +22,9 @@ export class FakeElement {
   attrs: Record<string, Object>;
   children: FakeElement[];
   gate: Gate | undefined = undefined;
-  // The values written to this element with setText.
+  // The values written to this element with setText, and every action performed on it.
   typed: string[] = [];
+  actions: string[] = [];
 
   constructor(attrs: Record<string, Object>, children: FakeElement[]) {
     this.attrs = attrs;
@@ -36,6 +37,7 @@ export class FakeElement {
   }
 
   performAction(name: string, args?: Record<string, string>): Promise<void> {
+    this.actions.push(name);
     if (name === 'setText' && args !== undefined) {
       this.typed.push(args['setText']);
     }
@@ -61,6 +63,9 @@ export class FakeContext {
   root: FakeElement;
   // When set, the next window lookup answers only once this gate is opened (and clears it).
   rootGate: Gate | undefined = undefined;
+  // Windows listed by getWindows (each answers 'rootElement'), and the number of gestures injected.
+  windows: FakeElement[] = [];
+  gestures: number = 0;
 
   constructor(root: FakeElement) {
     this.root = root;
@@ -74,10 +79,11 @@ export class FakeContext {
   }
 
   getWindows(): Promise<FakeElement[]> {
-    return Promise.resolve([]);
+    return Promise.resolve(this.windows);
   }
 
   injectGestureSync(): void {
+    this.gestures++;
   }
 }
 

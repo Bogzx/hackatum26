@@ -4,6 +4,7 @@ import emptyFieldTest from './EmptyField.test';
 import httpPlannerTest from './HttpPlanner.test';
 import screenGenerationTest from './ScreenGeneration.test';
 import settledReadTest from './SettledRead.test';
+import touchGuardTest from './TouchGuard.test';
 import userChannelForegroundTest from './UserChannelForeground.test';
 
 export default function testsuite() {
@@ -14,4 +15,5 @@ export default function testsuite() {
   emptyFieldTest();
   settledReadTest();
   userChannelForegroundTest();
+  touchGuardTest();
 }

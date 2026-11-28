@@ -115,13 +115,18 @@ async function keyboardShown(ctx: AccessibilityExtensionContext): Promise<boolea
 
 // The agent types with setText and never uses the soft keyboard, but a tap on a text field brings it up over the
 // lower part of the app, where it takes the next touch. Back hides it without navigating; it is sent only while the
-// keyboard is shown, and the wait lasts until its window is gone, so a second Back never lands on the app. false if
-// the keyboard is still up afterwards.
-export async function hideKeyboard(ctx: AccessibilityExtensionContext): Promise<boolean> {
+// keyboard is shown, and the wait lasts until its window is gone, so a second Back never lands on the app. Back goes
+// to the window in front, so it is sent only while `app` is that window: another app that came forward is left
+// alone (the action's own target check then reports the change). false if the keyboard is still up afterwards.
+export async function hideKeyboard(ctx: AccessibilityExtensionContext, app: string): Promise<boolean> {
   if (!(await keyboardShown(ctx))) {
     return true;
   }
-  await globalAction(ctx, 'back');
+  const root = await activeRoot(ctx);
+  if ((await readString(root.attributeValue('bundleName'))) !== app) {
+    return true;
+  }
+  await root.performAction('back');
   for (let i = 0; i < KEYBOARD_POLLS; i++) {
     await sleep(KEYBOARD_POLL_MS);
     if (!(await keyboardShown(ctx))) {

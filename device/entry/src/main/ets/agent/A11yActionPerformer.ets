@@ -15,8 +15,8 @@ import {
   TapAction,
 } from 'blindfold_core';
 import {
-  activeRoot, centreOf, errorText, findLive, globalAction, hasArea, hideKeyboard, readBounds, readString, sleep,
-  swipeGesture, tapGesture
+  activeRoot, centreOf, errorText, findLive, globalAction, hasArea, hideKeyboard, readBool, readBounds, readString,
+  sleep, swipeGesture, tapGesture
 } from './A11yRead';
 import { ScreenCache } from './ScreenCache';
 
@@ -73,15 +73,27 @@ class LiveTarget {
   el: AccessibilityElement;
   node: RawNode;
   bounds: number[];
+  generation: number; // of the screen the node was found on
 
-  constructor(el: AccessibilityElement, node: RawNode, bounds: number[]) {
+  constructor(el: AccessibilityElement, node: RawNode, bounds: number[], generation: number) {
     this.el = el;
     this.node = node;
     this.bounds = bounds;
+    this.generation = generation;
   }
 }
 
 type Resolution = LiveTarget | OutcomeNotFound;
+
+// The live element is still the text field `node` describes: same role, same label, still editable. The label is
+// derived as A11yScreenReader does: the hint, or for an editable node without one its accessibility text.
+async function sameField(el: AccessibilityElement, node: RawNode): Promise<boolean> {
+  const role = await readString(el.attributeValue('componentType'));
+  const hintText = await readString(el.attributeValue('hintText'));
+  const editable = await readBool(el.attributeValue('editable'));
+  const hint = hintText !== '' ? hintText : await readString(el.attributeValue('accessibilityText'));
+  return editable && role === node.role && hint === node.hint;
+}
 
 // The tree walk that re-finds a target stops after this many elements (the reader keeps at most 400).
 const FIND_LIMIT = 800;
@@ -103,7 +115,7 @@ export class A11yActionPerformer implements ActionPerformer {
     try {
       // Targets are read and touched with the keyboard down, so a node under it gets the touch, not a key.
       const touches = action.type !== 'back' && action.type !== 'home';
-      if (touches && !(await hideKeyboard(this.ctx))) {
+      if (touches && !(await hideKeyboard(this.ctx, this.cache.app))) {
         return failed('the soft keyboard covers the app and did not close');
       }
       let outcome: ActionOutcome;
@@ -159,6 +171,16 @@ export class A11yActionPerformer implements ActionPerformer {
     return undefined;
   }
 
+  // The last check before a touch or a typed value: a gesture lands on whatever is in front at that moment, and the
+  // awaited reads before it let another app come forward. Nothing is awaited between this check and the action.
+  private async lastCheck(t: LiveTarget): Promise<OutcomeNotFound | undefined> {
+    const front = await readString((await activeRoot(this.ctx)).attributeValue('bundleName'));
+    if (front !== this.cache.app) {
+      return notFound(`the screen changed: ${front} is in front, not ${this.cache.app}`);
+    }
+    return this.sameGeneration(t.generation);
+  }
+
   private async resolve(id: number): Promise<Resolution> {
     const generation = this.cache.generation;
     const node = this.cache.node(id);
@@ -179,7 +201,7 @@ export class A11yActionPerformer implements ActionPerformer {
     if (changed !== undefined) {
       return changed;
     }
-    return new LiveTarget(el, node, await readBounds(el));
+    return new LiveTarget(el, node, await readBounds(el), generation);
   }
 
   private async tap(id: number): Promise<ActionOutcome> {
@@ -188,6 +210,10 @@ export class A11yActionPerformer implements ActionPerformer {
       return r as OutcomeNotFound;
     }
     const t = r as LiveTarget;
+    const moved = await this.lastCheck(t);
+    if (moved !== undefined) {
+      return moved;
+    }
     // A touch at the centre, like a person's tap: some components report clickable but ignore the accessibility
     // click (launcher icons, the Dark/Light columns in Settings), and performAction still resolves. The
     // accessibility click is only the fallback for a node without bounds.
@@ -206,6 +232,10 @@ export class A11yActionPerformer implements ActionPerformer {
       return r as OutcomeNotFound;
     }
     const t = r as LiveTarget;
+    const moved = await this.lastCheck(t);
+    if (moved !== undefined) {
+      return moved;
+    }
     if (hasArea(t.bounds)) {
       const c = centreOf(t.bounds);
       tapGesture(this.ctx, c[0], c[1], LONG_PRESS_MS);
@@ -225,10 +255,19 @@ export class A11yActionPerformer implements ActionPerformer {
     if (t.node.flags.indexOf('editable') < 0) {
       return failed(`node ${id} is not editable`);
     }
+    // The sink policy judged the field as it was read. An app can reuse the same component for another field (an
+    // IBAN field becomes a message box), so the live node must still be that field before the value is typed.
+    if (!(await sameField(t.el, t.node))) {
+      return notFound(`node ${id} is no longer the field that was read`);
+    }
     // Always focus: the observed focus flag can be stale (hiding the keyboard takes the focus away). The focus
     // action, not a click: a click also brings up the soft keyboard over the app.
     await t.el.performAction('focus');
     await sleep(FOCUS_MS);
+    const moved = await this.lastCheck(t);
+    if (moved !== undefined) {
+      return moved;
+    }
     const args = new SetTextArgs();
     args.setText = value;
     await t.el.performAction('setText', args);
@@ -264,6 +303,10 @@ export class A11yActionPerformer implements ActionPerformer {
       const r = await this.resolve(targetId);
       if (!(r instanceof LiveTarget)) {
         return r as OutcomeNotFound;
+      }
+      const moved = await this.lastCheck(r as LiveTarget);
+      if (moved !== undefined) {
+        return moved;
       }
       bounds = (r as LiveTarget).bounds;
     }
