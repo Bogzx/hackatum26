@@ -1,0 +1,174 @@
+# Bake-off bet: gradient-boosted trees (worker tpl-comms)
+
+LightGBM on CPU over hand-built features of one candidate word and its screen. Status 2026-11-28 21:25 EET: dev
+numbers only. Neither the frozen set nor `eval/pairs` has been read or scored. Nothing here has run on a phone, and
+there is no ArkTS port.
+
+## Result
+
+All rows come from `ml/bakeoff/score.sh` at core `f1b50e2`, `--budget 105`. Seed 0 is the row; the range over seeds
+0-2 is in the last column. "LOAO model" retrains without the app's `oh_*` family and its real screens (App Store,
+Settings, Files, Contacts) and scores those apps' realdev screens with that model.
+
+| system | ships | realdev leaked (excl. clock) at 105/571 | LOAO model | held-out 5 AUC (seeds) | devhard recall % at +0.1 pt (seeds) |
+|---|---|---|---|---|---|
+| D1 held-out reference (leaderboard) | 7.46 MB | 2/63 | not run | 0.9571 | 73.0 |
+| **trees-s100pc** (candidate) | 99.9 KB | 0/63 | 0/63 | 0.9685 (0.965-0.969) | 87.2 (87.2-92.1) |
+| trees-s100core | 99.8 KB | 0/63 | 0/63 | 0.9682 | 89.8 (84.3-89.8) |
+| trees-s100nopi | 99.8 KB | 1/63 | 1/63 | 0.9738 (0.972-0.974) | 91.7 (84.4-91.7) |
+| trees-s100nosib | 99.9 KB | 1/63 | 1/63 | 0.9724 | 87.9 (84.8-89.9) |
+| trees-t100b (needs `pi.json`, 333 KB) | 432.6 KB | 0/63 | 0/63 | 0.9759 | 91.3 |
+| trees-s50nopi | 49.9 KB | 1/63 | 1/63 | 0.9676 | 91.8 |
+| trees-s25nopi | 24.8 KB | 1/63 | not run | 0.9599 | 88.3 |
+
+- **s100pc** reads only fields core's `PiiCandidate` carries today (`core/src/ports.ts`), has no name-prior table, and
+  is the whole thing that ships besides the feature code. One limit: its neighbour columns assume the detector knows
+  which of the neighbour texts came before the candidate's node; `PiiCandidate.neighbours` is one list, so a port
+  must either derive that at a screen's first and last nodes or core must say it.
+- **s100core** is not what its name suggested: it still uses a hashed bag of the whole screen's words and hint words,
+  which `PiiCandidate` does not carry. s100pc is the variant without them.
+- Word-names leaked on realdev: 0/7 in every tree row. realdev has 63 values in the primary view, so 0 against 2 is
+  two values, with the threshold picked on realdev itself.
+- devpairs-v2 node pairs: 97.7 [97.0, 98.3] for every tree row, the same as D1. The set is saturated and separates
+  nothing here.
+- **devhard moves by up to 8 points between seeds of one recipe.** Its 20 copies per layout mean one chrome word
+  decides the threshold. Read gaps under 8 points as noise; the gap to D1's 73.0 is larger on every seed.
+
+### Recall at 0.1% false positives (north star)
+
+Held-out families, threshold set on the held-out harmless words themselves (`recall.py`: what the ranking can do):
+
+| system | AUC | recall at 0.1% FPR | at 0.5% | at 1% |
+|---|---|---|---|---|
+| D1 held-out reference | 0.9571 | 8.3 | 18.2 | 26.1 |
+| s100pc seeds 0 / 1 / 2 | 0.9685 / 0.9652 / 0.9680 | 11.0 / 6.8 / 5.8 | 30.3 / 26.6 / 32.6 | 43.3 / 40.0 / 44.5 |
+| s100core | 0.9682 | 10.3 | 30.1 | 42.4 |
+| s100nopi | 0.9738 | 14.5 | 35.2 | 49.3 |
+| t100b | 0.9759 | 10.8 | 33.4 | 48.1 |
+
+**At 0.1% FPR on unseen families nothing is good**, and s100pc is not better than D1 there. It is better from 0.5%
+up. A threshold carried over from seen families does not hold 0.1% on unseen ones: the trees land at 2.4-3.6% FPR.
+
+### Leave-one-app-out on the apps' generated families
+
+Each cell: AUC (recall / FPR %) on the left-out `oh_*` family's dev rows, at the threshold giving 0.1% FPR on the
+families the model saw.
+
+| config | no-store | no-settings | no-files | no-contacts |
+|---|---|---|---|---|
+| s100pc | 0.9917 (72.1 / 0.58) | 0.9886 (40.2 / 0.04) | 0.9917 (30.3 / 0.15) | 0.9897 (66.8 / 0.83) |
+| s100nopi | 0.9951 (82.8 / 0.65) | 0.9896 (44.0 / 0.08) | 0.9907 (42.5 / 0.19) | 0.9940 (77.1 / 0.61) |
+| s100nosib | 0.9951 (84.1 / 0.71) | 0.9898 (45.2 / 0.00) | 0.9885 (41.3 / 0.23) | 0.9945 (79.5 / 0.68) |
+| t100b | 0.9966 (85.9 / 0.63) | 0.9895 (43.6 / 0.09) | 0.9906 (41.0 / 0.22) | 0.9928 (72.5 / 0.74) |
+
+### Time and size
+
+Single thread on dev1 (desktop in use), `predict.ts` over the bundle's 2509 held-out screens, features and trees
+together: **median 1.15 ms per screen**, p90 2.0 (s100pc). The leaderboard's D1 time is 10.8 ms from `time_onnx.py`,
+which times the model without its encoder, so the two are not measured the same way. This is TypeScript in Node, not
+ArkTS on the phone.
+
+Size is the `.bfgb` file: whole trees, 6 bytes per split plus 2 per category, 4 per leaf (float16). The reader in
+`model.ts` gives the same scores as LightGBM to within 2e-4; `predict.ts --check` against the Python path on the same
+screens: 7.5e-5.
+
+## B3: does a word repeat in its slot of the sibling rows?
+
+`siblings.ts`: the same (role, ordinal) path under sibling rows, or on a flat screen the same column and height; 15
+columns (does the word repeat, at the same token position, how many distinct texts, masked share, ...).
+
+Alone, no model (`b3.py`, "repeated in at least half the rows" = chrome):
+
+| split | rows needed | candidates covered | AUC (varies = personal) | harmless called chrome | values called chrome |
+|---|---|---|---|---|---|
+| dev (generated) | 1 peer | 470,732 / 591,967 | 0.595 | 10.4% | 0.7% |
+| dev | 2 peers | 378,551 / 591,967 | 0.606 | 10.5% | 0.7% |
+| devpairs | 2 peers | 2,895 / 7,902 | 0.732 | 48.3% | 1.7% |
+| realdev | 2 peers | 132 / 527 | no value among them | 3.0% | - |
+
+Trees on the sibling columns only (`sibonly`): dev AUC 0.761, devpairs node 56.3, realdev nothing at the budget.
+
+**Verdict: B3 does not win. No core change for it.** With against without, 100 KB, no prior: held-out AUC 0.9738
+(three seeds 0.9715-0.9738) vs 0.9724 (one seed); devhard mean over three seeds 87.4 vs 87.5; leave-one-app-out
+synthetic recall is lower with it in three of four apps and 1.2 points higher in one. It is a precise but
+narrow signal: a repeated word is almost always chrome (1.3% personal on dev), but on realdev's real screens it
+applies to 3% of the harmless words, and the other columns already know what it knows.
+
+## Ablations (400 trees, 31 leaves, about 800 KB, seed 0)
+
+| config | what is left out | held-out 5 AUC (shared set) | devhard |
+|---|---|---|---|
+| full | - | 0.9743 | - |
+| nosib | sibling columns | 0.9734 | - |
+| noword | the candidate's word identity | 0.9748 | - |
+| nopi | every name-prior column | 0.9741 | - |
+| nobags | hashed bags | 0.9756 | - |
+| d1view | tree, geometry, sibling, same-string, screen, hint columns | 0.9733 | - |
+| vocab | (2047 category bins instead of 255) | 0.9747 | - |
+
+All within 0.0023 of each other: no single feature group carries the held-out result. On held-out families 100 KB
+(t100b 0.9759) loses nothing against 800 KB (0.9743). On in-distribution dev it does: recall at 0.1% FPR 93.3 against
+95.8, and 96.6 for 1500 trees (4.9 MB).
+
+Gain share in s100pc: the tokens around the candidate 33%, the candidate itself 25% (its word identity 13%, its
+shape 9%), the neighbour nodes 14%, the screen title 10%, node counts 10% (`metrics.json`, `importance_groups`).
+
+## Is devhard's gain memorised values?
+
+No. `devhard_seen.py` splits devhard's NAME and ORG spans by whether the exact value is labelled anywhere in the
+training screens: only 10 of 600 are. On the 590 that are not, s100pc catches 89.7% and the D1 held-out reference
+18.3% (each at its own devhard threshold). The training data does share single words with devhard's values: the
+`testset:overlap --dir devhard` gate flags 99 of 145 train chunks, because the generator and devhard both build names
+from common words. devhard is not one of the three gates, and the other bets' data was not checked either.
+
+## Open: trees or data?
+
+The D1 reference was trained on ml-model's `data-v13`; these trees on newer screens (label audit #299, today's
+templates). `ctrl_d1.sh` trains D1 (same recipe, seed 2) on exactly the trees' rows. It is queued for a GPU slot and
+**has not finished**. Until it has, the gap to D1 above mixes model and data.
+
+## Recipe
+
+Screens (`data.sh screens`): `gen.py`, 300k train steps in 32 shards (seeds 101-132) and 30k dev steps in 8 shards
+(seeds 201-208, `--allow-unseen`), split seed 1234; `lookup.py --rate 0.3` flat variants (seed = shard); overlap
+filter and the three gates (testset, pairs, realdev): 145 files each, 0 failing, 0 screens dropped. `ml/`, `eval/` at
+`65e6dcb` (all families, #298, #299), `core/` at the lane's pin `f1b50e2`.
+
+Features (`data.sh features`): train negatives kept at 0.6 (seed = shard): 3,878,281 train candidates, 591,967 dev;
+the 26 value-free stock screens of train-real, 419 candidates, repeated 30 times in training. Int16 matrix, 550
+columns. SHA256 `train.x.bin` b26cf3bbc1ddf979..., `dev.x.bin` 2618c5c3fda1cf2b... (full list in `<data>/SHA256SUMS`).
+Name prior: `gpu:/workspace/shared/prior/pi.json` (r3-prior; derived from CC BY-SA data, not committed). A model
+without the prior still needs no file; the extractor reads it only for the dropped columns.
+
+```
+# on the pod, a copy of the repo in /root/tpl-comms/repo (core from f1b50e2, ml/ and eval/ from main)
+uv venv /root/tpl-comms/venv && uv pip install --python /root/tpl-comms/venv/bin/python -r ml/bakeoff/trees/requirements.txt
+ml/bakeoff/trees/data.sh screens  /root/tpl-comms/data
+ml/bakeoff/trees/data.sh features /root/tpl-comms/data
+cd ml/bakeoff/trees
+PC="tree_,geo_,sib_,same_,screen_,hint_,bag_screen,bag_label,cand_pi,node_other_pi,*_pi,*_dy,*_same_parent,*b2_role,*b1_role,*a1_role,*a2_role,*b2_clickable,*b1_clickable,*a1_clickable,*a2_clickable"
+B="--leaves 15 --rounds 900 --lr 0.2 --max-cat 4 --max-kb 100"           # s100*
+python gbdt.py --data /root/tpl-comms/data --run <runs>/s100pc-all   $B --drop "$PC" --seed 0
+python gbdt.py ... --run <runs>/s100pc-held5 ... --holdout-family comms,media,orders,travel,wallet
+python gbdt.py ... --run <runs>/s100pc-no-files ... --holdout-family oh_files --holdout-app com.ohos.filemanager
+../trees/preds.sh <runs> s100pc <preds>                                  # bundle predictions, product path
+# on dev1
+ml/bakeoff/trees/row.sh <preds>/s100pc trees-s100pc 105 <runs>/s100pc-all/model.bfgb
+```
+`s100nopi` drops `cand_pi,node_other_pi,*_pi`; `s100nosib` adds `sib_`; `t100b` drops nothing; `s50nopi`/`s25nopi`
+use `--max-kb 50`/`25`. Ablations: `--leaves 31 --rounds 400 --drop <columns>`. LightGBM 4.7.0, `deterministic=True`.
+
+Training takes 3-6 minutes per run on 24 threads and about 15 GB of memory. The pod's container limit (143 GB) is
+shared: eight runs at once hit it and the kernel killed one of them.
+
+Tests (not part of `make ci`):
+```
+ml/model/js/node_modules/.bin/tsx --test ml/bakeoff/trees/trees.test.ts      # 5 passed
+cd ml/bakeoff/trees && python -m pytest -q test_gbdt.py                      # 5 passed (pod venv)
+```
+
+## Pre-registration candidate (not yet frozen)
+
+`s100pc`, seed 0. `model.bfgb` sha256 `5d7ca2a497f864749ad032d131f1a25b673e945b1c97833d66ea51cf4d93d6fb`, realdev
+threshold at `f1b50e2`, budget 105: `0.04673816318999104`. At the floor freeze the features and the model have to be
+rebuilt at the freeze commit, and the budget and threshold recomputed.
