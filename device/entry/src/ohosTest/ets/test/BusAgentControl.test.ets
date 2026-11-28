@@ -1,13 +1,16 @@
 import { describe, it, expect } from '@ohos/hypium';
 import {
-  AgentCommand, AgentEvent, ApprovalMessage, AskMessage, FinishedMessage, ProgressMessage, RefusalMessage, TaskPlannerError
+  AgentCommand, AgentEvent, ApprovalMessage, AskMessage, FinishedMessage, HandleInfo, HandleSource, Planner,
+  PlannerUnavailable, PlanRequest, PlanResult, PROTOCOL, ProgressMessage, RefusalMessage, TaskPlannerError
 } from 'blindfold_core';
+import { HiddenTally } from '../../../main/ets/agent/HiddenTally';
+import { PhoneFinishedMessage } from '../../../main/ets/bus/Messages';
 import { EVENT_TO_UI, publish, subscribe, unsubscribe } from '../../../main/ets/bus/Bus';
 import { BusAgentControl } from '../../../main/ets/ui/control/BusAgentControl';
 import { AgentControl, AgentListener, Unsubscribe } from '../../../main/ets/ui/control/AgentControl';
 import { FakeGatewayProbe } from '../../../main/ets/ui/control/FakeAgentControl';
 import { AgentSession } from '../../../main/ets/ui/session/AgentSession';
-import { approvalTitle, intoField } from '../../../main/ets/ui/session/Describe';
+import { approvalTitle, hiddenLine, intoField } from '../../../main/ets/ui/session/Describe';
 import { Strings } from '../../../main/ets/ui/strings';
 import { commonEventManager } from '@kit.BasicServicesKit';
 
@@ -80,6 +83,25 @@ async function deliver(data: string): Promise<boolean> {
       unsubscribe(sub);
     }
   }
+}
+
+class QuietPlanner implements Planner {
+  plan(request: PlanRequest): Promise<PlanResult> {
+    const down: PlannerUnavailable = { kind: 'unavailable', message: '' };
+    return Promise.resolve(down);
+  }
+}
+
+// A request whose handles were masked by these sources.
+function request(sources: HandleSource[]): PlanRequest {
+  const handles: HandleInfo[] = sources.map((source: HandleSource, i: number): HandleInfo => {
+    const info: HandleInfo = { handle: `<TEXT_${i + 1}>`, type: 'TEXT', originApp: 'synthetic', source: source };
+    return info;
+  });
+  return {
+    protocol: PROTOCOL, sessionId: 's', step: 1, task: 't', blindfold: 'on', screen: { app: 'synthetic', nodes: [] },
+    apps: [], history: [], handles: handles
+  };
 }
 
 function event(data: string): AgentEvent {
@@ -226,6 +248,25 @@ export default function busAgentControlTest() {
         session.start();
         expect(session.detailsMissing).assertFalse();
       }
+    });
+
+    // The owner's proof on the phone that the model and the photo reading did something.
+    it('says_on_the_result_card_how_many_values_the_model_and_a_photo_hid', 0, async () => {
+      const tally = new HiddenTally(new QuietPlanner());
+      await tally.plan(request(['rule', 'model', 'image', 'model', 'owner', 'name-run']));
+      const session = new AgentSession();
+      const finished: PhoneFinishedMessage = {
+        kind: 'finished', result: (JSON.parse(DONE_SENT) as FinishedMessage).result, hidden: tally.counts()
+      };
+      session.handle(event(JSON.stringify(finished)));
+      expect(session.result?.hidden).assertEqual('2 hidden by the on-device model · 1 read from a photo');
+    });
+
+    it('adds_no_line_about_the_model_or_photos_when_they_hid_nothing', 0, async () => {
+      const tally = new HiddenTally(new QuietPlanner());
+      await tally.plan(request(['rule', 'owner']));
+      expect(hiddenLine(tally.counts())).assertEqual('');
+      expect(hiddenLine({ model: 0, image: 3 })).assertEqual('3 read from a photo');
     });
 
     it('shows_a_finished_task_with_nothing_blocked_as_a_success', 0, () => {

@@ -1,7 +1,7 @@
 import { AgentControl, GatewayProbe, Unsubscribe } from '../control/AgentControl';
 import {
   AgentCommand, AgentEvent, AnswerCommand, ApprovalMessage, ApproveCommand, AskMessage, Blindfold, CancelCommand,
-  FinishedMessage, OpenAppAction, ProgressMessage, RefusalMessage, RefusalNotice, StartCommand, StepRecord
+  OpenAppAction, PhoneFinishedMessage, ProgressMessage, RefusalMessage, RefusalNotice, StartCommand, StepRecord
 } from '../control/Protocol';
 import { HttpGatewayProbe } from '../control/HttpGatewayProbe';
 import { Strings } from '../strings';
@@ -184,7 +184,8 @@ export class AgentSession {
   handle(event: AgentEvent): void {
     if (event.kind === 'finished') {
       if (this.phase !== 'finished') {
-        this.end(describeResult((event as FinishedMessage).result, this.blocked, this.byYou));
+        const finished = event as PhoneFinishedMessage;
+        this.end(describeResult(finished.result, this.blocked, this.byYou, finished.hidden));
       }
       return;
     }
