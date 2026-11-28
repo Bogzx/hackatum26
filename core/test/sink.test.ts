@@ -107,7 +107,8 @@ describe('sink policy: real values go only where that kind of value belongs', ()
     const r = await typeInto(home, 'home_search', '<IBAN_1>', user);
     expect(r.kind).toBe('refused');
     expect(JSON.stringify(r)).not.toContain('3704');
-    expect(JSON.stringify(user.refusals)).not.toContain('3704');
+    expect(user.refusals.map((n) => n.reason)).toEqual([r.kind === 'refused' ? r.note : '']);
+    expect(user.refusals[0].displayReason).toContain('DE89 3704 0044 0532 0130 00');
   });
 });
 

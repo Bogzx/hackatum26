@@ -3,9 +3,9 @@
 // Canary: no vault value in any request sent.
 import { describe, expect, it } from 'vitest';
 import { defaultWords, maskScreen, maskText } from '../src/masker';
-import { RawScreen } from '../src/result';
+import { RawScreen, TaskDone, TaskFailed } from '../src/result';
 import { Vault } from '../src/vault';
-import { PlanRequest } from '../src/wire';
+import { PlanRequest, PlanResponse } from '../src/wire';
 import { act, BANK, byHint, byText, CHAT, clickableAncestor, invoiceHandles, node, settingsWorld, world, World } from './support/world';
 
 const SYNTHETIC = ['Maria Nowak', 'Nowak', 'DE89 3704 0044 0532 0130 00', 'DE89370400440532013000', '850.00', 'Zielinska'];
@@ -243,5 +243,69 @@ describe('a first name in the task and the full name on the screen are one perso
     await w.run('send maria the rent');
     const form = w.screens.get('bank-form')!;
     expect(w.reader.typedValue('bank-form', form.ids.get('field_name')!)).toBe('Maria Nowak');
+  });
+});
+
+describe("the owner's phone shows the real values, while every request to the cloud keeps the handles", () => {
+  const task = "pay the landlord's invoice from the chat";
+  const IBAN = 'DE89 3704 0044 0532 0130 00';
+  const thinking = (r: PlanResponse, thought: string): PlanResponse => ({ ...r, thought } as PlanResponse);
+  // Opens the landlord's thread, then reads the invoice with a thought that quotes its handles, as a model does.
+  const readInvoice = (h: { amount: string; name: string; iban: string }) => [
+    (req: PlanRequest) => act({ type: 'open_app', app: req.apps.find((a) => a.label === 'Chat')!.app }),
+    (req: PlanRequest) => act({ type: 'tap', target: clickableAncestor(req, byText(req, 'Landlord')).id }),
+    (req: PlanRequest) => {
+      Object.assign(h, invoiceHandles(req));
+      return thinking(act({ type: 'open_app', app: BANK }), `The invoice asks for ${h.amount} to ${h.name}.`);
+    },
+  ];
+  const noteOf = (w: World, step: number): { note: string; display: string } => {
+    const event = w.user.events.find((e) => e.record !== undefined && e.record.step === step)!;
+    return { note: event.record!.note, display: event.displayNote ?? '' };
+  };
+
+  it('the result card and the step log read the real name, IBAN and amount; the next request has the handles', async () => {
+    const h = { amount: '', name: '', iban: '' };
+    const script = [...readInvoice(h), () => act({ type: 'done', summary: `Pay ${h.amount} to ${h.name}, IBAN ${h.iban}` })];
+    const w = world(script);
+    const r = (await w.run(task)) as TaskDone;
+    expect(r.kind).toBe('done');
+    expect(r.summary).toBe(`Pay ${h.amount} to ${h.name}, IBAN ${h.iban}`);
+    expect(r.displaySummary).toContain('Maria Nowak');
+    expect(r.displaySummary).toContain(IBAN);
+    expect(r.displaySummary).toContain('850.00');
+    expect(noteOf(w, 3).note).toContain(h.name);
+    expect(noteOf(w, 3).display).toContain('Maria Nowak');
+    const next = JSON.parse(w.planner.sent[3]) as PlanRequest;
+    expect(next.history[2].note).toContain(h.name);
+    expect(leaks(w, task)).toEqual([]);
+  });
+
+  it('a refused step names the real IBAN on the phone, in the refusal and in the step log, and the handle in the cloud', async () => {
+    const h = { amount: '', name: '', iban: '' };
+    const script = [
+      ...readInvoice(h),
+      (req: PlanRequest) => act({ type: 'type', target: byHint(req, 'Search transactions').id, text: h.iban }),
+      () => act({ type: 'done', summary: 'ok' }),
+    ];
+    const w = world(script, { approve: false });
+    await w.run(task);
+    expect(w.user.refusals.map((n) => [n.reason.includes(h.iban), n.displayReason?.includes(IBAN)])).toEqual([[true, true]]);
+    expect(noteOf(w, 4).display).toContain(IBAN);
+    const next = JSON.parse(w.planner.sent[4]) as PlanRequest;
+    expect(next.history[3].outcome).toBe('refused');
+    expect(next.history[3].note).toContain(h.iban);
+    expect(leaks(w, task)).toEqual([]);
+  });
+
+  it('when the agent gives up, the phone says why with the real name', async () => {
+    const h = { amount: '', name: '', iban: '' };
+    const script = [...readInvoice(h), () => act({ type: 'fail', reason: `No account for ${h.name}` })];
+    const w = world(script);
+    const r = (await w.run(task)) as TaskFailed;
+    expect([r.kind, r.cause]).toEqual(['failed', 'agent_gave_up']);
+    expect(r.reason).toContain(h.name);
+    expect(r.displayReason).toContain('Maria Nowak');
+    expect(leaks(w, task)).toEqual([]);
   });
 });

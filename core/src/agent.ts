@@ -5,7 +5,7 @@
 import { displayLabel } from './fieldkind';
 import { CommonWords, maskScreen, maskTask, maskText, unmaskedScreen } from './masker';
 import { ActionPerformer, AppCatalog, Clock, DeviceAction, Planner, ProgressEvent, ProgressStage, ScreenReader, UserChannel } from './ports';
-import { Destinations, restoreType } from './restore';
+import { Destinations, displayText, restoreType } from './restore';
 import {
   ActionOutcome,
   ObserveResult,
@@ -150,7 +150,12 @@ class TaskRun {
     switch (action.type) {
       case 'done': {
         this.record(step, action, 'ok', thought, raw);
-        const done: TaskDone = { kind: 'done', summary: action.summary, history: this.history };
+        const done: TaskDone = {
+          kind: 'done',
+          summary: action.summary,
+          displaySummary: displayText(action.summary, this.vault),
+          history: this.history,
+        };
         return done;
       }
       case 'fail':
@@ -212,7 +217,13 @@ class TaskRun {
   private record(step: number, action: Action, outcome: StepOutcome, note: string, raw: RawScreen): void {
     const rec: StepRecord = { step: step, action: action, outcome: outcome, note: note };
     this.history.push(rec);
-    const event: ProgressEvent = { step: step, stage: 'act', note: outcome, record: rec };
+    const event: ProgressEvent = {
+      step: step,
+      stage: 'act',
+      note: outcome,
+      record: rec,
+      displayNote: displayText(note, this.vault),
+    };
     if (outcome !== 'invalid') {
       this.label(event, action, raw);
     }
@@ -243,7 +254,13 @@ class TaskRun {
   }
 
   private failed(cause: TaskFailCause, reason: string): TaskFailed {
-    const r: TaskFailed = { kind: 'failed', cause: cause, reason: reason, history: this.history };
+    const r: TaskFailed = {
+      kind: 'failed',
+      cause: cause,
+      reason: reason,
+      displayReason: displayText(reason, this.vault),
+      history: this.history,
+    };
     return r;
   }
 
