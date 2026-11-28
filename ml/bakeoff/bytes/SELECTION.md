@@ -12,3 +12,7 @@ Amendment, 20:10 EET, before any seed 1/2 of the 2048-bucket configs was scored 
 s1, s2): configs are compared by their **3-seed mean** of the held-out mean-of-5 AUC; a config with one seed only
 is not eligible. Seeds 1 and 2 are queued for 2048x32 and 2048x24.
 Note, 21:14 EET: 1024x32 seed 0 scored (83.8 KB); seeds 1 and 2 queued, same rule (3-seed mean).
+Note, 23:45 EET, before 1024x32 seed 2 was scored (it started training at 23:44): if seeds 1 and 2 of a config
+are not scored when the freeze train is queued (~00:05), that config is not eligible and the pick is 2048x32
+(3-seed mean 0.9616 vs 4096x32 0.9613: a tie within 0.002, smaller file). The earlier cutoff of 23:45 only
+protected the freeze timeline, which waiting until ~00:05 does not delay.
