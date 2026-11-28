@@ -53,11 +53,11 @@ ins.set_xticklabels(['0.1', '1', '10'], fontsize=7)
 ins.set_xlabel('MB, log scale', fontsize=7)
 ins.axvline(float(rows['size_target']['value']), color=C['ours'], ls='--', lw=1.1)
 ins.text(0.26 * 0.93, 2.85, r'target $\leq$ 0.26,' + '\nnot met', fontsize=6.3, color=C['ours'], ha='right', va='top')
-LAB = {'size_unfact': 'Unfactorized .ms', 'size_e6': 'E6 g.ms, network only'}
+LAB = {'size_unfact': 'Unfactorized .ms', 'size_e6': 'E6 g.ms (network\nonly)'}
 for y, key, color in ((1.5, 'size_unfact', C['model']), (0.4, 'size_e6', C['model'])):
     v = float(rows[key]['value'])
     ins.plot([v], [y], 'o', color=color, ms=5)
-    ins.text(v, y + 0.25, LAB[key] + f'\n{v:g} MB', fontsize=6.3, ha='right' if key == 'size_unfact' else 'center', va='bottom')
+    right = key == 'size_unfact'
+    ins.text(v * (0.88 if right else 1.25), y, LAB[key] + f'\n{v:g} MB', fontsize=6.3, ha='right' if right else 'left', va='center')
 ax.text(4.5, 3.2, 'File size, measured .ms files', fontsize=7.5, va='center')
-ax.text(4.5, 0.15, 'No accuracy is shown for E6 yet.', fontsize=6.3, color=C['neutral'], va='center')
 style.save(fig, 'model')

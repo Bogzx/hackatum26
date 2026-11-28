@@ -442,3 +442,11 @@ The gate record at `0578aabd04bd3e7827000100a686c4aa4bd5ddc3:eval/gates/e6.md` w
 | Number | Value | Source | In the paper |
 |---|---|---|---|
 | E6 logit alone, node pairs and measured network size; single frozen evaluation | 56.6% [55.1, 58.1]; 838,792 bytes (0.838792 MB), network only; 1 candidate, 1 seed, scored 1 time | `eval/gates/e6.md` at `0578aab`, Pairs set / Model files; scorer `a8fa3d9` | figure 1 |
+
+## E6 prior table size (figure 4 caption)
+
+From `ml/model/E6.md` (Sizes paragraph): the prior v1 table's values as int8 are 17,457 bytes, plus the word list. This is extra to the 838,792-byte network file `g.ms`; no file holds both. The JSON size of `pi-v1.json` (332,758 bytes in the brief) is in no committed file and is not used. Row proposed by tpl-health for r5-arch.
+
+| Number | Value | Source | In the paper |
+|---|---|---|---|
+| E6 prior v1: values as int8 (word list not counted) | 17,457 bytes | `ml/model/E6.md` Sizes | figure 4 caption |
