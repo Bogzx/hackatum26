@@ -4,6 +4,7 @@
 import { classifyField, FieldKind, fieldLabel } from './fieldkind';
 import { ApprovalRequest, RefusalNotice, SetTextAction, UserChannel } from './ports';
 import { RawNode, RawScreen } from './result';
+import { isValidIban } from './rules';
 import { sinkVerdict, SinkVerdict } from './sink';
 import { handleEndAt } from './validate';
 import { Vault, VaultEntry } from './vault';
@@ -14,6 +15,9 @@ export interface Restored {
   action: SetTextAction;
   restoredHandles: string[];
 }
+
+// The origin kind of a value read from a picture on the screen (on-device OCR, possibly misread).
+export const IMAGE_ORIGIN: string = 'image';
 
 export type RefusalCode = 'unknown_handle' | 'wrong_field' | 'denied' | 'unknown_target';
 
@@ -122,13 +126,17 @@ function sharedType(entries: VaultEntry[]): string {
 }
 
 // The sink policy for one value in this field: its type against the field kind, but never without the owner for a
-// value read from a password field, or in another app than the one it was first typed into without asking.
+// value read from a password field, an IBAN read from a picture whose checksum fails (a likely misread: OCR
+// confidence does not tell), or in another app than the one it was first typed into without asking.
 function verdictFor(entry: VaultEntry, field: FieldKind, app: string, destinations: Destinations): SinkVerdict {
   const verdict = sinkVerdict(entry.type, field);
   if (verdict !== 'allow') {
     return verdict;
   }
   if (entry.originFieldKind === 'password') {
+    return 'ask';
+  }
+  if (entry.originFieldKind === IMAGE_ORIGIN && entry.type === 'IBAN' && !isValidIban(entry.value)) {
     return 'ask';
   }
   const bound = destinations.appOf(entry.handle);

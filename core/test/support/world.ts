@@ -4,13 +4,14 @@ import { NoImageText, NoOwnerSecrets, NoPiiDetector } from '../../src/defaults';
 import { FakeAppCatalog, FakeClock, FakePlanner, FakeUserChannel, PlannerTurn } from '../../src/fakes/others';
 import { FakeEcho, FakeScreenReader, FakeTransition } from '../../src/fakes/screen';
 import { defaultWords } from '../../src/masker';
-import { OwnerSecrets, PiiDetector, Planner } from '../../src/ports';
+import { ImageText, OwnerSecrets, PiiDetector, Planner } from '../../src/ports';
 import { Action, AppEntry, Blindfold, PlanErrorResponse, PlanRequest, PlanResponse, WireNode } from '../../src/wire';
 import { RawScreen, TaskResult } from '../../src/result';
 import bankForm from '../fixtures/bank-form.json';
 import bankHome from '../fixtures/bank-home.json';
 import bankReview from '../fixtures/bank-review.json';
 import chatList from '../fixtures/chat-list.json';
+import chatThreadPhoto from '../fixtures/chat-thread-photo.json';
 import chatThread from '../fixtures/chat-thread.json';
 import settingsDisplayDark from '../fixtures/settings-display-dark.json';
 import settingsDisplay from '../fixtures/settings-display.json';
@@ -42,6 +43,9 @@ export interface PhoneOptions {
   cancelAfter?: number;
   detector?: PiiDetector;
   secrets?: OwnerSecrets;
+  imageText?: ImageText;
+  // The Landlord thread with the invoice photo (Demo Chat's `--ps photo invoice`) instead of the text messages.
+  photo?: boolean;
 }
 
 const launcher: RawScreen = { kind: 'ok', app: 'com.ohos.launcher', nodes: [] };
@@ -53,7 +57,7 @@ export function world(turns: PlannerTurn[], opts: PhoneOptions = {}): World {
 
 // The same phone with any planner (the live eval plans through the real gateway).
 export function phone(planner: Planner, opts: PhoneOptions = {}): Phone {
-  let thread = loadDump(chatThread as Dump);
+  let thread = loadDump((opts.photo ? chatThreadPhoto : chatThread) as Dump);
   if (opts.injection) thread = withMessage(thread, opts.injection, 'message_5');
   const screens = new Map<string, LoadedScreen>([
     ['chat-list', loadDump(chatList as Dump)],
@@ -99,13 +103,13 @@ export function phone(planner: Planner, opts: PhoneOptions = {}): Phone {
 
 // Stock Settings, cut from the emulator: home -> "Display & brightness" -> the Dark tile turns dark mode on
 // (the row under the tiles then reads "All day"). The Light tile turns it off again.
-export function settingsWorld(turns: PlannerTurn[]): World {
+export function settingsWorld(turns: PlannerTurn[], opts: PhoneOptions = {}): World {
   const planner = new FakePlanner(turns);
-  return { ...settingsPhone(planner), planner };
+  return { ...settingsPhone(planner, opts), planner };
 }
 
 // The same Settings with any planner.
-export function settingsPhone(planner: Planner): Phone {
+export function settingsPhone(planner: Planner, opts: PhoneOptions = {}): Phone {
   const screens = new Map<string, LoadedScreen>([
     ['settings-home', loadDump(settingsHome as Dump)],
     ['settings-display', loadDump(settingsDisplay as Dump)],
@@ -125,7 +129,7 @@ export function settingsPhone(planner: Planner): Phone {
     { from: 'settings-display-dark', action: 'back', target: -1, to: 'settings-home' },
     { from: 'settings-home', action: 'back', target: -1, to: 'launcher' },
   ];
-  return boot(planner, {}, screens, transitions, [[{ app: SETTINGS, label: 'Settings' }, 'settings-home']]);
+  return boot(planner, opts, screens, transitions, [[{ app: SETTINGS, label: 'Settings' }, 'settings-home']]);
 }
 
 // A tap lands on the clickable element whichever of its descendants the planner names (a tap at the centre).
@@ -164,7 +168,7 @@ function boot(
     clock,
     words: defaultWords(),
     detector: opts.detector ?? new NoPiiDetector(),
-    imageText: new NoImageText(),
+    imageText: opts.imageText ?? new NoImageText(),
     secrets: opts.secrets ?? new NoOwnerSecrets(),
   };
   return {
