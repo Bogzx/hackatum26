@@ -4,8 +4,9 @@
 # (path 4) and the gateway recordings.
 #
 #   scripts/e2e-emulator.sh [--serial HOST:PORT] [--live] [--golden 1,2,3,4,5,6,7] [--dist DIR] [--data-dir DIR]
-#                           [--skip-install] [--timeout-s N] [--quiet-s N]
+#                           [--skip-install] [--timeout-s N] [--quiet-s N] [--answer-from banner|shade]
 #
+# --answer-from shade: the driver answers House Rules' banner late, from the notification shade (a slow owner).
 # Serial: --serial, else ONIRO_DEVICE_SERIAL. HAPs from DIR (default dist/, see scripts/build-haps.sh).
 # Planner: by default PLANNER=script with SCRIPT_FILE=gateway/test/e2e/golden-<n>.jsonl, the same plans the
 # gateway's host e2e runs (no key, no cost; the gateway restarts per path to load its plan). --live uses
@@ -29,6 +30,7 @@ GOLDEN=1,2,3,4,5,6,7
 SKIP_INSTALL=0
 TIMEOUT_S=240
 QUIET_S=30
+ANSWER_FROM=banner
 while [ $# -gt 0 ]; do
   case "$1" in
     --serial) SERIAL=${2:?--serial needs HOST:PORT}; shift 2 ;;
@@ -39,6 +41,7 @@ while [ $# -gt 0 ]; do
     --skip-install) SKIP_INSTALL=1; shift ;;
     --timeout-s) TIMEOUT_S=${2:?}; shift 2 ;;
     --quiet-s) QUIET_S=${2:?}; shift 2 ;;
+    --answer-from) ANSWER_FROM=${2:?--answer-from needs banner or shade}; shift 2 ;;
     -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "e2e: unknown argument: $1" >&2; exit 2 ;;
   esac
@@ -103,7 +106,7 @@ for g in $GOLDENS; do
   set +e
   node "$ROOT/scripts/e2e/golden.mjs" --serial "$SERIAL" --gateway "http://127.0.0.1:$PORT" \
     --device-gateway "http://10.0.2.2:$PORT" --data-dir "$DATA_DIR" --chat-hap "$DIST/chat.hap" --out "$dir" \
-    --golden "$g" --timeout-s "$TIMEOUT_S" --quiet-s "$QUIET_S"
+    --golden "$g" --timeout-s "$TIMEOUT_S" --quiet-s "$QUIET_S" --answer-from "$ANSWER_FROM"
   status=$?
   set -e
   stop_gateway

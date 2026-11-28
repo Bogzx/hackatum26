@@ -25,6 +25,8 @@ export class FakeElement {
   // The values written to this element with setText, and every action performed on it.
   typed: string[] = [];
   actions: string[] = [];
+  // Runs after each action performed on this element: what the system does in answer (Back closing the shade).
+  onAction: ((name: string) => void) | undefined = undefined;
 
   constructor(attrs: Record<string, Object>, children: FakeElement[]) {
     this.attrs = attrs;
@@ -41,6 +43,9 @@ export class FakeElement {
     if (name === 'setText' && args !== undefined) {
       this.typed.push(args['setText']);
       this.attrs['text'] = args['setText']; // a field that takes the text shows it
+    }
+    if (this.onAction !== undefined) {
+      this.onAction(name);
     }
     return Promise.resolve();
   }

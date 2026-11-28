@@ -129,11 +129,11 @@ const CAPTURE_PERMISSION = 'ohos.permission.CUSTOM_SCREEN_CAPTURE';
 
 // ---------- arguments ----------
 function parseArgs(argv) {
-  const args = { golden: '1,2,3,4,5,6', timeoutS: 240, quietS: 30 };
+  const args = { golden: '1,2,3,4,5,6', timeoutS: 240, quietS: 30, answerFrom: 'banner' };
   const names = {
     '--serial': 'serial', '--gateway': 'gateway', '--device-gateway': 'deviceGateway', '--data-dir': 'dataDir',
     '--chat-hap': 'chatHap', '--out': 'out', '--golden': 'golden', '--timeout-s': 'timeoutS', '--quiet-s': 'quietS',
-    '--runner-log': 'runnerLog',
+    '--runner-log': 'runnerLog', '--answer-from': 'answerFrom',
   };
   for (let i = 0; i < argv.length; i += 2) {
     const key = names[argv[i]];
@@ -148,6 +148,7 @@ function parseArgs(argv) {
   args.quietS = Number(args.quietS);
   args.goldens = String(args.golden).split(',').map((g) => g.trim());
   for (const g of args.goldens) if (!(g in GOLDENS)) usage(`unknown golden path: ${g}`);
+  if (!['banner', 'shade'].includes(args.answerFrom)) usage(`--answer-from is banner or shade: ${args.answerFrom}`);
   return args;
 }
 
@@ -554,11 +555,13 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * phone brings the dialog forward itself; the driver never starts an app here, which would switch apps under the
  * agent mid-task. Returns the button tapped ('allow' | 'block'), or '' when no dialog was answered.
  */
-function answerApproval(allowAll = false) {
+function answerApproval(allowAll = false, from = 'banner') {
   const run = oniro(['dump', 'layout']);
   if (!run.ok) return '';
   const nodes = frontNodes(run.out, AGENT);
-  if (!nodes.some((n) => n.id === 'approval_dialog')) return answerBanner(run.out, allowAll);
+  if (!nodes.some((n) => n.id === 'approval_dialog')) {
+    return from === 'shade' ? answerFromShade(run.out, allowAll) : answerBanner(run.out, allowAll);
+  }
   const allow = allowAll || nodes.some((n) => n.id === 'approval_reason_first_app');
   return tap(allow ? 'approval_allow' : 'approval_block') ? (allow ? 'allow' : 'block') : '';
 }
@@ -608,6 +611,37 @@ function answerBanner(layout, allowAll = false) {
   const button = allow ? banner.allow : banner.block;
   const ok = oniro(['input', '--type', 'click', '--fx', String(button.c[0]), '--fy', String(button.c[1])]).ok;
   return ok ? (allow ? 'allow' : 'block') : '';
+}
+
+// With `--answer-from shade` the owner is slow: the driver leaves House Rules' banner alone until it has folded into
+// the notification shade (SHADE_ANSWER_MS after it first shows), then pulls the shade down, taps the notification to
+// show its buttons (Oniro's shade shows them only then) and answers there. The shade stays down after the answer.
+const SHADE_ANSWER_MS = 7000;
+let bannerSince = 0;
+
+/** The question of House Rules' notification in the pulled-down shade, or undefined when it is not there. */
+export function shadeQuestionIn(text) {
+  const nodes = sceneBoardNodes(text);
+  const at = nodes.findIndex((n) => n.text === BANNER.title);
+  if (at === -1) return undefined;
+  return nodes.slice(at + 1, at + 4).find((n) => n.text.startsWith('Type ') && n.c.length === 2);
+}
+
+function answerFromShade(layout, allowAll) {
+  if (bannerSince === 0) {
+    if (bannerIn(layout) !== undefined) bannerSince = Date.now();
+    return '';
+  }
+  if (Date.now() - bannerSince < SHADE_ANSWER_MS) return '';
+  oniro(['input', '--type', 'swipe', '--fx', '0.5', '--fy', '0.003', '--fx2', '0.5', '--fy2', '0.7', '--speed', '600']);
+  const shade = oniro(['dump', 'layout']);
+  const question = shade.ok ? shadeQuestionIn(shade.out) : undefined;
+  if (question === undefined) return '';
+  oniro(['input', '--type', 'click', '--fx', String(question.c[0]), '--fy', String(question.c[1])]);
+  const open = oniro(['dump', 'layout']);
+  const answered = open.ok ? answerBanner(open.out, allowAll) : '';
+  if (answered !== '') bannerSince = 0;
+  return answered;
 }
 
 /** The runner's log as written so far ('' before it exists). */
@@ -1051,7 +1085,7 @@ async function runGolden(args, key) {
   start(AGENT, [['task', golden.task], ['blindfold', golden.blindfold], ['gateway', args.deviceGateway]]);
   let approvals = 0;
   const onQuiet = () => {
-    const answered = answerApproval(golden.allowAll === true);
+    const answered = answerApproval(golden.allowAll === true, args.answerFrom);
     if (answered !== '') {
       approvals++;
       console.log(`    (driver) approval dialog on the phone: tapped ${answered === 'allow' ? 'Allow' : 'Block'}`);

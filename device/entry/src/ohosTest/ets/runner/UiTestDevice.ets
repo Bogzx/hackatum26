@@ -78,7 +78,8 @@ export class UiTestDevice implements Device {
   }
 
   foreground(): ForegroundSwitch {
-    return new UiTestForeground(this.apps, this.front, this.ownBundle);
+    const driver = this.driver;
+    return new UiTestForeground(this.apps, this.front, this.ownBundle, () => driver.pressBack(), wait);
   }
 
   windows(): WindowList {

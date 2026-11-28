@@ -8,7 +8,7 @@ import { createServer } from 'node:http';
 import { test } from 'node:test';
 import {
   amountValue, bankFields, errorText, bankScreenOf, canaryForms, captureGrantOf, confirmTaps, contactCanaryForms, contactDetail,
-  bannerIn, contactListOf, contactShown, contactStepOf, darkModeOf, deliveryCanaryForms, frontNodes, heldTaskOf, contactDeleteStepOf, wipesContacts, pathEndOf, sceneboardPidOf,
+  bannerIn, shadeQuestionIn, contactListOf, contactShown, contactStepOf, darkModeOf, deliveryCanaryForms, frontNodes, heldTaskOf, contactDeleteStepOf, wipesContacts, pathEndOf, sceneboardPidOf,
   leakCounts, lockStateOf, parseLayout, placeOrderTaps, requestsOf, runnerTaskEnds, screenOffOverrideOf, shopOrder,
   shopScreenOf, taskEndOf,
 } from './golden.mjs';
@@ -318,6 +318,16 @@ test('House Rules banner for an IBAN into a search field is answered with Block,
 
 test('a screen with no House Rules banner gives no banner, so the driver taps nothing', () => {
   assert.equal(bannerIn(data('bank-review.json')), undefined);
+});
+
+// The shade pulled down over Demo Bank after the banner folded (driver dump, instance 4, 2026-11-28): the
+// notification shows its question but no buttons until its body is tapped.
+test('a slow owner finds House Rules question in the shade and opens it first, so golden 1 can be answered late', () => {
+  const shade = data('shade-question.json');
+  assert.equal(bannerIn(shade), undefined);
+  const question = shadeQuestionIn(shade);
+  assert.equal(question?.text, 'Type your IBAN into Demo Bank?');
+  assert.equal(question.c.length, 2);
 });
 
 // Leaving the phone as the path found it (golden 7). Real reads: the emulator's stock Contacts on instance 8

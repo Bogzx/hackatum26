@@ -19,10 +19,14 @@ const REPLY_TIMEOUT_MS = 120000;
 
 // Brings the agent's own screen forward for an approval, and the app that was in front back after.
 export interface ForegroundSwitch {
+  // The app in front ('' if it could not be read).
+  front(): Promise<string>;
   // The app that was in front ('' if it could not be read).
   bringOwn(): Promise<string>;
   // ok once `app` is in front again.
   restore(app: string): Promise<ActionOutcome>;
+  // ok once `app` is in front again after the owner answered outside it (the notification shade left over it).
+  uncover(app: string): Promise<ActionOutcome>;
 }
 
 type Send = (event: Object) => void;
@@ -32,7 +36,8 @@ type ApprovalWaiter = (approve: ApproveCommand | undefined) => void;
 // AgentEvents; the UI's ApproveCommand / CancelCommand come back through the on* methods.
 // When House Rules' banners are off, an approval brings the agent's screen to the front first, and the app that was
 // in front comes back after the reply (or the timeout), so the next observe reads that app. With banners on, the UI
-// asks in a banner over the app and nothing changes in front.
+// asks in a banner over the app and nothing changes in front, unless the owner answers from the notification shade
+// (the banner folds into it after about 5 s): the shade stays down over the app until the channel closes it.
 export class BusUserChannel implements UserChannel {
   private send: Send;
   private foreground: ForegroundSwitch;
@@ -66,7 +71,13 @@ export class BusUserChannel implements UserChannel {
       return denied;
     }
     if (await this.banners.on()) {
-      return this.cancelled ? denied : this.waitForApproval(request, denied);
+      if (this.cancelled) {
+        return denied;
+      }
+      const app = await this.foreground.front();
+      const answer = await this.waitForApproval(request, denied);
+      const uncovered = !this.cancelled && (await this.foreground.uncover(app)).kind === 'ok';
+      return answer.kind === 'approved' && !uncovered ? denied : answer;
     }
     const front = await this.foreground.bringOwn();
     if (this.cancelled) {
