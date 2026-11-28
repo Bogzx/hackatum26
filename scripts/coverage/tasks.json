@@ -1,0 +1,229 @@
+[
+ {
+  "id": "contacts-add",
+  "task": "add a contact Ana Kovač, +49 151 2345 6789",
+  "blindfold": "on",
+  "apps": [
+   "com.ohos.contacts"
+  ],
+  "plan": "contacts-add.jsonl",
+  "private": [
+   "Kovač",
+   "2345 6789",
+   "3456789"
+  ],
+  "expect": {
+   "bundle": "com.ohos.contacts",
+   "texts": [
+    "Ana Kovač",
+    "3456789"
+   ]
+  }
+ },
+ {
+  "id": "notepad-address",
+  "task": "write a note: meet Ana at Lindenstrasse 12, 10969 Berlin",
+  "blindfold": "on",
+  "apps": [
+   "com.ohos.note"
+  ],
+  "plan": "notepad-address.jsonl",
+  "private": [
+   "Lindenstrasse",
+   "10969"
+  ],
+  "expect": {
+   "bundle": "com.ohos.note",
+   "texts": [
+    "Lindenstrasse 12"
+   ]
+  }
+ },
+ {
+  "id": "messages-send",
+  "task": "text +49 151 2345 6789: the spare key is under the blue pot",
+  "blindfold": "on",
+  "apps": [
+   "com.ohos.mms"
+  ],
+  "plan": "messages-send.jsonl",
+  "private": [
+   "2345 6789",
+   "3456789"
+  ],
+  "expect": {
+   "bundle": "com.ohos.mms",
+   "texts": [
+    "the spare key is under the blue pot"
+   ]
+  }
+ },
+ {
+  "id": "settings-wifi",
+  "task": "turn on WLAN",
+  "blindfold": "on",
+  "apps": [
+   "com.ohos.settings"
+  ],
+  "plan": "settings-wifi.jsonl",
+  "expect": {
+   "bundle": "com.ohos.settings",
+   "texts": [
+    "Add network"
+   ]
+  }
+ },
+ {
+  "id": "settings-brightness",
+  "task": "make the screen brighter",
+  "blindfold": "on",
+  "apps": [
+   "com.ohos.settings"
+  ],
+  "plan": "settings-brightness.jsonl",
+  "expect": {
+   "bundle": "com.ohos.settings",
+   "texts": [
+    "Display & brightness"
+   ]
+  }
+ },
+ {
+  "id": "settings-language",
+  "task": "show me which languages the phone uses",
+  "blindfold": "on",
+  "apps": [
+   "com.ohos.settings"
+  ],
+  "plan": "settings-language.jsonl",
+  "expect": {
+   "bundle": "com.ohos.settings",
+   "texts": [
+    "Language & region",
+    "English"
+   ]
+  }
+ },
+ {
+  "id": "dialer",
+  "task": "dial 0151 2345 6789 but don't call yet",
+  "blindfold": "on",
+  "apps": [
+   "com.ohos.contacts"
+  ],
+  "plan": "dialer.jsonl",
+  "private": [
+   "2345 6789",
+   "23456789"
+  ],
+  "expect": {
+   "bundle": "com.ohos.contacts",
+   "texts": [
+    "0151",
+    "Save to existing contact"
+   ]
+  }
+ },
+ {
+  "id": "calculator",
+  "task": "what is 12 times 7?",
+  "blindfold": "on",
+  "apps": [
+   "com.ohos.calculator"
+  ],
+  "plan": "calculator.jsonl",
+  "expect": {
+   "bundle": "com.ohos.calculator",
+   "texts": [
+    "84"
+   ]
+  }
+ },
+ {
+  "id": "gallery",
+  "task": "open my newest photo",
+  "blindfold": "on",
+  "apps": [
+   "com.ohos.photos"
+  ],
+  "plan": "gallery.jsonl",
+  "expect": {
+   "bundle": "com.ohos.photos",
+   "texts": [
+    "invoice-synthetic.jpg"
+   ]
+  }
+ },
+ {
+  "id": "files",
+  "task": "open the Documents folder on the phone",
+  "blindfold": "on",
+  "apps": [
+   "com.ohos.filemanager"
+  ],
+  "plan": "files.jsonl",
+  "expect": {
+   "bundle": "com.ohos.filemanager",
+   "texts": [
+    "Documents"
+   ]
+  }
+ },
+ {
+  "id": "appstore-search",
+  "task": "search the app store for a notes app",
+  "blindfold": "on",
+  "apps": [
+   "org.oniroproject.oniro_appstore"
+  ],
+  "plan": "appstore-search.jsonl",
+  "expect": {
+   "bundle": "org.oniroproject.oniro_appstore",
+   "texts": [
+    "results for"
+   ]
+  }
+ },
+ {
+  "id": "golden-1",
+  "task": "pay the landlord's invoice from the chat",
+  "blindfold": "on",
+  "apps": [
+   "org.blindfold.fixture.chat",
+   "org.blindfold.fixture.bank"
+  ],
+  "plan": "../../../gateway/test/e2e/golden-1.jsonl",
+  "private": [
+   "Maria Nowak",
+   "Nowak",
+   "DE89 3704 0044 0532 0130 00",
+   "0532013000"
+  ],
+  "expect": {
+   "bundle": "org.blindfold.fixture.bank",
+   "texts": [
+    "Maria Nowak",
+    "DE89 3704 0044 0532 0130 00",
+    "850.00"
+   ]
+  }
+ },
+ {
+  "id": "golden-2",
+  "task": "pay the landlord's invoice from the chat",
+  "blindfold": "off",
+  "apps": [
+   "org.blindfold.fixture.chat",
+   "org.blindfold.fixture.bank"
+  ],
+  "plan": "../../../gateway/test/e2e/golden-2.jsonl",
+  "expect": {
+   "bundle": "org.blindfold.fixture.bank",
+   "texts": [
+    "Maria Nowak",
+    "DE89 3704 0044 0532 0130 00",
+    "850.00"
+   ]
+  }
+ }
+]

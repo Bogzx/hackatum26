@@ -1,0 +1,393 @@
+#!/usr/bin/env node
+// Coverage suite driver for scripts/coverage-emulator.sh: runs everyday tasks on stock Oniro apps through the real
+// agent on an emulator, each with a gateway on the scripted planner (one plan per task in scripts/coverage/plans,
+// test data like gateway/test/e2e/golden-*.jsonl; no model, no cost). Per task it resets the stage (unlocked,
+// every app of the suite stopped, the launcher in front), starts the task with `aa start ... --ps task`, waits for the
+// phone's task_end, answers the agent's approval dialog with Allow (the user typed these values into the task
+// themselves) and records:
+//   - the end the phone logged and every step with its outcome and note (from the last request's history);
+//   - where it failed: the first step that was not ok, or a plan step whose selector matched nothing, with the
+//     masked screen the gateway got at that step (the texts the model would have seen);
+//   - whether the expected texts are on the app's screen afterwards;
+//   - with Blindfold on: how often each of the task's private values reached the gateway's recordings (must be 0).
+// Results go to OUT/<task>/result.json and OUT/summary.json; one line per task on stdout.
+// No dependencies (Node 24).
+//
+//   node scripts/coverage/run.mjs --serial HOST:PORT --port 8112 --out DIR [--tasks id,id] [--timeout-s 180]
+//        [--live --data-dir DIR --env-file FILE --cap-usd 2.00]
+//
+// --live plans with DeepSeek through the gateway instead of the scripted plans (costs money; the key is read by
+// the gateway from FILE, never by this script). Every task of the run shares DIR as the gateway's DATA_DIR, so
+// the spend ledger and its cap carry over between tasks and runs; each result records what its task cost.
+//
+// Exit codes: 0 every selected task passed, 1 at least one failed, 2 usage or environment error.
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { frontNodes, lockStateOf, parseLayout, requestsOf, taskEndOf } from '../e2e/golden.mjs';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = join(HERE, '..', '..');
+const AGENT = 'org.blindfold.agent';
+const SCREEN_ON_MS = 86_400_000;
+const QUIET_MS = 30_000;
+const APPROVAL_PROBE_MS = 3000;
+
+let SERIAL = '';
+let HDC = '';
+
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function dev(command) {
+  return execFileSync(HDC, ['-t', SERIAL, 'shell', command], { encoding: 'utf8' }).replace(/\r/g, '');
+}
+
+function oniro(args) {
+  const run = spawnSync('oniro-app', args, { encoding: 'utf8', env: { ...process.env, ONIRO_DEVICE_SERIAL: SERIAL } });
+  return { ok: run.status === 0, out: `${run.stdout ?? ''}${run.stderr ?? ''}` };
+}
+
+const quote = (text) => `'${text.replace(/'/g, `'\\''`)}'`;
+
+function usage(message) {
+  console.error(`coverage: ${message}`);
+  console.error('usage: run.mjs --serial HOST:PORT --port 8112 --out DIR [--tasks id,id] [--timeout-s 180]');
+  process.exit(2);
+}
+
+function parseArgs(argv) {
+  const args = {
+    serial: process.env.ONIRO_DEVICE_SERIAL ?? '', port: 8112, out: '', tasks: [], timeoutS: 180,
+    live: false, dataDir: '', envFile: '', capUsd: '2.00',
+  };
+  for (let i = 0; i < argv.length; i++) {
+    const value = argv[i + 1];
+    switch (argv[i]) {
+      case '--serial': args.serial = value; i++; break;
+      case '--port': args.port = Number(value); i++; break;
+      case '--out': args.out = value; i++; break;
+      case '--tasks': args.tasks = value.split(',').filter(Boolean); i++; break;
+      case '--timeout-s': args.timeoutS = Number(value); i++; break;
+      case '--live': args.live = true; break;
+      case '--data-dir': args.dataDir = value; i++; break;
+      case '--env-file': args.envFile = value; i++; break;
+      case '--cap-usd': args.capUsd = value; i++; break;
+      default: usage(`unknown argument ${argv[i]}`);
+    }
+  }
+  if (!args.serial) usage('no device: pass --serial or set ONIRO_DEVICE_SERIAL');
+  if (!args.out) usage('--out is required');
+  if (args.live && (!args.dataDir || !args.envFile)) usage('--live needs --data-dir and --env-file');
+  return args;
+}
+
+// ---------- pure helpers (tested in run.test.mjs) ----------
+
+/** Tasks from tasks.json, in file order, limited to `ids` when given; an unknown id is a usage error. */
+export function selectTasks(all, ids) {
+  if (ids.length === 0) return all;
+  const unknown = ids.filter((id) => !all.some((t) => t.id === id));
+  if (unknown.length > 0) throw new Error(`unknown task ${unknown.join(', ')}`);
+  return all.filter((t) => ids.includes(t.id));
+}
+
+const norm = (text) => String(text).toLowerCase().replace(/\s+/g, '');
+
+/** How often each private value occurs in `text`, ignoring case and spaces ("+49 1512 3456789" counts). */
+export function privateCounts(text, values) {
+  const hay = norm(text);
+  const counts = {};
+  for (const value of values) {
+    const needle = norm(value);
+    let n = 0;
+    for (let at = hay.indexOf(needle); needle !== '' && at !== -1; at = hay.indexOf(needle, at + 1)) n++;
+    counts[value] = n;
+  }
+  return counts;
+}
+
+/**
+ * The nodes of a masked wire screen as one short line each, "12 Button 'Save' hint='Name' [clickable] @304,63": the
+ * top-left corner tells unlabelled icon buttons apart.
+ */
+export function screenLines(screen) {
+  return (screen?.nodes ?? [])
+    .filter((n) => n.text !== '' || n.hint !== '' || n.flags.length > 0)
+    .map((n) => {
+      const parts = [String(n.id), n.role];
+      if (n.text !== '') parts.push(`'${n.text.slice(0, 60)}'`);
+      if (n.hint !== '') parts.push(`hint='${n.hint}'`);
+      if (n.flags.length > 0) parts.push(`[${n.flags.join(',')}]`);
+      if (n.bounds.length === 4) parts.push(`@${n.bounds[0]},${n.bounds[1]}`);
+      return parts.join(' ');
+    });
+}
+
+/**
+ * Steps of a run from the gateway's records: each planner reply with the outcome the phone reported for it in a
+ * later request's history, and where the run failed (the first step whose outcome is not ok, a planner error, or
+ * the end the phone logged when every step was ok but the task did not end done).
+ */
+export function stepsOf(records, end) {
+  const requests = requestsOf(records);
+  const history = requests.at(-1)?.history ?? [];
+  const screens = new Map(requests.map((r) => [r.step, r.screen]));
+  const steps = [];
+  for (const r of records.filter((x) => x.kind === 'response')) {
+    const response = r.response ?? {};
+    const outcome = history.find((h) => h.step === r.step);
+    steps.push({
+      step: r.step,
+      action: response.kind === 'action' ? response.action : undefined,
+      error: response.kind === 'action' ? undefined : `${response.code ?? r.status}: ${response.message ?? ''}`,
+      outcome: outcome?.outcome ?? (response.kind === 'action' ? 'unknown' : 'planner_error'),
+      note: outcome?.note ?? '',
+    });
+  }
+  const bad = steps.find((s) => s.error !== undefined || (s.outcome !== 'ok' && s.outcome !== 'unknown'));
+  let failure;
+  if (bad !== undefined) {
+    failure = { step: bad.step, what: bad.error ?? `${bad.action?.type} ${bad.outcome}: ${bad.note}`, screen: screenLines(screens.get(bad.step)) };
+  } else if (end !== 'done') {
+    const last = steps.at(-1);
+    failure = { step: last?.step ?? 0, what: `task ended ${end}`, screen: screenLines(screens.get(last?.step)) };
+  }
+  return { steps, failure };
+}
+
+/** Which expected texts are missing from the app's nodes (substring, ignoring case and spaces). */
+export function missingTexts(nodes, texts) {
+  const shown = nodes.map((n) => norm(`${n.text} ${n.hint}`));
+  return texts.filter((t) => !shown.some((s) => s.includes(norm(t))));
+}
+
+// ---------- stage ----------
+
+async function unlock() {
+  dev('power-shell wakeup');
+  for (let i = 0; i < 10 && lockStateOf(dev('hidumper -s ScreenlockService -a -all')) !== 'unlocked'; i++) {
+    oniro(['input', '--type', 'swipe', '--fx', '0.5', '--fy', '0.85', '--fx2', '0.5', '--fy2', '0.25']);
+    await pause(1000);
+  }
+  dev(`power-shell timeout -o ${SCREEN_ON_MS}`);
+}
+
+// Every app of the suite is stopped, not only this task's: apps left running by earlier tasks fill a 2 GB emulator,
+// and then the system kills sceneboard mid-task (the lock screen comes back).
+async function resetStage(apps) {
+  await unlock();
+  for (const app of apps) dev(`aa force-stop ${app}`);
+  dev('uitest uiInput keyEvent Home');
+  await pause(1000);
+}
+
+/**
+ * Stops the agent and switches its accessibility extension on again, as scripts/install-demo.sh does. Needed after a
+ * task that did not end (quiet, timeout, no session): the extension still runs it and ignores the next task's start.
+ */
+async function restartAgent() {
+  dev(`aa force-stop ${AGENT}`);
+  dev('aa force-stop org.blindfold.helper');
+  dev('aa start -b org.blindfold.helper -a EntryAbility');
+  const said = oniro(['wait', '--log', 'BlindfoldHelper: result=', '--since', '1', '--timeout', '20000']);
+  if (!/result=enabled/.test(said.out)) throw new Error(`the helper did not enable the extension: ${said.out.trim()}`);
+  for (let i = 0; i < 40; i++) {
+    const caps = dev('hidumper -s AccessibilityManagerService -a -c');
+    const block = caps.slice(caps.indexOf(`bundleName: ${AGENT}`));
+    if (/capabilities:.*retrieve\/.*gesture\//.test(block.split('\n').slice(0, 12).join('\n'))) return;
+    await pause(500);
+  }
+  throw new Error('the agent extension did not connect after the restart');
+}
+
+function nodesOf(bundle) {
+  const run = oniro(['dump', 'layout', '--bundle', bundle]);
+  return run.ok ? parseLayout(run.out) : [];
+}
+
+function answerApproval() {
+  const run = oniro(['dump', 'layout']);
+  const front = run.ok ? frontNodes(run.out, AGENT) : [];
+  if (!front.some((n) => n.id === 'approval_dialog')) return false;
+  return oniro(['input', '--type', 'click', '--selector', 'id=approval_allow']).ok;
+}
+
+// ---------- gateway ----------
+
+async function startGateway(args, plan, dataDir, log) {
+  const port = args.port;
+  const planner = args.live
+    ? { PLANNER: 'deepseek', ENV_FILE: args.envFile, SPEND_CAP_USD: args.capUsd }
+    : { PLANNER: 'script', SCRIPT_FILE: plan };
+  const child = spawn(join(ROOT, 'gateway/node_modules/.bin/tsx'), ['src/main.ts'], {
+    cwd: join(ROOT, 'gateway'),
+    env: { ...process.env, ...planner, PORT: String(port), DATA_DIR: dataDir },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  const lines = [];
+  child.stdout.on('data', (d) => lines.push(String(d)));
+  child.stderr.on('data', (d) => lines.push(String(d)));
+  const stop = () => {
+    child.kill();
+    writeFileSync(log, lines.join(''));
+  };
+  for (let i = 0; i < 40; i++) {
+    if (child.exitCode !== null) break;
+    try {
+      if ((await fetch(`http://127.0.0.1:${port}/api/health`)).ok) return { stop, spent: () => spentMicroUsd(port) };
+    } catch {
+      // not up yet
+    }
+    await pause(500);
+  }
+  stop();
+  throw new Error(`the gateway did not start on port ${port} (see ${log})`);
+}
+
+async function spentMicroUsd(port) {
+  return (await getJson(`http://127.0.0.1:${port}/api/health`)).spentMicroUsd ?? 0;
+}
+
+async function getJson(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`GET ${url}: ${res.status}`);
+  return res.json();
+}
+
+/** Waits for the task's session and the phone's task_end; answers approval dialogs while the session is quiet. */
+async function sessionIds(gateway) {
+  return (await getJson(`${gateway}/api/sessions`)).sessions.map((s) => s.id).filter((s) => s !== '_rejected');
+}
+
+async function waitForTask(gateway, timeoutS, before) {
+  const t0 = Date.now();
+  let id = '';
+  while (id === '') {
+    id = (await sessionIds(gateway)).find((s) => !before.includes(s)) ?? '';
+    if (id === '') {
+      if (Date.now() - t0 > 30_000) return { id: '', end: 'no_session', records: [], approvals: 0 };
+      await pause(1000);
+    }
+  }
+  let records = [];
+  let lastCount = -1;
+  let lastChange = Date.now();
+  let approvals = 0;
+  for (;;) {
+    const end = taskEndOf(dev('hilog -x -T BlindfoldAgent'), id);
+    records = (await getJson(`${gateway}/api/sessions/${encodeURIComponent(id)}`)).records;
+    if (records.length !== lastCount) {
+      lastCount = records.length;
+      lastChange = Date.now();
+    }
+    if (end !== '') return { id, end, records, approvals };
+    if (Date.now() - lastChange > APPROVAL_PROBE_MS && answerApproval()) {
+      approvals++;
+      lastChange = Date.now();
+    }
+    if (Date.now() - lastChange > QUIET_MS) return { id, end: 'quiet', records, approvals };
+    if (Date.now() - t0 > timeoutS * 1000) return { id, end: 'timeout', records, approvals };
+    await pause(1000);
+  }
+}
+
+/** Everything the gateway recorded for `session`, as bytes on disk. */
+function recordingsText(dataDir, session) {
+  try {
+    return readFileSync(join(dataDir, 'sessions', `${session}.jsonl`), 'utf8');
+  } catch {
+    return '';
+  }
+}
+
+// ---------- one task ----------
+
+async function runTask(args, task, apps) {
+  const out = join(args.out, task.id);
+  const dataDir = args.live ? args.dataDir : join(out, 'gateway-data');
+  mkdirSync(out, { recursive: true });
+  mkdirSync(dataDir, { recursive: true });
+  await resetStage(apps);
+  dev('hilog -r');
+  const gateway = await startGateway(args, join(HERE, 'plans', task.plan), dataDir, join(out, 'gateway.log'));
+  let run;
+  let costMicroUsd = 0;
+  try {
+    const before = await sessionIds(`http://127.0.0.1:${args.port}`);
+    const spentBefore = await gateway.spent();
+    const ps = [['task', task.task], ['blindfold', task.blindfold], ['gateway', `http://10.0.2.2:${args.port}`]];
+    const started = dev(`aa start -b ${AGENT} -a EntryAbility ${ps.map(([k, v]) => `--ps ${k} ${quote(v)}`).join(' ')}`);
+    if (!started.includes('start ability successfully')) throw new Error(`aa start failed: ${started.trim()}`);
+    run = await waitForTask(`http://127.0.0.1:${args.port}`, args.timeoutS, before);
+    costMicroUsd = (await gateway.spent()) - spentBefore;
+  } finally {
+    gateway.stop();
+  }
+  await pause(1500);
+  const nodes = nodesOf(task.expect.bundle);
+  if (['quiet', 'timeout', 'no_session'].includes(run.end)) await restartAgent();
+  writeFileSync(join(out, 'final-layout.json'), JSON.stringify(nodes, null, 1));
+  const { steps, failure } = stepsOf(run.records, run.end);
+  const missing = missingTexts(nodes, task.expect.texts);
+  const leaks = task.blindfold === 'on' ? privateCounts(recordingsText(dataDir, run.id), task.private ?? []) : {};
+  const leaked = Object.values(leaks).reduce((a, b) => a + b, 0);
+  const checks = [
+    { name: 'the phone ended the task done', pass: run.end === 'done', detail: run.end },
+    { name: `the app shows ${task.expect.texts.join(' + ')}`, pass: missing.length === 0, detail: missing.length ? `missing ${missing.join(', ')}` : '' },
+    { name: 'no private value reached the gateway', pass: leaked === 0, detail: leaked ? JSON.stringify(leaks) : '' },
+  ];
+  const result = { id: task.id, task: task.task, blindfold: task.blindfold, planner: args.live ? 'deepseek' : 'script', costMicroUsd, session: run.id, end: run.end, approvals: run.approvals, passed: checks.every((c) => c.pass), checks, failure, steps };
+  writeFileSync(join(out, 'result.json'), JSON.stringify(result, null, 1));
+  return result;
+}
+
+async function main() {
+  const args = parseArgs(process.argv.slice(2));
+  SERIAL = args.serial;
+  HDC = execFileSync('oniro-app', ['hdc', '--path'], { encoding: 'utf8' }).trim();
+  if (dev('echo ready').trim() !== 'ready') usage(`device ${SERIAL} is not reachable`);
+  let tasks;
+  let apps;
+  try {
+    const all = JSON.parse(readFileSync(join(HERE, 'tasks.json'), 'utf8'));
+    apps = [...new Set(all.flatMap((t) => t.apps))];
+    tasks = selectTasks(all, args.tasks);
+  } catch (error) {
+    usage(String(error?.message ?? error));
+  }
+  mkdirSync(args.out, { recursive: true });
+  const results = [];
+  for (const task of tasks) {
+    let result;
+    try {
+      result = await runTask(args, task, apps);
+    } catch (error) {
+      result = { id: task.id, task: task.task, passed: false, error: String(error?.message ?? error), checks: [] };
+    }
+    const where = result.failure ? `  failed at step ${result.failure.step}: ${result.failure.what}` : '';
+    console.log(`${result.passed ? 'PASS' : 'FAIL'}  ${task.id}  end=${result.end ?? 'error'} steps=${result.steps?.length ?? 0} approvals=${result.approvals ?? 0}${args.live ? ` cost=$${((result.costMicroUsd ?? 0) / 1e6).toFixed(4)}` : ''}${where}${result.error ? `  error: ${result.error}` : ''}`);
+    for (const c of result.checks.filter((x) => !x.pass)) console.log(`      FAIL ${c.name} ${c.detail}`);
+    results.push(result);
+  }
+  writeFileSync(join(args.out, 'summary.json'), JSON.stringify(results.map(({ steps, ...r }) => r), null, 1));
+  console.log(`coverage: ${results.filter((r) => r.passed).length}/${results.length} passed; results in ${args.out}`);
+  if (args.live) {
+    const cost = results.reduce((sum, r) => sum + (r.costMicroUsd ?? 0), 0);
+    let ledger = 'no ledger.json yet';
+    try {
+      ledger = readFileSync(join(args.dataDir, 'ledger.json'), 'utf8').slice(0, 200);
+    } catch {
+      // nothing spent in this data dir yet
+    }
+    console.log(`coverage: this run cost $${(cost / 1e6).toFixed(4)}; ${join(args.dataDir, 'ledger.json')}: ${ledger}`);
+  }
+  process.exit(results.every((r) => r.passed) ? 0 : 1);
+}
+
+if (import.meta.main) {
+  main().catch((error) => {
+    console.error(`coverage: ${error?.stack ?? error}`);
+    process.exit(2);
+  });
+}

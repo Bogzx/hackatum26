@@ -1,0 +1,4 @@
+{"thought": "open Settings", "action": {"type": "open_app", "app": "com.ohos.settings"}}
+{"thought": "open WLAN", "action": {"type": "tap", "target": {"text": "WLAN", "role": "Text"}}}
+{"thought": "switch WLAN on", "action": {"type": "tap", "target": {"role": "Toggle"}}}
+{"thought": "WLAN is on and lists networks", "action": {"type": "done", "summary": "WLAN is on."}}
