@@ -46,7 +46,7 @@ describe('golden path 1: pay the landlord from the chat, blindfolded', () => {
     expect(w.reader.typedValue('bank-form', form.ids.get('field_amount')!)).toBe('850.00 EUR');
     expect(w.user.refusals).toEqual([]);
     // The IBAN's first app is the owner's to name: one question, for the bank; name and amount need none.
-    expect(w.user.approvals.map((a) => [a.reason, a.valueType, a.app])).toEqual([['first_app', 'IBAN', BANK]]);
+    expect(w.user.approvals.map((a) => [a.reason, a.values, a.app])).toEqual([['first_app', [{ type: 'IBAN', count: 1 }], BANK]]);
   });
 
   it('no private value reaches the cloud but the known masker passes, and never the invoice\'s', async () => {

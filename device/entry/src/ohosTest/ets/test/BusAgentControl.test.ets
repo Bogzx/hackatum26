@@ -10,7 +10,7 @@ import { BusAgentControl } from '../../../main/ets/ui/control/BusAgentControl';
 import { AgentControl, AgentListener, GatewayListener, Unsubscribe } from '../../../main/ets/ui/control/AgentControl';
 import { FakeGatewayProbe } from '../../../main/ets/ui/control/FakeAgentControl';
 import { AgentSession } from '../../../main/ets/ui/session/AgentSession';
-import { approvalTitle, hiddenLine, intoField } from '../../../main/ets/ui/session/Describe';
+import { approvalTitle, firstAppTitle, hiddenLine, intoField } from '../../../main/ets/ui/session/Describe';
 import { Strings } from '../../../main/ets/ui/strings';
 import { commonEventManager } from '@kit.BasicServicesKit';
 
@@ -23,7 +23,7 @@ const PLAN: string =
 const ACT_TYPE: string =
   '{"kind":"progress","step":4,"stage":"act","note":"type"}';
 const APPROVAL: string =
-  '{"kind":"approval","requestId":"1","request":{"handle":"<IBAN_1>","valueType":"IBAN","value":"DE89 3704 0044 0532 0130 00","fieldKind":"search","app":"org.blindfold.fixture.bank","fieldLabel":"New transfer"}}';
+  '{"kind":"approval","requestId":"1","request":{"reason":"first_app","handle":"<IBAN_1>","values":[{"type":"IBAN","count":1}],"value":"DE89 3704 0044 0532 0130 00","fieldKind":"search","app":"org.blindfold.fixture.bank","fieldLabel":"New transfer"}}';
 const REFUSAL: string =
   '{"kind":"refusal","notice":{"handle":"<IBAN_1>","valueType":"IBAN","fieldKind":"search","app":"org.blindfold.fixture.bank","reason":"the user did not approve typing <IBAN_1> into a search field"}}';
 const RECORD_REFUSED: string =
@@ -199,9 +199,16 @@ export default function busAgentControlTest() {
     // Asked without the value's kind and the field's, the owner cannot tell what Allow would do.
     it('asks_about_the_kind_of_value_and_the_kind_of_field_of_an_approval', 0, () => {
       const request = (event(APPROVAL) as ApprovalMessage).request;
-      const title = approvalTitle(request.valueType, request.fieldKind);
+      const title = approvalTitle(request.values, request.fieldKind);
       expect(title).assertContain('IBAN');
       expect(title).assertContain('search');
+    });
+
+    // One Allow releases every value the dialog names: a count left out would release values the owner never saw.
+    it('names_each_kind_of_value_an_approval_releases_with_its_count', 0, () => {
+      const title = firstAppTitle([{ type: 'IBAN', count: 2 }, { type: 'CARD', count: 1 }], 'Chat');
+      expect(title).assertContain('2 IBANs');
+      expect(title).assertContain('card number');
     });
 
     // Error codes and parser messages tell the owner nothing they can act on.
@@ -231,7 +238,7 @@ export default function busAgentControlTest() {
 
     // "unknown field" is the app's internal word: the owner cannot decide anything from it.
     it('names_a_field_of_unknown_kind_in_plain_words', 0, () => {
-      expect(approvalTitle('IBAN', 'unknown').includes('unknown')).assertFalse();
+      expect(approvalTitle([{ type: 'IBAN', count: 1 }], 'unknown').includes('unknown')).assertFalse();
       expect(intoField('Reference', 'unknown')).assertContain('Reference');
       expect(intoField('Reference', 'unknown').includes('unknown')).assertFalse();
       expect(intoField('', 'unknown').includes('unknown')).assertFalse();

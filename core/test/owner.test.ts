@@ -161,8 +161,8 @@ describe('a saved detail with its own label (any value the owner keeps: a docume
     expect(w.reader.typedValue('bank-form', form.ids.get('field_name')!)).toBe('Tenant HR4471');
     // The reference is a message field: refused whatever its label, without a question.
     expect(r.history.filter((x) => x.outcome === 'refused').map((x) => x.step)).toEqual([6]);
-    expect(w.user.approvals.map((a) => [a.reason, a.valueType, a.fieldLabel])).toEqual([
-      ['first_app', 'DETAIL', 'Recipient name'],
+    expect(w.user.approvals.map((a) => [a.reason, a.values, a.fieldLabel])).toEqual([
+      ['first_app', [{ type: 'DETAIL', count: 1 }], 'Recipient name'],
     ]);
   });
 });

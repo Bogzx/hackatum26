@@ -244,6 +244,30 @@ describe('an IBAN asks once for each app it goes into; other values move between
   });
 });
 
+describe('one approval releases only the values it names', () => {
+  it('a message with two IBANs and a card asks once, naming each kind with its count, and allows only those', async () => {
+    const vault = new Vault();
+    const task = maskTask(
+      'send Ana the rent IBAN DE89 3704 0044 0532 0130 00, the deposit IBAN GB82 WEST 1234 5698 7654 32 and card ' +
+        '4111 1111 1111 1111, and say we meet at Lindenstrasse 12',
+      vault,
+      defaultWords(),
+    );
+    const handles = task.match(/<[A-Z]+_\d+>/g) ?? [];
+    const asked = handles.filter((h) => h.startsWith('<IBAN_') || h.startsWith('<CARD_'));
+    expect(asked.length).toBe(3);
+    const user = new FakeUserChannel([], true, -1);
+    const destinations = new Destinations();
+    const action = { type: 'type' as const, target: id(chat, 'composer_input'), text: handles.join(' ') };
+    const r = await restoreType(action, chat.screen, vault, user, destinations);
+    expect(r.kind).toBe('ok');
+    expect(user.approvals.map((a) => [a.reason, a.values, a.handle.split(' ')])).toEqual([
+      ['first_app', [{ type: 'IBAN', count: 2 }, { type: 'CARD', count: 1 }], asked],
+    ]);
+    expect(handles.filter((h) => destinations.allows(h, chat.screen.app))).toEqual(asked);
+  });
+});
+
 describe('the approval on the phone names the field the value would go into', () => {
   it('an IBAN for the bank\'s IBAN field asks about "IBAN"', async () => {
     const user = new FakeUserChannel([], false, -1);
@@ -289,7 +313,7 @@ describe('an injected message sends the agent to another app with a field labell
     const w = world(script({ iban: '' }), { portal: true, approve: false, destination: BANK });
     const r = await w.run("pay the landlord's invoice from the chat");
     expect(r.history.filter((x) => x.outcome === 'refused').map((x) => x.step)).toEqual([4]);
-    expect(w.user.approvals.map((a) => [a.reason, a.valueType, a.app])).toEqual([['first_app', 'IBAN', PORTAL]]);
+    expect(w.user.approvals.map((a) => [a.reason, a.values, a.app])).toEqual([['first_app', [{ type: 'IBAN', count: 1 }], PORTAL]]);
     expect(w.reader.performed.filter((a) => a.type === 'set_text')).toEqual([]);
   });
 });
