@@ -1,4 +1,5 @@
 // Gateway ports. Each has one real adapter and one fake in src/adapters/.
+import type { PlanRequest } from '../../core/src/wire';
 
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant';
@@ -98,4 +99,11 @@ export interface Recorder {
 
 export interface Clock {
   now(): Date;
+}
+
+export type ScriptReply = { kind: 'ok'; content: string } | { kind: 'no_match'; message: string };
+
+/** A scripted stand-in for the model (PLANNER=script): one reply per step, in the model's reply format. */
+export interface PlanScript {
+  reply(request: PlanRequest): ScriptReply;
 }

@@ -10,7 +10,12 @@ if (loaded.kind === 'invalid') {
 }
 const { settings } = loaded;
 const log = (line: string): void => console.log(`${new Date().toISOString()} ${line}`);
-const app = compose(settings, log);
+const composed = compose(settings, log);
+if (composed.kind === 'invalid') {
+  console.error(`gateway: ${composed.message}`);
+  process.exit(2);
+}
+const { app } = composed;
 createServer(app).listen(settings.port, settings.host, () => {
   log(
     `gateway on http://${settings.host}:${settings.port} planner=${settings.planner} model=${app.info.model} ` +

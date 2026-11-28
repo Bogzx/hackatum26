@@ -4,7 +4,7 @@ import type { PlanErrorCode, PlanRequest, PlanResponse, Usage } from '../../../c
 import { parseJson, scopeOf, validateAction, type ActionScope } from '../../../core/src/validate';
 import { REJECTED_SESSION } from '../adapters/recorder';
 import { cacheKey } from '../adapters/replyCache';
-import type { ChatMessage, CostLedger, LlmCall, LlmClient, Recorder, ReplyCache } from '../ports';
+import type { ChatMessage, CostLedger, LlmCall, LlmClient, PlanScript, Recorder, ReplyCache } from '../ports';
 import { planMessages, PROMPT_VERSION, repairMessages } from '../prompt/v1';
 import { checkPlanRequest } from './request';
 
@@ -20,10 +20,21 @@ export interface PlanOutcome {
   body: PlanResponse;
 }
 
-export interface PlanDeps {
+export interface ModelPlanner {
+  kind: 'model';
   llm: LlmClient;
   cache: ReplyCache;
   ledger: CostLedger;
+}
+
+/** Replies come from a script instead of a model (e2e runs without a key); every reply is labelled. */
+export interface ScriptedPlanner {
+  kind: 'script';
+  script: PlanScript;
+}
+
+export interface PlanDeps {
+  planner: ModelPlanner | ScriptedPlanner;
   recorder: Recorder;
 }
 
@@ -76,7 +87,36 @@ function parsePlan(content: string, scope: ActionScope, usage: Usage): ParsedPla
   };
 }
 
-async function callModel(deps: PlanDeps, request: PlanRequest, messages: ChatMessage[], attempt: number): Promise<ModelReply> {
+const NO_USAGE: Usage = { promptTokens: 0, completionTokens: 0, costMicroUsd: 0, cached: false };
+
+async function scriptReply(
+  recorder: Recorder,
+  script: PlanScript,
+  request: PlanRequest,
+  attempt: number,
+): Promise<ModelReply> {
+  const reply = script.reply(request);
+  const record = { kind: 'provider', step: request.step, attempt, scripted: true, result: reply.kind };
+  if (reply.kind === 'no_match') {
+    await recorder.append(request.sessionId, { ...record, message: reply.message });
+    return { kind: 'error', code: 'invalid_plan', message: reply.message, usage: NO_USAGE };
+  }
+  await recorder.append(request.sessionId, { ...record, content: reply.content });
+  return { kind: 'ok', content: reply.content, usage: NO_USAGE };
+}
+
+function reply(deps: PlanDeps, request: PlanRequest, messages: ChatMessage[], attempt: number): Promise<ModelReply> {
+  const planner = deps.planner;
+  if (planner.kind === 'script') return scriptReply(deps.recorder, planner.script, request, attempt);
+  return callModel({ ...planner, recorder: deps.recorder }, request, messages, attempt);
+}
+
+async function callModel(
+  deps: ModelPlanner & { recorder: Recorder },
+  request: PlanRequest,
+  messages: ChatMessage[],
+  attempt: number,
+): Promise<ModelReply> {
   const call: LlmCall = { messages, temperature: TEMPERATURE, maxTokens: MAX_TOKENS };
   const key = cacheKey({ promptVersion: PROMPT_VERSION, model: deps.llm.model, call });
   const free: Usage = { promptTokens: 0, completionTokens: 0, costMicroUsd: 0, cached: true };
@@ -118,12 +158,12 @@ async function callModel(deps: PlanDeps, request: PlanRequest, messages: ChatMes
 async function planStep(deps: PlanDeps, request: PlanRequest): Promise<PlanOutcome> {
   const scope = scopeOf(request);
   const messages = planMessages(request);
-  const first = await callModel(deps, request, messages, 1);
+  const first = await reply(deps, request, messages, 1);
   if (first.kind === 'error') return error(first.code, first.message);
   const plan = parsePlan(first.content, scope, first.usage);
   if (plan.kind === 'ok') return { status: 200, body: plan.response };
 
-  const second = await callModel(deps, request, repairMessages(messages, first.content, plan.problem), 2);
+  const second = await reply(deps, request, repairMessages(messages, first.content, plan.problem), 2);
   if (second.kind === 'error') return error(second.code, second.message);
   const repaired = parsePlan(second.content, scope, addUsage(first.usage, second.usage));
   if (repaired.kind === 'ok') return { status: 200, body: repaired.response };

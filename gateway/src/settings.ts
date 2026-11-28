@@ -1,7 +1,6 @@
-// The only place that reads the environment. Secrets come from the team's .env file (by absolute path,
-// never copied into a worktree) or from the process environment, and are never printed.
+// The only place that reads the environment. Secrets come from the repo-root .env (or the file ENV_FILE
+// names, e.g. the main clone's .env from a worktree) or from the process environment, and are never printed.
 import { existsSync, readFileSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseEnv } from 'node:util';
 
@@ -12,7 +11,8 @@ export interface DeepSeekSettings {
 }
 
 export interface Settings {
-  planner: 'fake' | 'deepseek';
+  planner: 'fake' | 'deepseek' | 'script';
+  scriptFile: string | undefined;
   host: string;
   port: number;
   dataDir: string;
@@ -22,8 +22,8 @@ export interface Settings {
 
 export type SettingsResult = { kind: 'ok'; settings: Settings } | { kind: 'invalid'; message: string };
 
-export const DEFAULT_ENV_FILE = join(homedir(), 'Repo', 'hackatum26', '.env');
 const GATEWAY_DIR = resolve(import.meta.dirname, '..');
+export const DEFAULT_ENV_FILE = resolve(GATEWAY_DIR, '..', '.env');
 
 export function loadSettings(
   processEnv: Record<string, string | undefined> = process.env,
@@ -36,8 +36,12 @@ export function loadSettings(
   };
 
   const planner = env('PLANNER') ?? 'fake';
-  if (planner !== 'fake' && planner !== 'deepseek') {
-    return { kind: 'invalid', message: `PLANNER must be fake or deepseek, got ${planner}` };
+  if (planner !== 'fake' && planner !== 'deepseek' && planner !== 'script') {
+    return { kind: 'invalid', message: `PLANNER must be fake, deepseek or script, got ${planner}` };
+  }
+  const scriptFile = env('SCRIPT_FILE');
+  if (planner === 'script' && scriptFile === undefined) {
+    return { kind: 'invalid', message: 'PLANNER=script needs SCRIPT_FILE (a JSONL script, one reply per step)' };
   }
   const port = Number(env('PORT') ?? '8110');
   if (!Number.isInteger(port) || port < 0 || port > 65535) {
@@ -68,6 +72,7 @@ export function loadSettings(
     kind: 'ok',
     settings: {
       planner,
+      scriptFile: planner === 'script' && scriptFile !== undefined ? resolve(scriptFile) : undefined,
       host: '127.0.0.1',
       port,
       dataDir: resolve(env('DATA_DIR') ?? join(GATEWAY_DIR, 'data')),

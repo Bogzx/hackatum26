@@ -45,7 +45,7 @@ describe('live DeepSeek', () => {
     const recorder = new MemoryRecorder(new SystemClock());
     const llm = new DeepSeekClient(deepseek);
     const outcome = await plan(
-      { llm, cache: new MemoryReplyCache(), ledger, recorder },
+      { planner: { kind: 'model', llm, cache: new MemoryReplyCache(), ledger }, recorder },
       { kind: 'ok', bytes: Buffer.from(JSON.stringify(REQUEST)) },
     );
     const provider = recorder.data.get('live-check')?.filter((r) => r.kind === 'provider') ?? [];
