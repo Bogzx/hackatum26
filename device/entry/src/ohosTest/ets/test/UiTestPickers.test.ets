@@ -37,13 +37,16 @@ function selectedUnder(s: RawScreen, picker: RawNode): string[] {
     .map((n: RawNode) => n.text);
 }
 
-// Cut from device-b's dump of the Mate's Calendar start-time dialog after a tap on day 30: the two pickers and the
-// Texts and Buttons inside them, with what the source reads (type, text, bounds) and the phone's clickable flag.
+// Cut from device-b's dump of the Mate's Calendar start-time dialog after a tap on day 30: the two pickers, the
+// Texts and Buttons inside them (item: a descendant of a picker), with what the source reads (type, text, bounds)
+// and the phone's clickable flag, and the form's End time behind the dialog, which lies within the TimePicker's
+// bounds but is not part of it.
 class MateItem {
   type: string = '';
   text: string = '';
   bounds: number[] = [];
   clickable: string = '';
+  item: boolean = false;
 }
 
 class MatePickerCut {
@@ -99,13 +102,13 @@ export default function uiTestPickersTest() {
     it('pickers_show_their_value_and_the_selected_item_of_every_column', 0, async () => {
       const cut = await pickerCut();
       const found = cut.pickers.concat(cut.buttons).concat(cut.texts)
-        .map((c: MateItem) => new Found(c.type, c.text, '', c.bounds, false, ''));
+        .map((c: MateItem) => new Found(c.type, c.text, '', c.bounds, false, '', false, false, c.item));
       const s = lookupScreen('com.huawei.hmos.calendar', cut.screen, found, false, defaultWords()).screen as RawScreen;
       const date = first(s, (n: RawNode) => n.role === 'DatePicker') as RawNode;
       const time = first(s, (n: RawNode) => n.role === 'TimePicker') as RawNode;
       expect(date.text).assertEqual('Nov302026');
       expect(time.text).assertEqual('PM 8:00');
-      const phoneSelected = (p: MateItem) => cut.texts.filter((t: MateItem) => t.clickable === 'false' &&
+      const phoneSelected = (p: MateItem) => cut.texts.filter((t: MateItem) => t.item && t.clickable === 'false' &&
         t.bounds[0] >= p.bounds[0] && t.bounds[2] <= p.bounds[2]).map((t: MateItem) => t.text);
       expect(JSON.stringify(selectedUnder(s, date))).assertEqual(JSON.stringify(phoneSelected(cut.pickers[0])));
       expect(JSON.stringify(selectedUnder(s, time))).assertEqual(JSON.stringify(phoneSelected(cut.pickers[1])));
@@ -114,6 +117,9 @@ export default function uiTestPickersTest() {
       expect(items.filter((n: RawNode) => n.flags.indexOf('selected') < 0)
         .every((n: RawNode) => n.flags.indexOf('clickable') >= 0)).assertTrue();
       expect(s.nodes.filter((n: RawNode) => n.role === 'Button').length).assertEqual(0);
+      const end = cut.texts.filter((t: MateItem) => !t.item)[0].text;
+      expect(items.some((n: RawNode) => n.text === end)).assertFalse();
+      expect(s.nodes.filter((n: RawNode) => n.text === end && n.parent === 0).length).assertEqual(1);
     });
 
     // On a live TimePicker the value read is the phone's (hour and minute columns give the picker's text), and a

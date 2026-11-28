@@ -12,9 +12,11 @@ import { ScreenSource } from './UiTestScreenReader';
 // state and developer key), sliders (value and key) and clickable images that have a developer key (a "+" icon).
 // A slider is not flagged scrollable: on a screen without lists it would be the largest scrollable node, and a
 // whole-screen scroll would swipe the slider instead of the page.
-// Date and time pickers are read with their value (the picker's text, "PM 8:00"); the Texts inside one become its
-// children: the item in the middle row of each column is the current one (flag selected: the phone offers it as no
-// tap target), the others are clickable (a tap selects one; the value is taken only by the dialog's OK).
+// Date and time pickers are read with their value (the picker's text, "PM 8:00"); the Texts UiTest finds within one
+// (one lookup per picker type, then each one's bounds) become its children: the item in the middle row of each
+// column is the current one (flag selected: the phone offers it as no tap target), the others are clickable (a tap
+// selects one; the value is taken only by the dialog's OK). A Text that only lies within a picker's bounds stays a
+// plain node: on the Mate the form's End time behind Calendar's time dialog does.
 // What this source cannot see: containers (rows, lists), so no parents, no clickable rows and no scrollable lists;
 // images without a key. Nodes are numbered in reading order under one root, the window. An icon-only button (no
 // text: a "+", a check mark) and every control also get their developer key read, one call more, which core's
@@ -44,9 +46,10 @@ export class Found {
   key: string; // the developer key, read only for a button without text and for controls ('' otherwise)
   checkable: boolean;
   checked: boolean;
+  item: boolean; // a Text within a date or time picker
 
   constructor(role: string, text: string, hint: string, bounds: number[], focused: boolean, key: string,
-    checkable: boolean = false, checked: boolean = false) {
+    checkable: boolean = false, checked: boolean = false, item: boolean = false) {
     this.role = role;
     this.text = text;
     this.hint = hint;
@@ -55,6 +58,7 @@ export class Found {
     this.key = key;
     this.checkable = checkable;
     this.checked = checked;
+    this.item = item;
   }
 }
 
@@ -63,14 +67,18 @@ function inside(b: number[], w: number[]): boolean {
     b[2] <= w[2] && b[3] <= w[3];
 }
 
+function sameBounds(a: number[], b: number[]): boolean {
+  return a.length === 4 && b.length === 4 && a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[3] === b[3];
+}
+
 function pickerOf(f: Found, pickers: Found[]): Found | undefined {
   return pickers.find((p: Found) => inside(f.bounds, p.bounds));
 }
 
 // The screen from the components found: only those inside the app's window (the lookups also find the status
 // bar's and the keyboard's), in reading order (top, then left, the larger first), each a child of the window's
-// root but a picker's items, which are children of their picker. Inside a picker the empty padding items and the
-// buttons of the selection frame are left out. A node's key is its type with its hint (fields: their text changes
+// root but a picker's items, which are children of their picker. The empty padding items and the buttons of the
+// selection frame inside a picker are left out. A node's key is its type with its hint (fields: their text changes
 // as they are typed into), its text or its developer key, and its rank among equal keys, so the performer finds the
 // same node again in the next read.
 export function lookupScreen(app: string, window: number[], found: Found[], keyboardShown: boolean,
@@ -80,8 +88,10 @@ export function lookupScreen(app: string, window: number[], found: Found[], keyb
     if (!inside(f.bounds, window)) {
       return false;
     }
-    const p = PICKER_TYPES.indexOf(f.role) < 0 ? pickerOf(f, pickers) : undefined;
-    return p === undefined || (f.role === 'Text' && f.text !== '');
+    if (f.item) {
+      return f.text !== '' && pickerOf(f, pickers) !== undefined;
+    }
+    return f.role !== 'Button' || pickerOf(f, pickers) === undefined;
   });
   const area = (b: number[]): number => (b[2] - b[0]) * (b[3] - b[1]);
   kept.sort((a: Found, b: Found) => a.bounds[1] !== b.bounds[1] ? a.bounds[1] - b.bounds[1] :
@@ -97,7 +107,7 @@ export function lookupScreen(app: string, window: number[], found: Found[], keyb
   for (const f of kept) {
     const editable = INPUT_TYPES.indexOf(f.role) >= 0;
     const flags: string[] = [];
-    const picker = PICKER_TYPES.indexOf(f.role) < 0 ? pickerOf(f, pickers) : undefined;
+    const picker = f.item ? pickerOf(f, pickers) : undefined;
     if (picker !== undefined) {
       const middle = (picker.bounds[1] + picker.bounds[3]) / 2;
       flags.push(f.bounds[1] <= middle && middle < f.bounds[3] ? 'selected' : 'clickable');
@@ -195,10 +205,29 @@ export class DriverLookupSource implements ScreenSource {
           found.push(new Found(t, text, hint, bounds, focused, key));
         }
       }
+      await this.markPickerItems(scoped, app, pickers, found);
       await this.readControls(scoped, app, window, found);
       return lookupScreen(app, window, found, await this.keyboardShown(), this.words);
     } catch (e) {
       return failure('failed', errorText(e as Object));
+    }
+  }
+
+  // The Texts found that are within a picker on screen (same bounds as one the lookup within the picker finds).
+  private async markPickerItems(scoped: boolean, app: string, pickers: Found[], found: Found[]): Promise<void> {
+    for (const t of PICKER_TYPES) {
+      if (!pickers.some((p: Found) => p.role === t)) {
+        continue;
+      }
+      const on = ON.type('Text').within(ON.type(t));
+      for (const c of (await this.driver.findComponents(scoped ? on.inWindow(app) : on)) ?? []) {
+        const b = await c.getBounds();
+        const bounds = [b.left, b.top, b.right, b.bottom];
+        const f = found.find((x: Found) => x.role === 'Text' && !x.item && sameBounds(x.bounds, bounds));
+        if (f !== undefined) {
+          f.item = true;
+        }
+      }
     }
   }
 
