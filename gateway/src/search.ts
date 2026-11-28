@@ -61,6 +61,8 @@ export interface RecordHits {
 export interface SessionHits {
   id: string;
   hits: number;
+  /** Bodies the phone sent in this session. */
+  requests: number;
   records: RecordHits[];
 }
 
@@ -69,23 +71,34 @@ export interface SearchResult {
   total: number;
   searchedSessions: number;
   searchedRecords: number;
+  /** Bodies the phone sent (accepted or rejected); the rest are the gateway's own records. */
+  searchedRequests: number;
   sessions: SessionHits[];
 }
 
 /** Searches every record of every session the recorder holds. */
 export async function searchRecords(recorder: Recorder, query: string): Promise<SearchResult> {
-  const result: SearchResult = { query, total: 0, searchedSessions: 0, searchedRecords: 0, sessions: [] };
+  const result: SearchResult = {
+    query,
+    total: 0,
+    searchedSessions: 0,
+    searchedRecords: 0,
+    searchedRequests: 0,
+    sessions: [],
+  };
   for (const summary of await recorder.sessions()) {
     const entries = (await recorder.session(summary.id)) ?? [];
     result.searchedSessions++;
     result.searchedRecords += entries.length;
-    const hits: SessionHits = { id: summary.id, hits: 0, records: [] };
+    const hits: SessionHits = { id: summary.id, hits: 0, requests: 0, records: [] };
     for (const entry of entries) {
+      if (entry.kind === 'request' || entry.kind === 'rejected') hits.requests++;
       const count = countMatches(entry, query);
       if (count === 0) continue;
       hits.records.push({ seq: entry.seq, step: entry.step, kind: entry.kind, hits: count });
       hits.hits += count;
     }
+    result.searchedRequests += hits.requests;
     if (hits.hits > 0) {
       result.sessions.push(hits);
       result.total += hits.hits;

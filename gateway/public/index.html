@@ -10,21 +10,23 @@
   </head>
   <body>
     <header class="top">
-      <div class="title-row">
+      <div class="brand">
         <h1>What the cloud saw</h1>
         <p class="status" id="status" role="status">Connecting…</p>
       </div>
-      <form class="search" id="search-form" role="search">
-        <label class="visually-hidden" for="q">Search everything the cloud received</label>
-        <input
-          id="q"
-          type="search"
-          autocomplete="off"
-          spellcheck="false"
-          placeholder="Search everything received: a name, IBAN, phone…"
-        />
-      </form>
-      <p class="search-result" id="search-result" aria-live="polite"></p>
+      <div class="find">
+        <form class="search" id="search-form" role="search">
+          <label class="visually-hidden" for="q">Search everything the cloud received</label>
+          <input
+            id="q"
+            type="search"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Search everything received: a name, IBAN, phone…"
+          />
+        </form>
+        <p class="search-result" id="search-result" aria-live="polite"></p>
+      </div>
     </header>
     <main class="layout">
       <nav class="sessions" aria-label="Sessions">

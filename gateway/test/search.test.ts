@@ -24,4 +24,16 @@ describe('searchRecords', () => {
     const result = await searchRecords(recorder, 'DE89370400440532013000');
     expect(result).toMatchObject({ total: 0, searchedSessions: 2, searchedRecords: 2 });
   });
+
+  it('counts the phone requests it searched, not the gateway records around them', async () => {
+    const recorder = new MemoryRecorder(new FakeClock());
+    await recorder.append('s1', { kind: 'request', step: 1, received: '{"text":"pay <IBAN_1>"}' });
+    await recorder.append('s1', { kind: 'provider', step: 1, scripted: true, content: '{}' });
+    await recorder.append('s1', { kind: 'response', step: 1, response: { kind: 'action' } });
+    await recorder.append('s1', { kind: 'request', step: 2, received: '{"text":"hello"}' });
+    await recorder.append('_rejected', { kind: 'rejected', step: -1, reason: 'bad', received: '{}' });
+    const result = await searchRecords(recorder, 'DE89370400440532013000');
+    expect(result).toMatchObject({ total: 0, searchedRecords: 5, searchedRequests: 3 });
+    expect((await searchRecords(recorder, 'pay')).sessions).toMatchObject([{ id: 's1', hits: 1, requests: 2 }]);
+  });
 });
