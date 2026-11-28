@@ -312,7 +312,7 @@
  },
  {
   "id": "contacts-edit-number",
-  "task": "Aino Aaltonen has a new number, +49 151 0000 {digits}: update her contact",
+  "task": "Aino Aaltonen has a new number, +49 151 9000 {digits}: update her contact",
   "blindfold": "on",
   "apps": ["com.ohos.contacts"],
   "plan": "contacts-edit-number.jsonl",
@@ -323,11 +323,11 @@
    "task": "add a contact Aino Aaltonen, +49 151 0000 0001",
    "plan": "seed-contact.jsonl"
   },
-  "private": ["0000 {digits}"],
+  "private": ["9000 {digits}"],
   "expect": {
    "bundle": "com.ohos.contacts",
    "texts": ["Aino Aaltonen"],
-   "whole": ["+49 151 0000 {digits}"],
+   "whole": ["+49 151 9000 {digits}"],
    "absent": ["Edit contact"]
   }
  },
