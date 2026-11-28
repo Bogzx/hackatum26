@@ -94,6 +94,15 @@ function autoToggle(s: RawScreen): RawNode {
   return t as RawNode;
 }
 
+// Turns "Set automatically" back on from a fresh Date & time page: a test that failed may have left the time dialog
+// open, and with a dialog open the read holds only the dialog.
+async function restoreAuto(reader: UiTestScreenReader, performer: UiTestActionPerformer): Promise<void> {
+  const s = await openDateTime(reader, performer);
+  if (autoToggle(s).flags.indexOf('checked') < 0) {
+    await performer.perform({ type: 'tap', target: autoToggle(s).id });
+  }
+}
+
 export default function uiTestPickersTest() {
   describe('UiTestPickers', () => {
     // The Mate's Calendar time dialog: the planner sees the date picker and the time picker with their values, and
@@ -161,8 +170,7 @@ export default function uiTestPickersTest() {
         await sleep(1000);
       } finally {
         if (wasAuto) {
-          s = await observe(reader);
-          await performer.perform({ type: 'tap', target: autoToggle(s).id });
+          await restoreAuto(reader, performer);
         }
         await shell('aa force-stop ' + SETTINGS);
       }
@@ -195,8 +203,7 @@ export default function uiTestPickersTest() {
         await sleep(1000);
       } finally {
         if (wasAuto) {
-          s = await observe(reader);
-          await performer.perform({ type: 'tap', target: autoToggle(s).id });
+          await restoreAuto(reader, performer);
         }
         await shell('aa force-stop ' + SETTINGS);
       }
