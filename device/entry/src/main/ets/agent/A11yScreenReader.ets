@@ -1,11 +1,17 @@
 import { AccessibilityElement, AccessibilityExtensionContext } from '@kit.AccessibilityKit';
 import { NO_PARENT, ObserveError, ObserveErrorCode, ObserveResult, RawNode, RawScreen, ScreenReader } from 'blindfold_core';
-import { activeRoot, errorText, readBool, readBounds, readChildren, readNumber, readString } from './A11yRead';
+import { activeRoot, errorText, readBool, readBounds, readChildren, readNumber, readString, sleep } from './A11yRead';
 import { ScreenCache } from './ScreenCache';
 
 // Upper bound on nodes per screen: keeps a PlanRequest well under the gateway's 256 KB limit.
 const MAX_NODES = 400;
 const OBSERVE_TIMEOUT_MS = 4000;
+// During a page transition the tree holds both pages, the outgoing one pushed partly past the window's side, and
+// its bounds can stay unchanged for most of a second. The screen counts as settled once two reads this far apart
+// are the same and no node sticks out sideways. A screen not settled after SETTLE_BUDGET_MS (live content, or a
+// sideways-scrolling strip at rest) is published as last read, well inside the observe timeout.
+const SETTLE_GAP_MS = 100;
+const SETTLE_BUDGET_MS = 1500;
 export const OWN_WINDOW = "the agent's own window is in front";
 
 class Pending {
@@ -17,6 +23,45 @@ class Pending {
     this.parent = parent;
   }
 }
+
+// One read of the tree, not yet published.
+class Snapshot {
+  app: string;
+  nodes: RawNode[];
+  elements: Map<number, AccessibilityElement>;
+  componentIds: Map<number, number>;
+
+  constructor(app: string, nodes: RawNode[], elements: Map<number, AccessibilityElement>,
+    componentIds: Map<number, number>) {
+    this.app = app;
+    this.nodes = nodes;
+    this.elements = elements;
+    this.componentIds = componentIds;
+  }
+
+  same(other: Snapshot): boolean {
+    return this.app === other.app && JSON.stringify(this.nodes) === JSON.stringify(other.nodes);
+  }
+
+  // A node that sticks out past the window's left or right edge: a page sliding in or out. Pages move sideways;
+  // content that only overflows at the bottom is a scrollable list at rest.
+  sideways(): boolean {
+    if (this.nodes.length === 0 || this.nodes[0].bounds.length !== 4) {
+      return false;
+    }
+    const w = this.nodes[0].bounds;
+    for (const n of this.nodes) {
+      const b = n.bounds;
+      const hasArea = b.length === 4 && b[2] > b[0] && b[3] > b[1];
+      if (hasArea && ((b[0] < w[0] && b[2] > w[0]) || (b[0] < w[2] && b[2] > w[2]))) {
+        return true;
+      }
+    }
+    return false;
+  }
+}
+
+type ReadResult = Snapshot | ObserveError;
 
 function observeError(code: ObserveErrorCode, message: string): ObserveError {
   const e: ObserveError = { kind: 'error', code: code, message: message };
@@ -51,7 +96,38 @@ export class A11yScreenReader implements ScreenReader {
     return result;
   }
 
+  // Reads until the screen is settled (or SETTLE_BUDGET_MS has passed), then publishes the last read.
   private async read(generation: number): Promise<ObserveResult> {
+    const until = Date.now() + SETTLE_BUDGET_MS;
+    let last: Snapshot | undefined = undefined;
+    for (let i = 0; i === 0 || Date.now() < until; i++) {
+      if (i > 0) {
+        await sleep(SETTLE_GAP_MS);
+      }
+      const r = await this.readOnce();
+      if (!this.cache.isNewest(generation)) {
+        return observeError('timeout', 'a newer observation replaced this one');
+      }
+      if (!(r instanceof Snapshot)) {
+        return r as ObserveError;
+      }
+      const now = r as Snapshot;
+      const settled = last !== undefined && now.same(last as Snapshot) && !now.sideways();
+      last = now;
+      if (settled) {
+        break;
+      }
+    }
+    const s = last as Snapshot;
+    const screenBounds = s.nodes.length > 0 ? s.nodes[0].bounds : [];
+    if (!this.cache.publish(generation, s.app, s.nodes, s.elements, s.componentIds, screenBounds)) {
+      return observeError('timeout', 'a newer observation replaced this one');
+    }
+    const screen: RawScreen = { kind: 'ok', app: s.app, nodes: s.nodes };
+    return screen;
+  }
+
+  private async readOnce(): Promise<ReadResult> {
     let root: AccessibilityElement;
     try {
       root = await activeRoot(this.ctx);
@@ -83,12 +159,7 @@ export class A11yScreenReader implements ScreenReader {
           queue.push(new Pending(c, node.id));
         }
       }
-      const screenBounds = nodes.length > 0 ? nodes[0].bounds : [];
-      if (!this.cache.publish(generation, app, nodes, elements, componentIds, screenBounds)) {
-        return observeError('timeout', 'a newer observation replaced this one');
-      }
-      const screen: RawScreen = { kind: 'ok', app: app, nodes: nodes };
-      return screen;
+      return new Snapshot(app, nodes, elements, componentIds);
     } catch (e) {
       return observeError('failed', errorText(e as Object));
     }
