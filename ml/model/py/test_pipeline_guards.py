@@ -15,8 +15,10 @@ def fake_pod(tmp: Path, export_ok: bool) -> dict:
     (pod / "runs" / "r").mkdir(parents=True)
     bin_ = tmp / "bin"
     bin_.mkdir()
-    # the pod's python: export.py writes fresh artifacts, or fails like a crashed export
-    write = 'touch "$RUNS/r/pii.onnx" "$RUNS/r/golden-io.json"; echo exported' if export_ok else "echo Traceback; exit 3"
+    # the pod's python: export.py writes its artifacts in the same mtime tick the export started in (the edge a coarse
+    # kernel clock makes common), or fails like a crashed export
+    write = ('touch -r "$RUNS/r/.export-start" "$RUNS/r/pii.onnx" "$RUNS/r/golden-io.json"; echo exported'
+             if export_ok else "echo Traceback; exit 3")
     (pod / "python").write_text(f'#!/bin/bash\nRUNS={pod}/runs\n{write}\n')
     (bin_ / "ssh").write_text(
         "#!/bin/bash\n"
@@ -87,3 +89,14 @@ def test_encode_refuses_a_screen_file_changed_after_the_gates_and_accepts_it_unc
     shard.write_text('{"screen": "b"}\n')
     p = encode(out, tmp_path)
     assert p.returncode != 0 and "screens changed" in p.stdout
+
+
+def test_rdscore_reuses_an_onnx_exported_in_the_same_mtime_tick_as_the_model_without_exporting_again(tmp_path):
+    env = fake_pod(tmp_path, export_ok=False)  # an export attempt would fail the script
+    run = tmp_path / "pod" / "runs" / "r"
+    for name in ["pii.onnx", "model.pt"]:
+        (run / name).write_text("x")
+        os.utime(run / name, (1_000_000, 1_000_000))
+    subprocess.run([str(HERE / "rdscore.sh"), "r", "data", "ids"], env=env, capture_output=True, cwd=tmp_path,
+                   check=False)
+    assert (tmp_path / "RSYNC_REACHED").exists()
