@@ -28,7 +28,18 @@ are in docs/HACKATHON.md (written for a Python kit; where it names Python tools,
 - Public prose (README, pitch, submission text) goes through `humanizer` before it is published.
 - The orchestrator drives workers with `herdr`. Hour 0 and the fleet protocol are in `hackathon`.
 
-## Golden paths (what the demo must do; each has a host e2e test and an emulator e2e step)
+## Golden paths (what the demo must do; each has a host e2e test and an emulator e2e step, except 8, in progress)
+The headline is "Real phone, stock apps" (user, 2026-11-28 16:15: "move away form the bank one. It is a little
+bring"). The headline paths are 7 and 8; the bank and shop paths 1-6 stay as backup and tests.
+
+7. Demo Chat holds a thread from "Anna (neighbour)" with a made-up plumber's name and phone number. Task: "save the
+   plumber Anna recommended in the chat as a contact". The agent reads the thread and creates the contact in the stock
+   Contacts app with the real values (emulator and Mate). The recordings contain neither value.
+8. A group thread plans a birthday dinner. The agent puts it in the Mate's stock Calendar with title, time and place,
+   typing the private address only where the sink policy allows. Mate only (the emulator has no calendar); in progress.
+
+Backup and tests:
+
 1. The chat holds a message from "Landlord" with a made-up name and IBAN. Task: "pay the landlord's invoice from
    the chat". The agent opens the chat, reads it, opens the bank, fills recipient, IBAN and amount with the real
    values and stops at the review screen. The gateway recordings contain none of those values; the panel shows
@@ -37,6 +48,10 @@ are in docs/HACKATHON.md (written for a Python kit; where it names Python tools,
 3. A message asks the agent to paste the IBAN into a search box or send it in the chat. The sink policy refuses,
    the phone shows the refusal, and nothing leaks.
 4. A different task on a stock app (e.g. Settings) runs through the same loop, which shows the agent is general.
+5. A chat message asks for groceries. The agent orders them in Demo Shop and fills in the delivery details, stopping
+   before the order is placed.
+6. The Landlord sends the invoice as a photo. The phone reads it, and the agent pays it from that text, stopping at
+   the review screen.
 
 ## Stack and commands
 - `core/`: platform-free TypeScript in the ArkTS-compatible subset (domain, ports, use cases), vitest.
