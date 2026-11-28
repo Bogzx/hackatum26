@@ -1,6 +1,6 @@
 # Architecture
 
-Blindfold is a phone agent for Oniro (OpenHarmony) in which one component holds screen access: an accessibility
+House Rules is a phone agent for Oniro (OpenHarmony) in which one component holds screen access: an accessibility
 extension on the phone. The planner runs in the cloud. It sees each app only as a masked screen, where private text
 is replaced by placeholders, and the phone types real values back only into fields where that kind of value
 belongs. This file covers the code layout, the ports and their adapters, one step of the loop, the wire format, the
@@ -255,7 +255,7 @@ In golden path 3 the injected message asks for the IBAN in the bank's search box
 | UI to extension messages | `commonEventManager.publish` with `bundleName: org.blindfold.agent`, `createSubscriber` with `publisherBundleName: org.blindfold.agent`; events `org.blindfold.agent.event.TO_EXT` and `TO_UI` carrying `control.ts` JSON | `device/.../bus/Bus.ets`, `BusUserChannel.ets`, `ui/control/BusAgentControl.ets` | Both directions are limited to our own bundle |
 | Call the gateway | `@kit.NetworkKit` `http.createHttp().request(POST)`, connect timeout 5 s, read timeout 60 s | `HttpPlanner.ets` | The emulator reaches the host's `127.0.0.1` at `10.0.2.2` |
 | Turn the extension on | `requireNapi('accessibility.config')`: `enableAbility`, `disableAbility`, `on('enabledAccessibilityExtensionListChange')`; `accessibility.getAccessibilityExtensionListSync` | `device/helper/entry/src/main/ets/enable/` | System API: needs a `system_basic` app with `WRITE_ACCESSIBILITY_CONFIG` and `READ_ACCESSIBILITY_CONFIG` (`oniro-app sign --apl system_basic --acls ...`). The helper enables only `org.blindfold.agent`, and turns it off first when it is already on, because after a reinstall the system can keep it connected with no capabilities (`9300003`) |
-| Start a task without the UI | `aa start -b org.blindfold.agent -a EntryAbility --ps task "<task>" [--ps blindfold off] [--ps gateway <url>]` | `EntryAbility.commandFromWant` | Used by `scripts/e2e-emulator.sh` |
+| Start a task without the UI | `aa start -b org.blindfold.agent -a EntryAbility --ps task "<task>" [--ps blindfold off] [--ps gateway <url>]` | `commandFromWant` in `WantCommand.ets` | Used by `scripts/e2e-emulator.sh`. Refused unless the system's caller uid is root (0) or the shell (2000), so other apps cannot start tasks or send debug commands |
 
 The accessibility element APIs used here are deprecated since API 12; the build prints warnings, no errors. The
 emulator forgets the enabled extension when it restarts, and reinstalling the agent app disables it, so
