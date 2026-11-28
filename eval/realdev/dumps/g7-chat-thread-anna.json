@@ -1,0 +1,165 @@
+{
+  "display": {
+    "width": 360,
+    "height": 720
+  },
+  "tree": {
+    "b": [
+      0,
+      0.054,
+      1,
+      1
+    ],
+    "c": [
+      0.5,
+      0.527
+    ],
+    "type": "root",
+    "bundle": "org.blindfold.fixture.chat",
+    "focus": true,
+    "windowId": 34,
+    "children": [
+      {
+        "b": [
+          0,
+          0.054,
+          1,
+          0.093
+        ],
+        "c": [
+          0.5,
+          0.074
+        ],
+        "type": "Text",
+        "text": "Demo app, synthetic data",
+        "id": "demo_notice"
+      },
+      {
+        "b": [
+          0.022,
+          0.104,
+          0.203,
+          0.16
+        ],
+        "c": [
+          0.113,
+          0.132
+        ],
+        "type": "Button",
+        "text": "‹ Chats",
+        "id": "back_button",
+        "click": true
+      },
+      {
+        "b": [
+          0.225,
+          0.118,
+          0.747,
+          0.147
+        ],
+        "c": [
+          0.486,
+          0.133
+        ],
+        "type": "Text",
+        "text": "Anna (neighbour)",
+        "id": "thread_title"
+      },
+      {
+        "b": [
+          0.769,
+          0.11,
+          0.967,
+          0.154
+        ],
+        "c": [
+          0.868,
+          0.132
+        ],
+        "type": "Button",
+        "text": "DEMO",
+        "id": "demo_toggle",
+        "click": true
+      },
+      {
+        "b": [
+          0,
+          0.171,
+          1,
+          0.878
+        ],
+        "c": [
+          0.5,
+          0.524
+        ],
+        "id": "message_list",
+        "type": "List",
+        "children": [
+          {
+            "b": [
+              0.067,
+              0.193,
+              0.722,
+              0.268
+            ],
+            "c": [
+              0.394,
+              0.231
+            ],
+            "type": "Text",
+            "text": "The plumber who fixed our boiler: Marek Zielinski, +49 171 3920017. Say I sent you!",
+            "id": "message_0"
+          },
+          {
+            "b": [
+              0.067,
+              0.274,
+              0.144,
+              0.292
+            ],
+            "c": [
+              0.106,
+              0.283
+            ],
+            "type": "Text",
+            "text": "12:02"
+          }
+        ]
+      },
+      {
+        "b": [
+          0.022,
+          0.889,
+          0.769,
+          0.95
+        ],
+        "c": [
+          0.396,
+          0.919
+        ],
+        "type": "TextInput",
+        "hint": "Message",
+        "id": "composer_input",
+        "click": true,
+        "scroll": true,
+        "longClick": true
+      },
+      {
+        "b": [
+          0.792,
+          0.889,
+          0.978,
+          0.95
+        ],
+        "c": [
+          0.885,
+          0.919
+        ],
+        "type": "Button",
+        "text": "Send",
+        "id": "send_button",
+        "click": true
+      }
+    ]
+  }
+}

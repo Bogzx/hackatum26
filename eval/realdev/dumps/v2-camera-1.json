@@ -1,0 +1,752 @@
+{
+  "display": {
+    "width": 360,
+    "height": 720
+  },
+  "tree": {
+    "b": [
+      0,
+      0,
+      1,
+      1
+    ],
+    "c": [
+      0.5,
+      0.5
+    ],
+    "type": "root",
+    "bundle": "com.ohos.camera",
+    "focus": true,
+    "windowId": 39,
+    "children": [
+      {
+        "b": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "c": [
+          0.5,
+          0.5
+        ],
+        "type": "Navigation",
+        "id": "PAGE_ROOT_NAV",
+        "children": [
+          {
+            "b": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "c": [
+              0.5,
+              0.5
+            ],
+            "type": "NavBar",
+            "children": [
+              {
+                "b": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "c": [
+                  0.5,
+                  0.5
+                ],
+                "type": "NavBarContent",
+                "children": [
+                  {
+                    "b": [
+                      0,
+                      0,
+                      1,
+                      1
+                    ],
+                    "c": [
+                      0.5,
+                      0.5
+                    ],
+                    "id": "Navigation_content_stack",
+                    "type": "Stack",
+                    "children": [
+                      {
+                        "b": [
+                          0,
+                          0.007,
+                          1,
+                          0.674
+                        ],
+                        "c": [
+                          0.5,
+                          0.34
+                        ],
+                        "id": "COMPONENT_ID_PREVIEW_WINDOW_1",
+                        "type": "__Common__",
+                        "children": [
+                          {
+                            "b": [
+                              0,
+                              0.007,
+                              1,
+                              0.674
+                            ],
+                            "c": [
+                              0.5,
+                              0.34
+                            ],
+                            "type": "XComponent",
+                            "id": "xComponentId"
+                          }
+                        ]
+                      },
+                      {
+                        "b": [
+                          0,
+                          0,
+                          1,
+                          1
+                        ],
+                        "c": [
+                          0.5,
+                          0.5
+                        ],
+                        "id": "PAGE_STACK_14",
+                        "type": "Stack",
+                        "children": [
+                          {
+                            "b": [
+                              0,
+                              0.007,
+                              1,
+                              0.674
+                            ],
+                            "c": [
+                              0.5,
+                              0.34
+                            ],
+                            "click": true,
+                            "type": "Column",
+                            "children": [
+                              {
+                                "b": [
+                                  0,
+                                  0.007,
+                                  1,
+                                  0.674
+                                ],
+                                "c": [
+                                  0.5,
+                                  0.34
+                                ],
+                                "id": "focusExposureArea",
+                                "click": true,
+                                "longClick": true,
+                                "type": "Stack"
+                              }
+                            ]
+                          },
+                          {
+                            "b": [
+                              0,
+                              0.033,
+                              1,
+                              0.075
+                            ],
+                            "c": [
+                              0.5,
+                              0.054
+                            ],
+                            "id": "TABBAR_VIEW",
+                            "type": "Stack",
+                            "children": [
+                              {
+                                "b": [
+                                  0.844,
+                                  0.033,
+                                  0.928,
+                                  0.075
+                                ],
+                                "c": [
+                                  0.886,
+                                  0.054
+                                ],
+                                "desc": "Double-tap to activate",
+                                "id": "TAB_BAR_FLASH",
+                                "click": true,
+                                "longClick": true,
+                                "type": "Flex",
+                                "children": [
+                                  {
+                                    "b": [
+                                      0.858,
+                                      0.04,
+                                      0.914,
+                                      0.068
+                                    ],
+                                    "c": [
+                                      0.886,
+                                      0.054
+                                    ],
+                                    "type": "Image"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "b": [
+                              0,
+                              0.563,
+                              1,
+                              0.674
+                            ],
+                            "c": [
+                              0.5,
+                              0.618
+                            ],
+                            "id": "QUICK_ZOOM_BAR_STACK",
+                            "type": "Stack",
+                            "children": [
+                              {
+                                "b": [
+                                  0.278,
+                                  0.59,
+                                  0.722,
+                                  0.646
+                                ],
+                                "c": [
+                                  0.5,
+                                  0.618
+                                ],
+                                "id": "QUICK_ZOOM_BAR",
+                                "click": true,
+                                "type": "Row",
+                                "children": [
+                                  {
+                                    "b": [
+                                      0.4,
+                                      0.596,
+                                      0.489,
+                                      0.64
+                                    ],
+                                    "c": [
+                                      0.444,
+                                      0.618
+                                    ],
+                                    "id": "QUICK_ZOOM_INDEX_1-choose",
+                                    "type": "Stack",
+                                    "children": [
+                                      {
+                                        "b": [
+                                          0.4,
+                                          0.596,
+                                          0.489,
+                                          0.64
+                                        ],
+                                        "c": [
+                                          0.444,
+                                          0.618
+                                        ],
+                                        "type": "Circle"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "b": [
+                                      0.317,
+                                      0.607,
+                                      0.35,
+                                      0.631
+                                    ],
+                                    "c": [
+                                      0.333,
+                                      0.619
+                                    ],
+                                    "type": "Text",
+                                    "text": "W",
+                                    "id": "QUICK_ZOOM_INDEX_0"
+                                  },
+                                  {
+                                    "b": [
+                                      0.428,
+                                      0.607,
+                                      0.464,
+                                      0.631
+                                    ],
+                                    "c": [
+                                      0.446,
+                                      0.619
+                                    ],
+                                    "type": "Text",
+                                    "text": "1x",
+                                    "id": "QUICK_ZOOM_INDEX_1"
+                                  },
+                                  {
+                                    "b": [
+                                      0.525,
+                                      0.607,
+                                      0.586,
+                                      0.631
+                                    ],
+                                    "c": [
+                                      0.556,
+                                      0.619
+                                    ],
+                                    "type": "Text",
+                                    "text": "3.5x",
+                                    "id": "QUICK_ZOOM_INDEX_2"
+                                  },
+                                  {
+                                    "b": [
+                                      0.642,
+                                      0.607,
+                                      0.694,
+                                      0.631
+                                    ],
+                                    "c": [
+                                      0.668,
+                                      0.619
+                                    ],
+                                    "type": "Text",
+                                    "text": "10x",
+                                    "id": "QUICK_ZOOM_INDEX_3"
+                                  }
+                                ]
+                              },
+                              {
+                                "b": [
+                                  0.183,
+                                  0.56,
+                                  0.817,
+                                  0.668
+                                ],
+                                "c": [
+                                  0.5,
+                                  0.614
+                                ],
+                                "id": "QUICK_ZOOM_BAR_COLUMN",
+                                "longClick": true,
+                                "type": "Column"
+                              }
+                            ]
+                          },
+                          {
+                            "b": [
+                              0,
+                              0.585,
+                              0.2,
+                              0.651
+                            ],
+                            "c": [
+                              0.1,
+                              0.618
+                            ],
+                            "id": "PARAM_BAR_PORTRAIT_BEAUTY",
+                            "click": true,
+                            "type": "__Common__",
+                            "children": [
+                              {
+                                "b": [
+                                  0,
+                                  0.585,
+                                  0.2,
+                                  0.651
+                                ],
+                                "c": [
+                                  0.1,
+                                  0.618
+                                ],
+                                "longClick": true,
+                                "type": "RelativeContainer",
+                                "children": [
+                                  {
+                                    "b": [
+                                      0.072,
+                                      0.593,
+                                      0.128,
+                                      0.621
+                                    ],
+                                    "c": [
+                                      0.1,
+                                      0.607
+                                    ],
+                                    "type": "Image",
+                                    "id": "defaultImgSrc"
+                                  },
+                                  {
+                                    "b": [
+                                      0,
+                                      0.625,
+                                      0.2,
+                                      0.661
+                                    ],
+                                    "c": [
+                                      0.1,
+                                      0.643
+                                    ],
+                                    "type": "Text",
+                                    "id": "defaultTextSrc"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "b": [
+                              0.033,
+                              0.686,
+                              0.967,
+                              0.764
+                            ],
+                            "c": [
+                              0.5,
+                              0.725
+                            ],
+                            "id": "Column",
+                            "type": "Column",
+                            "children": [
+                              {
+                                "b": [
+                                  0.033,
+                                  0.686,
+                                  0.967,
+                                  0.764
+                                ],
+                                "c": [
+                                  0.5,
+                                  0.725
+                                ],
+                                "id": "ModeBar",
+                                "scroll": true,
+                                "type": "List",
+                                "children": [
+                                  {
+                                    "b": [
+                                      0.444,
+                                      0.686,
+                                      0.556,
+                                      0.764
+                                    ],
+                                    "c": [
+                                      0.5,
+                                      0.725
+                                    ],
+                                    "click": true,
+                                    "sel": true,
+                                    "type": "ListItem",
+                                    "children": [
+                                      {
+                                        "b": [
+                                          0.444,
+                                          0.686,
+                                          0.556,
+                                          0.764
+                                        ],
+                                        "c": [
+                                          0.5,
+                                          0.725
+                                        ],
+                                        "id": "COMPONENT_ID_CONTROL_PHOTO_2-choose",
+                                        "type": "Column",
+                                        "children": [
+                                          {
+                                            "b": [
+                                              0.444,
+                                              0.703,
+                                              0.556,
+                                              0.736
+                                            ],
+                                            "c": [
+                                              0.5,
+                                              0.719
+                                            ],
+                                            "type": "Text",
+                                            "text": "Photo",
+                                            "id": "COMPONENT_ID_CONTROL_PHOTO_2"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "b": [
+                                      0.622,
+                                      0.686,
+                                      0.728,
+                                      0.764
+                                    ],
+                                    "c": [
+                                      0.675,
+                                      0.725
+                                    ],
+                                    "click": true,
+                                    "type": "ListItem",
+                                    "children": [
+                                      {
+                                        "b": [
+                                          0.622,
+                                          0.703,
+                                          0.728,
+                                          0.736
+                                        ],
+                                        "c": [
+                                          0.675,
+                                          0.719
+                                        ],
+                                        "type": "Text",
+                                        "text": "Video",
+                                        "id": "COMPONENT_ID_CONTROL_VIDEO_2"
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "b": [
+                              0.489,
+                              0.744,
+                              0.511,
+                              0.756
+                            ],
+                            "c": [
+                              0.5,
+                              0.75
+                            ],
+                            "id": "Row",
+                            "type": "Row"
+                          },
+                          {
+                            "b": [
+                              0.083,
+                              0.801,
+                              0.206,
+                              0.863
+                            ],
+                            "c": [
+                              0.144,
+                              0.832
+                            ],
+                            "id": "COMPONENT_ID_THUMBNAIL_STACK",
+                            "type": "Stack",
+                            "children": [
+                              {
+                                "b": [
+                                  0.083,
+                                  0.801,
+                                  0.206,
+                                  0.863
+                                ],
+                                "c": [
+                                  0.144,
+                                  0.832
+                                ],
+                                "id": "COMPONENT_ID_THUMBNAIL_STACK_COLUMN",
+                                "type": "Column",
+                                "children": [
+                                  {
+                                    "b": [
+                                      0.083,
+                                      0.801,
+                                      0.206,
+                                      0.863
+                                    ],
+                                    "c": [
+                                      0.144,
+                                      0.832
+                                    ],
+                                    "desc": "Double-tap to activate",
+                                    "type": "Row",
+                                    "children": [
+                                      {
+                                        "b": [
+                                          0.083,
+                                          0.801,
+                                          0.206,
+                                          0.863
+                                        ],
+                                        "c": [
+                                          0.144,
+                                          0.832
+                                        ],
+                                        "type": "Image",
+                                        "id": "COMPONENT_ID_THUMBNAIL_1",
+                                        "disabled": true
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "b": [
+                              0.411,
+                              0.787,
+                              0.589,
+                              0.876
+                            ],
+                            "c": [
+                              0.5,
+                              0.832
+                            ],
+                            "id": "SHUTTER_BUTTON_STACK",
+                            "type": "Stack",
+                            "children": [
+                              {
+                                "b": [
+                                  0.411,
+                                  0.787,
+                                  0.589,
+                                  0.876
+                                ],
+                                "c": [
+                                  0.5,
+                                  0.832
+                                ],
+                                "id": "SHUTTER_BUTTON_NORMAL_OUT_BTN",
+                                "covered": true,
+                                "type": "Column"
+                              },
+                              {
+                                "b": [
+                                  0.411,
+                                  0.787,
+                                  0.589,
+                                  0.876
+                                ],
+                                "c": [
+                                  0.5,
+                                  0.832
+                                ],
+                                "desc": "Double-tap to activate ",
+                                "id": "COMPONENT_ID_SHUTTER_PHOTO_1",
+                                "type": "Stack"
+                              }
+                            ]
+                          },
+                          {
+                            "b": [
+                              0.794,
+                              0.801,
+                              0.917,
+                              0.863
+                            ],
+                            "c": [
+                              0.856,
+                              0.832
+                            ],
+                            "desc": "Button Double-tap to activate",
+                            "id": "cameraPosition:1",
+                            "click": true,
+                            "longClick": true,
+                            "type": "RelativeContainer",
+                            "children": [
+                              {
+                                "b": [
+                                  0.794,
+                                  0.801,
+                                  0.917,
+                                  0.863
+                                ],
+                                "c": [
+                                  0.856,
+                                  0.832
+                                ],
+                                "id": "Circle",
+                                "type": "Column"
+                              },
+                              {
+                                "b": [
+                                  0.822,
+                                  0.815,
+                                  0.889,
+                                  0.849
+                                ],
+                                "c": [
+                                  0.856,
+                                  0.832
+                                ],
+                                "type": "Image",
+                                "id": "COMPONENT_ID_SWITCH_CAMERA_1"
+                              }
+                            ]
+                          },
+                          {
+                            "b": [
+                              0.417,
+                              0.911,
+                              0.583,
+                              0.956
+                            ],
+                            "c": [
+                              0.5,
+                              0.933
+                            ],
+                            "id": "TREASURE_BOX_ARROW",
+                            "click": true,
+                            "type": "Row",
+                            "children": [
+                              {
+                                "b": [
+                                  0.417,
+                                  0.911,
+                                  0.583,
+                                  0.956
+                                ],
+                                "c": [
+                                  0.5,
+                                  0.933
+                                ],
+                                "type": "Image"
+                              }
+                            ]
+                          },
+                          {
+                            "b": [
+                              0.089,
+                              0.024,
+                              0.911,
+                              0.09
+                            ],
+                            "c": [
+                              0.5,
+                              0.057
+                            ],
+                            "id": "TIP",
+                            "type": "Row",
+                            "children": [
+                              {
+                                "b": [
+                                  0.089,
+                                  0.024,
+                                  0.911,
+                                  0.09
+                                ],
+                                "c": [
+                                  0.5,
+                                  0.057
+                                ],
+                                "type": "Text",
+                                "text": "For Settings and other features, tap or swipe up on the arrow at the bottom."
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

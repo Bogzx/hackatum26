@@ -1,0 +1,252 @@
+{
+  "display": {
+    "width": 360,
+    "height": 720
+  },
+  "tree": {
+    "b": [
+      0,
+      0.054,
+      1,
+      1
+    ],
+    "c": [
+      0.5,
+      0.527
+    ],
+    "type": "root",
+    "bundle": "org.oniroproject.oniro_appstore",
+    "focus": true,
+    "windowId": 38,
+    "children": [
+      {
+        "b": [
+          0,
+          0.054,
+          1,
+          1
+        ],
+        "c": [
+          0.5,
+          0.527
+        ],
+        "type": "Navigation",
+        "focus": true,
+        "children": [
+          {
+            "b": [
+              0,
+              0.054,
+              1,
+              1
+            ],
+            "c": [
+              0.5,
+              0.527
+            ],
+            "type": "NavigationContent",
+            "children": [
+              {
+                "b": [
+                  0,
+                  0.054,
+                  1,
+                  1
+                ],
+                "c": [
+                  0.5,
+                  0.527
+                ],
+                "type": "NavDestination",
+                "focus": true,
+                "children": [
+                  {
+                    "b": [
+                      0,
+                      0.054,
+                      1,
+                      1
+                    ],
+                    "c": [
+                      0.5,
+                      0.527
+                    ],
+                    "type": "NavDestinationContent",
+                    "children": [
+                      {
+                        "b": [
+                          0.011,
+                          0.065,
+                          0.122,
+                          0.121
+                        ],
+                        "c": [
+                          0.067,
+                          0.093
+                        ],
+                        "type": "Button",
+                        "click": true,
+                        "children": [
+                          {
+                            "b": [
+                              0.05,
+                              0.078,
+                              0.083,
+                              0.108
+                            ],
+                            "c": [
+                              0.067,
+                              0.093
+                            ],
+                            "type": "SymbolGlyph"
+                          }
+                        ]
+                      },
+                      {
+                        "b": [
+                          0.133,
+                          0.064,
+                          0.956,
+                          0.122
+                        ],
+                        "c": [
+                          0.544,
+                          0.093
+                        ],
+                        "type": "Search",
+                        "id": "store_search_field",
+                        "click": true,
+                        "children": [
+                          {
+                            "b": [
+                              0.233,
+                              0.064,
+                              0.867,
+                              0.122
+                            ],
+                            "c": [
+                              0.55,
+                              0.093
+                            ],
+                            "type": "SearchField",
+                            "text": "notes",
+                            "hint": "Search apps and games",
+                            "id": "__SearchField__store_search_field",
+                            "click": true,
+                            "scroll": true,
+                            "longClick": true
+                          },
+                          {
+                            "b": [
+                              0.167,
+                              0.082,
+                              0.211,
+                              0.104
+                            ],
+                            "c": [
+                              0.189,
+                              0.093
+                            ],
+                            "type": "SymbolGlyph",
+                            "id": "__SearchField__Image__store_search_field",
+                            "click": true
+                          },
+                          {
+                            "b": [
+                              0.878,
+                              0.082,
+                              0.922,
+                              0.104
+                            ],
+                            "c": [
+                              0.9,
+                              0.093
+                            ],
+                            "type": "SymbolGlyph",
+                            "id": "__SearchField__CancelImage__store_search_field",
+                            "disabled": true
+                          },
+                          {
+                            "b": [
+                              0.856,
+                              0.071,
+                              0.944,
+                              0.115
+                            ],
+                            "c": [
+                              0.9,
+                              0.093
+                            ],
+                            "type": "Button",
+                            "id": "__SearchField__CancelButton__store_search_field",
+                            "click": true
+                          }
+                        ]
+                      },
+                      {
+                        "b": [
+                          0.45,
+                          0.251,
+                          0.553,
+                          0.301
+                        ],
+                        "c": [
+                          0.501,
+                          0.276
+                        ],
+                        "type": "SymbolGlyph"
+                      },
+                      {
+                        "b": [
+                          0.253,
+                          0.354,
+                          0.75,
+                          0.383
+                        ],
+                        "c": [
+                          0.501,
+                          0.369
+                        ],
+                        "type": "Text",
+                        "text": "Can't reach the store"
+                      },
+                      {
+                        "b": [
+                          0.147,
+                          0.394,
+                          0.856,
+                          0.419
+                        ],
+                        "c": [
+                          0.501,
+                          0.407
+                        ],
+                        "type": "Text",
+                        "text": "Check your connection and try again."
+                      },
+                      {
+                        "b": [
+                          0.344,
+                          0.447,
+                          0.656,
+                          0.503
+                        ],
+                        "c": [
+                          0.5,
+                          0.475
+                        ],
+                        "type": "Button",
+                        "text": "Try again",
+                        "click": true
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

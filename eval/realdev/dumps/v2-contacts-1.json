@@ -1,0 +1,446 @@
+{
+  "display": {
+    "width": 360,
+    "height": 720
+  },
+  "tree": {
+    "b": [
+      0,
+      0.054,
+      1,
+      1
+    ],
+    "c": [
+      0.5,
+      0.527
+    ],
+    "type": "root",
+    "bundle": "com.ohos.contacts",
+    "focus": true,
+    "windowId": 29,
+    "children": [
+      {
+        "b": [
+          0,
+          0.054,
+          1,
+          1
+        ],
+        "c": [
+          0.5,
+          0.527
+        ],
+        "type": "Navigation",
+        "children": [
+          {
+            "b": [
+              0,
+              0.054,
+              1,
+              1
+            ],
+            "c": [
+              0.5,
+              0.527
+            ],
+            "type": "NavBar",
+            "children": [
+              {
+                "b": [
+                  0,
+                  0.054,
+                  1,
+                  1
+                ],
+                "c": [
+                  0.5,
+                  0.527
+                ],
+                "type": "NavBarContent",
+                "children": [
+                  {
+                    "b": [
+                      0,
+                      0.054,
+                      1,
+                      0.961
+                    ],
+                    "c": [
+                      0.5,
+                      0.508
+                    ],
+                    "id": "tab_item_2",
+                    "type": "TabContent",
+                    "children": [
+                      {
+                        "b": [
+                          0,
+                          0.054,
+                          1,
+                          0.961
+                        ],
+                        "c": [
+                          0.5,
+                          0.508
+                        ],
+                        "type": "Navigation",
+                        "children": [
+                          {
+                            "b": [
+                              0,
+                              0.054,
+                              1,
+                              0.961
+                            ],
+                            "c": [
+                              0.5,
+                              0.508
+                            ],
+                            "type": "NavBar",
+                            "children": [
+                              {
+                                "b": [
+                                  0,
+                                  0.054,
+                                  1,
+                                  0.21
+                                ],
+                                "c": [
+                                  0.5,
+                                  0.132
+                                ],
+                                "type": "TitleBar",
+                                "text": "Contacts",
+                                "children": [
+                                  {
+                                    "b": [
+                                      0.044,
+                                      0.147,
+                                      0.403,
+                                      0.196
+                                    ],
+                                    "c": [
+                                      0.224,
+                                      0.172
+                                    ],
+                                    "type": "Text",
+                                    "text": "Contacts",
+                                    "id": "__NavigationField__Text__MainTitle__"
+                                  },
+                                  {
+                                    "b": [
+                                      0.711,
+                                      0.065,
+                                      0.822,
+                                      0.121
+                                    ],
+                                    "c": [
+                                      0.767,
+                                      0.093
+                                    ],
+                                    "type": "Button",
+                                    "id": "contactList_contacts_titleGuideClick_btn",
+                                    "click": true,
+                                    "children": [
+                                      {
+                                        "b": [
+                                          0.733,
+                                          0.076,
+                                          0.8,
+                                          0.11
+                                        ],
+                                        "c": [
+                                          0.767,
+                                          0.093
+                                        ],
+                                        "type": "SymbolGlyph"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "b": [
+                                      0.844,
+                                      0.065,
+                                      0.956,
+                                      0.121
+                                    ],
+                                    "c": [
+                                      0.9,
+                                      0.093
+                                    ],
+                                    "type": "Button",
+                                    "id": "contactList_contacts_more_btn",
+                                    "click": true,
+                                    "children": [
+                                      {
+                                        "b": [
+                                          0.867,
+                                          0.076,
+                                          0.933,
+                                          0.11
+                                        ],
+                                        "c": [
+                                          0.9,
+                                          0.093
+                                        ],
+                                        "type": "SymbolGlyph"
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "b": [
+                                  0,
+                                  0.21,
+                                  1,
+                                  0.961
+                                ],
+                                "c": [
+                                  0.5,
+                                  0.585
+                                ],
+                                "type": "NavBarContent",
+                                "children": [
+                                  {
+                                    "b": [
+                                      0.044,
+                                      0.221,
+                                      0.956,
+                                      0.276
+                                    ],
+                                    "c": [
+                                      0.5,
+                                      0.249
+                                    ],
+                                    "type": "Search",
+                                    "id": "contactList_contacts_valueChange_search",
+                                    "click": true,
+                                    "children": [
+                                      {
+                                        "b": [
+                                          0.144,
+                                          0.221,
+                                          0.867,
+                                          0.276
+                                        ],
+                                        "c": [
+                                          0.506,
+                                          0.249
+                                        ],
+                                        "type": "SearchField",
+                                        "hint": "Search 0 contacts",
+                                        "id": "__SearchField__contactList_contacts_valueChange_search",
+                                        "click": true,
+                                        "scroll": true,
+                                        "longClick": true
+                                      },
+                                      {
+                                        "b": [
+                                          0.078,
+                                          0.237,
+                                          0.122,
+                                          0.26
+                                        ],
+                                        "c": [
+                                          0.1,
+                                          0.249
+                                        ],
+                                        "type": "SymbolGlyph",
+                                        "id": "__SearchField__Image__contactList_contacts_valueChange_search",
+                                        "click": true
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "b": [
+                                      0.333,
+                                      0.565,
+                                      0.667,
+                                      0.732
+                                    ],
+                                    "c": [
+                                      0.5,
+                                      0.649
+                                    ],
+                                    "type": "Image"
+                                  },
+                                  {
+                                    "b": [
+                                      0.333,
+                                      0.743,
+                                      0.667,
+                                      0.765
+                                    ],
+                                    "c": [
+                                      0.5,
+                                      0.754
+                                    ],
+                                    "type": "Text",
+                                    "text": "No contacts"
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "b": [
+                      0,
+                      0.894,
+                      1,
+                      1
+                    ],
+                    "c": [
+                      0.5,
+                      0.947
+                    ],
+                    "type": "TabBar",
+                    "children": [
+                      {
+                        "b": [
+                          0,
+                          0.894,
+                          0.333,
+                          0.961
+                        ],
+                        "c": [
+                          0.167,
+                          0.928
+                        ],
+                        "text": "Phone",
+                        "click": true,
+                        "type": "Column",
+                        "children": [
+                          {
+                            "b": [
+                              0.133,
+                              0.901,
+                              0.2,
+                              0.935
+                            ],
+                            "c": [
+                              0.167,
+                              0.918
+                            ],
+                            "type": "SymbolGlyph"
+                          },
+                          {
+                            "b": [
+                              0.125,
+                              0.938,
+                              0.208,
+                              0.954
+                            ],
+                            "c": [
+                              0.167,
+                              0.946
+                            ],
+                            "type": "Text",
+                            "text": "Phone"
+                          }
+                        ]
+                      },
+                      {
+                        "b": [
+                          0.333,
+                          0.894,
+                          0.667,
+                          0.961
+                        ],
+                        "c": [
+                          0.5,
+                          0.928
+                        ],
+                        "text": "Contacts",
+                        "click": true,
+                        "sel": true,
+                        "type": "Column",
+                        "children": [
+                          {
+                            "b": [
+                              0.467,
+                              0.901,
+                              0.533,
+                              0.935
+                            ],
+                            "c": [
+                              0.5,
+                              0.918
+                            ],
+                            "type": "SymbolGlyph"
+                          },
+                          {
+                            "b": [
+                              0.442,
+                              0.938,
+                              0.558,
+                              0.954
+                            ],
+                            "c": [
+                              0.5,
+                              0.946
+                            ],
+                            "type": "Text",
+                            "text": "Contacts"
+                          }
+                        ]
+                      },
+                      {
+                        "b": [
+                          0.667,
+                          0.894,
+                          1,
+                          0.961
+                        ],
+                        "c": [
+                          0.833,
+                          0.928
+                        ],
+                        "text": "Favorites",
+                        "click": true,
+                        "type": "Column",
+                        "children": [
+                          {
+                            "b": [
+                              0.8,
+                              0.901,
+                              0.867,
+                              0.935
+                            ],
+                            "c": [
+                              0.833,
+                              0.918
+                            ],
+                            "type": "SymbolGlyph"
+                          },
+                          {
+                            "b": [
+                              0.775,
+                              0.938,
+                              0.894,
+                              0.954
+                            ],
+                            "c": [
+                              0.835,
+                              0.946
+                            ],
+                            "type": "Text",
+                            "text": "Favorites"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
