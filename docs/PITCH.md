@@ -53,12 +53,13 @@ All of this uses synthetic data.
 
 ### The numbers
 
-Rules-only masker on `main` at `c5c711a`, on synthetic values placed on real Oniro screens:
+Rules-only masker at the feature freeze (`5fd5a84`), on synthetic values placed on real Oniro screens. Clock times stay
+readable on purpose, so each row also gives the count without them:
 
 | Set | Private values let through | Harmless words hidden |
 |---|---|---|
-| Frozen test set | 12 of 179 | 59 of 584 (10.1%) |
-| Development set (realdev) | 4 of 76 | 63 of 571 (11.0%) |
+| Frozen test set | 30 of 179 (11 of 160 without clock times) | 57 of 584 (9.8%) |
+| Development set (realdev) | 21 of 76 (3 of 63 without clock times) | 51 of 571 (8.9%) |
 
 An older live run with DeepSeek `deepseek-flash` against a simulated phone, three runs per task and mode, before a
 later fix to the masker ([eval/RESULTS.md](../eval/RESULTS.md)):

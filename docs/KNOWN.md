@@ -14,8 +14,6 @@ release with prebuilt HAPs is published.
 Being built, not on `main`:
 
 - Golden path 8, a dinner invitation into the Mate's stock Calendar.
-- Filling a form from the fields of a photographed document in the app: the field extraction is in `core` (#302) and a
-  Demo Check-in app exists (#303), but the phone app has no screen to add a photo.
 
 Partly built:
 
@@ -65,6 +63,11 @@ Limits of this route:
 We found no API for a third-party quick-settings tile on either HarmonyOS 7 or the Oniro emulator, so the Blindfold
 switch is only in the app.
 
+- The Agent Assistant icon opens nothing on the Mate: Huawei's EcologicalRule blocks the app-to-app jump (sceneCode
+  12200) for debug-signed third-party apps. The agent screen opens from the recent apps list or from the laptop
+  (`aa start -U blindfold://agent -A ohos.want.action.viewData`). The owner kept both icons (2026-11-28 21:43). Source:
+  `.agents/reports/agent-ui-app-jump.md`.
+
 ## Open problems
 
 A cross-model code review on 2026-11-28 found 13 issues. Twelve are fixed on `main` (pull requests #53, #54, #56, #57,
@@ -100,14 +103,15 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
   system's caller uid is root (0) or the shell (2000) (#120). Any process running as root or shell can still do this;
   on a device that means someone with `hdc` access.
 - On a [frozen test set](../eval/testset/README.md) of synthetic private values on real Oniro screens (308 text nodes,
-  55 screens, 10 apps), the rule and word-list masker let through 22 of 179 values at the freeze (#123). On `main` at
-  `c5c711a` it lets through 12 of 179, 7 of them among the 26 names made of common words, and hides 59 of 584 harmless
-  words (10.1%; `npm run testset:score`). On realdev, a hand-labelled development set of real screens, it lets through
-  4 of 76 and hides 63 of 571 (11.0%; `npm run realdev:score`).
+  55 screens, 10 apps), the rule and word-list masker let through 22 of 179 values at the set's freeze (#123). At the feature freeze, commit
+  `5fd5a84`, it lets through 30 of 179: 19 are clock times only, which stay readable on purpose (below), and 11 of 160
+  are other values, 6 of them among the 26 names made of common words. It hides 57 of 584 harmless words (9.8%;
+  `npm run testset:score`). On realdev, a hand-labelled development set of real screens, it lets through 21 of 76 (3 of
+  63 excluding clock times) and hides 51 of 571 (8.9%; `npm run realdev:score`).
 - Clock times are not masked (owner, 2026-11-28): the agent has to read an event's time to set a time picker, and a
-  time of day alone says little about anyone. Dates stay masked. Both labelled sets count times as private, so with
-  this rule the masker lets through 31 of 179 (testset) and 22 of 76 (realdev). Every value added to those counts is a
-  message, note or photo time, or the time half of a date and time.
+  time of day alone says little about anyone. Dates stay masked. Both labelled sets count times as private, so the
+  counts above include them: 30 of 179 (testset) and 21 of 76 (realdev), against 11 of 160 and 3 of 63 without. Every
+  clock-time value is a message, note or photo time, or the time half of a date and time.
 - Names, phone numbers, addresses, emails and amounts go into a field of their own kind in any app without asking.
   An injected message that leads the model to another app's "Phone" field gets the phone number typed there. The same
   holds for a text area whose own placeholder says "Phone" (owner, 2026-11-28: a text area takes the kind its own
@@ -124,9 +128,14 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
   and Find (Ctrl+F) still finds every placeholder.
 - The twin draws the screen data the cloud gets, which has no colours, images or status bar, so it shows layout and text
   only and does not look like the real screen.
-- Saved details, such as a name read from an ID photo, get one question per app, before the first one goes in. Core is
-  still changing how a detail's label is matched to a field, so which field counts as the detail's own is not final.
-  Measured in a host simulation on Demo Check-in, not yet on a phone.
+- Saved details, such as a name read from an ID photo, get one question per app. The first question in an app names
+  every saved detail not yet decided for that app, whatever document or import it came from (saved details carry no
+  source yet), and one yes releases exactly those, to that app, for the task. The E7 rerun at `f4509c8` found 0 of 460
+  with every prompt denied and 8 of 460 with every prompt approved, all behind a prompt. Measured in a host simulation
+  on Demo Check-in, not yet on a phone.
+- A saved detail fits a field whose label is its own label, ignoring bracketed notes and "optional" or "required", or
+  its label plus an owner word (home, your, my, full, current, legal, permanent, residential, main, primary). "Number"
+  never fits "Phone number".
 - A word on the common-word list passes even when it is private in context. The words that pass can reveal what a
   message is about.
 - Some names still reach the cloud. Runs of capitalised words in running text are now masked even when the words are
@@ -187,6 +196,15 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
   right column, which a live model gets wrong easily. The Mate's day column does not wrap: below the month's last day
   it shows empty rows. Golden path 8 runs only on the Mate (the emulator has no calendar); its host e2e uses the
   Mate's real Calendar dumps, with the states after a picker tap and after OK derived from them, not captured.
+- Filling a form from a photographed document (golden path 9, "Add from photo", #340 and #408) is on `main` and passed
+  on the emulator at `9c22768`, scripted and with the live model. It has not been run on the Mate.
+- On the Mate, alarm requests fail: the save icon on the Clock sheet has no label, the read of the covered list is
+  wrong, and setting a time takes about 11 picker taps. Settings rows under a see-through title bar could not be tapped
+  before the "tap changed nothing" fix (#412, on `main`); a build without it still has the problem.
+- Starting a new task while the previous one still waits on an unanswered approval (up to 120 s) can end with
+  `no_session`. It was reproduced only by a disturbed golden run followed at once by another (2 of 2), never by opening
+  House Rules or Agent Assistant by hand (0 of 3), and the Start button is disabled while a task runs. We suspect
+  `AgentHost.start` ignores a start while the old task waits (`AgentHost.ets:97`); this is unproven.
 - Apps with no usable accessibility tree are invisible to the agent. The one exception is large pictures on the
   Oniro emulator: the phone reads up to two per screen with on-device text recognition (#168, #179, #180), which needs
   the screen capture permission. Small images are not read.
@@ -217,6 +235,7 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
 
 - Golden path results come from the Oniro Emulator unless they say Mate. For the physical device see
   [On a Huawei phone](#on-a-huawei-phone).
+- Locking the emulator's screen during a task restarts SceneBoard, probably from memory pressure at 2 GB (#415 names it).
 - Enabling the accessibility extension needs a `system_basic` helper app, which is meant for the emulator. It has
   to run again after every emulator restart and every reinstall of the phone app.
 - The accessibility APIs used are deprecated since API 12.

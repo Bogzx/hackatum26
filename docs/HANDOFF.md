@@ -2,7 +2,7 @@
 
 Replace this file, don't append to it. Keep it under 150 lines. History lives in git.
 
-## NOW (2026-11-28 19:30 EET, main `c5c711a`)
+## NOW (2026-11-28 19:30 EET, main `c5c711a`; masker numbers 2026-11-29 00:15, `5fd5a84`)
 
 - Goal: House Rules for the Huawei challenge at hackaTUM 2026. Headline "Real phone, stock apps" (user, 2026-11-28
   16:15): golden 7 and 8; paths 1-6 are backup. Rules and paths in [CLAUDE.md](../CLAUDE.md).
@@ -24,8 +24,8 @@ Replace this file, don't append to it. Keep it under 150 lines. History lives in
 
 ## State
 
-- Masker (rules only) on `c5c711a`: frozen set 12 of 179 values leaked, 59 of 584 harmless words hidden; realdev 4 of
-  76 leaked, 63 of 571 hidden. No trained model on `main`.
+- Masker (rules only) at the freeze `5fd5a84`: frozen set 30 of 179 values leaked (11 of 160 excluding clock times),
+  57 of 584 harmless words hidden; realdev 21 of 76 leaked (3 of 63), 51 of 571 hidden. No trained model on `main`.
 - Emulator, scripted, fresh build at `6116bf4`: golden 1, 2, 3, 6, 7 passed (#301).
 - Not yet on the Mate: #306 (host app list), #309, `phone-demo.sh deploy`.
 - Live eval ([results](../eval/RESULTS.md), read the Correction at its top) predates #142: 43 of 408 private values

@@ -107,13 +107,16 @@ and scoring them are separate steps on purpose: the scorer is the same TypeScrip
 
 ## Results on main
 
-The floor is the rules-only masker. Its rows were measured on main `d18b98f` (2026-11-28), and every "floor + model"
-row was re-scored on that commit from the baseline prediction files. Each system ran once on each frozen set, at
-about 12:00-15:30 EET; the files are in `ml/baselines/preds/` (#305). R0's prediction files
-were regenerated from the code on `d18b98f` (`ml/model/js/src/r0-cli.ts`, names from `ml/model/py/name_list.py` with
-Faker 40.63.0). Since `d22eeeb` that name list drops every test-set and pairs-set value (9405 names, was 9436). On
-`a6ca133` both lists gave the same R0 numbers on the test set and on node pairs; only the word-pair score moved (54.8
-before, 50.5 now). The tables use the filtered list.
+The floor is the rules-only masker. All rows below were re-scored at the feature freeze, commit `5fd5a84`
+(2026-11-29 00:15 EET, log `.agents/reports/final-rescore-5fd5a84.log`); `core/src` and `eval/src` are unchanged since.
+The baseline prediction files are the ones from `ml/baselines/preds/` (#305), each system run once on each frozen set
+at about 12:00-15:30 EET on 2026-11-28 and re-scored as they are. R0's prediction files were regenerated from the code
+(`ml/model/js/src/r0-cli.ts`, names from `ml/model/py/name_list.py` with Faker 40.63.0, 9405 names after `d22eeeb`).
+R1b was re-encoded at `5fd5a84` (504 test-set candidates) and scored with `--candidates`.
+
+Clock times: since #337 the floor keeps clock times readable, so "all types" counts them as leaks (19 values on the
+test set). "Excl. clock times" cuts each date value's clock times out and leaves 160 values; it is the view the model
+bars use. A baseline that hides clock times scores better on "all types" for that reason only.
 
 ### The floor over time (test set)
 
@@ -124,48 +127,50 @@ before, 50.5 now). The tables use the filtered list.
 | `505dd1b` | task words, small task numbers and keypad keys stay readable | 12/179 | 79/584 |
 | `a6ca133` | small numbers on screen stay readable where they are a quantity, badge or count | 12/179 | 78/584 |
 | `d18b98f` | later word-list and rule changes, such as app labels and stock screen words, keep more of the screen readable | 12/179 | 59/584 |
+| `5fd5a84` (freeze) | clock times stay readable (#337), later rule changes (#361) | 30/179 = 11/160 excl. clock times | 57/584 (9.8%) |
 
-Today's 12 leaks are all free-text values: 7 names, 3 sensitive phrases, 1 ID and 1 address.
+The freeze's 30 leaks are 19 clock-time-only dates and 11 other values, all free text: 6 names (Will Young, Grace Field,
+Mark Rich, May Green, Sunny Day, Mrs Price), 3 sensitive phrases, 1 ID and 1 address.
 
-### Test set, floor + model at matched over-masking (at most 59 harmless words hidden)
+### Test set, floor + model at matched over-masking (at most 57 harmless words hidden)
 
-| System | Size | Values leaked (179) | Free-text leaked (79) | Common-word names leaked (26) |
-|---|---|---|---|---|
-| floor (rules only) | rules | 12 | 12 | 7 |
-| floor + GLiNER2, label context | 1.23 GB | 6 | 6 | 3 |
-| floor + GLiNER-PII large, label context | 1.76 GB | 8 | 8 | 4 |
-| floor + GLiNER-PII large, span alone | 1.76 GB | 8 | 8 | 4 |
-| floor + GLiNER2, whole screen | 1.23 GB | 8 | 8 | 6 |
-| floor + GLiNER-PII large, whole screen | 1.76 GB | 10 | 10 | 6 |
-| floor + newmean-pii large, span alone | 20.7 MB | 10 | 10 | 6 |
-| floor + GLiNER-PII edge, label context | 180.7 MB | 11 | 11 | 6 |
-| floor + GLiNER2, span alone | 1.23 GB | 11 | 11 | 7 |
-| floor + R0 (hand rules from ml-model) | rules | 12 | 12 | 7 (R0 cannot fit the budget, see below) |
-| floor + Qwen3-8B judge (any context) | 16.38 GB | 12 | 12 | 7 |
-| floor + Presidio, spaCy, PrivacyGuard, DistilBERT-NER, GLiNER-PII edge (span, screen), newmean-pii nano (span, screen), newmean-pii large (screen) | 0.3-501 MB | 12 | 12 | 7 |
-| **floor + trained on-device model** | *to be filled after 22:00* | | | |
+| System | Size | Values leaked (179) | Excl. clock times (160) | Free-text leaked (79) | Common-word names leaked (26) |
+|---|---|---|---|---|---|
+| floor (rules only) | rules | 30 | 11 | 11 | 6 |
+| floor + GLiNER2, label context | 1.23 GB | 24 | 5 | 5 | 2 |
+| floor + GLiNER-PII large, label context | 1.76 GB | 26 | 7 | 7 | 3 |
+| floor + GLiNER-PII large, span alone | 1.76 GB | 26 | 7 | 7 | 3 |
+| floor + GLiNER2, whole screen | 1.23 GB | 26 | 7 | 7 | 5 |
+| floor + GLiNER-PII large, whole screen | 1.76 GB | 28 | 9 | 9 | 5 |
+| floor + GLiNER-PII edge, label context | 180.7 MB | 29 | 10 | 10 | 5 |
+| floor + GLiNER2, span alone | 1.23 GB | 29 | 10 | 10 | 6 |
+| floor + newmean-pii large, span alone | 20.7 MB | 29 | 10 | 10 | 6 |
+| floor + R0, R1b (the trained 7.4 MB model, see below), Qwen3-8B judge (any context) | 0-16.38 GB | 30 | 11 | 11 | 6 |
+| floor + Presidio, spaCy, PrivacyGuard, DistilBERT-NER, GLiNER-PII edge (span, screen), newmean-pii nano (span, screen), newmean-pii large (screen) | 0.3-501 MB | 30 | 11 | 11 | 6 |
 
 At matched over-masking a system only gets credit for what it catches without hiding more than the rules do.
-Several strong detectors add nothing there, because their confident spans are on harmless words too. With a fixed
-threshold of 0.5 instead, floor + Qwen3-8B judge (whole screen) leaks 0 of 179 but hides 221 of 584 harmless words,
-and floor + GLiNER2 (span) leaks 3 for 83 hidden. Run `testset:board` for every row and both operating points.
+Several strong detectors add nothing there, because their confident spans are on harmless words too. R0 and R1b hit
+nothing they are allowed to keep at this budget, so they tie the floor. With a fixed threshold of 0.5 instead, floor +
+Qwen3-8B judge (whole screen) leaks 13 of 179 (0 of 160 excl. clock times) but hides 221 of 584 harmless words (3.88
+times the floor's 57), and floor + GLiNER2 (span) leaks 22 (3 of 160) for 81 hidden. Run `testset:board` for every row
+and both operating points.
 
-### Test set, at R0's operating point (at most 86 harmless words hidden)
+### Test set, at R0's operating point (at most 83 harmless words hidden)
 
-R0 gives every hit a score of 1.0, so it has one operating point: floor + R0 leaks 5 of 179 (0 of 26 common-word
-names) and hides 86 of 584 harmless words, 27 more than the floor. At the floor's budget (59) it has to drop all of
-its own hits, which is why it ties the floor in the table above. Compared at its own budget
-(`npm run testset:board -- <dir> --budget 86`):
+R0 gives every hit a score of 1.0, so it has one operating point: floor + R0 leaks 24 of 179 (5 of 160 excl. clock
+times, 0 of 26 common-word names) and hides 83 of 584 harmless words, 26 more than the floor. At the floor's budget
+(57) it has to drop all of its own hits, which is why it ties the floor in the table above. Compared at its own budget
+(`npm run testset:board -- <dir> --budget 83`; this table was run on `5fd5a84`'s code, which is still `main`'s):
 
-| System | Size | Values leaked (179) | Free-text leaked (79) | Common-word names leaked (26) | Harmless hidden |
+| System | Size | Values leaked (179) | Excl. clock times (160) | Common-word names leaked (26) | Harmless hidden |
 |---|---|---|---|---|---|
-| floor + R0 | rules | 5 | 5 | 0 | 86 |
-| floor + GLiNER-PII large, whole screen | 1.76 GB | 3 | 3 | 0 | 84 |
-| floor + GLiNER-PII large, span alone | 1.76 GB | 3 | 3 | 0 | 86 |
-| floor + GLiNER2, label context | 1.23 GB | 3 | 3 | 1 | 86 |
-| floor + GLiNER2, whole screen | 1.23 GB | 3 | 3 | 1 | 86 |
-| floor + GLiNER2, span alone | 1.23 GB | 3 | 3 | 1 | 86 |
-| **floor + trained on-device model** | *to be filled after 22:00* | | | | |
+| floor + R0 | rules | 24 | 5 | 0 | 83 |
+| floor + GLiNER-PII large, whole screen | 1.76 GB | 22 | 3 | 0 | 83 |
+| floor + GLiNER-PII large, span alone | 1.76 GB | 22 | 3 | 0 | 83 |
+| floor + GLiNER2, label context | 1.23 GB | 20 | 3 | 1 | 83 |
+| floor + GLiNER2, whole screen | 1.23 GB | 22 | 3 | 1 | 83 |
+| floor + GLiNER2, span alone | 1.23 GB | 22 | 3 | 1 | 83 |
+| floor + R1b (trained model) | 7.4 MB | 25 | 6 | 4 | 83 |
 
 ### Pairs set, pairwise accuracy (system alone)
 
@@ -183,9 +188,9 @@ Node pairs with the 95% interval; L, R, S and unseen are node pairs only.
 | Presidio, whole screen | 445.1 MB | 56.0 [54.3, 57.5] | 54.5 | 60.5 | 50.8 | 54.8 | 55.7 |
 | PrivacyGuard, whole screen | 0.3 MB | 52.5 [51.7, 53.5] | 56.9 | 49.5 | 50.0 | 50.0 | 50.0 |
 | R0 (hand rules), alone or on the floor | rules | 51.6 [50.9, 52.3] | 53.3 | 50.7 | 50.0 | 50.0 | 50.5 |
-| floor (rules only) | rules | 49.8 [49.5, 50.0] | 49.5 | 50.0 | 50.0 | 50.0 | 65.2 |
+| floor (rules only) | rules | 52.0 [51.3, 52.8] | 55.2 | 50.0 | 50.0 | 50.0 | 65.2 |
 | GLiNER, GLiNER2, newmean, PrivacyGuard: span alone | | 50.0 [50.0, 50.0] | 50.0 | 50.0 | 50.0 | 50.0 | 30.5-85.7 |
-| **trained on-device model** | *to be filled after 22:00* | | | | | | |
+| R1b, the trained on-device model | 7.4 MB | 55.3 [53.8, 56.8] | 54.8 | 57.6 | 52.4 | 50.0 | 54.8 |
 
 The text-only rows land at exactly 50.0 on node pairs, as the design says they must; that is a check that the set
 is built right. The Qwen3-8B judge row is the reference for the claim we test, fixed before any result: a small
@@ -200,13 +205,17 @@ is scored once, the way the phone runs it: core's candidates and encoder, the ex
 scorer (`scripts/ml/score-frozen.sh MODEL.onnx <name>` for the test set). If the floor moves before 22:00, the
 floor rows are re-measured on the scored commit and the comparisons below use those numbers.
 
-The floor has moved since: on `d18b98f` it leaks 12 of 179 and hides 59 of 584. At that budget floor + R0 is still 12,
-at its own budget (86) floor + R0 leaks 5 and 0 of 26 common-word names, five baselines reach 3 there, and the best
-baseline at 59 still leaks 6. The checks below keep their wording from 15:15; a scored run reads 78 and 104 as the
-floor's and R0's budgets on its own commit.
+The floor has moved since: at the freeze (`5fd5a84`) it leaks 30 of 179 (11 of 160 excl. clock times) and hides 57 of
+584. At that budget floor + R0 is still the floor; at its own budget (83) floor + R0 leaks 5 of 160 and 0 of 26
+common-word names, and five baselines reach 3 of 160 there. The best baseline at 57 leaks 5 of 160 (GLiNER2, label
+context). The checks below keep their wording and numbers from 15:15; a scored run reads 78 and 104 as the floor's
+and R0's budgets on its own commit. The one scored run of the trained model, R1b (threshold 0.6233, fixed before
+scoring), read at `5fd5a84`: floor + R1b leaks 26 of 179 (7 of 160 excl. clock times, 5 of 26 names) and hides 78 of
+584; at the floor's budget of 57 no R1b threshold beats the floor; pairs node accuracy 55.3 [53.8, 56.8].
 
 The checks are the ones fixed before training (G2, G3 and G6 in the project's go/no-go table), applied to
-today's numbers. Test set, floor + model:
+the numbers of 15:15 (the floor then leaked 12 of 179 and 7 of 26 names; the freeze values are above). Test set,
+floor + model:
 
 1. **G2, at the floor's budget** (matched over-masking, at most 78 of 584 harmless words hidden): at most 11 of
    179 values leaked and at most 6 of 26 common-word names. These limits were set when the floor leaked 22 and
