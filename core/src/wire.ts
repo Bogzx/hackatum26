@@ -1,5 +1,5 @@
 // Wire format between the device and the gateway, protocol 1. Single source of truth: the gateway imports
-// these types from ../core/src/wire. Written in the ArkTS-compatible subset (see CONTRACT "ArkTS").
+// these types from ../core/src/wire. Written in the ArkTS-compatible subset that test/architecture.test.ts checks.
 
 export const PROTOCOL: number = 1;
 
@@ -64,7 +64,7 @@ export interface WireNode {
   role: string;
   text: string;
   hint: string;
-  bounds: number[]; // x1, y1, x2, y2
+  bounds: number[]; // x1, y1, x2, y2, or [] when the phone could not read the node's position
   flags: string[]; // subset of NODE_FLAGS
   parent: number; // NO_PARENT for a root
 }

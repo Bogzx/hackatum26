@@ -84,10 +84,12 @@ stand-in for the accessibility service that controls when each read completes.
 | `CostLedger` | Reserve the worst-case cost before a call, settle the actual cost after, refuse past the cap | `FileCostLedger` in `gateway/src/adapters/costLedger.ts` | `MemoryCostLedger` (same file; the file ledger extends it) |
 | `Recorder` | Append-only per-session records; list and read them | `JsonlRecorder` in `gateway/src/adapters/recorder.ts` | `MemoryRecorder` (same file) |
 | `Clock` | `now()` | `SystemClock` in `gateway/src/adapters/clock.ts` | `FakeClock` (same file) |
-| `PlanScript` | Scripted replies in the model's format (`PLANNER=script`, for runs without a key) | `FileScript` in `gateway/src/adapters/scriptPlanner.ts` | none |
+| `PlanScript` | Scripted replies in the model's format (`PLANNER=script`, for runs without a key) | `FileScript` in `gateway/src/adapters/scriptPlanner.ts` | none: data, not a port (below) |
 
-`PlanScript` is the one port with a single implementation. It is itself a stand-in for the model, and the tests use
-`FileScript` with JSONL scripts (`gateway/test/e2e/golden-<n>.jsonl`).
+`PlanScript` is declared in `gateway/src/ports.ts`, but it wraps no external system, so it has no fake.
+`composition.ts` reads the JSONL file, and `FileScript` then works on the parsed lines and the masked screens the
+session has sent, with no file, network or clock access. It is itself the stand-in for the model, and the tests
+run it directly on the golden scripts (`gateway/test/e2e/golden-<n>.jsonl`). A fake would be a second copy of it.
 
 ### Ports inside the phone app
 
@@ -102,7 +104,7 @@ stand-in for the accessibility service that controls when each read completes.
 | Runtime | File | What it picks |
 |---|---|---|
 | Agent (inside the extension) | `device/entry/src/main/ets/agent/composition.ets`, `compose()` | The six device adapters above. One `ScreenCache` is shared by the reader (which writes it) and the performer (which reads it). The gateway URL comes from the start command, default `http://10.0.2.2:8110` |
-| Agent UI | `device/entry/src/main/ets/entryability/EntryAbility.ets`, `onCreate` | `BusAgentControl`, `HttpGatewayProbe` |
+| Agent UI | `device/entry/src/main/ets/entryability/EntryAbility.ets`, `onCreate` | `BusAgentControl`, `HttpGatewayProbe`. `AgentSession` also creates an `HttpGatewayProbe` as its default until `connect` replaces it, so this runtime picks that adapter in two places |
 | Gateway | `gateway/src/composition.ts`, `compose(settings)` | `PLANNER=deepseek` with a key: `DeepSeekClient`. `PLANNER=fake` (the default): `FakeLlm`, which answers `fail` with "no model configured". `PLANNER=script`: `FileScript` from `SCRIPT_FILE`. Always `JsonlRecorder`, `FileCostLedger`, `FileReplyCache` under `DATA_DIR` |
 
 Settings are read once in `gateway/src/settings.ts` (from the environment and the repo-root `.env`) and passed in.
@@ -153,8 +155,8 @@ Each step (`TaskRun.step`, then `TaskRun.act`):
 7. Record: a `StepRecord {step, action, outcome, note}` goes into the history that the next `PlanRequest`
    carries. The note is the planner's own thought (up to 500 characters, written from masked input), a validation or
    refusal code with a message that names only handles and kinds, or the user's answer masked with `maskText`.
-   `user.progress` gets the same record for the phone's step log, plus two display fields that no `PlanRequest`
-   carries (`appLabel`, `targetLabel`).
+   `user.progress` gets the same record for the phone's step log, plus display fields that no `PlanRequest`
+   carries: `appLabel`, `targetLabel` and `displayNote` (the note with real values).
 
 A task ends with `done`, `failed` (`agent_gave_up`, `observe_failed`, `invalid_actions`, `apps_unavailable`),
 `cancelled`, `step_limit` (30 steps) or `planner_error`. Each result type is a variant with a `kind`
@@ -166,8 +168,9 @@ A task ends with `done`, `failed` (`agent_gave_up`, `observe_failed`, `invalid_a
 gateway imports the same file.
 
 - `PlanRequest`: `protocol`, `sessionId`, `step`, `task`, `blindfold` (`on`/`off`), `screen` (`app` bundle name and
-  `WireNode`s with `id`, `role`, `text`, `hint`, `bounds`, `flags`, `parent`), `apps` (bundle name and launcher
-  label), `history` (`StepRecord`s), `handles` (`handle`, `type`, `originApp`).
+  `WireNode`s with `id`, `role`, `text`, `hint`, `bounds`, `flags`, `parent`; `bounds` is `[]` when the phone could
+  not read the position), `apps` (bundle name and launcher label), `history` (`StepRecord`s), `handles`
+  (`handle`, `type`, `originApp`).
 - `Action`: `tap`, `long_press`, `type` (target plus text mixing literal words and handles), `scroll`, `back`,
   `home`, `open_app`, `wait`, `ask_user`, `done`, `fail`.
 - `PlanResponse`: `{kind: 'action', action, thought, usage}` or `{kind: 'error', code, message}`, where `code` is
@@ -184,6 +187,7 @@ system does not stop it (a `RawNode` has the same shape as a `WireNode`); the ca
 | `SetTextAction`, the action holding the literal text | `core/src/ports.ts` (`DeviceAction`) | Built by `restoreType`, consumed by the performer |
 | `ApprovalRequest.value` | `core/src/ports.ts` | The approval dialog on the phone, over the in-bundle bus |
 | `ProgressEvent.appLabel`, `targetLabel` | `core/src/ports.ts` | The phone's step log |
+| Display copies with real values: `TaskDone.displaySummary`, `TaskFailed.displayReason`, `RefusalNotice.displayReason`, `ProgressEvent.displayNote` | `core/src/result.ts`, `core/src/ports.ts`; built by `displayText` in `core/src/restore.ts` | The phone's result card, step log and refusals. `summary`, `reason` and the history notes keep the handles |
 | Password field text | | Masked as one `<TEXT_n>` handle (on) or blanked (off) |
 
 The gateway accepts a body only if it is UTF-8, at most 256 KB, and has exactly the `PlanRequest` fields. It also
@@ -196,8 +200,8 @@ shows the value it asks about) and never leave the bundle; see the bus below.
 
 ## Sink policy
 
-The table is `sinkVerdict(type, field)` in `core/src/sink.ts`. Rows are the field kind from `classifyField`; columns are the
-value type of the handle.
+The table is `sinkVerdict(type, field)` in `core/src/sink.ts`. Rows are the field kind from `classifyField`;
+columns are the value type of the handle.
 
 | Field kind | IBAN | CARD | EMAIL | PHONE | URL | DATE | AMOUNT | NUM | TEXT |
 |---|---|---|---|---|---|---|---|---|---|
