@@ -1,7 +1,5 @@
-import abilityTest from './Ability.test';
-import indexTest from './Index.test';
+import agentTest from './Agent.test';
 
 export default function testsuite() {
-  abilityTest();
-  indexTest();
+  agentTest();
 }

@@ -1,25 +1,24 @@
 import { AccessibilityExtensionAbility, AccessibilityEvent } from '@kit.AccessibilityKit';
 import { commonEventManager } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { EVENT_TO_EXT, EVENT_TO_UI, publish, subscribe, unsubscribe } from '../bus/Bus';
-import { ProbeCommand, runProbe } from './Probes';
-import { coreLinked } from '../agent/CoreLink';
-import { ActionScope, Screen } from 'blindfold_core';
+import { AgentHost } from '../agent/AgentHost';
+import { EVENT_TO_EXT, subscribe, unsubscribe } from '../bus/Bus';
+import { BusCommand } from '../bus/Messages';
 
 const DOMAIN = 0xB1F0;
 const TAG = 'BFA11Y';
 
+// The accessibility extension: the only part of Blindfold that can read and act on other apps. It hosts the
+// agent loop (AgentHost) and takes its commands from the agent UI over the bus.
 export default class AgentAccessibility extends AccessibilityExtensionAbility {
   private sub: commonEventManager.CommonEventSubscriber | undefined = undefined;
-  private events: number = 0;
+  private host: AgentHost | undefined = undefined;
 
   onConnect(): void {
     hilog.info(DOMAIN, TAG, 'onConnect');
-    const screen: Screen = { app: '', nodes: [] };
-    const scope: ActionScope = { screen: screen, handles: [], apps: [] };
-    hilog.info(DOMAIN, TAG, 'core linked: %{public}s', coreLinked(scope).kind);
+    this.host = new AgentHost(this.context);
     subscribe(EVENT_TO_EXT, (data: string) => {
-      this.onCommand(data);
+      this.onData(data);
     }).then((s: commonEventManager.CommonEventSubscriber) => {
       this.sub = s;
       hilog.info(DOMAIN, TAG, 'subscribed to %{public}s', EVENT_TO_EXT);
@@ -34,51 +33,27 @@ export default class AgentAccessibility extends AccessibilityExtensionAbility {
       unsubscribe(this.sub);
       this.sub = undefined;
     }
+    this.host = undefined;
   }
 
   onAccessibilityEvent(event: AccessibilityEvent): void {
-    this.events++;
-    if (event.eventType !== 'click' && this.events % 20 !== 1) {
-      return;
-    }
-    hilog.debug(DOMAIN, TAG, 'event %{public}s #%{public}d', String(event.eventType), this.events);
   }
 
-  private onCommand(data: string): void {
-    hilog.info(DOMAIN, TAG, 'cmd %{public}s', data);
-    let cmd: ProbeCommand;
+  private onData(data: string): void {
+    let cmd: BusCommand;
     try {
-      cmd = JSON.parse(data) as ProbeCommand;
+      cmd = JSON.parse(data) as BusCommand;
     } catch (e) {
-      hilog.error(DOMAIN, TAG, 'bad cmd');
+      hilog.error(DOMAIN, TAG, 'command is not JSON');
       return;
     }
-    const delay = Number(cmd.delay ?? '0');
-    setTimeout(() => {
-      runProbe(this.context, cmd).then((r: string) => {
-        this.reply(cmd.probe, r);
-      }).catch((e: Error) => {
-        this.reply(cmd.probe, 'err ' + JSON.stringify(e) + ' ' + String(e));
-      });
-    }, delay > 0 ? delay : 0);
-  }
-
-  private reply(probe: string, result: string): void {
-    for (const line of result.split('\n')) {
-      hilog.info(DOMAIN, TAG, 'probe %{public}s: %{public}s', probe, line);
+    if (cmd === null || typeof cmd !== 'object' || typeof cmd.kind !== 'string') {
+      hilog.error(DOMAIN, TAG, 'command without kind');
+      return;
     }
-    publish(EVENT_TO_UI, JSON.stringify(new ProbeReply(probe, result))).catch((e: Error) => {
-      hilog.error(DOMAIN, TAG, 'publish failed %{public}s', JSON.stringify(e));
-    });
-  }
-}
-
-class ProbeReply {
-  probe: string;
-  result: string;
-
-  constructor(probe: string, result: string) {
-    this.probe = probe;
-    this.result = result;
+    hilog.info(DOMAIN, TAG, 'command %{public}s', cmd.kind);
+    if (this.host) {
+      this.host.onCommand(cmd);
+    }
   }
 }

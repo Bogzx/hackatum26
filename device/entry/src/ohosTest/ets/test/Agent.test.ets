@@ -1,0 +1,170 @@
+import { describe, beforeAll, it, expect } from '@ohos/hypium';
+import { hilog } from '@kit.PerformanceAnalysisKit';
+import { abilityDelegatorRegistry } from '@kit.TestKit';
+import { Want } from '@kit.AbilityKit';
+import { commonEventManager } from '@kit.BasicServicesKit';
+import { ActionOutcome, DeviceAction, ObserveResult, RawNode, RawScreen } from 'blindfold_core';
+import { EVENT_TO_EXT, EVENT_TO_UI, publish, subscribe, unsubscribe } from '../../../main/ets/bus/Bus';
+import { DebugCommand, DebugReply } from '../../../main/ets/bus/Messages';
+
+// On-device tests of the accessibility adapters, through the extension's debug commands on the bus (the test HAP
+// shares the agent's bundle, so the bus accepts it). Needs the demo installed (scripts/install-demo.sh): the helper
+// to turn the extension back on after the test install, and the chat fixture as a real screen.
+const HELPER = 'org.blindfold.helper';
+const CHAT = 'org.blindfold.fixture.chat';
+const REPLY_MS = 4000;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise<void>((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+async function debugCommand(cmd: string, app: string, action: DeviceAction | undefined): Promise<string> {
+  let sub: commonEventManager.CommonEventSubscriber | undefined = undefined;
+  try {
+    const reply = new Promise<string>((resolve) => {
+      setTimeout(() => resolve(''), REPLY_MS);
+      subscribe(EVENT_TO_UI, (data: string) => {
+        const r = JSON.parse(data) as DebugReply;
+        if (r.kind === 'debug_reply' && r.cmd === cmd) {
+          resolve(r.payload);
+        }
+      }).then((s: commonEventManager.CommonEventSubscriber) => {
+        sub = s;
+        const c: DebugCommand = { kind: 'debug', cmd: cmd, app: app, gateway: '', delayMs: 0 };
+        if (action !== undefined) {
+          c.action = action;
+        }
+        publish(EVENT_TO_EXT, JSON.stringify(c)).then(() => {
+          hilog.info(0xB1F0, 'BFTEST', 'sent %{public}s', cmd);
+        }).catch((e: Error) => {
+          hilog.error(0xB1F0, 'BFTEST', 'publish failed %{public}s', JSON.stringify(e));
+        });
+      });
+    });
+    return await reply;
+  } finally {
+    if (sub !== undefined) {
+      unsubscribe(sub);
+    }
+  }
+}
+
+async function observe(): Promise<ObserveResult | undefined> {
+  const payload = await debugCommand('observe', '', undefined);
+  return payload === '' ? undefined : JSON.parse(payload) as ObserveResult;
+}
+
+async function perform(action: DeviceAction): Promise<ActionOutcome | undefined> {
+  const payload = await debugCommand('perform', '', action);
+  return payload === '' ? undefined : JSON.parse(payload) as ActionOutcome;
+}
+
+// Stops the app first so it opens on its start screen, whatever an earlier run left on screen.
+async function startApp(bundleName: string): Promise<void> {
+  await abilityDelegatorRegistry.getAbilityDelegator().executeShellCommand('aa force-stop ' + bundleName);
+  const want: Want = { bundleName: bundleName, abilityName: 'EntryAbility' };
+  try {
+    await abilityDelegatorRegistry.getAbilityDelegator().startAbility(want);
+    hilog.info(0xB1F0, 'BFTEST', 'started %{public}s', bundleName);
+  } catch (e) {
+    hilog.error(0xB1F0, 'BFTEST', 'start %{public}s failed %{public}s', bundleName, JSON.stringify(e));
+  }
+  await sleep(1500);
+}
+
+async function observeApp(bundleName: string): Promise<RawScreen | undefined> {
+  for (let i = 0; i < 5; i++) {
+    const r = await observe();
+    if (r !== undefined && r.kind === 'ok' && (r as RawScreen).app === bundleName) {
+      return r as RawScreen;
+    }
+    await sleep(500);
+  }
+  return undefined;
+}
+
+function byText(screen: RawScreen, text: string): RawNode | undefined {
+  return screen.nodes.find((n: RawNode) => n.text === text);
+}
+
+function nodeById(screen: RawScreen, id: number): RawNode | undefined {
+  for (const n of screen.nodes) {
+    if (n.id === id) {
+      return n;
+    }
+  }
+  return undefined;
+}
+
+function clickableAncestor(screen: RawScreen, node: RawNode): RawNode | undefined {
+  let cur: RawNode | undefined = node;
+  for (let depth = 0; depth < screen.nodes.length && cur !== undefined; depth++) {
+    const n: RawNode = cur as RawNode;
+    if (n.flags.indexOf('clickable') >= 0) {
+      return n;
+    }
+    cur = nodeById(screen, n.parent);
+  }
+  return undefined;
+}
+
+export default function agentTest() {
+  describe('AccessibilityAdapters', () => {
+    beforeAll(async () => {
+      // Installing the test HAPs reinstalled the agent, which turns its extension off: the helper turns it on
+      // when it starts (startApp stops it first; a running helper would only come to the front).
+      await startApp(HELPER);
+      for (let i = 0; i < 12; i++) {
+        const r = await observe();
+        if (r !== undefined && r.kind === 'ok') {
+          break;
+        }
+        await sleep(500);
+      }
+    })
+
+    it('reads_another_apps_screen_as_numbered_nodes_with_text_bounds_and_parents', 0, async () => {
+      await startApp(CHAT);
+      const screen = await observeApp(CHAT);
+      expect(screen !== undefined).assertTrue();
+      const s = screen as RawScreen;
+      expect(s.nodes.length > 5).assertTrue();
+      for (let i = 0; i < s.nodes.length; i++) {
+        const n = s.nodes[i];
+        expect(n.id).assertEqual(i);
+        if (i === 0) {
+          expect(n.parent).assertEqual(-1);
+        } else {
+          expect(n.parent >= 0 && n.parent < i).assertTrue();
+        }
+        expect(n.bounds.length).assertEqual(4);
+        expect(n.bounds[2] >= n.bounds[0] && n.bounds[3] >= n.bounds[1]).assertTrue();
+      }
+      const landlord = byText(s, 'Landlord');
+      expect(landlord !== undefined).assertTrue();
+      expect(clickableAncestor(s, landlord as RawNode) !== undefined).assertTrue();
+    })
+
+    it('tap_opens_the_tapped_conversation_and_back_returns', 0, async () => {
+      await startApp(CHAT);
+      const list = await observeApp(CHAT);
+      expect(list !== undefined).assertTrue();
+      const row = clickableAncestor(list as RawScreen, byText(list as RawScreen, 'Landlord') as RawNode) as RawNode;
+      const tap: DeviceAction = { type: 'tap', target: row.id };
+      const tapped = await perform(tap);
+      expect(tapped !== undefined && tapped.kind === 'ok').assertTrue();
+      const thread = await observeApp(CHAT);
+      expect(thread !== undefined).assertTrue();
+      const editable = (thread as RawScreen).nodes.some((n: RawNode) => n.flags.indexOf('editable') >= 0);
+      expect(editable).assertTrue();
+      const back: DeviceAction = { type: 'back' };
+      const backed = await perform(back);
+      expect(backed !== undefined && backed.kind === 'ok').assertTrue();
+      const again = await observeApp(CHAT);
+      expect(again !== undefined && byText(again as RawScreen, 'Landlord') !== undefined).assertTrue();
+      expect((again as RawScreen).nodes.some((n: RawNode) => n.flags.indexOf('editable') >= 0)).assertFalse();
+    })
+  })
+}
