@@ -21,8 +21,9 @@ def layer(d: int, heads: int, dropout: float) -> nn.TransformerEncoderLayer:
 
 class ScreenReviewer(nn.Module):
     def __init__(self, emb: int = 64, d: int = 96, local_layers: int = 2, screen_layers: int = 2, heads: int = 4,
-                 dropout: float = 0.1):
+                 dropout: float = 0.1, context_drop: float = 0.0):
         super().__init__()
+        self.context_drop = context_drop
         self.emb = nn.Embedding(VOCAB, emb)
         self.up = nn.Linear(emb, d)
         self.pos = nn.Parameter(torch.randn(1, SEQ, d) * 0.02)
@@ -54,6 +55,10 @@ class ScreenReviewer(nn.Module):
             seen = self.screen(grid, src_key_padding_mask=~have)
             ctx = torch.zeros_like(own)
             ctx[rows] = seen[have].to(ctx.dtype)
+            if self.training and self.context_drop:
+                # a share of the screens is classified as the local-only model would, so word evidence stays usable
+                lost = (torch.rand(len(slot), device=slot.device) < self.context_drop)[:, None].expand_as(slot)[have]
+                ctx = ctx.index_copy(0, rows[lost], own[rows[lost]].to(ctx.dtype))
         return self.head(torch.cat([own, ctx], dim=1))
 
     def forward(self, ids: torch.Tensor, node: torch.Tensor) -> torch.Tensor:

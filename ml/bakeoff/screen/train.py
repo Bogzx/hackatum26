@@ -81,6 +81,8 @@ def main() -> None:
     ap.add_argument("--lr", type=float, default=8e-4)
     ap.add_argument("--struct-drop", type=float, default=0.5)
     ap.add_argument("--seg-drop", type=float, default=0.3)
+    ap.add_argument("--context-drop", type=float, default=0.0,
+                    help="share of training screens whose candidates get their own vector instead of the screen's")
     ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args()
     torch.manual_seed(a.seed)
@@ -104,7 +106,7 @@ def main() -> None:
     d_node_t = torch.from_numpy(d_node).to(dev)
     del d_ids
 
-    model = ScreenReviewer(a.emb, a.width, a.local_layers, a.screen_layers).to(dev)
+    model = ScreenReviewer(a.emb, a.width, a.local_layers, a.screen_layers, context_drop=a.context_drop).to(dev)
     params = sum(p.numel() for p in model.parameters())
     print(f"params {params}", flush=True)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=0.01)

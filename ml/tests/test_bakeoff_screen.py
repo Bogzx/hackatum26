@@ -5,7 +5,7 @@ import pytest
 
 np = pytest.importorskip("numpy")
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "bakeoff" / "screen"))
-import data  # noqa: E402
+import data
 
 
 def test_a_screen_is_never_mixed_with_the_next_one_and_long_ones_are_cut():
@@ -57,3 +57,18 @@ def test_the_phone_path_gives_the_scores_the_model_was_trained_to_give(screen_la
     with torch.no_grad():
         trained = torch.softmax(m.logits(ids, node, torch.arange(6)[None]), dim=-1)
         assert torch.allclose(m(ids, node), trained, atol=1e-5)
+
+
+def test_context_dropout_changes_training_only():
+    torch = pytest.importorskip("torch")
+    from model import ScreenReviewer
+
+    torch.manual_seed(2)
+    m = ScreenReviewer(dropout=0.0, context_drop=1.0)
+    local = ScreenReviewer(screen_layers=0, dropout=0.0)
+    local.load_state_dict(m.state_dict(), strict=False)
+    ids, node = screen_batch(torch, 4)
+    slot = torch.arange(4)[None]
+    with torch.no_grad():
+        assert torch.allclose(m.train().logits(ids, node, slot), local.eval().logits(ids, node, slot), atol=1e-5)
+        assert not torch.allclose(m.eval().logits(ids, node, slot), local.logits(ids, node, slot), atol=1e-5)
