@@ -5,6 +5,11 @@ import { Theme } from '../ui/view/Theme';
 @Entry
 @Component
 struct Index {
+  // The steps of a run arrive while another app is in front, where the log cannot scroll; catch up on return.
+  onPageShow(): void {
+    agentSession.showLatest();
+  }
+
   // Back on a pending approval means Block; it never leaves the approval unanswered behind the screen.
   onBackPress(): boolean {
     if (agentSession.approval !== undefined) {
