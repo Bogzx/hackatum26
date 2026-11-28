@@ -7,6 +7,7 @@ import screenGenerationTest from './ScreenGeneration.test';
 import settledReadTest from './SettledRead.test';
 import touchGuardTest from './TouchGuard.test';
 import userChannelForegroundTest from './UserChannelForeground.test';
+import wantCommandTest from './WantCommand.test';
 
 export default function testsuite() {
   agentTest();
@@ -18,4 +19,5 @@ export default function testsuite() {
   userChannelForegroundTest();
   touchGuardTest();
   ownerSecretsTest();
+  wantCommandTest();
 }

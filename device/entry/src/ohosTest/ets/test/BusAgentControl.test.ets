@@ -140,7 +140,7 @@ export default function busAgentControlTest() {
       session.handle(event(REFUSAL));
       session.handle(event(RECORD_REFUSED));
       session.handle(event(DONE_SENT));
-      expect(session.result?.tone).assertEqual('danger');
+      expect(session.result?.tone).assertEqual('protected');
       expect(session.result?.title).assertContain('1 attempt');
       expect(session.result?.title.startsWith('You')).assertFalse();
       expect(session.result?.detail).assertEqual('The agent says: sent');
@@ -156,7 +156,17 @@ export default function busAgentControlTest() {
       session.handle(event(RECORD_REFUSED));
       session.handle(event(DONE_SENT));
       expect(session.result?.title.startsWith('You')).assertTrue();
-      expect(session.result?.tone).assertEqual('danger');
+      expect(session.result?.tone).assertEqual('protected');
+    });
+
+    // A task that fails after a block must not read as an error: the block worked. The failure stays in the detail.
+    it('shows_a_blocked_value_calmly_even_when_the_task_then_fails', 0, () => {
+      const session = new AgentSession();
+      session.handle(event(REFUSAL));
+      session.handle(event(RECORD_REFUSED));
+      session.handle(event(FINISHED));
+      expect(session.result?.tone).assertEqual('protected');
+      expect(session.result?.detail).assertContain('unusable plan');
     });
 
     // Asked without the value's kind and the field's, the owner cannot tell what Allow would do.
