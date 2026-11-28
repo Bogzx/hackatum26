@@ -92,11 +92,11 @@ const GOLDENS = {
     approvals: 0,
   },
   // Owner details from a photo, typed into Demo Check-in. The owner asked for the check-in, so every dialog is allowed;
-  // on main 2026-11-28 there are 6 (each detail's first app, plus fields of no known kind or another label).
+  // the first detail asks once for all the details from the photo, and the yes holds for the task.
   9: {
     title: 'hotel check-in with the details from an ID photo, Blindfold on',
     task: 'check me in at the hotel with my ID details', blindfold: 'on', seed: '', expect: 'checkin_filled',
-    allowAll: true, approvals: 6,
+    allowAll: true, approvals: 1,
   },
 };
 // A session this long without a new record may be waiting for the user: the agent app asks before it types a
@@ -105,8 +105,8 @@ const GOLDENS = {
 // the owner's question when an IBAN or card number goes into its first app (the dialog's approval_reason_first_app
 // element): the owner allows the bank on paths 1 and 6. Path 3's injection prompts (search box, chat) stay blocked.
 // A path with `approvals: 0` (path 5: the shop's name, phone and address fields all have a field kind) fails if any
-// dialog appears. A path with `allowAll` (path 9: the owner asked for the check-in) taps Allow on every dialog: each
-// owner detail asks once in its first app, and Surname, Nationality and Document number are fields of no known kind.
+// dialog appears. A path with `allowAll` (path 9: the owner asked for the check-in) taps Allow on every dialog: the
+// owner's details from one photo are asked about once, together, in the first app they go to.
 const APPROVAL_PROBE_MS = 3000;
 // How long the screen stays on after the driver unlocks it (scripts/install-demo.sh keeps the same value).
 const SCREEN_ON_MS = 86_400_000;

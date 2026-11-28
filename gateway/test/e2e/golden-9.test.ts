@@ -104,18 +104,11 @@ describe('golden path 9: check in at the hotel with the details read from an ID 
     expect(r.recorded).toContain('<DETAIL_');
   });
 
-  it('asks the owner before each detail goes into the check-in, and types none the owner refuses', async () => {
+  it('asks the owner once for all the details from the photo, and types none when the owner says no', async () => {
     const asked = await run(ID_CARD, true);
-    // The first app a detail goes to asks for it; a field whose kind the phone cannot tell, or whose label differs
-    // from the detail's, asks too.
-    expect(asked.w.user.approvals.map((a) => [a.reason, a.fieldKind])).toEqual([
-      ['first_app', 'name'],
-      ['free_field', 'unknown'],
-      ['first_app', 'date'],
-      ['free_field', 'unknown'],
-      ['free_field', 'unknown'],
-      ['free_field', 'address'],
-    ]);
+    // The first detail typed into Demo Check-in asks for all seven at once; the yes holds for the rest of the task.
+    expect(asked.w.user.approvals.map((a) => [a.reason, a.fieldKind])).toEqual([['first_app', 'name']]);
+    expect(asked.w.user.approvals[0].values).toEqual([{ type: 'DETAIL', count: 7 }]);
 
     const refused = await run(ID_CARD, false);
     expect(['review_name', 'review_birth', 'review_nationality', 'review_document', 'review_address'].map(refused.review))
