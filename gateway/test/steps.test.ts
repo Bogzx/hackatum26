@@ -64,6 +64,22 @@ describe('nodeLabel', () => {
   });
 });
 
+describe('shownText on a lookup screen', () => {
+  // Golden path 7 through the UiTest runner (--source lookup), the Contacts form before Save: flat nodes, icon
+  // buttons named by the words of their developer key ("save", "cancel", "phone add item").
+  const form = sample('contacts-form-lookup.json');
+
+  it('draws no developer key inside an icon button, since the phone shows no such words there', () => {
+    expect(shownText(node(form, 4))).toEqual({ kind: 'none' });
+    expect(shownText(node(form, 13))).toEqual({ kind: 'none' });
+  });
+
+  it('still draws an empty field its placeholder and a filled field its text', () => {
+    expect(shownText(node(form, 7))).toEqual({ kind: 'hint', value: 'Search 0 contacts' });
+    expect(shownText(node(form, 9))).toEqual({ kind: 'text', value: '<TEXT_14>' });
+  });
+});
+
 describe('shownText', () => {
   it('draws an empty field that reports its placeholder as text as a placeholder, not as typed text', () => {
     const form = sample('bank-form-empty.json');
