@@ -23,7 +23,15 @@ Selection used the generated dev split, devpairs-v2 and realdev only. I have not
 
 ## Candidate
 <!-- candidate:begin -->
-Not chosen yet.
+Chosen 2026-11-28 22:47 EET by the rule above. Mean held-out AUC over seeds 0, 1, 2 at int4: `s32` 0.9445,
+`s32-nokd` 0.9415, so the recipe with the teacher. Its seeds: 0.9471, 0.9410, 0.9455; the median is seed 2.
+
+run id: `s32-s2.q4`
+model file: `ml/model/py/size/prereg/model.bfw` (92,632 bytes)
+model sha256: `b1c17fcdcb8f8294e196975c6a8101cfa464e508c23d8b854bb876701242c6e2`
+
+Dev rows of this file at core `f1b50e2`: `results/seeds.csv`, point `s32.q4`, seed 2. The freeze commit and the two
+thresholds are added when the freeze commit exists.
 <!-- candidate:end -->
 
 ## Recipe (masker)
