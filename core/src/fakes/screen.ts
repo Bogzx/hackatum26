@@ -2,7 +2,7 @@
 // FakeAppCatalog's target, so taps, types and app launches change what the next observe returns.
 
 import { ActionPerformer, DeviceAction, ScreenReader } from '../ports';
-import { ActionOutcome, ObserveError, ObserveResult, OutcomeFailed, OutcomeNotFound, OutcomeOk, RawNode, RawScreen } from '../result';
+import { ActionOutcome, ObserveError, ObserveErrorCode, ObserveResult, OutcomeFailed, OutcomeNotFound, OutcomeOk, RawNode, RawScreen } from '../result';
 
 // `action` is tap, long_press, back, home or scroll; `target` is ignored for back and home.
 export interface FakeTransition {
@@ -27,7 +27,7 @@ export class FakeScreenReader implements ScreenReader, ActionPerformer {
   private transitions: FakeTransition[];
   private echoes: FakeEcho[];
   private state: string;
-  private failing: number = 0;
+  private failing: ObserveErrorCode[] = [];
   private typed: Map<string, string> = new Map<string, string>();
 
   constructor(screens: Map<string, RawScreen>, start: string, transitions: FakeTransition[], echoes: FakeEcho[] = []) {
@@ -49,9 +49,9 @@ export class FakeScreenReader implements ScreenReader, ActionPerformer {
     return true;
   }
 
-  // The next n observe() calls fail with a timeout.
-  failNextObserves(n: number): void {
-    this.failing = n;
+  // The next observe() calls fail with these codes, in order.
+  failNextObserves(codes: ObserveErrorCode[]): void {
+    this.failing = codes.slice();
   }
 
   // What was typed into a node of a screen, or '' when nothing was.
@@ -60,9 +60,9 @@ export class FakeScreenReader implements ScreenReader, ActionPerformer {
   }
 
   async observe(): Promise<ObserveResult> {
-    if (this.failing > 0) {
-      this.failing--;
-      const err: ObserveError = { kind: 'error', code: 'timeout', message: 'fake observe timeout' };
+    const failCode = this.failing.shift();
+    if (failCode !== undefined) {
+      const err: ObserveError = { kind: 'error', code: failCode, message: 'fake observe ' + failCode };
       return err;
     }
     const screen = this.screens.get(this.state);

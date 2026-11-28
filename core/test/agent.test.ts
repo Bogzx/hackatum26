@@ -73,15 +73,19 @@ describe('runTask stops for the right reason', () => {
     expect(r.kind === 'planner_error' && r.code).toBe('unavailable');
   });
 
-  it('one failed screen read is retried; two in a row fail the task', async () => {
-    const once = world([done]);
-    once.reader.failNextObserves(1);
-    expect((await once.run('x')).kind).toBe('done');
-    const twice = world([done]);
-    twice.reader.failNextObserves(2);
-    const r = await twice.run('x');
+  it('an app whose window is still coming up does not fail the task: a timeout, then no window, then the screen', async () => {
+    const w = world([done]);
+    w.reader.failNextObserves(['timeout', 'no_window', 'no_window']);
+    expect((await w.run('x')).kind).toBe('done');
+    expect(w.planner.sent.length).toBe(1);
+  });
+
+  it('a screen that never answers fails the task as observe_failed after the last failed read; nothing reaches the cloud', async () => {
+    const w = world([done]);
+    w.reader.failNextObserves(['timeout', 'no_window', 'failed', 'timeout']);
+    const r = await w.run('x');
     expect(r.kind === 'failed' && r.cause).toBe('observe_failed');
-    expect(twice.planner.sent.length).toBe(0);
+    expect(w.planner.sent.length).toBe(0);
   });
 
   it('a user cancel stops the loop before the next step', async () => {
