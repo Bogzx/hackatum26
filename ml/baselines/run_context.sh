@@ -8,11 +8,12 @@ cd "$(dirname "$0")/.."
 testset="${1:-/workspace/shared/testset}"
 out="${2:-/workspace/ml-base/preds}"
 py="${PY:-/root/ml-base/venv/bin/python}"
+gpu="${GPU_RUN-/workspace/gpuslot}"  # GPU_RUN= (empty) when the caller holds one slot for the batch
 export HF_HOME="${HF_HOME:-/workspace/ml-base/hf}"
 runs="${RUNS:-gliner-edge:label gliner-large:label gliner2:label llm-judge:label llm-judge:screen llm-judge:span}"
 for item in $runs; do
   sys="${item%%:*}" ctx="${item##*:}"
-  /workspace/gpuslot "$py" -m baselines.run --system "$sys" --context "$ctx" --device cuda \
+  $gpu "$py" -m baselines.run --system "$sys" --context "$ctx" --device cuda \
     --testset "$testset" --out "$out" || echo "FAILED $sys $ctx"
 done
 echo ALL DONE
