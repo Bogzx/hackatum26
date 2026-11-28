@@ -1,0 +1,9 @@
+{
+  "module": {
+    "name": "blindfold_core",
+    "type": "har",
+    "deviceTypes": [
+      "default"
+    ]
+  }
+}

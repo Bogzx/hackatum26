@@ -1,0 +1,8 @@
+{
+  "name": "blindfold_core",
+  "version": "1.0.0",
+  "description": "Blindfold core (domain, ports, use cases), copied from core/src by scripts/sync-core.sh.",
+  "main": "Index.ets",
+  "license": "",
+  "dependencies": {}
+}
