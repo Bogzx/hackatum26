@@ -15,7 +15,7 @@ State of the rehearsals:
   build with a fixed app list; the fix (#306) has not run on the Mate.
 - Scripted golden paths 1, 2, 3, 6 and 7 passed on the emulator on a fresh build at `6116bf4` (#301). Golden 9 (ID scan,
   "Add from photo") passed on the emulator at `9c22768`, scripted and with the live model. On the emulator the "photo"
-  is a generated specimen card placed in Downloads; the emulator has no camera.
+  is a generated specimen card placed in Downloads, not taken with a camera.
 - The judge-driven bank version was rehearsed twice on 2026-11-28, at `15968f5` and `f582a93`
   ([timings](#timings-from-the-rehearsal)). The second rehearsal did not run Blindfold off.
 

@@ -50,7 +50,7 @@ The headline is a real phone and stock apps.
 | 4 | A task in the stock Settings app | Emulator |
 | 5 | Order the groceries a chat message asks for in Demo Shop | Emulator |
 | 6 | Pay an invoice sent as a photo | Emulator |
-| 9 | Add an ID photo in the app; the agent fills the hotel check-in form from the card's fields, asking once | Emulator, scripted and live, at `9c22768` (not run on the Mate). The "photo" is a generated specimen card placed in Downloads; the emulator has no camera |
+| 9 | Add an ID photo in the app; the agent fills the hotel check-in form from the card's fields, asking once | Emulator, scripted and live, at `9c22768` (not run on the Mate). The "photo" is not taken with a camera: it is a generated specimen card placed in Downloads |
 
 On a fresh build at `6116bf4`, scripted golden paths 1, 2, 3, 6 and 7 passed on the emulator (#301). Earlier reruns of
 paths 1 to 4, three rounds each at `15968f5` and `f582a93`, passed paths 1 to 3 every time and path 4 in 2 of 3
@@ -80,7 +80,7 @@ At the feature freeze, commit `5fd5a84`, the rules-only masker gives:
 - on the [frozen test set](eval/testset/README.md) of synthetic values on real Oniro screens, 30 of 179 private values
   let through (11 of 160 once clock times, which stay readable on purpose, are excluded) and 57 of 584 harmless words
   hidden (9.8%; `cd eval && npm run testset:score`);
-- on realdev, a hand-labelled development set of real screens, 21 of 76 let through (3 of 63 excluding clock times) and 51 of 571 hidden
+- on realdev, a development set of real screens labelled by the masker agent (an AI coding agent that also wrote the rules being scored; no person checked the labels), 21 of 76 let through (3 of 63 excluding clock times) and 51 of 571 hidden
   (8.9%; `npm run realdev:score`);
 - on the simulated phone's screens, 0 private values sent and 9 of 129 harmless words hidden on the chat and bank
   screens (`cd core && npm run eval:leaks`, no model call).
@@ -105,7 +105,7 @@ The same two names are on the demo bank's home screen on the emulator and went o
 too. The two runs without Blindfold that sent no invoice value never opened the landlord's message.
 
 An earlier version of this table said 0 of 426. That count only looked for values the masker had itself found, so it
-could not see a miss. The numbers above come from re-scoring the recordings against a hand-written list
+could not see a miss. The numbers above come from re-scoring the recordings against a written list
 ([correction](eval/RESULTS.md)).
 
 The sample is small, and the dark-mode runs were repeated after a fix to the simulated phone. The conditions and every

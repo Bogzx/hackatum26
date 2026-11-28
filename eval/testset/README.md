@@ -1,4 +1,4 @@
-# Screen-text PII test set (synthetic, labelled by hand)
+# Screen-text PII test set (synthetic, labelled by an AI agent, no person checked)
 
 A frozen test set for one question: on real Oniro screens, how many private values does a masker let through,
 and how many harmless words does it hide? It is built before any model training, so no model was tuned on it.
@@ -34,8 +34,8 @@ are the common-word-name slice, and 584 harmless words are scored.
    the device name. Each screen in `src/testset/spec.ts` is a dump plus edits, and an edit replaces a text on
    every node of the screen. Values the dump makers had already typed (Ana Kovač, Maria Testerin, the demo IBAN,
    "Lindenstrasse 12") are kept on some screens and labelled as source `dump`.
-3. Every scored text has a hand label. A text no edit wrote is either in `LABELS` (with its private values marked)
-   or in `HARMLESS`, and the build fails on a text in neither. I read all 308 nodes with their labels before the
+3. Every scored text has a label, written per text by the masker agent (an AI coding agent that also wrote the rules being scored; no person checked the labels). A text no edit wrote is either in `LABELS` (with its private values marked)
+   or in `HARMLESS`, and the build fails on a text in neither. The agent read all 308 nodes with their labels before the
    freeze.
 4. `npm run testset:build` writes the files from the spec, and the test suite checks that the committed files are
    exactly what the spec builds.

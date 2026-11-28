@@ -175,7 +175,7 @@ The 43 values sent with Blindfold on are three values made only of common Englis
 through: "Test Person", a recipient in the chat thread (all 15 payment runs), and "Corner Market" and "Example
 Studio" from the bank's transaction list (14 runs each). Without those two names it is 15 of 378. Both are also on the
 demo bank's home screen on the emulator and went out in Blindfold-on sessions there. An earlier count of 0 of 426 was
-wrong: it searched only for values the masker had found. These figures are an offline re-score against a hand-written
+wrong: it searched only for values the masker had found. These figures are an offline re-score against a written
 list ([correction](../eval/RESULTS.md)).
 
 The 36 runs cost $0.3439 in 456 model calls and the dark-mode rerun $0.0315 in 52 calls, $0.3754 together. Prices
