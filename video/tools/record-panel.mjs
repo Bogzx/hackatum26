@@ -1,5 +1,5 @@
 // Records the gateway panel in a 1440x900 headless browser. It only loads the page, unless steps say otherwise.
-//   node tools/record-panel.mjs <url> <seconds> <out.mp4> [--click <sec> <text>] [--search <sec> <text>] [--scroll <sec> <text>]
+//   node tools/record-panel.mjs <url> <seconds> <out.mp4> [--click <sec> <text>] [--scroll <sec> <text>]
 import { execFileSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -7,12 +7,12 @@ import puppeteer from 'puppeteer-core';
 import { recordFrames, sleep } from './frames.mjs';
 
 const usage =
-  'usage: node tools/record-panel.mjs <url> <seconds> <out.mp4> [--click <sec> <text>] [--search <sec> <text>] [--scroll <sec> <text>]';
+  'usage: node tools/record-panel.mjs <url> <seconds> <out.mp4> [--click <sec> <text>] [--scroll <sec> <text>]';
 const [url, seconds, out, ...rest] = process.argv.slice(2);
 const steps = [];
 for (let i = 0; i < rest.length; i += 3) {
   const [kind, at, text] = rest.slice(i, i + 3);
-  if (!['--click', '--search', '--scroll'].includes(kind) || !(Number(at) >= 0) || !text) fail(usage);
+  if (!['--click', '--scroll'].includes(kind) || !(Number(at) >= 0) || !text) fail(usage);
   steps.push({ kind, at: Number(at), text });
 }
 if (!url || !(Number(seconds) > 0) || !out) fail(usage);
@@ -31,7 +31,7 @@ try {
   await page.setViewport({ width: 1440, height: 900 });
   const response = await page.goto(url, { waitUntil: 'load' });
   if (!response?.ok()) fail(`${url} answered ${response?.status()}`);
-  await sleep(1500); // let the panel load its sessions
+  await sleep(1500); // let the panel load the latest session
 
   let frame;
   let done = false;
@@ -44,7 +44,6 @@ try {
       await sleep((step.at - at) * 1000);
       at = step.at;
       if (step.kind === '--click') await page.locator(`::-p-text(${step.text})`).click();
-      else if (step.kind === '--search') await page.locator('input').fill(step.text);
       else {
         const found = await page.locator(`::-p-text(${step.text})`).waitHandle();
         await found.evaluate((e) => e.scrollIntoView({ behavior: 'smooth', block: 'center' }));
