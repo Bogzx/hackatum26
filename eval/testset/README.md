@@ -104,6 +104,8 @@ The training data must not hold the test set's values, so a model can't have mem
 
 ## Freeze
 
-Frozen 2026-11-28 EET by the masker agent, before any Phase B training. The sha256 of `nodes.jsonl` is in
+Frozen 2026-11-28 13:50 EET by the masker agent, before any Phase B training, in commit `093bd29` (branch
+`eval/l2-testset`). The sha256 of `nodes.jsonl` is
+`56c5c57f1520ff050d7540a90e18c323b3d106b73e394e29282940778ebdec6c`; the same value is in
 `eval/test/testset.test.ts` (`FROZEN_NODES_SHA256`), so any change after the freeze fails CI until that line is
-changed on purpose. Commit: see the section below.
+changed on purpose.
