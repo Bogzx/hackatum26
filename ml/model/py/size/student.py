@@ -80,7 +80,7 @@ def main() -> None:
     ap.add_argument("--temp", type=float, default=2.0)
     a = ap.parse_args()
     torch.manual_seed(a.seed)
-    torch.set_num_threads(4)  # batches are small: more threads spin on a shared 96-core pod and slow the loop
+    torch.set_num_threads(2)  # small batches; a pod can have few cores for its many users, and spinning threads slow all
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     data, run = Path(a.data), Path(a.run)
     run.mkdir(parents=True, exist_ok=True)

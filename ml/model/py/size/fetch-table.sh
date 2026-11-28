@@ -8,4 +8,4 @@ PTS=${3:?local points dir}
 HERE=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$PTS"
 rsync -rt --include='*.json' --include='*.realdev.jsonl' --exclude='*' "$SRC/points/" "$PTS/"
-"${PY:-python3}" "$HERE/table.py" "$PTS" "$EVAL" "$HERE/../../size-results"
+"${PY:-python3}" "$HERE/table.py" "$PTS" "$EVAL" "$HERE/results"

@@ -19,7 +19,7 @@ point() { # point <name> <full run> <ho run> <scheme>
 # D1 (today's model), post-training quantization only
 for s in fp32 fp16 q8 q4+q8 q4 t+q8 t; do point "d1.$s" "$D1" "$W/runs/d1.ho" "$s"; done
 # retrained shapes, each stored fp16, int8 and (post-training) int4
-for r in v4096 v1024 e32 e16 s64 s32 s32-nokd s32l1 s32v1k s16v1k; do
+for r in v4096 v1024 e32 e16 s64 s32 s32-nokd s32l1 s32v1k s16v1k s32-s1 s32-s2 s32-nokd-s1 s32-nokd-s2; do
   for s in fp16 q8 q4+q8 q4; do point "$r.$s" "$W/runs/$r" "$W/runs/$r.ho" "$s"; done
 done
 # pruned: sparse file

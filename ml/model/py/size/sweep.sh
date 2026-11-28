@@ -5,7 +5,8 @@
 #                   bash sweep.sh <work dir>
 # On a busy pod a run per slot starves; the whole list can hold one slot instead:
 #   /workspace/gpuslot env PY=<python> JOBS=1 GPU= ONLY="..." bash sweep.sh <work dir>
-# ONLY picks points by name (default all). After DEADLINE no further run starts.
+# ONLY picks points by name (default all). After DEADLINE no further run starts. With NEED_FREE_MB a run waits until
+# the card has that much memory free (a slot does not promise memory: other jobs differ a lot in size).
 # <work dir> holds data/ (mkdata.py) and teachers/v11r-d1-4x128-sd-s0 (ml-model's D1, seed 0).
 set -u
 W=${1:?work dir}
@@ -13,7 +14,7 @@ PY=${PY:?python with torch}
 JOBS=${JOBS:-2}
 GPU=${GPU-/workspace/gpuslot}
 export HELD=comms,media,orders,travel,wallet W PY GPU
-export ONLY=${ONLY:-} DEADLINE=${DEADLINE:-}
+export ONLY=${ONLY:-} DEADLINE=${DEADLINE:-} NEED_FREE_MB=${NEED_FREE_MB:-}
 cd "$(dirname "$0")"
 
 one() { # one <name> <full|ho> <student.py args...>
@@ -23,6 +24,10 @@ one() { # one <name> <full|ho> <student.py args...>
   [ "$split" = ho ] && run=$run.ho && args+=(--holdout "$HELD")
   [ -f "$run/config.json" ] && return 0
   [ -n "$ONLY" ] && [ "$name" != d1 ] && [[ " $ONLY " != *" $name "* ]] && return 0
+  while [ -n "$NEED_FREE_MB" ] &&
+    [ "$(nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits)" -lt "$NEED_FREE_MB" ]; do
+    sleep 30
+  done
   [ -n "$DEADLINE" ] && [ "$(date +%s)" -ge "$DEADLINE" ] && { echo "$name $split not started: deadline"; return 0; }
   local a
   for a in "$@"; do
@@ -73,5 +78,13 @@ p75 $D1 $S --init TEACHER --sparsity 0.75 --epochs 1 --lr 2e-4
 p50 $D1 $S --init TEACHER --sparsity 0.5 --epochs 1 --lr 2e-4
 d1-t $D1 $S --init TEACHER --qat t --epochs 1 --lr 2e-4
 d1-q4 $D1 $S --init TEACHER --qat q4 --epochs 1 --lr 2e-4
+POINTS
+# two more seeds of the smallest students, with and without the teacher: how much of a difference is the seed
+S32="--vocab 4096 --emb 32 --width 32 --layers 2 --heads 4"
+queue <<POINTS
+s32-nokd-s1 $S32 --seed 1
+s32-nokd-s2 $S32 --seed 2
+s32-s1 $S32 $S --seed 1
+s32-s2 $S32 $S --seed 2
 POINTS
 echo SWEEP DONE

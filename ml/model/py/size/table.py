@@ -92,22 +92,64 @@ def svg(rows: list[dict], path: Path) -> None:
     path.write_text("".join(parts) + "</svg>\n")
 
 
+def format_of(name: str) -> str:
+    """The weight format a point's name ends in, in words."""
+    point, suffix = name.rsplit(".", 1)
+    if suffix == "qat":
+        return "int4, trained for it" if point.endswith("q4") else "ternary, trained for it"
+    return {"fp32": "fp32", "fp16": "fp16", "q8": "int8", "q4": "int4", "t": "ternary",
+            "q4+q8": "int4 embedding, int8 rest", "t+q8": "ternary embedding, int8 rest", "s8": "pruned, int8",
+            "s16": "pruned, fp16"}[suffix]
+
+
 def markdown(rows: list[dict]) -> str:
-    out = ["| point | file bytes | params | node pairs % [95%] | held-out AUC | realdev leaked, no clock times / all "
-           "types (budget floor + 17) | word names / harmless | threshold | at 0.5: leaked / all, harmless "
-           "| frontier |", "|---|---|---|---|---|---|---|---|---|---|"]
+    out = ["| point | format | file bytes | params | node pairs % [95%] | held-out AUC | realdev leaked: no clock "
+           "times / all types (budget floor + 17) | word names / harmless | threshold | at 0.5: leaked / all, "
+           "harmless | ms per screen, Node | frontier |", "|" + "---|" * 12]
     for r in rows:
-        out.append(f"| {r['name']} | {r['bytes']:,} | {r['params']:,} | {100 * r['node_acc']:.1f} "
-                   f"[{100 * r['node_lo']:.1f}, {100 * r['node_hi']:.1f}] | {r['ho_auc']:.3f} | "
-                   f"{r['rd_leaked']} / {r['rd_leaked_all']} | {r['rd_word_names']} / {r['rd_harmless']} | "
-                   f"{r['rd_threshold']} | {r['rd05_leaked']} / {r['rd05_leaked_all']}, {r['rd05_harmless']} | "
+        out.append(f"| {r['name']} | {format_of(r['name'])} | {r['bytes']:,} | {r['params']:,} | "
+                   f"{100 * r['node_acc']:.1f} [{100 * r['node_lo']:.1f}, {100 * r['node_hi']:.1f}] | "
+                   f"{r['ho_auc']:.3f} | {r['rd_leaked']} / {r['rd_leaked_all']} | "
+                   f"{r['rd_word_names']} / {r['rd_harmless']} | {r['rd_threshold']} | "
+                   f"{r['rd05_leaked']} / {r['rd05_leaked_all']}, {r['rd05_harmless']} | {r['ms_per_screen']} | "
                    f"{r['pareto']} |")
     return "\n".join(out) + "\n"
+
+
+def runner_text(timing: Path) -> str:
+    got = list(csv.DictReader(open(timing)))
+    worst = max(float(r["max_abs_diff"]) for r in got)
+    counts = sorted({int(r["candidates"]) for r in got})
+    shapes = {}
+    for r in got:
+        shapes.setdefault(r["shape"], r)
+    out = [f"Equality with PyTorch (same file, float32 on the CPU), {len(got)} weight files, "
+           f"{' or '.join(map(str, counts))} devpairs candidates each (200 for the 128-wide models): largest "
+           f"|difference| in P(personal) {worst:.1e}. The committed test allows 1e-5.", "",
+           f"Node {got[0]['node']} on dev1 (16 cores, one thread used), the 30 realdev screens that have candidates "
+           "(17.6 per screen on average), three passes after a warm-up:", "",
+           "| shape (vocab-embedding-width-layers) | ms per candidate | ms per screen, median | mean | 48 candidates "
+           "(core's cap) |", "|---|---|---|---|---|"]
+    for shape, r in sorted(shapes.items(), key=lambda kv: -float(kv[1]["ms_per_candidate"])):
+        out.append(f"| {shape} | {r['ms_per_candidate']} | {r['ms_per_screen_median']} | {r['ms_per_screen_mean']} "
+                   f"| {r['ms_per_48_candidates']} |")
+    return "\n".join(out) + "\n"
+
+
+def insert(doc: Path, mark: str, text: str) -> None:
+    """Replaces what stands between <!-- mark:begin --> and <!-- mark:end -->."""
+    old = doc.read_text()
+    a, b = old.index(f"<!-- {mark}:begin -->\n"), old.index(f"<!-- {mark}:end -->")
+    a += len(f"<!-- {mark}:begin -->\n")
+    doc.write_text(old[:a] + text + old[b:])
 
 
 def main() -> None:
     points, eval_dir, out = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
     out.mkdir(parents=True, exist_ok=True)
+    timing = Path(__file__).resolve().parent / "results" / "runner.csv"
+    ms = {r["name"]: f"{float(r['ms_per_screen_mean']):.1f}" for r in csv.DictReader(open(timing))} \
+        if timing.exists() else {}
     rows = []
     found = sorted(points.glob("*.json"))
     scored = realdev(eval_dir, [f.with_name(f.stem + ".realdev.jsonl") for f in found])
@@ -116,7 +158,7 @@ def main() -> None:
         rows.append({**{k: p[k] for k in ("name", "bytes", "gzip_bytes", "params", "nonzero", "node_acc", "dev_auc")},
                      **{k: p["config"][k] for k in ("vocab", "emb", "width", "layers")},
                      "node_lo": p["node_ci"][0], "node_hi": p["node_ci"][1], "ho_auc": p["holdout"]["auc"],
-                     **rd})
+                     "ms_per_screen": ms.get(p["name"], ""), **rd})
     rows.sort(key=lambda r: -r["bytes"])
     mark_pareto(rows)
     with open(out / "pareto.csv", "w", newline="", encoding="utf-8") as fh:
@@ -126,6 +168,9 @@ def main() -> None:
     (out / "pareto.md").write_text(markdown(rows))
     svg(rows, out / "pareto.svg")
     print(markdown(rows))
+    insert(Path(__file__).resolve().parent / "RESULTS.md", "table", markdown(rows))
+    if timing.exists():
+        insert(Path(__file__).resolve().parent / "RESULTS.md", "runner", runner_text(timing))
 
 
 if __name__ == "__main__":
