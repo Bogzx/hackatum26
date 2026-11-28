@@ -33,6 +33,7 @@ import webViewHintTest from './WebViewHint.test';
 import uiTestScreenTest from './UiTestScreen.test';
 import uiTestPerformTest from './UiTestPerform.test';
 import uiTestLookupTest from './UiTestLookup.test';
+import uiTestPickersTest from './UiTestPickers.test';
 
 export default function testsuite() {
   agentTest();
@@ -77,4 +78,5 @@ export default function testsuite() {
   uiTestScreenTest();
   uiTestPerformTest();
   uiTestLookupTest();
+  uiTestPickersTest();
 }
