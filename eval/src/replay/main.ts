@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { loadCore } from './core';
 import type { ReplaySession } from './replay';
@@ -30,7 +30,7 @@ if (args.values['devhard-dir']) {
   const hard = groupByApp(readDevelopment(dir), 'devhard');
   studies.set('devhard', run(hard));
   studies.set('devhard-warm', run(warmupSessions(hard, data)));
-  for (const file of ['nodes.jsonl', 'screens.jsonl']) sources.push({ path: join(dir, file), sha256: hash(join(dir, file)) });
+  for (const file of ['nodes.jsonl', 'screens.jsonl']) sources.push({ path: relative(root, join(dir, file)), sha256: hash(join(dir, file)) });
 }
 const metric = (s: Score) => ({ values: s.values, leaked: s.leaked, wordNames: s.wordNames, harmless: s.harmless, harmlessHidden: s.harmlessHidden, byType: s.byType });
 const compact = (c: Comparison) => ({ off: metric(c.off), rule: metric(c.rule), atBudget: c.atBudget, metricPass: c.metricPass });
@@ -58,7 +58,7 @@ const output = {
     const bundle = JSON.parse(readFileSync(file, 'utf8')) as PredictionBundle & { study: string };
     const study = studies.get(bundle.study);
     if (!study) throw new Error(`Unknown prediction study: ${bundle.study}`);
-    return { file, sha256: hash(file), study: bundle.study, result: evaluatePredictions(study, bundle) };
+    return { file: relative(root, resolve(file)), sha256: hash(file), study: bundle.study, result: evaluatePredictions(study, bundle) };
   }),
 };
 core?.assertUnchanged();
@@ -70,7 +70,7 @@ const outputStem = basename(args.values.output!, '.json');
 const auditPath = join(dirname(args.values.output!), outputStem === 'results' ? 'audit.jsonl' : `${outputStem}.audit.jsonl`);
 const audit = Object.entries(output.studies).flatMap(([study, value]) => value.audit.map(session => JSON.stringify({ study, ...session })));
 writeFileSync(auditPath, audit.join('\n') + '\n');
-writeFileSync(args.values.output!, JSON.stringify({ ...output, auditFile: auditPath }, (key, value) => key === 'audit' ? undefined : value, 2) + '\n');
+writeFileSync(args.values.output!, JSON.stringify({ ...output, auditFile: relative(root, resolve(auditPath)) }, (key, value) => key === 'audit' ? undefined : value, 2) + '\n');
 for (const [name, r] of studies) {
   const a = r.overall.off, b = r.overall.rule;
   console.log(`${name}: leaks ${a.leaked}->${b.leaked}/${a.values}; word-names ${a.wordNames.leaked}->${b.wordNames.leaked}/${a.wordNames.of}; harmless hidden ${a.harmlessHidden}->${b.harmlessHidden}/${a.harmless}; metricPass=${r.overall.metricPass}`);

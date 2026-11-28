@@ -9,7 +9,7 @@ Design: ordered sessions contain raw screens and scored nodes. The delayed simul
 - [x] Build the four allowlisted coherent realdev dump sessions with audited labels, original per-app realdev replay, and synthetic per-app warmup sessions from realdev/devhard. Synthetic warmup copies the existing Contacts Name-field screen and substitutes each target name, explicitly labelled as constructed evidence.
 - [x] Score off/rule-only per session, per app and four LOAO folds. No threshold selection on held-out labels. Report an over-budget rule as failing, never silently remove its masks. Add strict prediction validation and held-out threshold selection for later m:name predictions.
 - [x] Run scoped tests and generate fingerprinted initial results.
-- [ ] Publish PR (GitHub authentication unavailable: git credential failure and gh HTTP 401). Direct core comparison and golden encoding verified at 613bb15; merged-core validation and actual m:name model predictions remain pending.
+- [x] Publish PR #358. Direct core comparison and golden encoding verified at 613bb15; current-main validation and actual m:name model predictions remain pending.
 
 Review focus: future-screen leakage; memory crossing independent sessions; Unicode offsets; capture from UI/weak context; missing/mismatched model predictions. No frozen inputs, emulator use, model calls or other-owner edits.
 

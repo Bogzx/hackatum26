@@ -1,7 +1,8 @@
 # Name-memory replay: core candidate and delayed simulation
 
 Core comparison: **613bb159e321cc5f2362c23609fab5ab0d4c8b7e**, explicitly requested by orch2.
-Its base is `831ef785947234aaa3252a5f64213152a212f4fc`. The candidate is local, unmerged and unreviewed.
+Its base is `831ef785947234aaa3252a5f64213152a212f4fc`. This pinned core revision has since merged in #341;
+the measurements below remain tied to that revision and its base, not the current main floor.
 Measurements are offline, on development inputs, 2026-11-28. Actual model predictions are still pending.
 
 ## Direct core result
@@ -13,7 +14,10 @@ The supplied `pii-encode-memory.json` golden vector matches both the actual keys
 
 Unlike the delayed simulation below, TaskRun captures **before masking the current screen**. The adapter
 uses that timing, core's actual capture guards and control-label exclusions. Memory-off calls the same
-candidate core with no remembered names. The measured off counts equal the original floor counts.
+candidate core with no remembered names. The measured off counts equal the floor **at base 831ef78 only**.
+Main's masker has since changed, including clock-time DATE handling in #337, so these aggregate leak totals
+are not current-main scores. Only the name-memory comparison carries over; current-main totals and its
+harmless-word budget require a fresh measurement.
 
 | Core condition | Values leaked off -> rule / total | Word-names leaked off -> rule / total | Harmless hidden off -> rule / total |
 |---|---:|---:|---:|
@@ -59,7 +63,7 @@ contract difference. These policy choices need the orchestrators' acceptance bef
 single-word-name requirement is met.
 
 The aggregate realdev leak/budget criterion passes offline, but the final shipping decision remains open:
-the core candidate is not merged/reviewed, ordinary later weak-context gains are unobserved, the single-word
+the comparison has not been rerun against the current main floor, ordinary later weak-context gains are unobserved, the single-word
 policy differs from the brief, and this worker has not validated persistence or device golden paths.
 Rule + model is pending actual predictions. The exported core corpus contains actual `m:name` keys and IDs;
 this is an encoder/rule arm, not an inferred model result.
@@ -234,6 +238,11 @@ npm run typecheck
 cd ..
 nice -n 15 eval/node_modules/.bin/tsx eval/src/replay/main.ts --devhard-dir ../hackatum26-devhard/eval/devhard
 ```
+
+The devhard inputs belong to **unmerged PR #333**. The devhard rows cannot be rerun from a main-only
+checkout until #333 merges. Before then, the commands use its separate `hackatum26-devhard` worktree;
+after it merges, use `--devhard-dir eval/devhard` from the repository root. Recorded paths are relative
+to the replay repository root; input hashes identify the exact data.
 
 Omit `--devhard-dir` for the committed realdev and coherent sources alone. Pass repeatable
 `--predictions <bundle.json>` arguments when the model owner supplies predictions. Output defaults to

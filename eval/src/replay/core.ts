@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { CommonWords } from '../../../core/src/masker';
 import type { RawScreen } from '../../../core/src/result';
@@ -103,7 +103,8 @@ export async function loadCore(root: string, revision = 'HEAD') {
     strongSlot: (node, raw) => fields.isInputNode(node) && fields.classifyField(node, raw) === 'name',
   };
   return { create: () => new CoreMemory(), options, implementation: `core:${commit}:capture-before-mask`,
-    source: { root, commit, snapshot, hashes, goldenVerified: true },
+    source: { root: relative(resolve(import.meta.dirname, '../../..'), root) || '.', commit,
+      snapshot: relative(resolve(import.meta.dirname, '../../..'), snapshot), hashes, goldenVerified: true },
     assertUnchanged: () => { if (JSON.stringify(fingerprint()) !== JSON.stringify(hashes)) throw new Error('Core source changed during replay'); },
   };
 }

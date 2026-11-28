@@ -1,6 +1,6 @@
 {
-  "measuredAt": "2026-11-28T17:26:42.021Z",
-  "baseCommit": "e42958d12d23182a7aed91c7b1bf23a06c89233b",
+  "measuredAt": "2026-11-28T17:55:54.384Z",
+  "baseCommit": "2776fc446ad135227f03a9becf53abdbc169ff47",
   "sources": [
     {
       "path": "eval/realdev/nodes.jsonl",
@@ -43,11 +43,11 @@
       "sha256": "aa82dfd6e14f6adb4a6dc925b36ffbc2d22ff6f8345b380485dd477d6d015886"
     },
     {
-      "path": "/home/bogdan/Repo/hackatum26-devhard/eval/devhard/nodes.jsonl",
+      "path": "../hackatum26-devhard/eval/devhard/nodes.jsonl",
       "sha256": "4fc437e3ab01429df4df48de162a2af24079b0c0bdd65422f8fd6fcd4ea49ad0"
     },
     {
-      "path": "/home/bogdan/Repo/hackatum26-devhard/eval/devhard/screens.jsonl",
+      "path": "../hackatum26-devhard/eval/devhard/screens.jsonl",
       "sha256": "579b391432aad6e918424e7ff2f18857287e6533ebe8eeca36b399890dec4c87"
     }
   ],
@@ -70,19 +70,19 @@
     },
     {
       "file": "core.ts",
-      "sha256": "e6756aff6460277fdc7550de3288465baca9e831178a99b86fd6e388a963c183"
+      "sha256": "c06f706f55db49d1b91cd56645d8804c6c8f2e920a8b385f97d0344684f9f653"
     },
     {
       "file": "main.ts",
-      "sha256": "9c9e138e63ee2abe077a393d7ee6ee00c3fcf9e6f909e0ab44f0c4fe9d203639"
+      "sha256": "fa0bb5558d91e0377100d7d081343bd6df5425fda7848ec8307154c65fbd83c2"
     }
   ],
   "modelStatus": "pending actual m:name predictions; no substitute model scored",
   "coreStatus": "candidate core checkout; merge/device integration not verified",
   "candidateCore": {
-    "root": "/home/bogdan/Repo/hackatum26-vault-mem",
+    "root": "../hackatum26-vault-mem",
     "commit": "613bb159e321cc5f2362c23609fab5ab0d4c8b7e",
-    "snapshot": "/home/bogdan/Repo/hackatum26-replay/eval/src/replay/.cache/core/613bb159e321cc5f2362c23609fab5ab0d4c8b7e",
+    "snapshot": "eval/src/replay/.cache/core/613bb159e321cc5f2362c23609fab5ab0d4c8b7e",
     "hashes": [
       {
         "file": "core/src/agent.ts",
