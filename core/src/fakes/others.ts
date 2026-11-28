@@ -13,9 +13,6 @@ import {
   OutcomeOk,
   PlannerUnavailable,
   PlanResult,
-  UserAnswer,
-  UserAnswered,
-  UserCancelled,
 } from '../result';
 import { AppEntry, PlanRequest } from '../wire';
 import { FakeScreenReader } from './screen';
@@ -89,34 +86,20 @@ export class FakePlanner implements Planner {
 }
 
 export class FakeUserChannel implements UserChannel {
-  readonly questions: string[] = [];
   readonly approvals: ApprovalRequest[] = [];
   readonly refusals: RefusalNotice[] = [];
   readonly events: ProgressEvent[] = [];
-  private answers: string[];
   private approve_: boolean;
   private cancelAfterEvents: number;
   private destination: string;
 
-  // answers: replies to ask_user in order (none left = cancelled). approve: the answer to every approval.
-  // cancelAfterEvents: request a cancel once this many progress events arrived (-1 = never). destination: the app
-  // the owner means for the task; its first-app question is approved whatever `approve` says ('' = none).
-  constructor(answers: string[], approve: boolean, cancelAfterEvents: number, destination: string = '') {
-    this.answers = answers.slice();
+  // approve: the answer to every approval. cancelAfterEvents: request a cancel once this many progress events
+  // arrived (-1 = never). destination: the app the owner means for the task; its first-app question is approved
+  // whatever `approve` says ('' = none).
+  constructor(approve: boolean, cancelAfterEvents: number, destination: string = '') {
     this.approve_ = approve;
     this.cancelAfterEvents = cancelAfterEvents;
     this.destination = destination;
-  }
-
-  async ask(question: string): Promise<UserAnswer> {
-    this.questions.push(question);
-    const text = this.answers.shift();
-    if (text === undefined) {
-      const r: UserCancelled = { kind: 'cancelled' };
-      return r;
-    }
-    const r: UserAnswered = { kind: 'answer', text: text };
-    return r;
   }
 
   async approve(request: ApprovalRequest): Promise<Approval> {

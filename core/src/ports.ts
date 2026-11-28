@@ -10,7 +10,6 @@ import {
   OwnerSecretsResult,
   PiiResult,
   PlanResult,
-  UserAnswer,
 } from './result';
 import { ValueType } from './rules/span';
 import { BackAction, HomeAction, LongPressAction, PlanRequest, ScrollAction, StepRecord, TapAction } from './wire';
@@ -101,9 +100,9 @@ export interface HiddenValue {
   originApp: string;
 }
 
-// The user on the phone: questions, approvals, refusals, progress and cancel.
+// The user on the phone: approvals, refusals, progress and cancel. The agent never asks the owner a question
+// (owner, 2026-11-28): a model that tries gets an invalid action and a repair turn.
 export interface UserChannel {
-  ask(question: string): Promise<UserAnswer>;
   approve(request: ApprovalRequest): Promise<Approval>;
   showRefusal(notice: RefusalNotice): void;
   progress(event: ProgressEvent): void;

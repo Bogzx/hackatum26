@@ -65,7 +65,6 @@ export interface World extends Phone {
 export interface PhoneOptions {
   injection?: string;
   approve?: boolean;
-  answers?: string[];
   cancelAfter?: number;
   detector?: PiiDetector;
   secrets?: OwnerSecrets;
@@ -345,7 +344,7 @@ function boot(
     new Map(apps.map(([a, start]) => [a.app, start])),
     reader,
   );
-  const user = new FakeUserChannel(opts.answers ?? [], opts.approve ?? false, opts.cancelAfter ?? -1, opts.destination ?? '');
+  const user = new FakeUserChannel(opts.approve ?? false, opts.cancelAfter ?? -1, opts.destination ?? '');
   const clock = new FakeClock(Date.UTC(2026, 10, 28, 5, 0, 0));
   const deps: AgentDeps = {
     screen: reader,

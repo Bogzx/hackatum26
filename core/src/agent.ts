@@ -199,16 +199,6 @@ class TaskRun {
       case 'fail':
         this.record(step, action, 'ok', thought, raw);
         return this.failed('agent_gave_up', action.reason);
-      case 'ask_user': {
-        const answer = await this.deps.user.ask(action.question);
-        if (answer.kind === 'cancelled') {
-          this.record(step, action, 'failed', 'the user cancelled', raw);
-          return this.cancelled();
-        }
-        const answered = 'user answered: ' + this.mask(answer.text, raw.app, -1, 'answer');
-        this.record(step, action, 'ok', withThought(answered, thought), raw);
-        return continueLoop();
-      }
       case 'wait':
         await this.deps.clock.sleep(action.ms);
         this.record(step, action, 'ok', thought, raw);
@@ -343,14 +333,6 @@ class TaskRun {
       out.set(node, pairs);
     }
     return out;
-  }
-
-  private mask(text: string, app: string, node: number, fieldKind: string): string {
-    if (this.options.blindfold === 'off') {
-      return text;
-    }
-    const origin: Origin = { app: app, node: node, fieldKind: fieldKind };
-    return maskText(text, this.vault, this.words, origin);
   }
 
   private record(step: number, action: Action, outcome: StepOutcome, note: string, raw: RawScreen): void {

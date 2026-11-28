@@ -58,17 +58,6 @@ export interface AppListError {
 
 export type AppListResult = AppListOk | AppListError;
 
-export interface UserAnswered {
-  kind: 'answer';
-  text: string;
-}
-
-export interface UserCancelled {
-  kind: 'cancelled';
-}
-
-export type UserAnswer = UserAnswered | UserCancelled;
-
 export interface ApprovalGranted {
   kind: 'approved';
 }
