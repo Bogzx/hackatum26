@@ -1,0 +1,31 @@
+org.blindfold.fixture.bank:
+{
+    "applicationInfo": {
+        "label": "$string:app_name"
+    },
+    "entryModuleName": "entry",
+    "hapModuleInfos": [
+        {
+            "moduleName": "entry",
+            "mainElementName": "EntryAbility",
+            "abilityInfos": [
+                {
+                    "name": "EntryAbility",
+                    "skills": [
+                        {
+                            "actions": [
+                                "ohos.want.action.home"
+                            ],
+                            "domainVerify": false,
+                            "entities": [
+                                "entity.system.home"
+                            ],
+                            "permissions": [],
+                            "uris": []
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

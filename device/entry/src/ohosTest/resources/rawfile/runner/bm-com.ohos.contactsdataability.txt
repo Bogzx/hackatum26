@@ -1,0 +1,19 @@
+com.ohos.contactsdataability:
+{
+    "applicationInfo": {
+        "label": "$string:app_name"
+    },
+    "entryModuleName": "contactsdata",
+    "hapModuleInfos": [
+        {
+            "moduleName": "contactsdata",
+            "mainElementName": "com.ohos.contactsdataability.ServiceAbility",
+            "abilityInfos": [
+                {
+                    "name": "MainAbility",
+                    "skills": []
+                }
+            ]
+        }
+    ]
+}

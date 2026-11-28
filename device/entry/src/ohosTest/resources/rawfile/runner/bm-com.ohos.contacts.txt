@@ -1,0 +1,93 @@
+com.ohos.contacts:
+{
+    "applicationInfo": {
+        "label": "$string:contact"
+    },
+    "entryModuleName": "entry",
+    "hapModuleInfos": [
+        {
+            "moduleName": "entry",
+            "mainElementName": "com.ohos.contacts.MainAbility",
+            "abilityInfos": [
+                {
+                    "name": "DiologEntryAbility",
+                    "skills": []
+                },
+                {
+                    "name": "com.ohos.contacts.EntryAbility",
+                    "skills": [
+                        {
+                            "actions": [
+                                "action.system.home"
+                            ],
+                            "domainVerify": false,
+                            "entities": [
+                                "entity.system.home"
+                            ],
+                            "permissions": [],
+                            "uris": []
+                        }
+                    ]
+                },
+                {
+                    "name": "com.ohos.contacts.MainAbility",
+                    "skills": [
+                        {
+                            "actions": [
+                                "action.system.home",
+                                "ohos.want.action.viewData"
+                            ],
+                            "domainVerify": false,
+                            "entities": [
+                                "entity.system.home"
+                            ],
+                            "permissions": [],
+                            "uris": [
+                                {
+                                    "host": "voice",
+                                    "linkFeature": "",
+                                    "maxFileSupported": 0,
+                                    "path": "",
+                                    "pathRegex": "",
+                                    "pathStartWith": "main",
+                                    "port": "",
+                                    "scheme": "calllog",
+                                    "type": "",
+                                    "utd": ""
+                                }
+                            ]
+                        },
+                        {
+                            "actions": [
+                                "ohos.want.action.viewData"
+                            ],
+                            "domainVerify": false,
+                            "entities": [
+                                "entity.system.browsable"
+                            ],
+                            "permissions": [],
+                            "uris": [
+                                {
+                                    "host": "",
+                                    "linkFeature": "FileOpen",
+                                    "maxFileSupported": 0,
+                                    "path": "",
+                                    "pathRegex": "",
+                                    "pathStartWith": "",
+                                    "port": "",
+                                    "scheme": "file",
+                                    "type": "text/x-vcard",
+                                    "utd": ""
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "name": "com.ohos.contacts.SpeedDialAbility",
+                    "skills": []
+                }
+            ]
+        }
+    ]
+}

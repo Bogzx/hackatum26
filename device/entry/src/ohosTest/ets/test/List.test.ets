@@ -22,6 +22,7 @@ import textRecognizerTest from './TextRecognizer.test';
 import scrollEffectTest from './ScrollEffect.test';
 import settledReadTest from './SettledRead.test';
 import touchGuardTest from './TouchGuard.test';
+import uiTestAppsTest from './UiTestApps.test';
 import userChannelForegroundTest from './UserChannelForeground.test';
 import wantCommandTest from './WantCommand.test';
 import webViewHintTest from './WebViewHint.test';
@@ -41,6 +42,7 @@ export default function testsuite() {
   settledReadTest();
   userChannelForegroundTest();
   touchGuardTest();
+  uiTestAppsTest();
   cropTest();
   detailsTest();
   launcherTapTest();

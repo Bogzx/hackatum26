@@ -1,0 +1,5 @@
+ID: 100:
+	com.ohos.contacts
+	com.ohos.contactsdataability
+	org.blindfold.agent
+	org.blindfold.fixture.bank

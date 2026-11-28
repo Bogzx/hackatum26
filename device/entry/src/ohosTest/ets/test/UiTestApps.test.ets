@@ -1,0 +1,125 @@
+import { describe, it, expect } from '@ohos/hypium';
+import { abilityDelegatorRegistry, Driver } from '@kit.TestKit';
+import { util } from '@kit.ArkTS';
+import { AppEntry, AppListOk } from 'blindfold_core';
+import { UiTestAppCatalog } from '../runner/UiTestAppCatalog';
+
+// The UiTest runner's app list and launch, on `bm dump` output cut from the emulator (resources/rawfile/runner):
+// Contacts (two home-screen abilities), Demo Bank, the contacts data provider (no home-screen ability) and the
+// agent itself.
+const AGENT = 'org.blindfold.agent';
+const CONTACTS = 'com.ohos.contacts';
+const BANK = 'org.blindfold.fixture.bank';
+
+async function rawText(name: string): Promise<string> {
+  const ctx = abilityDelegatorRegistry.getAbilityDelegator().getAppContext().createModuleContext('entry_test');
+  const u8 = await ctx.resourceManager.getRawFileContent('runner/' + name);
+  return new util.TextDecoder('utf-8').decodeToString(u8);
+}
+
+// A phone whose shell answers bm from the recorded dumps and `aa start` as the real one does; `front` lists the
+// app in front at each look (the last one stays).
+class FakePhone {
+  commands: string[] = [];
+  fronts: string[];
+
+  constructor(fronts: string[]) {
+    this.fronts = fronts;
+  }
+
+  async shell(cmd: string): Promise<string> {
+    this.commands.push(cmd);
+    if (cmd === 'bm dump -a') {
+      return rawText('bm-all.txt');
+    }
+    if (cmd.startsWith('bm dump -n ')) {
+      return rawText('bm-' + cmd.substring('bm dump -n '.length) + '.txt');
+    }
+    if (cmd.startsWith('aa start ')) {
+      return 'start ability successfully.\n';
+    }
+    return '';
+  }
+
+  async front(): Promise<string> {
+    return this.fronts.length > 1 ? this.fronts.shift() as string : this.fronts[0];
+  }
+
+  starts(): string[] {
+    return this.commands.filter((c: string) => c.startsWith('aa start'));
+  }
+}
+
+function catalog(phone: FakePhone): UiTestAppCatalog {
+  return new UiTestAppCatalog((c: string) => phone.shell(c), () => phone.front(), async () => {}, AGENT);
+}
+
+// The runner's real shell and front app, as the test process has them.
+async function realShell(cmd: string): Promise<string> {
+  const r = await abilityDelegatorRegistry.getAbilityDelegator().executeShellCommand(cmd, 10);
+  return r.stdResult ?? '';
+}
+
+async function realFront(): Promise<string> {
+  try {
+    return await (await Driver.create().findWindow({ active: true })).getBundleName();
+  } catch (e) {
+    return '';
+  }
+}
+
+export default function uiTestAppsTest() {
+  describe('UiTestApps', () => {
+    // The planner is offered the apps a user could open, not services, and never the agent itself.
+    it('the_app_list_holds_the_launchable_apps_without_services_or_the_agent', 0, async () => {
+      const r = await catalog(new FakePhone([''])).list();
+      expect(r.kind).assertEqual('ok');
+      const apps = (r as AppListOk).apps.map((a: AppEntry) => a.app);
+      expect(JSON.stringify(apps)).assertEqual(JSON.stringify([CONTACTS, BANK]));
+    })
+
+    // open_app on Contacts opens Contacts (its main ability), not its dialer, and reports ok once it is in front.
+    it('opening_an_app_starts_its_main_home_screen_ability_and_is_ok_once_it_is_in_front', 0, async () => {
+      const phone = new FakePhone(['com.ohos.sceneboard', 'com.ohos.sceneboard', CONTACTS]);
+      const r = await catalog(phone).open(CONTACTS);
+      expect(r.kind).assertEqual('ok');
+      expect(JSON.stringify(phone.starts()))
+        .assertEqual(JSON.stringify(['aa start -b com.ohos.contacts -a com.ohos.contacts.MainAbility']));
+    })
+
+    // The model learns the app did not open instead of acting on the wrong screen.
+    it('an_app_that_never_comes_to_the_front_fails', 0, async () => {
+      const r = await catalog(new FakePhone(['com.ohos.sceneboard'])).open(BANK);
+      expect(r.kind).assertEqual('failed');
+    })
+
+    // A bundle name from the model reaches the shell only when bm listed it as an app.
+    it('an_app_that_is_not_installed_is_not_found_and_nothing_is_started', 0, async () => {
+      const phone = new FakePhone(['']);
+      const r = await catalog(phone).open('com.example.missing; rm x');
+      expect(r.kind).assertEqual('not_found');
+      expect(phone.starts().length).assertEqual(0);
+    })
+
+    it('the_agent_does_not_open_itself_but_the_runner_can_bring_it_forward', 0, async () => {
+      const phone = new FakePhone([AGENT]);
+      const c = catalog(phone);
+      expect((await c.open(AGENT)).kind).assertEqual('not_found');
+      expect((await c.launch(AGENT)).kind).assertEqual('ok');
+      expect(JSON.stringify(phone.starts())).assertEqual(JSON.stringify(['aa start -b org.blindfold.agent -a EntryAbility']));
+    })
+
+    // On a real phone, from the test process: the list holds a stock app, and opening it brings it to the front.
+    it('on_this_phone_settings_is_listed_and_opens', 0, async () => {
+      const c = new UiTestAppCatalog(realShell, realFront,
+        (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)), AGENT);
+      const r = await c.list();
+      const apps = r.kind === 'ok' ? (r as AppListOk).apps.map((a: AppEntry) => a.app) : [];
+      const opened = await c.open('com.ohos.settings');
+      await realShell('aa force-stop com.ohos.settings');
+      expect(apps.indexOf('com.ohos.settings') >= 0).assertTrue();
+      expect(apps.indexOf(AGENT)).assertEqual(-1);
+      expect(opened.kind).assertEqual('ok');
+    })
+  })
+}
