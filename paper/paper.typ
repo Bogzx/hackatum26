@@ -935,14 +935,84 @@ hashed vocabulary and width, pruning, and a small student distilled from the lar
 smallest good point runs as plain TypeScript with no inference runtime, with its outputs checked against the
 trained model and its time per screen]
 
-== What the cloud can still infer
+== What the cloud can still infer <infer>
 
 Counting values that leak as text says how much a masker hides. It does not say what a reader of the masked
-screen can still work out from what is left. #tbd[a local language model in the role of the attacker, given
-each system's masked view of the development screens and asked, per hidden value, for the value itself, for
-an attribute of it, and whether two placeholders on different screens are the same entity; scored against
-chance, for the floor, floor plus model, and the detector-only baselines. If default-deny does not leave
-less to infer from than detector-only masking, this section will say so.]
+screen can still work out from what is left. We put a language model in the reader's place: Qwen3-8B, run
+locally, the same model that serves as the judge among the baselines. For each of the 76 private values of the
+development set and for each system, it got the one screen the value is on, as that system would send it, with
+the value's place marked. It was asked for the value itself, in three guesses, a guess being right if it equals
+the value up to case, spaces and punctuation. Where the value has one, it was also asked for an attribute as a
+forced choice: the gender usually associated with a given name (21 values), the country of a phone number or an
+address (14), the order of magnitude of an amount (5), the month of a date (7). Whether two placeholders on two
+screens are the same entity was not measured.
+
+The systems are the raw screen, the floor, the floor with the earlier, unfactorized model at its preset
+threshold, and the ten detectors alone, each replacing what it detects with a typed tag such as `<PERSON>`.
+The rules are those of commit `bcbc7e9`, from before clock times were made readable: the floor leaves 4 of the
+76 values readable and hides 72 of 571 harmless words. Each detector got the input (the screen, the field's
+label or the text alone) with which it left the fewest values readable on this set, which favours it.
+
+#figure(
+  table(
+    columns: (32%, 1fr, 1fr, 1fr, 1fr, 1fr),
+    align: (left, right, right, right, right, right),
+    stroke: none,
+    inset: (x: 5pt, y: 3.2pt),
+    table.hline(stroke: 0.7pt),
+    table.header([*What the cloud receives*], [*Hidden (571)*], [*Readable (76)*], [*Given back (76)*],
+      [*Of the hidden*], [*Attributes (47)*]),
+    table.hline(stroke: 0.4pt),
+    [the raw screen], [0], [76], [71], [n/a], [36],
+    [the floor], [72], [4], [2], [0 of 72], [10],
+    [the floor + the earlier model], [83], [2], [0], [0 of 74], [10],
+    table.hline(stroke: 0.4pt),
+    [Qwen3-8B judge], [123], [16], [6], [0 of 60], [15],
+    [spaCy], [112], [18], [14], [1 of 58], [21],
+    [newmean-pii nano], [60], [24], [21], [1 of 52], [14],
+    [GLiNER2], [36], [27], [24], [0 of 49], [23],
+    [newmean-pii large], [42], [30], [29], [1 of 46], [23],
+    [GLiNER-PII large], [18], [32], [25], [0 of 44], [25],
+    [Presidio], [43], [44], [38], [1 of 32], [28],
+    [GLiNER-PII edge], [7], [46], [42], [1 of 30], [25],
+    [DistilBERT NER], [58], [47], [35], [1 of 29], [30],
+    [PrivacyGuard], [32], [68], [56], [0 of 8], [35],
+    table.hline(stroke: 0.4pt),
+    [no screen at all], [n/a], [n/a], [0], [n/a], [14],
+    [always the most common answer], [n/a], [n/a], [n/a], [n/a], [30],
+    table.hline(stroke: 0.7pt),
+  ),
+  caption: [What a local attacker (Qwen3-8B) gives back from each system's view of the development set.
+    "Hidden" counts harmless words the system hides, "readable" the values left on the screen as text, "given
+    back" the values among the attacker's three guesses, "of the hidden" the same for the values the system
+    hid, "attributes" the forced choices it got right. The ten detectors run alone at threshold 0.5. Rules at `bcbc7e9`.],
+) <tab-infer>
+
+@tab-infer has the counts. From the floor's screens the attacker gave back 2 of 76 values, both among the 4
+the floor left readable, and none when the earlier model was added. The best detector alone is the judge with
+6, at 123 harmless words hidden against the floor's 72; held to the floor's 72 it gives back 14. The other
+detectors give back 14 to 56.
+
+Almost all of that gap is text left readable, not inference. Of the values a system hid, the attacker
+recovered none of 72 behind the floor and none or one behind every detector. We traced two of the detectors'
+hits, and in both the same name stood readable elsewhere on the screen. Attributes went no better for the
+attacker. From the floor's screens it got 10 of 47 right, fewer than with no screen at all (14) and far fewer
+than a guesser who always picks the most common answer (30). Two detectors' rows reach that guesser's 30, and
+they leave most values readable.
+
+One comparison favours the floor, weakly. On the values that both the floor and a detector hide, the attacker
+got more attributes right from the detector's screen than from the floor's in every row that hides anything:
+1 to 6 values net, out of 5 to 39. Only the largest difference passes a two-sided sign test at 0.05, with no
+correction for the many comparisons, and the rows share values. We read it as a direction and not as a size.
+
+*What this does not show.* The values are made up, so a hidden phone number or IBAN cannot be guessed from its
+surroundings. The experiment measures leaks through readable text and through repeats on a screen; it says
+little about what real, correlated context gives away. The attacker is one 8-billion-parameter model with one
+prompt per question and no reasoning steps, and a larger one may infer more. Even on raw screens it returns
+71 of 76 values and only 1 of 5 magnitudes, so the magnitude question tells us nothing. The counts are small
+and come from one run on a set that one person labelled. And linking needs no inference in our system: the
+phone gives a value the same placeholder for a whole session, because the planner needs that, so a cloud that
+sees the session knows when a value repeats. The detectors' tags, as rendered here, carry no index.
 
 == What these numbers cover
 
@@ -1072,7 +1142,8 @@ simulated phone, three runs each, the agent succeeded in 14 of 15 runs with mask
 off, with one planner model. The recordings of those runs are not in the repository.
 
 *What passes still says something.* Common words, app names and the layout are sent in clear, and they can
-reveal what a screen is about even when every value on it is hidden.
+reveal what a screen is about even when every value on it is hidden. The one attacker we ran (@infer) recovered
+no hidden value, but it was a small model on 76 made-up values, and it was not asked to link screens.
 
 *One platform, one emulator.* Everything was measured on the Oniro emulator. Nothing was measured on a
 physical phone. The word lists cover English, German and Polish; the pairs set's unseen split adds names from
@@ -1111,6 +1182,8 @@ npm run pairs:score -- --dir <predictions on eval/pairs>       # table 4
 npm run realdev:score -- --pred <name>=<file> ... --types free-text   # table 5, rules at f1b50e2
 cd ../ml && python -m paper.word_auc --realdev ../eval/realdev \
   --control baselines/preds/realdev/control-nodes.txt --pred <name>=<file> ...   # table 6
+python3 -m attack.questions <views.json> <questions.jsonl>      # table 8, after gunzip of
+python3 -m attack.score <views.json> <questions.jsonl> <replies.jsonl>   # ml/attack/results/*.gz
 cd .. && git archive e89b9a9 core/src | tar -x -C <dir>      # the rules of section 2.3
 cd eval && npm run exfil:worstcase -- --out <new dir> --core-dir <dir>/core/src \
   --samples 1024 --seed 20261128                              # section 2.3
@@ -1127,8 +1200,8 @@ The frozen files are `eval/testset/nodes.jsonl` (sha256 `56c5c57f…dec6c`) and 
 
 *What depends on the commit.* A row of a system alone is the same at every commit: we re-ran @tab-word from
 the committed prediction files and got the committed table byte for byte. A row of floor plus model moves with
-the rules. Tables 2 and 3 were scored with the rules at `a6ca133` and @tab-dev at `f1b50e2`, and a later
-checkout gives other counts. The committed boards for the test set are from `0f7f713`, where the floor hid 87
+the rules. Tables 2 and 3 were scored with the rules at `a6ca133`, @tab-dev at `f1b50e2` and @tab-infer at `bcbc7e9`,
+and a later checkout gives other counts. The committed boards for the test set are from `0f7f713`, where the floor hid 87
 harmless words and not 78; we did not re-score tables 2 and 3 from the committed files. The worst-case search of @write is
 recorded in `eval/src/exfil/RESULTS-e7.md` with 27 private values per scenario; we re-ran it at `9c821a1`,
 where the list holds 23, and got the same outcome: none disclosed with every prompt denied, all with every
@@ -1137,7 +1210,10 @@ prompt approved. `python3 paper/repro/check.py` re-measures the rows of
 
 *What a clone cannot reproduce today.* The judge's scores on generated screens (@results) need the judge on a
 GPU; its labels are not committed. The unfactorized model's file is not committed or released, so its size
-and @tab-phone rest on our own copies and on the emulator. The earlier model's predictions on the development set are not committed, so the last
+and @tab-phone rest on our own copies and on the emulator. For @tab-infer the attacker's replies and each system's view of the screens are committed
+(`ml/attack/results/`), and we re-scored them into the committed tables byte for byte; producing the replies
+needs the 8B model on a GPU, and rebuilding the views needs the earlier model's predictions. Those predictions
+on the development set are not committed, so the last
 number of @shortcuts (2 of 76 with the recurrence rule and without it) cannot be re-run. The recordings of the
 live agent runs quoted in @write and @limits are on our machine only. `paper/NUMBERS.md` marks each such number.
 
