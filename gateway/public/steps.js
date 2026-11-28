@@ -143,15 +143,17 @@ export function nodeLabel(nodes, node) {
 
 /**
  * The words drawn in a node's box. An empty field reports its placeholder as its text too, so a field whose
- * text equals its hint is drawn as a placeholder, not as typed text.
+ * text equals its hint is drawn as a placeholder, not as typed text. Only a field shows its hint: on an icon
+ * button the hint is a description (often the words of its developer key) that the phone never draws.
  * @param {WireNode} node
  * @returns {{ kind: 'text' | 'hint', value: string } | { kind: 'none' }}
  */
 export function shownText(node) {
   const text = str(node.text);
   const hint = str(node.hint);
-  if (text && !(hasFlag(node, 'editable') && text === hint)) return { kind: 'text', value: text };
-  if (hint) return { kind: 'hint', value: hint };
+  const field = hasFlag(node, 'editable');
+  if (text && !(field && text === hint)) return { kind: 'text', value: text };
+  if (hint && field) return { kind: 'hint', value: hint };
   return { kind: 'none' };
 }
 
