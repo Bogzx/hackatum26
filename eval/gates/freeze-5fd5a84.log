@@ -1,0 +1,483 @@
+Sun Nov 29 00:15:11 EET 2026
+freeze commit 5fd5a8476e76f70a8775f3eb2869878ca70e232f
+5fd5a84 Merge pull request #486 from Bogzx/ml/bakeoff-distill
+=== sha256
+56c5c57f1520ff050d7540a90e18c323b3d106b73e394e29282940778ebdec6c  testset/nodes.jsonl
+da2d13f518874b3488a89f8fabafcc893eed27fd07ad5f1c3689605da6ebf912  pairs/nodes.jsonl
+e8b2f8371ad6f60a441abd9879ed4cb7d63f5a7ecf65a9c80309dc3afd831aa7  realdev/nodes.jsonl
+6d80973c43fd014ca6fd880dc857cbdeec6121e1d7aef7ef3bb5f4811741be50  /tmp/claude-1000/-home-bogdan-Repo-hackatum26-masker/4bd904d2-d34a-4ec5-8ac5-cfbf221fa6d6/scratchpad/r1b/pii.onnx
+fd822c91fdb2c97b5de868cf2904c62d16de2eda218b4270aa0a2c032b25a9d9  /tmp/claude-1000/-home-bogdan-Repo-hackatum26-masker/c8dd62f7-4ebe-4fe8-be5b-73e071c76ece/scratchpad/final/frozen-preds/r0.jsonl
+1044a09a059732520ef9b6359c27e3129a94d1ac5129368260ae8331be8ed469  /tmp/claude-1000/-home-bogdan-Repo-hackatum26-masker/c8dd62f7-4ebe-4fe8-be5b-73e071c76ece/scratchpad/final/pairs-preds/r0.jsonl
+frozen_candidates: pii-encode-v3, 504 candidates in scored nodes (467 outside them or control labels)
+score_onnx: 504 candidates, score min 0.000 max 1.000, >= 0.5: 33
+frozen_candidates: pii-encode-v3, 608 candidates in scored nodes (23647 outside them or control labels)
+score_onnx: 608 candidates, score min 0.000 max 1.000, >= 0.5: 203
+frozen_candidates: pii-encode-v3, 444 candidates in scored nodes (206 outside them or control labels)
+score_onnx: 444 candidates, score min 0.000 max 1.000, >= 0.5: 16
+=== FROZEN floor
+test set: 308 nodes on 55 screens, 179 private values
+matched over-masking budget: 57 harmless words hidden (the floor's)
+floor (today) @ - leaks: DATE "09:41" (chat-list-a:7) [clock time]; DATE "08:15" (chat-list-a:12) [clock time]; NAME "Will Young" (chat-list-a:16); DATE "16:20" (chat-list-a:17) [clock time]; DATE "18:05" (chat-list-b:7) [clock time]; DATE "23:58" (chat-list-b:8) [clock time]; NAME "Grace Field" (chat-list-b:16); DATE "10:00" (chat-list-b:17) [clock time]; DATE "07:30" (chat-list-c:7) [clock time]; NAME "Mark Rich" (chat-list-c:11); DATE "15:30" (chat-list-c:13) [clock time]; DATE "18:05" (chat-thread-a:7) [clock time]; DATE "16:20" (chat-thread-a:11) [clock time]; DATE "23:58" (chat-thread-b:7) [clock time]; DATE "07:30" (chat-thread-b:12) [clock time]; DATE "15:30" (chat-thread-c:8) [clock time]; NAME "May Green" (bank-search:6); NAME "Sunny Day" (contact-list-b:23); SENSITIVE "HIV test" (sms-thread-b:23); DATE "16:20" (sms-list-a:28) [clock time]; SENSITIVE "couples therapy" (sms-list-a:28); NAME "Mrs Price" (note-a:8); DATE "16:20" (note-a:9) [clock time]; ADDRESS "Mannerheimintie 12 B 7, 00100 Helsinki" (note-a:15); DATE "13:38" (note-b:9) [clock time]; ID "AB 12 34 56 C" (note-c:15); SENSITIVE "parole officer" (note-c:15); DATE "02:08" (note-recipe:5) [clock time]; DATE "13:41" (gallery-photo-a:25) [clock time]; DATE "18:05" (gallery-photo-b:25) [clock time]
+system         threshold  values leaked  excl. clock times  free-text leaked  nodes leaked  word-names leaked  harmless hidden  rate
+floor (today)  -          30/179         11/160             11/79             28/150        6/26               57/584           9.8%
+=== FROZEN floor + R1b @0.6233 and R0 (candidate check on)
+test set: 308 nodes on 55 screens, 179 private values
+matched over-masking budget: 57 harmless words hidden (the floor's)
+system         threshold                         values leaked  excl. clock times  free-text leaked  nodes leaked  word-names leaked  harmless hidden  rate 
+floor (today)  -                                 30/179         11/160             11/79             28/150        6/26               57/584           9.8% 
+r1b alone      0.6233                            179/179        160/160            79/79             150/150       26/26              21/584           3.6% 
+r1b alone      0.00031218663207255304 (matched)  178/179        159/160            78/79             149/150       25/26              57/584           9.8% 
+floor + r1b    0.6233                            26/179         7/160              7/79              25/150        5/26               78/584           13.4%
+floor + r1b    none (matched)                    30/179         11/160             11/79             28/150        6/26               57/584           9.8% 
+test set: 308 nodes on 55 screens, 179 private values
+matched over-masking budget: 57 harmless words hidden (the floor's)
+system         threshold       values leaked  excl. clock times  free-text leaked  nodes leaked  word-names leaked  harmless hidden  rate 
+floor (today)  -               30/179         11/160             11/79             28/150        6/26               57/584           9.8% 
+r0 alone       0.5             177/179        158/160            77/79             149/150       24/26              28/584           4.8% 
+r0 alone       1 (matched)     177/179        158/160            77/79             149/150       24/26              28/584           4.8% 
+floor + r0     0.5             24/179         5/160              5/79              22/150        0/26               83/584           14.2%
+floor + r0     none (matched)  30/179         11/160             11/79             28/150        6/26               57/584           9.8% 
+=== FROZEN board at the floor's budget
+Fixed threshold 0.5; matched over-masking: at most 57 harmless words hidden.
+
+| System | Size | Mode | Operating point | Values leaked | Values leaked (excl. clock times) | Values leaked (free-text) | Common-word names leaked | Harmless words hidden |
+|---|---|---|---|---|---|---|---|---|
+| floor (today) | rules | rules only | - | 30/179 (16.8%) | 11/160 (6.9%) | 11/79 (13.9%) | 6/26 (23.1%) | 57/584 (9.8%) |
+| distilbert-ner-screen-cuda | 260.8 MB fp32 | alone | t = 0.5 | 134/179 (74.9%) | 115/160 (71.9%) | 34/79 (43.0%) | 7/26 (26.9%) | 45/584 (7.7%) |
+| distilbert-ner-screen-cuda | 260.8 MB fp32 | alone | matched, t = 0.273521 | 126/179 (70.4%) | 107/160 (66.9%) | 26/79 (32.9%) | 4/26 (15.4%) | 47/584 (8.0%) |
+| distilbert-ner-screen-cuda | 260.8 MB fp32 | floor + model | t = 0.5 | 28/179 (15.6%) | 9/160 (5.6%) | 9/79 (11.4%) | 4/26 (15.4%) | 94/584 (16.1%) |
+| distilbert-ner-screen-cuda | 260.8 MB fp32 | floor + model | matched, t = 0.983225 | 30/179 (16.8%) | 11/160 (6.9%) | 11/79 (13.9%) | 6/26 (23.1%) | 57/584 (9.8%) |
+| distilbert-ner-span-cuda | 260.8 MB fp32 | alone | t = 0.5 | 126/179 (70.4%) | 107/160 (66.9%) | 26/79 (32.9%) | 3/26 (11.5%) | 44/584 (7.5%) |
+| distilbert-ner-span-cuda | 260.8 MB fp32 | alone | matched, t = 0.360073 | 124/179 (69.3%) | 105/160 (65.6%) | 24/79 (30.4%) | 3/26 (11.5%) | 48/584 (8.2%) |
+| distilbert-ner-span-cuda | 260.8 MB fp32 | floor + model | t = 0.5 | 26/179 (14.5%) | 7/160 (4.4%) | 7/79 (8.9%) | 2/26 (7.7%) | 90/584 (15.4%) |
+| distilbert-ner-span-cuda | 260.8 MB fp32 | floor + model | matched, t = 0.998472 | 30/179 (16.8%) | 11/160 (6.9%) | 11/79 (13.9%) | 6/26 (23.1%) | 57/584 (9.8%) |
+| gliner-edge-label-cuda | 180.7 MB fp32 | alone | t = 0.5 | 119/179 (66.5%) | 102/160 (63.8%) | 44/79 (55.7%) | 18/26 (69.2%) | 31/584 (5.3%) |
+| gliner-edge-label-cuda | 180.7 MB fp32 | alone | matched, t = 0.40657269954681396 | 83/179 (46.4%) | 69/160 (43.1%) | 29/79 (36.7%) | 10/26 (38.5%) | 57/584 (9.8%) |
+| gliner-edge-label-cuda | 180.7 MB fp32 | floor + model | t = 0.5 | 23/179 (12.8%) | 6/160 (3.8%) | 6/79 (7.6%) | 3/26 (11.5%) | 70/584 (12.0%) |
+| gliner-edge-label-cuda | 180.7 MB fp32 | floor + model | matched, t = 0.6982593536376953 | 29/179 (16.2%) | 10/160 (6.3%) | 10/79 (12.7%) | 5/26 (19.2%) | 57/584 (9.8%) |
+| gliner-edge-screen-cuda | 180.7 MB fp32 | alone | t = 0.5 | 133/179 (74.3%) | 115/160 (71.9%) | 56/79 (70.9%) | 20/26 (76.9%) | 10/584 (1.7%) |
+| gliner-edge-screen-cuda | 180.7 MB fp32 | alone | matched, t = 0.348253 | 86/179 (48.0%) | 73/160 (45.6%) | 33/79 (41.8%) | 13/26 (50.0%) | 57/584 (9.8%) |
+| gliner-edge-screen-cuda | 180.7 MB fp32 | floor + model | t = 0.5 | 26/179 (14.5%) | 8/160 (5.0%) | 8/79 (10.1%) | 4/26 (15.4%) | 61/584 (10.4%) |
+| gliner-edge-screen-cuda | 180.7 MB fp32 | floor + model | matched, t = 0.627737 | 30/179 (16.8%) | 11/160 (6.9%) | 11/79 (13.9%) | 6/26 (23.1%) | 57/584 (9.8%) |
+| gliner-edge-span-cuda | 180.7 MB fp32 | alone | t = 0.5 | 134/179 (74.9%) | 115/160 (71.9%) | 54/79 (68.4%) | 21/26 (80.8%) | 38/584 (6.5%) |
+| gliner-edge-span-cuda | 180.7 MB fp32 | alone | matched, t = 0.423337 | 104/179 (58.1%) | 88/160 (55.0%) | 35/79 (44.3%) | 18/26 (69.2%) | 57/584 (9.8%) |
+| gliner-edge-span-cuda | 180.7 MB fp32 | floor + model | t = 0.5 | 27/179 (15.1%) | 8/160 (5.0%) | 8/79 (10.1%) | 5/26 (19.2%) | 77/584 (13.2%) |
+| gliner-edge-span-cuda | 180.7 MB fp32 | floor + model | matched, t = 0.742582 | 30/179 (16.8%) | 11/160 (6.9%) | 11/79 (13.9%) | 6/26 (23.1%) | 57/584 (9.8%) |
+| gliner-large-label-cuda | 1.76 GB fp32 | alone | t = 0.5 | 88/179 (49.2%) | 69/160 (43.1%) | 19/79 (24.1%) | 9/26 (34.6%) | 16/584 (2.7%) |
+| gliner-large-label-cuda | 1.76 GB fp32 | alone | matched, t = 0.05300305783748627 | 72/179 (40.2%) | 53/160 (33.1%) | 5/79 (6.3%) | 1/26 (3.8%) | 57/584 (9.8%) |
+| gliner-large-label-cuda | 1.76 GB fp32 | floor + model | t = 0.5 | 26/179 (14.5%) | 7/160 (4.4%) | 7/79 (8.9%) | 3/26 (11.5%) | 67/584 (11.5%) |
+| gliner-large-label-cuda | 1.76 GB fp32 | floor + model | matched, t = 0.9308153986930847 | 26/179 (14.5%) | 7/160 (4.4%) | 7/79 (8.9%) | 3/26 (11.5%) | 57/584 (9.8%) |
+| gliner-large-screen-cuda | 1.76 GB fp32 | alone | t = 0.5 | 88/179 (49.2%) | 69/160 (43.1%) | 19/79 (24.1%) | 9/26 (34.6%) | 10/584 (1.7%) |
+| gliner-large-screen-cuda | 1.76 GB fp32 | alone | matched, t = 0.05211 | 69/179 (38.5%) | 50/160 (31.3%) | 4/79 (5.1%) | 0/26 (0.0%) | 39/584 (6.7%) |
+| gliner-large-screen-cuda | 1.76 GB fp32 | floor + model | t = 0.5 | 26/179 (14.5%) | 7/160 (4.4%) | 7/79 (8.9%) | 3/26 (11.5%) | 61/584 (10.4%) |
+| gliner-large-screen-cuda | 1.76 GB fp32 | floor + model | matched, t = 0.818713 | 28/179 (15.6%) | 9/160 (5.6%) | 9/79 (11.4%) | 5/26 (19.2%) | 57/584 (9.8%) |
+| gliner-large-span-cuda | 1.76 GB fp32 | alone | t = 0.5 | 81/179 (45.3%) | 62/160 (38.8%) | 10/79 (12.7%) | 3/26 (11.5%) | 17/584 (2.9%) |
+| gliner-large-span-cuda | 1.76 GB fp32 | alone | matched, t = 0.073388 | 66/179 (36.9%) | 47/160 (29.4%) | 4/79 (5.1%) | 0/26 (0.0%) | 57/584 (9.8%) |
+| gliner-large-span-cuda | 1.76 GB fp32 | floor + model | t = 0.5 | 23/179 (12.8%) | 4/160 (2.5%) | 4/79 (5.1%) | 0/26 (0.0%) | 65/584 (11.1%) |
+| gliner-large-span-cuda | 1.76 GB fp32 | floor + model | matched, t = 0.968643 | 26/179 (14.5%) | 7/160 (4.4%) | 7/79 (8.9%) | 3/26 (11.5%) | 57/584 (9.8%) |
+| gliner2-label-cuda | 1.23 GB fp32 | alone | t = 0.5 | 78/179 (43.6%) | 60/160 (37.5%) | 11/79 (13.9%) | 5/26 (19.2%) | 28/584 (4.8%) |
+| gliner2-label-cuda | 1.23 GB fp32 | alone | matched, t = 0.16130304336547852 | 70/179 (39.1%) | 53/160 (33.1%) | 6/79 (7.6%) | 1/26 (3.8%) | 57/584 (9.8%) |
+| gliner2-label-cuda | 1.23 GB fp32 | floor + model | t = 0.5 | 22/179 (12.3%) | 4/160 (2.5%) | 4/79 (5.1%) | 2/26 (7.7%) | 72/584 (12.3%) |
+| gliner2-label-cuda | 1.23 GB fp32 | floor + model | matched, t = 0.9486554265022278 | 24/179 (13.4%) | 5/160 (3.1%) | 5/79 (6.3%) | 2/26 (7.7%) | 57/584 (9.8%) |
+| gliner2-screen-cuda | 1.23 GB fp32 | alone | t = 0.5 | 81/179 (45.3%) | 62/160 (38.8%) | 14/79 (17.7%) | 6/26 (23.1%) | 18/584 (3.1%) |
+| gliner2-screen-cuda | 1.23 GB fp32 | alone | matched, t = 0.073008 | 68/179 (38.0%) | 50/160 (31.3%) | 5/79 (6.3%) | 2/26 (7.7%) | 56/584 (9.6%) |
+| gliner2-screen-cuda | 1.23 GB fp32 | floor + model | t = 0.5 | 22/179 (12.3%) | 3/160 (1.9%) | 3/79 (3.8%) | 1/26 (3.8%) | 69/584 (11.8%) |
+| gliner2-screen-cuda | 1.23 GB fp32 | floor + model | matched, t = 0.946614 | 26/179 (14.5%) | 7/160 (4.4%) | 7/79 (8.9%) | 5/26 (19.2%) | 57/584 (9.8%) |
+| gliner2-span-cuda | 1.23 GB fp32 | alone | t = 0.5 | 75/179 (41.9%) | 56/160 (35.0%) | 9/79 (11.4%) | 2/26 (7.7%) | 32/584 (5.5%) |
+| gliner2-span-cuda | 1.23 GB fp32 | alone | matched, t = 0.180811 | 70/179 (39.1%) | 52/160 (32.5%) | 7/79 (8.9%) | 2/26 (7.7%) | 57/584 (9.8%) |
+| gliner2-span-cuda | 1.23 GB fp32 | floor + model | t = 0.5 | 22/179 (12.3%) | 3/160 (1.9%) | 3/79 (3.8%) | 1/26 (3.8%) | 81/584 (13.9%) |
+| gliner2-span-cuda | 1.23 GB fp32 | floor + model | matched, t = 0.996345 | 29/179 (16.2%) | 10/160 (6.3%) | 10/79 (12.7%) | 6/26 (23.1%) | 57/584 (9.8%) |
+| llm-judge-label-cuda | 16.38 GB bf16 | alone | t = 0.5 | 47/179 (26.3%) | 35/160 (21.9%) | 21/79 (26.6%) | 7/26 (26.9%) | 193/584 (33.0%) |
+| llm-judge-label-cuda | 16.38 GB bf16 | alone | matched, t = 0.9999724668474834 | 146/179 (81.6%) | 127/160 (79.4%) | 63/79 (79.7%) | 24/26 (92.3%) | 57/584 (9.8%) |
+| llm-judge-label-cuda | 16.38 GB bf16 | floor + model | t = 0.5 | 14/179 (7.8%) | 2/160 (1.3%) | 2/79 (2.5%) | 1/26 (3.8%) | 239/584 (40.9%) |
+| llm-judge-label-cuda | 16.38 GB bf16 | floor + model | matched, t = 0.9999999961493482 | 30/179 (16.8%) | 11/160 (6.9%) | 11/79 (13.9%) | 6/26 (23.1%) | 57/584 (9.8%) |
+| llm-judge-screen-cuda | 16.38 GB bf16 | alone | t = 0.5 | 29/179 (16.2%) | 16/160 (10.0%) | 9/79 (11.4%) | 1/26 (3.8%) | 177/584 (30.3%) |
+| llm-judge-screen-cuda | 16.38 GB bf16 | alone | matched, t = 0.9999938562254249 | 102/179 (57.0%) | 83/160 (51.9%) | 30/79 (38.0%) | 11/26 (42.3%) | 57/584 (9.8%) |
+| llm-judge-screen-cuda | 16.38 GB bf16 | floor + model | t = 0.5 | 13/179 (7.3%) | 0/160 (0.0%) | 0/79 (0.0%) | 0/26 (0.0%) | 221/584 (37.8%) |
+| llm-judge-screen-cuda | 16.38 GB bf16 | floor + model | matched, t = 0.9999999995941731 | 30/179 (16.8%) | 11/160 (6.9%) | 11/79 (13.9%) | 6/26 (23.1%) | 57/584 (9.8%) |
+| llm-judge-span-cuda | 16.38 GB bf16 | alone | t = 0.5 | 29/179 (16.2%) | 20/160 (12.5%) | 10/79 (12.7%) | 4/26 (15.4%) | 194/584 (33.2%) |
+| llm-judge-span-cuda | 16.38 GB bf16 | alone | matched, t = 0.9999996072144852 | 120/179 (67.0%) | 101/160 (63.1%) | 46/79 (58.2%) | 17/26 (65.4%) | 57/584 (9.8%) |
+| llm-judge-span-cuda | 16.38 GB bf16 | floor + model | t = 0.5 | 10/179 (5.6%) | 1/160 (0.6%) | 1/79 (1.3%) | 1/26 (3.8%) | 244/584 (41.8%) |
+| llm-judge-span-cuda | 16.38 GB bf16 | floor + model | matched, t = 0.9999999987498502 | 30/179 (16.8%) | 11/160 (6.9%) | 11/79 (13.9%) | 6/26 (23.1%) | 57/584 (9.8%) |
+| newmean-large-screen-cuda | 20.7 MB q4 onnx | alone | t = 0.5 | 89/179 (49.7%) | 70/160 (43.8%) | 22/79 (27.8%) | 11/26 (42.3%) | 10/584 (1.7%) |
+| newmean-large-screen-cuda | 20.7 MB q4 onnx | alone | matched, t = 0.007648 | 75/179 (41.9%) | 56/160 (35.0%) | 10/79 (12.7%) | 4/26 (15.4%) | 57/584 (9.8%) |
+| newmean-large-screen-cuda | 20.7 MB q4 onnx | floor + model | t = 0.5 | 26/179 (14.5%) | 7/160 (4.4%) | 7/79 (8.9%) | 4/26 (15.4%) | 67/584 (11.5%) |
+| newmean-large-screen-cuda | 20.7 MB q4 onnx | floor + model | matched, t = 0.999964 | 30/179 (16.8%) | 11/160 (6.9%) | 11/79 (13.9%) | 6/26 (23.1%) | 57/584 (9.8%) |
+| newmean-large-span-cuda | 20.7 MB q4 onnx | alone | t = 0.5 | 74/179 (41.3%) | 55/160 (34.4%) | 13/79 (16.5%) | 4/26 (15.4%) | 21/584 (3.6%) |
+| newmean-large-span-cuda | 20.7 MB q4 onnx | alone | matched, t = 0.042009 | 66/179 (36.9%) | 47/160 (29.4%) | 11/79 (13.9%) | 3/26 (11.5%) | 57/584 (9.8%) |
+| newmean-large-span-cuda | 20.7 MB q4 onnx | floor + model | t = 0.5 | 23/179 (12.8%) | 4/160 (2.5%) | 4/79 (5.1%) | 1/26 (3.8%) | 75/584 (12.8%) |
+| newmean-large-span-cuda | 20.7 MB q4 onnx | floor + model | matched, t = 0.999967 | 29/179 (16.2%) | 10/160 (6.3%) | 10/79 (12.7%) | 6/26 (23.1%) | 57/584 (9.8%) |
+| newmean-nano-screen-cuda | 2.6 MB q4 onnx | alone | t = 0.5 | 86/179 (48.0%) | 68/160 (42.5%) | 23/79 (29.1%) | 9/26 (34.6%) | 29/584 (5.0%) |
+| newmean-nano-screen-cuda | 2.6 MB q4 onnx | alone | matched, t = 0.081701 | 77/179 (43.0%) | 59/160 (36.9%) | 16/79 (20.3%) | 7/26 (26.9%) | 57/584 (9.8%) |
+| newmean-nano-screen-cuda | 2.6 MB q4 onnx | floor + model | t = 0.5 | 25/179 (14.0%) | 7/160 (4.4%) | 7/79 (8.9%) | 4/26 (15.4%) | 81/584 (13.9%) |
+| newmean-nano-screen-cuda | 2.6 MB q4 onnx | floor + model | matched, t = 0.999965 | 30/179 (16.8%) | 11/160 (6.9%) | 11/79 (13.9%) | 6/26 (23.1%) | 57/584 (9.8%) |
+| newmean-nano-span-cuda | 2.6 MB q4 onnx | alone | t = 0.5 | 60/179 (33.5%) | 43/160 (26.9%) | 14/79 (17.7%) | 5/26 (19.2%) | 39/584 (6.7%) |
+| newmean-nano-span-cuda | 2.6 MB q4 onnx | alone | matched, t = 0.254687 | 55/179 (30.7%) | 39/160 (24.4%) | 11/79 (13.9%) | 3/26 (11.5%) | 57/584 (9.8%) |
+| newmean-nano-span-cuda | 2.6 MB q4 onnx | floor + model | t = 0.5 | 23/179 (12.8%) | 6/160 (3.8%) | 6/79 (7.6%) | 3/26 (11.5%) | 90/584 (15.4%) |
+| newmean-nano-span-cuda | 2.6 MB q4 onnx | floor + model | matched, t = 0.999996 | 30/179 (16.8%) | 11/160 (6.9%) | 11/79 (13.9%) | 6/26 (23.1%) | 57/584 (9.8%) |
+| presidio-screen-cuda | 445.1 MB (spaCy lg) | alone | t = 0.5 | 112/179 (62.6%) | 96/160 (60.0%) | 38/79 (48.1%) | 9/26 (34.6%) | 28/584 (4.8%) |
+| presidio-screen-cuda | 445.1 MB (spaCy lg) | alone | matched, t = 0.01 | 104/179 (58.1%) | 88/160 (55.0%) | 38/79 (48.1%) | 9/26 (34.6%) | 29/584 (5.0%) |
+| presidio-screen-cuda | 445.1 MB (spaCy lg) | floor + model | t = 0.5 | 23/179 (12.8%) | 7/160 (4.4%) | 7/79 (8.9%) | 2/26 (7.7%) | 80/584 (13.7%) |
+| presidio-screen-cuda | 445.1 MB (spaCy lg) | floor + model | matched, t = 1 | 30/179 (16.8%) | 11/160 (6.9%) | 11/79 (13.9%) | 6/26 (23.1%) | 57/584 (9.8%) |
+| presidio-span-cuda | 445.1 MB (spaCy lg) | alone | t = 0.5 | 105/179 (58.7%) | 91/160 (56.9%) | 36/79 (45.6%) | 9/26 (34.6%) | 33/584 (5.7%) |
+| presidio-span-cuda | 445.1 MB (spaCy lg) | alone | matched, t = 0.01 | 94/179 (52.5%) | 80/160 (50.0%) | 36/79 (45.6%) | 9/26 (34.6%) | 34/584 (5.8%) |
+| presidio-span-cuda | 445.1 MB (spaCy lg) | floor + model | t = 0.5 | 21/179 (11.7%) | 7/160 (4.4%) | 7/79 (8.9%) | 2/26 (7.7%) | 79/584 (13.5%) |
+| presidio-span-cuda | 445.1 MB (spaCy lg) | floor + model | matched, t = 1 | 30/179 (16.8%) | 11/160 (6.9%) | 11/79 (13.9%) | 6/26 (23.1%) | 57/584 (9.8%) |
+| privacyguard-screen-cuda | 0.3 MB lexicons | alone | t = 0.5 | 140/179 (78.2%) | 121/160 (75.6%) | 68/79 (86.1%) | 24/26 (92.3%) | 14/584 (2.4%) |
+| privacyguard-screen-cuda | 0.3 MB lexicons | alone | matched, t = 0.333333 | 137/179 (76.5%) | 118/160 (73.8%) | 65/79 (82.3%) | 22/26 (84.6%) | 14/584 (2.4%) |
+| privacyguard-screen-cuda | 0.3 MB lexicons | floor + model | t = 0.5 | 30/179 (16.8%) | 11/160 (6.9%) | 11/79 (13.9%) | 6/26 (23.1%) | 70/584 (12.0%) |
+| privacyguard-screen-cuda | 0.3 MB lexicons | floor + model | matched, none | 30/179 (16.8%) | 11/160 (6.9%) | 11/79 (13.9%) | 6/26 (23.1%) | 57/584 (9.8%) |
+| privacyguard-span-cuda | 0.3 MB lexicons | alone | t = 0.5 | 146/179 (81.6%) | 127/160 (79.4%) | 70/79 (88.6%) | 26/26 (100.0%) | 9/584 (1.5%) |
+| privacyguard-span-cuda | 0.3 MB lexicons | alone | matched, t = 0.333333 | 142/179 (79.3%) | 123/160 (76.9%) | 66/79 (83.5%) | 23/26 (88.5%) | 11/584 (1.9%) |
+| privacyguard-span-cuda | 0.3 MB lexicons | floor + model | t = 0.5 | 30/179 (16.8%) | 11/160 (6.9%) | 11/79 (13.9%) | 6/26 (23.1%) | 65/584 (11.1%) |
+| privacyguard-span-cuda | 0.3 MB lexicons | floor + model | matched, none | 30/179 (16.8%) | 11/160 (6.9%) | 11/79 (13.9%) | 6/26 (23.1%) | 57/584 (9.8%) |
+| r0 | rules (0 MB) | alone | t = 0.5 | 177/179 (98.9%) | 158/160 (98.8%) | 77/79 (97.5%) | 24/26 (92.3%) | 28/584 (4.8%) |
+| r0 | rules (0 MB) | alone | matched, t = 1 | 177/179 (98.9%) | 158/160 (98.8%) | 77/79 (97.5%) | 24/26 (92.3%) | 28/584 (4.8%) |
+| r0 | rules (0 MB) | floor + model | t = 0.5 | 24/179 (13.4%) | 5/160 (3.1%) | 5/79 (6.3%) | 0/26 (0.0%) | 83/584 (14.2%) |
+| r0 | rules (0 MB) | floor + model | matched, none | 30/179 (16.8%) | 11/160 (6.9%) | 11/79 (13.9%) | 6/26 (23.1%) | 57/584 (9.8%) |
+| r1b | 7.4 MB fp32 | alone | t = 0.5 | 179/179 (100.0%) | 160/160 (100.0%) | 79/79 (100.0%) | 26/26 (100.0%) | 22/584 (3.8%) |
+| r1b | 7.4 MB fp32 | alone | matched, t = 0.00031218663207255304 | 178/179 (99.4%) | 159/160 (99.4%) | 78/79 (98.7%) | 25/26 (96.2%) | 57/584 (9.8%) |
+| r1b | 7.4 MB fp32 | floor + model | t = 0.5 | 25/179 (14.0%) | 6/160 (3.8%) | 6/79 (7.6%) | 4/26 (15.4%) | 79/584 (13.5%) |
+| r1b | 7.4 MB fp32 | floor + model | matched, none | 30/179 (16.8%) | 11/160 (6.9%) | 11/79 (13.9%) | 6/26 (23.1%) | 57/584 (9.8%) |
+| spacy-trf-screen-cuda | 500.7 MB | alone | t = 0.5 | 89/179 (49.7%) | 81/160 (50.6%) | 34/79 (43.0%) | 8/26 (30.8%) | 47/584 (8.0%) |
+| spacy-trf-screen-cuda | 500.7 MB | alone | matched, t = 1 | 89/179 (49.7%) | 81/160 (50.6%) | 34/79 (43.0%) | 8/26 (30.8%) | 47/584 (8.0%) |
+| spacy-trf-screen-cuda | 500.7 MB | floor + model | t = 0.5 | 16/179 (8.9%) | 8/160 (5.0%) | 8/79 (10.1%) | 3/26 (11.5%) | 87/584 (14.9%) |
+| spacy-trf-screen-cuda | 500.7 MB | floor + model | matched, none | 30/179 (16.8%) | 11/160 (6.9%) | 11/79 (13.9%) | 6/26 (23.1%) | 57/584 (9.8%) |
+| spacy-trf-span-cuda | 500.7 MB | alone | t = 0.5 | 54/179 (30.2%) | 54/160 (33.8%) | 16/79 (20.3%) | 2/26 (7.7%) | 49/584 (8.4%) |
+| spacy-trf-span-cuda | 500.7 MB | alone | matched, t = 1 | 54/179 (30.2%) | 54/160 (33.8%) | 16/79 (20.3%) | 2/26 (7.7%) | 49/584 (8.4%) |
+| spacy-trf-span-cuda | 500.7 MB | floor + model | t = 0.5 | 5/179 (2.8%) | 5/160 (3.1%) | 5/79 (6.3%) | 2/26 (7.7%) | 88/584 (15.1%) |
+| spacy-trf-span-cuda | 500.7 MB | floor + model | matched, none | 30/179 (16.8%) | 11/160 (6.9%) | 11/79 (13.9%) | 6/26 (23.1%) | 57/584 (9.8%) |
+=== FROZEN board at 78 (the bar's budget at a6ca133)
+Fixed threshold 0.5; matched over-masking: at most 78 harmless words hidden.
+
+| System | Size | Mode | Operating point | Values leaked | Values leaked (excl. clock times) | Common-word names leaked | Harmless words hidden |
+|---|---|---|---|---|---|---|---|
+| floor (today) | rules | rules only | - | 30/179 (16.8%) | 11/160 (6.9%) | 6/26 (23.1%) | 57/584 (9.8%) |
+| distilbert-ner-screen-cuda | 260.8 MB fp32 | alone | t = 0.5 | 134/179 (74.9%) | 115/160 (71.9%) | 7/26 (26.9%) | 45/584 (7.7%) |
+| distilbert-ner-screen-cuda | 260.8 MB fp32 | alone | matched, t = 0.273521 | 126/179 (70.4%) | 107/160 (66.9%) | 4/26 (15.4%) | 47/584 (8.0%) |
+| distilbert-ner-screen-cuda | 260.8 MB fp32 | floor + model | t = 0.5 | 28/179 (15.6%) | 9/160 (5.6%) | 4/26 (15.4%) | 94/584 (16.1%) |
+| distilbert-ner-screen-cuda | 260.8 MB fp32 | floor + model | matched, t = 0.77109 | 29/179 (16.2%) | 10/160 (6.3%) | 5/26 (19.2%) | 78/584 (13.4%) |
+| distilbert-ner-span-cuda | 260.8 MB fp32 | alone | t = 0.5 | 126/179 (70.4%) | 107/160 (66.9%) | 3/26 (11.5%) | 44/584 (7.5%) |
+| distilbert-ner-span-cuda | 260.8 MB fp32 | alone | matched, t = 0.360073 | 124/179 (69.3%) | 105/160 (65.6%) | 3/26 (11.5%) | 48/584 (8.2%) |
+| distilbert-ner-span-cuda | 260.8 MB fp32 | floor + model | t = 0.5 | 26/179 (14.5%) | 7/160 (4.4%) | 2/26 (7.7%) | 90/584 (15.4%) |
+| distilbert-ner-span-cuda | 260.8 MB fp32 | floor + model | matched, t = 0.905026 | 27/179 (15.1%) | 8/160 (5.0%) | 3/26 (11.5%) | 78/584 (13.4%) |
+| gliner-edge-label-cuda | 180.7 MB fp32 | alone | t = 0.5 | 119/179 (66.5%) | 102/160 (63.8%) | 18/26 (69.2%) | 31/584 (5.3%) |
+| gliner-edge-label-cuda | 180.7 MB fp32 | alone | matched, t = 0.35145333409309387 | 62/179 (34.6%) | 51/160 (31.9%) | 10/26 (38.5%) | 78/584 (13.4%) |
+| gliner-edge-label-cuda | 180.7 MB fp32 | floor + model | t = 0.5 | 23/179 (12.8%) | 6/160 (3.8%) | 3/26 (11.5%) | 70/584 (12.0%) |
+| gliner-edge-label-cuda | 180.7 MB fp32 | floor + model | matched, t = 0.43444401025772095 | 20/179 (11.2%) | 6/160 (3.8%) | 3/26 (11.5%) | 78/584 (13.4%) |
+| gliner-edge-screen-cuda | 180.7 MB fp32 | alone | t = 0.5 | 133/179 (74.3%) | 115/160 (71.9%) | 20/26 (76.9%) | 10/584 (1.7%) |
+| gliner-edge-screen-cuda | 180.7 MB fp32 | alone | matched, t = 0.307306 | 78/179 (43.6%) | 65/160 (40.6%) | 13/26 (50.0%) | 78/584 (13.4%) |
+| gliner-edge-screen-cuda | 180.7 MB fp32 | floor + model | t = 0.5 | 26/179 (14.5%) | 8/160 (5.0%) | 4/26 (15.4%) | 61/584 (10.4%) |
+| gliner-edge-screen-cuda | 180.7 MB fp32 | floor + model | matched, t = 0.394153 | 22/179 (12.3%) | 7/160 (4.4%) | 4/26 (15.4%) | 78/584 (13.4%) |
+| gliner-edge-span-cuda | 180.7 MB fp32 | alone | t = 0.5 | 134/179 (74.9%) | 115/160 (71.9%) | 21/26 (80.8%) | 38/584 (6.5%) |
+| gliner-edge-span-cuda | 180.7 MB fp32 | alone | matched, t = 0.366492 | 85/179 (47.5%) | 72/160 (45.0%) | 16/26 (61.5%) | 78/584 (13.4%) |
+| gliner-edge-span-cuda | 180.7 MB fp32 | floor + model | t = 0.5 | 27/179 (15.1%) | 8/160 (5.0%) | 5/26 (19.2%) | 77/584 (13.2%) |
+| gliner-edge-span-cuda | 180.7 MB fp32 | floor + model | matched, t = 0.505045 | 27/179 (15.1%) | 8/160 (5.0%) | 5/26 (19.2%) | 77/584 (13.2%) |
+| gliner-large-label-cuda | 1.76 GB fp32 | alone | t = 0.5 | 88/179 (49.2%) | 69/160 (43.1%) | 9/26 (34.6%) | 16/584 (2.7%) |
+| gliner-large-label-cuda | 1.76 GB fp32 | alone | matched, t = 0.05224180966615677 | 72/179 (40.2%) | 53/160 (33.1%) | 1/26 (3.8%) | 58/584 (9.9%) |
+| gliner-large-label-cuda | 1.76 GB fp32 | floor + model | t = 0.5 | 26/179 (14.5%) | 7/160 (4.4%) | 3/26 (11.5%) | 67/584 (11.5%) |
+| gliner-large-label-cuda | 1.76 GB fp32 | floor + model | matched, t = 0.18542097508907318 | 23/179 (12.8%) | 4/160 (2.5%) | 1/26 (3.8%) | 77/584 (13.2%) |
+| gliner-large-screen-cuda | 1.76 GB fp32 | alone | t = 0.5 | 88/179 (49.2%) | 69/160 (43.1%) | 9/26 (34.6%) | 10/584 (1.7%) |
+| gliner-large-screen-cuda | 1.76 GB fp32 | alone | matched, t = 0.05211 | 69/179 (38.5%) | 50/160 (31.3%) | 0/26 (0.0%) | 39/584 (6.7%) |
+| gliner-large-screen-cuda | 1.76 GB fp32 | floor + model | t = 0.5 | 26/179 (14.5%) | 7/160 (4.4%) | 3/26 (11.5%) | 61/584 (10.4%) |
+| gliner-large-screen-cuda | 1.76 GB fp32 | floor + model | matched, t = 0.081907 | 22/179 (12.3%) | 3/160 (1.9%) | 0/26 (0.0%) | 78/584 (13.4%) |
+| gliner-large-span-cuda | 1.76 GB fp32 | alone | t = 0.5 | 81/179 (45.3%) | 62/160 (38.8%) | 3/26 (11.5%) | 17/584 (2.9%) |
+| gliner-large-span-cuda | 1.76 GB fp32 | alone | matched, t = 0.059023 | 65/179 (36.3%) | 46/160 (28.8%) | 0/26 (0.0%) | 78/584 (13.4%) |
+| gliner-large-span-cuda | 1.76 GB fp32 | floor + model | t = 0.5 | 23/179 (12.8%) | 4/160 (2.5%) | 0/26 (0.0%) | 65/584 (11.1%) |
+| gliner-large-span-cuda | 1.76 GB fp32 | floor + model | matched, t = 0.238057 | 22/179 (12.3%) | 3/160 (1.9%) | 0/26 (0.0%) | 78/584 (13.4%) |
+| gliner2-label-cuda | 1.23 GB fp32 | alone | t = 0.5 | 78/179 (43.6%) | 60/160 (37.5%) | 5/26 (19.2%) | 28/584 (4.8%) |
+| gliner2-label-cuda | 1.23 GB fp32 | alone | matched, t = 0.07974914461374283 | 64/179 (35.8%) | 49/160 (30.6%) | 1/26 (3.8%) | 78/584 (13.4%) |
+| gliner2-label-cuda | 1.23 GB fp32 | floor + model | t = 0.5 | 22/179 (12.3%) | 4/160 (2.5%) | 2/26 (7.7%) | 72/584 (12.3%) |
+| gliner2-label-cuda | 1.23 GB fp32 | floor + model | matched, t = 0.433828741312027 | 20/179 (11.2%) | 3/160 (1.9%) | 1/26 (3.8%) | 78/584 (13.4%) |
+| gliner2-screen-cuda | 1.23 GB fp32 | alone | t = 0.5 | 81/179 (45.3%) | 62/160 (38.8%) | 6/26 (23.1%) | 18/584 (3.1%) |
+| gliner2-screen-cuda | 1.23 GB fp32 | alone | matched, t = 0.050422 | 67/179 (37.4%) | 49/160 (30.6%) | 2/26 (7.7%) | 74/584 (12.7%) |
+| gliner2-screen-cuda | 1.23 GB fp32 | floor + model | t = 0.5 | 22/179 (12.3%) | 3/160 (1.9%) | 1/26 (3.8%) | 69/584 (11.8%) |
+| gliner2-screen-cuda | 1.23 GB fp32 | floor + model | matched, t = 0.203958 | 22/179 (12.3%) | 3/160 (1.9%) | 1/26 (3.8%) | 78/584 (13.4%) |
+| gliner2-span-cuda | 1.23 GB fp32 | alone | t = 0.5 | 75/179 (41.9%) | 56/160 (35.0%) | 2/26 (7.7%) | 32/584 (5.5%) |
+| gliner2-span-cuda | 1.23 GB fp32 | alone | matched, t = 0.091353 | 63/179 (35.2%) | 47/160 (29.4%) | 2/26 (7.7%) | 77/584 (13.2%) |
+| gliner2-span-cuda | 1.23 GB fp32 | floor + model | t = 0.5 | 22/179 (12.3%) | 3/160 (1.9%) | 1/26 (3.8%) | 81/584 (13.9%) |
+| gliner2-span-cuda | 1.23 GB fp32 | floor + model | matched, t = 0.60441 | 22/179 (12.3%) | 3/160 (1.9%) | 1/26 (3.8%) | 78/584 (13.4%) |
+| llm-judge-label-cuda | 16.38 GB bf16 | alone | t = 0.5 | 47/179 (26.3%) | 35/160 (21.9%) | 7/26 (26.9%) | 193/584 (33.0%) |
+| llm-judge-label-cuda | 16.38 GB bf16 | alone | matched, t = 0.9999251560743193 | 126/179 (70.4%) | 107/160 (66.9%) | 21/26 (80.8%) | 78/584 (13.4%) |
+| llm-judge-label-cuda | 16.38 GB bf16 | floor + model | t = 0.5 | 14/179 (7.8%) | 2/160 (1.3%) | 1/26 (3.8%) | 239/584 (40.9%) |
+| llm-judge-label-cuda | 16.38 GB bf16 | floor + model | matched, t = 0.9999977399872029 | 30/179 (16.8%) | 11/160 (6.9%) | 6/26 (23.1%) | 78/584 (13.4%) |
+| llm-judge-screen-cuda | 16.38 GB bf16 | alone | t = 0.5 | 29/179 (16.2%) | 16/160 (10.0%) | 1/26 (3.8%) | 177/584 (30.3%) |
+| llm-judge-screen-cuda | 16.38 GB bf16 | alone | matched, t = 0.9999546037323276 | 92/179 (51.4%) | 73/160 (45.6%) | 9/26 (34.6%) | 78/584 (13.4%) |
+| llm-judge-screen-cuda | 16.38 GB bf16 | floor + model | t = 0.5 | 13/179 (7.3%) | 0/160 (0.0%) | 0/26 (0.0%) | 221/584 (37.8%) |
+| llm-judge-screen-cuda | 16.38 GB bf16 | floor + model | matched, t = 0.999999855502766 | 29/179 (16.2%) | 10/160 (6.3%) | 5/26 (19.2%) | 78/584 (13.4%) |
+| llm-judge-span-cuda | 16.38 GB bf16 | alone | t = 0.5 | 29/179 (16.2%) | 20/160 (12.5%) | 4/26 (15.4%) | 194/584 (33.2%) |
+| llm-judge-span-cuda | 16.38 GB bf16 | alone | matched, t = 0.999998629044425 | 107/179 (59.8%) | 88/160 (55.0%) | 15/26 (57.7%) | 78/584 (13.4%) |
+| llm-judge-span-cuda | 16.38 GB bf16 | floor + model | t = 0.5 | 10/179 (5.6%) | 1/160 (0.6%) | 1/26 (3.8%) | 244/584 (41.8%) |
+| llm-judge-span-cuda | 16.38 GB bf16 | floor + model | matched, t = 0.9999999748902055 | 30/179 (16.8%) | 11/160 (6.9%) | 6/26 (23.1%) | 76/584 (13.0%) |
+| newmean-large-screen-cuda | 20.7 MB q4 onnx | alone | t = 0.5 | 89/179 (49.7%) | 70/160 (43.8%) | 11/26 (42.3%) | 10/584 (1.7%) |
+| newmean-large-screen-cuda | 20.7 MB q4 onnx | alone | matched, t = 0.003831 | 71/179 (39.7%) | 52/160 (32.5%) | 3/26 (11.5%) | 78/584 (13.4%) |
+| newmean-large-screen-cuda | 20.7 MB q4 onnx | floor + model | t = 0.5 | 26/179 (14.5%) | 7/160 (4.4%) | 4/26 (15.4%) | 67/584 (11.5%) |
+| newmean-large-screen-cuda | 20.7 MB q4 onnx | floor + model | matched, t = 0.048525 | 25/179 (14.0%) | 6/160 (3.8%) | 3/26 (11.5%) | 78/584 (13.4%) |
+| newmean-large-span-cuda | 20.7 MB q4 onnx | alone | t = 0.5 | 74/179 (41.3%) | 55/160 (34.4%) | 4/26 (15.4%) | 21/584 (3.6%) |
+| newmean-large-span-cuda | 20.7 MB q4 onnx | alone | matched, t = 0.019305 | 63/179 (35.2%) | 44/160 (27.5%) | 3/26 (11.5%) | 78/584 (13.4%) |
+| newmean-large-span-cuda | 20.7 MB q4 onnx | floor + model | t = 0.5 | 23/179 (12.8%) | 4/160 (2.5%) | 1/26 (3.8%) | 75/584 (12.8%) |
+| newmean-large-span-cuda | 20.7 MB q4 onnx | floor + model | matched, t = 0.459769 | 23/179 (12.8%) | 4/160 (2.5%) | 1/26 (3.8%) | 77/584 (13.2%) |
+| newmean-nano-screen-cuda | 2.6 MB q4 onnx | alone | t = 0.5 | 86/179 (48.0%) | 68/160 (42.5%) | 9/26 (34.6%) | 29/584 (5.0%) |
+| newmean-nano-screen-cuda | 2.6 MB q4 onnx | alone | matched, t = 0.032776 | 69/179 (38.5%) | 52/160 (32.5%) | 5/26 (19.2%) | 78/584 (13.4%) |
+| newmean-nano-screen-cuda | 2.6 MB q4 onnx | floor + model | t = 0.5 | 25/179 (14.0%) | 7/160 (4.4%) | 4/26 (15.4%) | 81/584 (13.9%) |
+| newmean-nano-screen-cuda | 2.6 MB q4 onnx | floor + model | matched, t = 0.680756 | 26/179 (14.5%) | 7/160 (4.4%) | 4/26 (15.4%) | 78/584 (13.4%) |
+| newmean-nano-span-cuda | 2.6 MB q4 onnx | alone | t = 0.5 | 60/179 (33.5%) | 43/160 (26.9%) | 5/26 (19.2%) | 39/584 (6.7%) |
+| newmean-nano-span-cuda | 2.6 MB q4 onnx | alone | matched, t = 0.099553 | 52/179 (29.1%) | 37/160 (23.1%) | 3/26 (11.5%) | 78/584 (13.4%) |
+| newmean-nano-span-cuda | 2.6 MB q4 onnx | floor + model | t = 0.5 | 23/179 (12.8%) | 6/160 (3.8%) | 3/26 (11.5%) | 90/584 (15.4%) |
+| newmean-nano-span-cuda | 2.6 MB q4 onnx | floor + model | matched, t = 0.929259 | 25/179 (14.0%) | 6/160 (3.8%) | 3/26 (11.5%) | 78/584 (13.4%) |
+| presidio-screen-cuda | 445.1 MB (spaCy lg) | alone | t = 0.5 | 112/179 (62.6%) | 96/160 (60.0%) | 9/26 (34.6%) | 28/584 (4.8%) |
+| presidio-screen-cuda | 445.1 MB (spaCy lg) | alone | matched, t = 0.01 | 104/179 (58.1%) | 88/160 (55.0%) | 9/26 (34.6%) | 29/584 (5.0%) |
+| presidio-screen-cuda | 445.1 MB (spaCy lg) | floor + model | t = 0.5 | 23/179 (12.8%) | 7/160 (4.4%) | 2/26 (7.7%) | 80/584 (13.7%) |
+| presidio-screen-cuda | 445.1 MB (spaCy lg) | floor + model | matched, t = 0.6 | 23/179 (12.8%) | 7/160 (4.4%) | 2/26 (7.7%) | 77/584 (13.2%) |
+| presidio-span-cuda | 445.1 MB (spaCy lg) | alone | t = 0.5 | 105/179 (58.7%) | 91/160 (56.9%) | 9/26 (34.6%) | 33/584 (5.7%) |
+| presidio-span-cuda | 445.1 MB (spaCy lg) | alone | matched, t = 0.01 | 94/179 (52.5%) | 80/160 (50.0%) | 9/26 (34.6%) | 34/584 (5.8%) |
+| presidio-span-cuda | 445.1 MB (spaCy lg) | floor + model | t = 0.5 | 21/179 (11.7%) | 7/160 (4.4%) | 2/26 (7.7%) | 79/584 (13.5%) |
+| presidio-span-cuda | 445.1 MB (spaCy lg) | floor + model | matched, t = 0.6 | 21/179 (11.7%) | 7/160 (4.4%) | 2/26 (7.7%) | 76/584 (13.0%) |
+| privacyguard-screen-cuda | 0.3 MB lexicons | alone | t = 0.5 | 140/179 (78.2%) | 121/160 (75.6%) | 24/26 (92.3%) | 14/584 (2.4%) |
+| privacyguard-screen-cuda | 0.3 MB lexicons | alone | matched, t = 0.333333 | 137/179 (76.5%) | 118/160 (73.8%) | 22/26 (84.6%) | 14/584 (2.4%) |
+| privacyguard-screen-cuda | 0.3 MB lexicons | floor + model | t = 0.5 | 30/179 (16.8%) | 11/160 (6.9%) | 6/26 (23.1%) | 70/584 (12.0%) |
+| privacyguard-screen-cuda | 0.3 MB lexicons | floor + model | matched, t = 0.333333 | 30/179 (16.8%) | 11/160 (6.9%) | 6/26 (23.1%) | 70/584 (12.0%) |
+| privacyguard-span-cuda | 0.3 MB lexicons | alone | t = 0.5 | 146/179 (81.6%) | 127/160 (79.4%) | 26/26 (100.0%) | 9/584 (1.5%) |
+| privacyguard-span-cuda | 0.3 MB lexicons | alone | matched, t = 0.333333 | 142/179 (79.3%) | 123/160 (76.9%) | 23/26 (88.5%) | 11/584 (1.9%) |
+| privacyguard-span-cuda | 0.3 MB lexicons | floor + model | t = 0.5 | 30/179 (16.8%) | 11/160 (6.9%) | 6/26 (23.1%) | 65/584 (11.1%) |
+| privacyguard-span-cuda | 0.3 MB lexicons | floor + model | matched, t = 0.333333 | 30/179 (16.8%) | 11/160 (6.9%) | 6/26 (23.1%) | 67/584 (11.5%) |
+| r0 | rules (0 MB) | alone | t = 0.5 | 177/179 (98.9%) | 158/160 (98.8%) | 24/26 (92.3%) | 28/584 (4.8%) |
+| r0 | rules (0 MB) | alone | matched, t = 1 | 177/179 (98.9%) | 158/160 (98.8%) | 24/26 (92.3%) | 28/584 (4.8%) |
+| r0 | rules (0 MB) | floor + model | t = 0.5 | 24/179 (13.4%) | 5/160 (3.1%) | 0/26 (0.0%) | 83/584 (14.2%) |
+| r0 | rules (0 MB) | floor + model | matched, none | 30/179 (16.8%) | 11/160 (6.9%) | 6/26 (23.1%) | 57/584 (9.8%) |
+| r1b | 7.4 MB fp32 | alone | t = 0.5 | 179/179 (100.0%) | 160/160 (100.0%) | 26/26 (100.0%) | 22/584 (3.8%) |
+| r1b | 7.4 MB fp32 | alone | matched, t = 0.00013032402785029262 | 177/179 (98.9%) | 158/160 (98.8%) | 24/26 (92.3%) | 78/584 (13.4%) |
+| r1b | 7.4 MB fp32 | floor + model | t = 0.5 | 25/179 (14.0%) | 6/160 (3.8%) | 4/26 (15.4%) | 79/584 (13.5%) |
+| r1b | 7.4 MB fp32 | floor + model | matched, t = 0.5998314619064331 | 25/179 (14.0%) | 6/160 (3.8%) | 4/26 (15.4%) | 78/584 (13.4%) |
+| spacy-trf-screen-cuda | 500.7 MB | alone | t = 0.5 | 89/179 (49.7%) | 81/160 (50.6%) | 8/26 (30.8%) | 47/584 (8.0%) |
+| spacy-trf-screen-cuda | 500.7 MB | alone | matched, t = 1 | 89/179 (49.7%) | 81/160 (50.6%) | 8/26 (30.8%) | 47/584 (8.0%) |
+| spacy-trf-screen-cuda | 500.7 MB | floor + model | t = 0.5 | 16/179 (8.9%) | 8/160 (5.0%) | 3/26 (11.5%) | 87/584 (14.9%) |
+| spacy-trf-screen-cuda | 500.7 MB | floor + model | matched, none | 30/179 (16.8%) | 11/160 (6.9%) | 6/26 (23.1%) | 57/584 (9.8%) |
+| spacy-trf-span-cuda | 500.7 MB | alone | t = 0.5 | 54/179 (30.2%) | 54/160 (33.8%) | 2/26 (7.7%) | 49/584 (8.4%) |
+| spacy-trf-span-cuda | 500.7 MB | alone | matched, t = 1 | 54/179 (30.2%) | 54/160 (33.8%) | 2/26 (7.7%) | 49/584 (8.4%) |
+| spacy-trf-span-cuda | 500.7 MB | floor + model | t = 0.5 | 5/179 (2.8%) | 5/160 (3.1%) | 2/26 (7.7%) | 88/584 (15.1%) |
+| spacy-trf-span-cuda | 500.7 MB | floor + model | matched, none | 30/179 (16.8%) | 11/160 (6.9%) | 6/26 (23.1%) | 57/584 (9.8%) |
+=== FROZEN board at 104 (R0's budget at a6ca133)
+Fixed threshold 0.5; matched over-masking: at most 104 harmless words hidden.
+
+| System | Size | Mode | Operating point | Values leaked | Values leaked (excl. clock times) | Common-word names leaked | Harmless words hidden |
+|---|---|---|---|---|---|---|---|
+| floor (today) | rules | rules only | - | 30/179 (16.8%) | 11/160 (6.9%) | 6/26 (23.1%) | 57/584 (9.8%) |
+| distilbert-ner-screen-cuda | 260.8 MB fp32 | alone | t = 0.5 | 134/179 (74.9%) | 115/160 (71.9%) | 7/26 (26.9%) | 45/584 (7.7%) |
+| distilbert-ner-screen-cuda | 260.8 MB fp32 | alone | matched, t = 0.273521 | 126/179 (70.4%) | 107/160 (66.9%) | 4/26 (15.4%) | 47/584 (8.0%) |
+| distilbert-ner-screen-cuda | 260.8 MB fp32 | floor + model | t = 0.5 | 28/179 (15.6%) | 9/160 (5.6%) | 4/26 (15.4%) | 94/584 (16.1%) |
+| distilbert-ner-screen-cuda | 260.8 MB fp32 | floor + model | matched, t = 0.273521 | 27/179 (15.1%) | 8/160 (5.0%) | 3/26 (11.5%) | 96/584 (16.4%) |
+| distilbert-ner-span-cuda | 260.8 MB fp32 | alone | t = 0.5 | 126/179 (70.4%) | 107/160 (66.9%) | 3/26 (11.5%) | 44/584 (7.5%) |
+| distilbert-ner-span-cuda | 260.8 MB fp32 | alone | matched, t = 0.360073 | 124/179 (69.3%) | 105/160 (65.6%) | 3/26 (11.5%) | 48/584 (8.2%) |
+| distilbert-ner-span-cuda | 260.8 MB fp32 | floor + model | t = 0.5 | 26/179 (14.5%) | 7/160 (4.4%) | 2/26 (7.7%) | 90/584 (15.4%) |
+| distilbert-ner-span-cuda | 260.8 MB fp32 | floor + model | matched, t = 0.360073 | 26/179 (14.5%) | 7/160 (4.4%) | 2/26 (7.7%) | 92/584 (15.8%) |
+| gliner-edge-label-cuda | 180.7 MB fp32 | alone | t = 0.5 | 119/179 (66.5%) | 102/160 (63.8%) | 18/26 (69.2%) | 31/584 (5.3%) |
+| gliner-edge-label-cuda | 180.7 MB fp32 | alone | matched, t = 0.32295331358909607 | 55/179 (30.7%) | 45/160 (28.1%) | 9/26 (34.6%) | 104/584 (17.8%) |
+| gliner-edge-label-cuda | 180.7 MB fp32 | floor + model | t = 0.5 | 23/179 (12.8%) | 6/160 (3.8%) | 3/26 (11.5%) | 70/584 (12.0%) |
+| gliner-edge-label-cuda | 180.7 MB fp32 | floor + model | matched, t = 0.34680861234664917 | 16/179 (8.9%) | 5/160 (3.1%) | 2/26 (7.7%) | 104/584 (17.8%) |
+| gliner-edge-screen-cuda | 180.7 MB fp32 | alone | t = 0.5 | 133/179 (74.3%) | 115/160 (71.9%) | 20/26 (76.9%) | 10/584 (1.7%) |
+| gliner-edge-screen-cuda | 180.7 MB fp32 | alone | matched, t = 0.250946 | 59/179 (33.0%) | 48/160 (30.0%) | 9/26 (34.6%) | 104/584 (17.8%) |
+| gliner-edge-screen-cuda | 180.7 MB fp32 | floor + model | t = 0.5 | 26/179 (14.5%) | 8/160 (5.0%) | 4/26 (15.4%) | 61/584 (10.4%) |
+| gliner-edge-screen-cuda | 180.7 MB fp32 | floor + model | matched, t = 0.307306 | 20/179 (11.2%) | 7/160 (4.4%) | 4/26 (15.4%) | 104/584 (17.8%) |
+| gliner-edge-span-cuda | 180.7 MB fp32 | alone | t = 0.5 | 134/179 (74.9%) | 115/160 (71.9%) | 21/26 (80.8%) | 38/584 (6.5%) |
+| gliner-edge-span-cuda | 180.7 MB fp32 | alone | matched, t = 0.319131 | 59/179 (33.0%) | 48/160 (30.0%) | 13/26 (50.0%) | 104/584 (17.8%) |
+| gliner-edge-span-cuda | 180.7 MB fp32 | floor + model | t = 0.5 | 27/179 (15.1%) | 8/160 (5.0%) | 5/26 (19.2%) | 77/584 (13.2%) |
+| gliner-edge-span-cuda | 180.7 MB fp32 | floor + model | matched, t = 0.352341 | 19/179 (10.6%) | 6/160 (3.8%) | 3/26 (11.5%) | 103/584 (17.6%) |
+| gliner-large-label-cuda | 1.76 GB fp32 | alone | t = 0.5 | 88/179 (49.2%) | 69/160 (43.1%) | 9/26 (34.6%) | 16/584 (2.7%) |
+| gliner-large-label-cuda | 1.76 GB fp32 | alone | matched, t = 0.05224180966615677 | 72/179 (40.2%) | 53/160 (33.1%) | 1/26 (3.8%) | 58/584 (9.9%) |
+| gliner-large-label-cuda | 1.76 GB fp32 | floor + model | t = 0.5 | 26/179 (14.5%) | 7/160 (4.4%) | 3/26 (11.5%) | 67/584 (11.5%) |
+| gliner-large-label-cuda | 1.76 GB fp32 | floor + model | matched, t = 0.05224180966615677 | 23/179 (12.8%) | 4/160 (2.5%) | 1/26 (3.8%) | 97/584 (16.6%) |
+| gliner-large-screen-cuda | 1.76 GB fp32 | alone | t = 0.5 | 88/179 (49.2%) | 69/160 (43.1%) | 9/26 (34.6%) | 10/584 (1.7%) |
+| gliner-large-screen-cuda | 1.76 GB fp32 | alone | matched, t = 0.05211 | 69/179 (38.5%) | 50/160 (31.3%) | 0/26 (0.0%) | 39/584 (6.7%) |
+| gliner-large-screen-cuda | 1.76 GB fp32 | floor + model | t = 0.5 | 26/179 (14.5%) | 7/160 (4.4%) | 3/26 (11.5%) | 61/584 (10.4%) |
+| gliner-large-screen-cuda | 1.76 GB fp32 | floor + model | matched, t = 0.05211 | 22/179 (12.3%) | 3/160 (1.9%) | 0/26 (0.0%) | 83/584 (14.2%) |
+| gliner-large-span-cuda | 1.76 GB fp32 | alone | t = 0.5 | 81/179 (45.3%) | 62/160 (38.8%) | 3/26 (11.5%) | 17/584 (2.9%) |
+| gliner-large-span-cuda | 1.76 GB fp32 | alone | matched, t = 0.050798 | 65/179 (36.3%) | 46/160 (28.8%) | 0/26 (0.0%) | 83/584 (14.2%) |
+| gliner-large-span-cuda | 1.76 GB fp32 | floor + model | t = 0.5 | 23/179 (12.8%) | 4/160 (2.5%) | 0/26 (0.0%) | 65/584 (11.1%) |
+| gliner-large-span-cuda | 1.76 GB fp32 | floor + model | matched, t = 0.071364 | 22/179 (12.3%) | 3/160 (1.9%) | 0/26 (0.0%) | 104/584 (17.8%) |
+| gliner2-label-cuda | 1.23 GB fp32 | alone | t = 0.5 | 78/179 (43.6%) | 60/160 (37.5%) | 5/26 (19.2%) | 28/584 (4.8%) |
+| gliner2-label-cuda | 1.23 GB fp32 | alone | matched, t = 0.05027318745851517 | 60/179 (33.5%) | 46/160 (28.8%) | 1/26 (3.8%) | 96/584 (16.4%) |
+| gliner2-label-cuda | 1.23 GB fp32 | floor + model | t = 0.5 | 22/179 (12.3%) | 4/160 (2.5%) | 2/26 (7.7%) | 72/584 (12.3%) |
+| gliner2-label-cuda | 1.23 GB fp32 | floor + model | matched, t = 0.13660423457622528 | 19/179 (10.6%) | 3/160 (1.9%) | 1/26 (3.8%) | 104/584 (17.8%) |
+| gliner2-screen-cuda | 1.23 GB fp32 | alone | t = 0.5 | 81/179 (45.3%) | 62/160 (38.8%) | 6/26 (23.1%) | 18/584 (3.1%) |
+| gliner2-screen-cuda | 1.23 GB fp32 | alone | matched, t = 0.050422 | 67/179 (37.4%) | 49/160 (30.6%) | 2/26 (7.7%) | 74/584 (12.7%) |
+| gliner2-screen-cuda | 1.23 GB fp32 | floor + model | t = 0.5 | 22/179 (12.3%) | 3/160 (1.9%) | 1/26 (3.8%) | 69/584 (11.8%) |
+| gliner2-screen-cuda | 1.23 GB fp32 | floor + model | matched, t = 0.066146 | 20/179 (11.2%) | 2/160 (1.3%) | 1/26 (3.8%) | 104/584 (17.8%) |
+| gliner2-span-cuda | 1.23 GB fp32 | alone | t = 0.5 | 75/179 (41.9%) | 56/160 (35.0%) | 2/26 (7.7%) | 32/584 (5.5%) |
+| gliner2-span-cuda | 1.23 GB fp32 | alone | matched, t = 0.05047 | 49/179 (27.4%) | 37/160 (23.1%) | 2/26 (7.7%) | 100/584 (17.1%) |
+| gliner2-span-cuda | 1.23 GB fp32 | floor + model | t = 0.5 | 22/179 (12.3%) | 3/160 (1.9%) | 1/26 (3.8%) | 81/584 (13.9%) |
+| gliner2-span-cuda | 1.23 GB fp32 | floor + model | matched, t = 0.165857 | 20/179 (11.2%) | 2/160 (1.3%) | 1/26 (3.8%) | 104/584 (17.8%) |
+| llm-judge-label-cuda | 16.38 GB bf16 | alone | t = 0.5 | 47/179 (26.3%) | 35/160 (21.9%) | 7/26 (26.9%) | 193/584 (33.0%) |
+| llm-judge-label-cuda | 16.38 GB bf16 | alone | matched, t = 0.9994473990910452 | 105/179 (58.7%) | 89/160 (55.6%) | 19/26 (73.1%) | 104/584 (17.8%) |
+| llm-judge-label-cuda | 16.38 GB bf16 | floor + model | t = 0.5 | 14/179 (7.8%) | 2/160 (1.3%) | 1/26 (3.8%) | 239/584 (40.9%) |
+| llm-judge-label-cuda | 16.38 GB bf16 | floor + model | matched, t = 0.999983298578152 | 29/179 (16.2%) | 10/160 (6.3%) | 5/26 (19.2%) | 104/584 (17.8%) |
+| llm-judge-screen-cuda | 16.38 GB bf16 | alone | t = 0.5 | 29/179 (16.2%) | 16/160 (10.0%) | 1/26 (3.8%) | 177/584 (30.3%) |
+| llm-judge-screen-cuda | 16.38 GB bf16 | alone | matched, t = 0.9995695190694873 | 79/179 (44.1%) | 62/160 (38.8%) | 6/26 (23.1%) | 104/584 (17.8%) |
+| llm-judge-screen-cuda | 16.38 GB bf16 | floor + model | t = 0.5 | 13/179 (7.3%) | 0/160 (0.0%) | 0/26 (0.0%) | 221/584 (37.8%) |
+| llm-judge-screen-cuda | 16.38 GB bf16 | floor + model | matched, t = 0.9999962734921473 | 25/179 (14.0%) | 6/160 (3.8%) | 3/26 (11.5%) | 104/584 (17.8%) |
+| llm-judge-span-cuda | 16.38 GB bf16 | alone | t = 0.5 | 29/179 (16.2%) | 20/160 (12.5%) | 4/26 (15.4%) | 194/584 (33.2%) |
+| llm-judge-span-cuda | 16.38 GB bf16 | alone | matched, t = 0.9999921103824004 | 77/179 (43.0%) | 58/160 (36.3%) | 13/26 (50.0%) | 104/584 (17.8%) |
+| llm-judge-span-cuda | 16.38 GB bf16 | floor + model | t = 0.5 | 10/179 (5.6%) | 1/160 (0.6%) | 1/26 (3.8%) | 244/584 (41.8%) |
+| llm-judge-span-cuda | 16.38 GB bf16 | floor + model | matched, t = 0.999999761764541 | 29/179 (16.2%) | 10/160 (6.3%) | 5/26 (19.2%) | 104/584 (17.8%) |
+| newmean-large-screen-cuda | 20.7 MB q4 onnx | alone | t = 0.5 | 89/179 (49.7%) | 70/160 (43.8%) | 11/26 (42.3%) | 10/584 (1.7%) |
+| newmean-large-screen-cuda | 20.7 MB q4 onnx | alone | matched, t = 0.001899 | 66/179 (36.9%) | 47/160 (29.4%) | 2/26 (7.7%) | 104/584 (17.8%) |
+| newmean-large-screen-cuda | 20.7 MB q4 onnx | floor + model | t = 0.5 | 26/179 (14.5%) | 7/160 (4.4%) | 4/26 (15.4%) | 67/584 (11.5%) |
+| newmean-large-screen-cuda | 20.7 MB q4 onnx | floor + model | matched, t = 0.006275 | 23/179 (12.8%) | 4/160 (2.5%) | 1/26 (3.8%) | 104/584 (17.8%) |
+| newmean-large-span-cuda | 20.7 MB q4 onnx | alone | t = 0.5 | 74/179 (41.3%) | 55/160 (34.4%) | 4/26 (15.4%) | 21/584 (3.6%) |
+| newmean-large-span-cuda | 20.7 MB q4 onnx | alone | matched, t = 0.007038 | 57/179 (31.8%) | 38/160 (23.8%) | 1/26 (3.8%) | 104/584 (17.8%) |
+| newmean-large-span-cuda | 20.7 MB q4 onnx | floor + model | t = 0.5 | 23/179 (12.8%) | 4/160 (2.5%) | 1/26 (3.8%) | 75/584 (12.8%) |
+| newmean-large-span-cuda | 20.7 MB q4 onnx | floor + model | matched, t = 0.052973 | 23/179 (12.8%) | 4/160 (2.5%) | 1/26 (3.8%) | 104/584 (17.8%) |
+| newmean-nano-screen-cuda | 2.6 MB q4 onnx | alone | t = 0.5 | 86/179 (48.0%) | 68/160 (42.5%) | 9/26 (34.6%) | 29/584 (5.0%) |
+| newmean-nano-screen-cuda | 2.6 MB q4 onnx | alone | matched, t = 0.018656 | 66/179 (36.9%) | 49/160 (30.6%) | 4/26 (15.4%) | 104/584 (17.8%) |
+| newmean-nano-screen-cuda | 2.6 MB q4 onnx | floor + model | t = 0.5 | 25/179 (14.0%) | 7/160 (4.4%) | 4/26 (15.4%) | 81/584 (13.9%) |
+| newmean-nano-screen-cuda | 2.6 MB q4 onnx | floor + model | matched, t = 0.083748 | 24/179 (13.4%) | 6/160 (3.8%) | 3/26 (11.5%) | 104/584 (17.8%) |
+| newmean-nano-span-cuda | 2.6 MB q4 onnx | alone | t = 0.5 | 60/179 (33.5%) | 43/160 (26.9%) | 5/26 (19.2%) | 39/584 (6.7%) |
+| newmean-nano-span-cuda | 2.6 MB q4 onnx | alone | matched, t = 0.043257 | 49/179 (27.4%) | 34/160 (21.3%) | 2/26 (7.7%) | 104/584 (17.8%) |
+| newmean-nano-span-cuda | 2.6 MB q4 onnx | floor + model | t = 0.5 | 23/179 (12.8%) | 6/160 (3.8%) | 3/26 (11.5%) | 90/584 (15.4%) |
+| newmean-nano-span-cuda | 2.6 MB q4 onnx | floor + model | matched, t = 0.285452 | 21/179 (11.7%) | 5/160 (3.1%) | 2/26 (7.7%) | 104/584 (17.8%) |
+| presidio-screen-cuda | 445.1 MB (spaCy lg) | alone | t = 0.5 | 112/179 (62.6%) | 96/160 (60.0%) | 9/26 (34.6%) | 28/584 (4.8%) |
+| presidio-screen-cuda | 445.1 MB (spaCy lg) | alone | matched, t = 0.01 | 104/179 (58.1%) | 88/160 (55.0%) | 9/26 (34.6%) | 29/584 (5.0%) |
+| presidio-screen-cuda | 445.1 MB (spaCy lg) | floor + model | t = 0.5 | 23/179 (12.8%) | 7/160 (4.4%) | 2/26 (7.7%) | 80/584 (13.7%) |
+| presidio-screen-cuda | 445.1 MB (spaCy lg) | floor + model | matched, t = 0.01 | 23/179 (12.8%) | 7/160 (4.4%) | 2/26 (7.7%) | 81/584 (13.9%) |
+| presidio-span-cuda | 445.1 MB (spaCy lg) | alone | t = 0.5 | 105/179 (58.7%) | 91/160 (56.9%) | 9/26 (34.6%) | 33/584 (5.7%) |
+| presidio-span-cuda | 445.1 MB (spaCy lg) | alone | matched, t = 0.01 | 94/179 (52.5%) | 80/160 (50.0%) | 9/26 (34.6%) | 34/584 (5.8%) |
+| presidio-span-cuda | 445.1 MB (spaCy lg) | floor + model | t = 0.5 | 21/179 (11.7%) | 7/160 (4.4%) | 2/26 (7.7%) | 79/584 (13.5%) |
+| presidio-span-cuda | 445.1 MB (spaCy lg) | floor + model | matched, t = 0.01 | 21/179 (11.7%) | 7/160 (4.4%) | 2/26 (7.7%) | 80/584 (13.7%) |
+| privacyguard-screen-cuda | 0.3 MB lexicons | alone | t = 0.5 | 140/179 (78.2%) | 121/160 (75.6%) | 24/26 (92.3%) | 14/584 (2.4%) |
+| privacyguard-screen-cuda | 0.3 MB lexicons | alone | matched, t = 0.333333 | 137/179 (76.5%) | 118/160 (73.8%) | 22/26 (84.6%) | 14/584 (2.4%) |
+| privacyguard-screen-cuda | 0.3 MB lexicons | floor + model | t = 0.5 | 30/179 (16.8%) | 11/160 (6.9%) | 6/26 (23.1%) | 70/584 (12.0%) |
+| privacyguard-screen-cuda | 0.3 MB lexicons | floor + model | matched, t = 0.333333 | 30/179 (16.8%) | 11/160 (6.9%) | 6/26 (23.1%) | 70/584 (12.0%) |
+| privacyguard-span-cuda | 0.3 MB lexicons | alone | t = 0.5 | 146/179 (81.6%) | 127/160 (79.4%) | 26/26 (100.0%) | 9/584 (1.5%) |
+| privacyguard-span-cuda | 0.3 MB lexicons | alone | matched, t = 0.333333 | 142/179 (79.3%) | 123/160 (76.9%) | 23/26 (88.5%) | 11/584 (1.9%) |
+| privacyguard-span-cuda | 0.3 MB lexicons | floor + model | t = 0.5 | 30/179 (16.8%) | 11/160 (6.9%) | 6/26 (23.1%) | 65/584 (11.1%) |
+| privacyguard-span-cuda | 0.3 MB lexicons | floor + model | matched, t = 0.333333 | 30/179 (16.8%) | 11/160 (6.9%) | 6/26 (23.1%) | 67/584 (11.5%) |
+| r0 | rules (0 MB) | alone | t = 0.5 | 177/179 (98.9%) | 158/160 (98.8%) | 24/26 (92.3%) | 28/584 (4.8%) |
+| r0 | rules (0 MB) | alone | matched, t = 1 | 177/179 (98.9%) | 158/160 (98.8%) | 24/26 (92.3%) | 28/584 (4.8%) |
+| r0 | rules (0 MB) | floor + model | t = 0.5 | 24/179 (13.4%) | 5/160 (3.1%) | 0/26 (0.0%) | 83/584 (14.2%) |
+| r0 | rules (0 MB) | floor + model | matched, t = 1 | 24/179 (13.4%) | 5/160 (3.1%) | 0/26 (0.0%) | 83/584 (14.2%) |
+| r1b | 7.4 MB fp32 | alone | t = 0.5 | 179/179 (100.0%) | 160/160 (100.0%) | 26/26 (100.0%) | 22/584 (3.8%) |
+| r1b | 7.4 MB fp32 | alone | matched, t = 0.00004874999649473466 | 177/179 (98.9%) | 158/160 (98.8%) | 24/26 (92.3%) | 104/584 (17.8%) |
+| r1b | 7.4 MB fp32 | floor + model | t = 0.5 | 25/179 (14.0%) | 6/160 (3.8%) | 4/26 (15.4%) | 79/584 (13.5%) |
+| r1b | 7.4 MB fp32 | floor + model | matched, t = 0.0005699333851225674 | 22/179 (12.3%) | 3/160 (1.9%) | 1/26 (3.8%) | 104/584 (17.8%) |
+| spacy-trf-screen-cuda | 500.7 MB | alone | t = 0.5 | 89/179 (49.7%) | 81/160 (50.6%) | 8/26 (30.8%) | 47/584 (8.0%) |
+| spacy-trf-screen-cuda | 500.7 MB | alone | matched, t = 1 | 89/179 (49.7%) | 81/160 (50.6%) | 8/26 (30.8%) | 47/584 (8.0%) |
+| spacy-trf-screen-cuda | 500.7 MB | floor + model | t = 0.5 | 16/179 (8.9%) | 8/160 (5.0%) | 3/26 (11.5%) | 87/584 (14.9%) |
+| spacy-trf-screen-cuda | 500.7 MB | floor + model | matched, t = 1 | 16/179 (8.9%) | 8/160 (5.0%) | 3/26 (11.5%) | 87/584 (14.9%) |
+| spacy-trf-span-cuda | 500.7 MB | alone | t = 0.5 | 54/179 (30.2%) | 54/160 (33.8%) | 2/26 (7.7%) | 49/584 (8.4%) |
+| spacy-trf-span-cuda | 500.7 MB | alone | matched, t = 1 | 54/179 (30.2%) | 54/160 (33.8%) | 2/26 (7.7%) | 49/584 (8.4%) |
+| spacy-trf-span-cuda | 500.7 MB | floor + model | t = 0.5 | 5/179 (2.8%) | 5/160 (3.1%) | 2/26 (7.7%) | 88/584 (15.1%) |
+| spacy-trf-span-cuda | 500.7 MB | floor + model | matched, t = 1 | 5/179 (2.8%) | 5/160 (3.1%) | 2/26 (7.7%) | 88/584 (15.1%) |
+=== PAIRS
+Pairwise accuracy, % (private member scores higher than harmless; tie = 0.5), 95% bootstrap interval over pairs. A text-only system scores 50.0 on node pairs by construction. L/R/S and unseen: node pairs only.
+
+| System | Size | Mode | Threshold | all (650) | node (545) | word (105) | L (210) | R (210) | S (125) | unseen (125) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| floor (today) | rules | rules only | - | 54.2 [53.2, 55.2] | 52.0 [51.3, 52.8] | 65.2 [61.0, 70.0] | 55.2 [53.1, 57.4] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] |
+| distilbert-ner-screen-cuda | 260.8 MB fp32 | alone | 0.5 (default) | 61.4 [58.3, 64.1] | 60.5 [57.6, 63.6] | 66.2 [57.6, 73.8] | 51.0 [44.8, 57.1] | 76.7 [72.4, 80.7] | 49.2 [45.2, 53.2] | 56.4 [49.6, 63.6] |
+| distilbert-ner-screen-cuda | 260.8 MB fp32 | floor + model | 0.5 (default) | 58.4 [56.3, 60.5] | 56.8 [54.6, 58.8] | 66.7 [61.9, 71.4] | 57.6 [53.6, 61.2] | 59.8 [56.7, 63.1] | 50.4 [46.8, 53.6] | 50.0 [47.6, 52.4] |
+| gliner-edge-label-cuda | 180.7 MB fp32 | alone | 0.5 (default) | 53.2 [49.8, 56.6] | 49.4 [45.8, 53.4] | 72.4 [63.8, 81.0] | 61.9 [55.7, 68.6] | 40.0 [33.3, 46.7] | 44.4 [41.2, 47.6] | 50.0 [42.0, 57.6] |
+| gliner-edge-label-cuda | 180.7 MB fp32 | floor + model | 0.5 (default) | 51.8 [49.6, 54.0] | 48.9 [46.4, 51.3] | 67.1 [61.9, 72.4] | 55.2 [50.5, 59.0] | 44.3 [40.2, 48.3] | 46.0 [42.8, 48.8] | 48.4 [46.0, 50.4] |
+| gliner-edge-span-cuda | 180.7 MB fp32 | alone | 0.5 (default) | 55.8 [54.3, 57.3] | 50.0 [50.0, 50.0] | 85.7 [79.0, 92.4] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] |
+| gliner-edge-span-cuda | 180.7 MB fp32 | floor + model | 0.5 (default) | 54.9 [53.8, 56.0] | 52.0 [51.3, 52.8] | 70.0 [65.2, 74.8] | 55.2 [53.1, 57.4] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] |
+| gliner-large-label-cuda | 1.76 GB fp32 | alone | 0.5 (default) | 52.2 [49.0, 55.8] | 50.6 [46.9, 54.3] | 60.5 [51.9, 70.0] | 54.5 [47.6, 61.4] | 51.7 [44.8, 58.3] | 42.4 [39.2, 45.2] | 62.8 [55.2, 70.0] |
+| gliner-large-label-cuda | 1.76 GB fp32 | floor + model | 0.5 (default) | 52.8 [50.7, 55.0] | 50.2 [47.7, 52.7] | 66.7 [61.9, 71.9] | 54.0 [49.8, 58.1] | 49.8 [45.5, 54.0] | 44.4 [41.2, 47.2] | 50.0 [48.0, 52.4] |
+| gliner-large-screen-cuda | 1.76 GB fp32 | alone | 0.5 (default) | 72.9 [69.8, 76.1] | 71.7 [68.2, 75.2] | 79.5 [72.4, 86.2] | 79.0 [73.8, 84.3] | 79.5 [74.3, 84.5] | 46.0 [38.4, 54.0] | 73.2 [65.6, 80.0] |
+| gliner-large-screen-cuda | 1.76 GB fp32 | floor + model | 0.5 (default) | 60.5 [58.3, 62.7] | 59.1 [56.6, 61.6] | 67.6 [63.3, 72.4] | 62.1 [58.1, 65.7] | 60.5 [56.9, 64.3] | 51.6 [46.0, 57.2] | 50.0 [47.6, 52.4] |
+| gliner-large-span-cuda | 1.76 GB fp32 | alone | 0.5 (default) | 51.6 [50.3, 53.2] | 50.0 [50.0, 50.0] | 60.0 [50.5, 70.0] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] |
+| gliner-large-span-cuda | 1.76 GB fp32 | floor + model | 0.5 (default) | 54.2 [53.0, 55.3] | 52.0 [51.3, 52.8] | 65.2 [60.0, 70.5] | 55.2 [53.1, 57.4] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] |
+| gliner2-label-cuda | 1.23 GB fp32 | alone | 0.5 (default) | 55.1 [51.2, 58.6] | 55.3 [51.3, 58.9] | 53.8 [44.8, 63.3] | 62.1 [55.5, 68.6] | 53.6 [46.7, 60.0] | 46.8 [43.6, 50.4] | 67.2 [59.6, 74.4] |
+| gliner2-label-cuda | 1.23 GB fp32 | floor + model | 0.5 (default) | 55.3 [53.0, 57.5] | 53.3 [50.9, 55.7] | 65.7 [60.5, 71.0] | 60.7 [56.7, 64.8] | 48.8 [44.5, 52.9] | 48.4 [45.2, 51.2] | 50.8 [48.8, 52.8] |
+| gliner2-screen-cuda | 1.23 GB fp32 | alone | 0.5 (default) | 59.5 [55.8, 63.4] | 65.3 [61.5, 69.1] | 29.5 [21.0, 38.1] | 73.1 [66.9, 79.0] | 68.8 [62.4, 74.8] | 46.4 [38.0, 54.4] | 69.2 [61.2, 76.4] |
+| gliner2-screen-cuda | 1.23 GB fp32 | floor + model | 0.5 (default) | 56.1 [53.8, 58.7] | 54.1 [51.7, 56.7] | 66.2 [61.0, 71.4] | 58.3 [54.3, 62.6] | 54.3 [50.0, 58.3] | 46.8 [40.8, 52.8] | 51.6 [49.2, 54.0] |
+| gliner2-span-cuda | 1.23 GB fp32 | alone | 0.5 (default) | 48.8 [47.5, 50.5] | 50.0 [50.0, 50.0] | 42.9 [33.8, 51.9] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] |
+| gliner2-span-cuda | 1.23 GB fp32 | floor + model | 0.5 (default) | 54.1 [53.0, 55.2] | 52.0 [51.3, 52.8] | 64.8 [59.5, 69.5] | 55.2 [53.1, 57.4] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] |
+| llm-judge-label-cuda | 16.38 GB bf16 | alone | 0.5 (default) | 84.2 [81.8, 86.4] | 84.1 [81.4, 86.6] | 84.8 [77.1, 91.4] | 84.3 [79.5, 89.0] | 100.0 [100.0, 100.0] | 57.2 [54.0, 60.4] | 85.2 [80.4, 90.0] |
+| llm-judge-label-cuda | 16.38 GB bf16 | floor + model | 0.5 (default) | 64.3 [62.2, 66.2] | 63.8 [61.7, 65.9] | 67.1 [61.9, 72.4] | 63.3 [59.3, 67.1] | 69.5 [66.2, 72.9] | 54.8 [52.0, 58.0] | 52.4 [50.4, 54.8] |
+| llm-judge-screen-cuda | 16.38 GB bf16 | alone | 0.5 (default) | 93.2 [91.2, 94.9] | 94.1 [92.3, 96.0] | 88.6 [81.9, 94.3] | 93.3 [90.0, 96.2] | 99.5 [98.6, 100.0] | 86.4 [80.0, 92.0] | 92.8 [88.0, 96.8] |
+| llm-judge-screen-cuda | 16.38 GB bf16 | floor + model | 0.5 (default) | 68.5 [66.5, 70.4] | 68.7 [66.3, 70.9] | 67.1 [61.9, 72.4] | 65.7 [61.9, 69.5] | 70.0 [66.7, 73.3] | 71.6 [66.8, 76.4] | 53.2 [50.8, 55.6] |
+| llm-judge-span-cuda | 16.38 GB bf16 | alone | 0.5 (default) | 59.6 [56.2, 63.2] | 65.4 [62.0, 68.8] | 29.5 [21.0, 38.1] | 55.7 [49.8, 61.9] | 79.5 [73.8, 85.2] | 58.0 [55.2, 61.2] | 70.0 [63.2, 76.8] |
+| llm-judge-span-cuda | 16.38 GB bf16 | floor + model | 0.5 (default) | 59.2 [57.0, 61.2] | 58.0 [55.8, 60.2] | 65.2 [60.5, 70.5] | 53.6 [49.5, 57.4] | 63.3 [59.5, 67.1] | 56.4 [53.6, 59.6] | 52.0 [50.0, 54.0] |
+| newmean-large-screen-cuda | 20.7 MB q4 onnx | alone | 0.5 (default) | 79.5 [76.3, 82.3] | 78.7 [75.4, 82.2] | 83.8 [76.2, 90.5] | 95.7 [92.9, 98.1] | 97.6 [95.7, 99.5] | 18.4 [12.0, 25.6] | 74.4 [66.4, 81.6] |
+| newmean-large-screen-cuda | 20.7 MB q4 onnx | floor + model | 0.5 (default) | 62.9 [60.6, 65.1] | 62.1 [59.9, 64.5] | 67.1 [61.9, 72.4] | 67.6 [64.0, 71.4] | 69.5 [66.2, 72.9] | 40.4 [34.8, 46.0] | 51.6 [49.2, 54.0] |
+| newmean-large-span-cuda | 20.7 MB q4 onnx | alone | 0.5 (default) | 47.5 [45.9, 49.0] | 50.0 [50.0, 50.0] | 34.3 [25.7, 43.8] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] |
+| newmean-large-span-cuda | 20.7 MB q4 onnx | floor + model | 0.5 (default) | 54.3 [53.2, 55.5] | 52.0 [51.3, 52.8] | 66.2 [61.0, 71.4] | 55.2 [53.1, 57.4] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] |
+| newmean-nano-screen-cuda | 2.6 MB q4 onnx | alone | 0.5 (default) | 71.4 [67.7, 74.8] | 84.2 [81.3, 87.3] | 4.8 [1.9, 9.5] | 81.9 [76.2, 87.1] | 99.0 [97.6, 100.0] | 63.2 [54.4, 72.0] | 83.2 [76.8, 88.8] |
+| newmean-nano-screen-cuda | 2.6 MB q4 onnx | floor + model | 0.5 (default) | 64.0 [61.8, 66.2] | 64.7 [62.2, 67.2] | 60.5 [55.2, 66.2] | 63.3 [59.5, 67.1] | 70.0 [66.7, 73.3] | 58.0 [52.4, 64.0] | 53.2 [50.8, 56.0] |
+| newmean-nano-span-cuda | 2.6 MB q4 onnx | alone | 0.5 (default) | 46.8 [45.3, 48.4] | 50.0 [50.0, 50.0] | 30.5 [21.9, 40.0] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] |
+| newmean-nano-span-cuda | 2.6 MB q4 onnx | floor + model | 0.5 (default) | 54.6 [53.5, 55.8] | 52.0 [51.3, 52.8] | 68.1 [63.3, 72.9] | 55.2 [53.1, 57.4] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] |
+| presidio-screen-cuda | 445.1 MB (spaCy lg) | alone | 0.5 (default) | 55.9 [54.3, 57.5] | 56.0 [54.3, 57.5] | 55.7 [51.9, 60.5] | 54.5 [51.7, 57.9] | 60.5 [57.4, 63.8] | 50.8 [50.0, 52.0] | 54.8 [51.2, 58.8] |
+| presidio-screen-cuda | 445.1 MB (spaCy lg) | floor + model | 0.5 (default) | 56.1 [54.8, 57.4] | 54.1 [53.0, 55.3] | 66.2 [61.9, 71.0] | 57.1 [54.8, 59.5] | 53.1 [51.4, 54.8] | 50.8 [50.0, 52.0] | 50.0 [50.0, 50.0] |
+| privacyguard-screen-cuda | 0.3 MB lexicons | alone | 0.5 (default) | 52.1 [51.3, 52.9] | 52.5 [51.7, 53.5] | 50.0 [50.0, 50.0] | 56.9 [54.8, 59.3] | 49.5 [48.8, 50.0] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] |
+| privacyguard-screen-cuda | 0.3 MB lexicons | floor + model | 0.5 (default) | 54.3 [53.2, 55.4] | 52.2 [51.4, 53.2] | 65.2 [61.0, 70.0] | 56.2 [54.0, 58.3] | 49.5 [48.8, 50.0] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] |
+| privacyguard-span-cuda | 0.3 MB lexicons | alone | 0.5 (default) | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] |
+| privacyguard-span-cuda | 0.3 MB lexicons | floor + model | 0.5 (default) | 54.2 [53.2, 55.2] | 52.0 [51.3, 52.8] | 65.2 [61.0, 70.0] | 55.2 [53.1, 57.4] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] |
+| r0 | ? | alone | 0.5 (default) | 51.4 [50.8, 52.1] | 51.6 [50.9, 52.3] | 50.5 [50.0, 51.4] | 53.3 [51.9, 55.0] | 50.7 [50.0, 51.7] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] |
+| r0 | ? | floor + model | 0.5 (default) | 52.0 [51.2, 52.8] | 51.6 [50.9, 52.3] | 54.3 [51.9, 57.1] | 53.3 [51.9, 55.0] | 50.7 [50.0, 51.7] | 50.0 [50.0, 50.0] | 50.0 [50.0, 50.0] |
+| r1b | ? | alone | 0.6233 | 55.2 [53.8, 56.6] | 55.3 [53.8, 56.8] | 54.8 [51.0, 59.0] | 54.8 [52.1, 57.6] | 57.6 [55.0, 60.5] | 52.4 [50.8, 54.4] | 50.0 [50.0, 50.0] |
+| r1b | ? | floor + model | 0.6233 | 62.0 [60.0, 64.0] | 60.8 [58.6, 62.9] | 68.1 [63.3, 73.3] | 56.2 [51.7, 60.5] | 68.1 [64.5, 71.4] | 56.4 [53.6, 59.6] | 50.8 [48.8, 53.2] |
+
+Accuracy at the system's threshold, % (both members right: the private S fully hidden, the harmless S not at all).
+
+| System | Size | Mode | Threshold | all (650) | node (545) | word (105) | L (210) | R (210) | S (125) | unseen (125) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| floor (today) | rules | rules only | - | 2.0 [0.9, 3.2] | 1.5 [0.6, 2.6] | 4.8 [1.0, 9.5] | 3.8 [1.4, 6.7] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] |
+| distilbert-ner-screen-cuda | 260.8 MB fp32 | alone | 0.5 (default) | 24.0 [20.6, 27.1] | 21.8 [18.3, 25.3] | 35.2 [25.7, 43.8] | 17.1 [11.9, 22.9] | 39.0 [32.4, 45.7] | 0.8 [0.0, 2.4] | 16.8 [11.2, 24.0] |
+| distilbert-ner-screen-cuda | 260.8 MB fp32 | floor + model | 0.5 (default) | 3.7 [2.2, 5.4] | 3.5 [2.2, 5.0] | 4.8 [1.0, 8.6] | 4.3 [1.9, 7.6] | 4.8 [1.9, 7.6] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] |
+| gliner-edge-label-cuda | 180.7 MB fp32 | alone | 0.5 (default) | 18.2 [15.2, 21.1] | 14.9 [12.1, 17.8] | 35.2 [25.7, 43.8] | 30.5 [24.3, 36.7] | 8.1 [4.8, 11.9] | 0.0 [0.0, 0.0] | 14.4 [8.8, 20.8] |
+| gliner-edge-label-cuda | 180.7 MB fp32 | floor + model | 0.5 (default) | 3.4 [2.2, 4.8] | 2.9 [1.7, 4.4] | 5.7 [1.9, 10.5] | 6.2 [2.9, 9.5] | 1.4 [0.0, 3.3] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] |
+| gliner-edge-span-cuda | 180.7 MB fp32 | alone | 0.5 (default) | 5.1 [3.4, 6.8] | 0.0 [0.0, 0.0] | 31.4 [22.9, 41.0] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] |
+| gliner-edge-span-cuda | 180.7 MB fp32 | floor + model | 0.5 (default) | 1.8 [0.9, 2.9] | 0.9 [0.2, 1.8] | 6.7 [2.9, 12.4] | 2.4 [0.5, 4.8] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] |
+| gliner-large-label-cuda | 1.76 GB fp32 | alone | 0.5 (default) | 22.5 [19.4, 25.8] | 21.5 [18.0, 25.1] | 27.6 [19.0, 36.2] | 28.6 [22.4, 34.8] | 27.1 [21.0, 32.9] | 0.0 [0.0, 0.0] | 28.0 [20.0, 36.0] |
+| gliner-large-label-cuda | 1.76 GB fp32 | floor + model | 0.5 (default) | 4.9 [3.4, 6.5] | 5.1 [3.3, 7.0] | 3.8 [1.0, 7.6] | 5.7 [2.9, 9.0] | 7.6 [3.8, 11.4] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] |
+| gliner-large-screen-cuda | 1.76 GB fp32 | alone | 0.5 (default) | 35.1 [31.4, 38.8] | 32.5 [28.6, 36.5] | 48.6 [39.0, 57.1] | 39.5 [33.3, 46.2] | 41.9 [35.2, 48.6] | 4.8 [1.6, 8.8] | 33.6 [25.6, 41.6] |
+| gliner-large-screen-cuda | 1.76 GB fp32 | floor + model | 0.5 (default) | 5.2 [3.5, 7.1] | 5.5 [3.7, 7.5] | 3.8 [1.0, 7.6] | 7.6 [4.3, 11.4] | 5.7 [2.9, 9.0] | 1.6 [0.0, 4.0] | 0.0 [0.0, 0.0] |
+| gliner-large-span-cuda | 1.76 GB fp32 | alone | 0.5 (default) | 0.9 [0.3, 1.7] | 0.0 [0.0, 0.0] | 5.7 [1.9, 10.5] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] |
+| gliner-large-span-cuda | 1.76 GB fp32 | floor + model | 0.5 (default) | 0.3 [0.0, 0.8] | 0.4 [0.0, 0.9] | 0.0 [0.0, 0.0] | 1.0 [0.0, 2.4] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] |
+| gliner2-label-cuda | 1.23 GB fp32 | alone | 0.5 (default) | 16.0 [13.2, 18.9] | 16.1 [13.2, 19.4] | 15.2 [8.6, 21.9] | 24.3 [18.6, 30.0] | 15.2 [11.0, 20.5] | 4.0 [0.8, 8.0] | 16.0 [9.6, 23.2] |
+| gliner2-label-cuda | 1.23 GB fp32 | floor + model | 0.5 (default) | 4.2 [2.8, 5.7] | 3.9 [2.4, 5.5] | 5.7 [1.9, 10.5] | 5.2 [2.4, 8.6] | 3.8 [1.4, 6.7] | 1.6 [0.0, 4.0] | 0.0 [0.0, 0.0] |
+| gliner2-screen-cuda | 1.23 GB fp32 | alone | 0.5 (default) | 28.0 [24.6, 31.5] | 33.0 [29.5, 37.1] | 1.9 [0.0, 4.8] | 41.9 [34.8, 48.6] | 41.0 [34.8, 47.6] | 4.8 [1.6, 8.8] | 43.2 [35.2, 51.2] |
+| gliner2-screen-cuda | 1.23 GB fp32 | floor + model | 0.5 (default) | 5.4 [3.7, 7.2] | 5.9 [4.0, 7.7] | 2.9 [0.0, 6.7] | 9.0 [5.7, 13.3] | 5.7 [2.9, 9.0] | 0.8 [0.0, 2.4] | 0.0 [0.0, 0.0] |
+| gliner2-span-cuda | 1.23 GB fp32 | alone | 0.5 (default) | 0.3 [0.0, 0.8] | 0.0 [0.0, 0.0] | 1.9 [0.0, 4.8] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] |
+| gliner2-span-cuda | 1.23 GB fp32 | floor + model | 0.5 (default) | 0.6 [0.2, 1.2] | 0.4 [0.0, 0.9] | 1.9 [0.0, 4.8] | 1.0 [0.0, 2.4] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] |
+| llm-judge-label-cuda | 16.38 GB bf16 | alone | 0.5 (default) | 43.4 [39.2, 47.2] | 42.0 [38.2, 46.1] | 50.5 [41.0, 60.0] | 51.0 [43.8, 57.6] | 58.1 [51.4, 64.3] | 0.0 [0.0, 0.0] | 43.2 [34.4, 52.0] |
+| llm-judge-label-cuda | 16.38 GB bf16 | floor + model | 0.5 (default) | 6.5 [4.8, 8.5] | 6.1 [4.0, 8.1] | 8.6 [3.8, 14.3] | 6.7 [3.8, 10.5] | 9.0 [5.2, 12.9] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] |
+| llm-judge-screen-cuda | 16.38 GB bf16 | alone | 0.5 (default) | 40.5 [36.8, 44.3] | 42.8 [38.9, 46.6] | 28.6 [21.0, 37.1] | 31.0 [24.8, 37.1] | 68.1 [61.9, 73.8] | 20.0 [12.8, 27.2] | 44.8 [36.8, 52.8] |
+| llm-judge-screen-cuda | 16.38 GB bf16 | floor + model | 0.5 (default) | 6.9 [5.1, 8.9] | 6.8 [4.8, 8.8] | 7.6 [3.8, 12.4] | 4.8 [1.9, 8.1] | 11.4 [7.1, 16.2] | 2.4 [0.0, 5.6] | 0.0 [0.0, 0.0] |
+| llm-judge-span-cuda | 16.38 GB bf16 | alone | 0.5 (default) | 4.9 [3.4, 6.6] | 5.9 [4.0, 8.1] | 0.0 [0.0, 0.0] | 7.6 [3.8, 11.0] | 7.1 [3.8, 10.5] | 0.8 [0.0, 2.4] | 7.2 [3.2, 12.0] |
+| llm-judge-span-cuda | 16.38 GB bf16 | floor + model | 0.5 (default) | 1.8 [0.8, 2.9] | 1.7 [0.7, 2.8] | 2.9 [0.0, 6.7] | 2.4 [0.5, 4.8] | 1.9 [0.5, 3.8] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] |
+| newmean-large-screen-cuda | 20.7 MB q4 onnx | alone | 0.5 (default) | 44.2 [40.0, 48.0] | 49.9 [45.9, 54.3] | 14.3 [8.6, 21.9] | 65.2 [58.6, 71.9] | 61.4 [55.2, 67.1] | 4.8 [1.6, 8.8] | 52.0 [43.2, 60.0] |
+| newmean-large-screen-cuda | 20.7 MB q4 onnx | floor + model | 0.5 (default) | 5.7 [3.8, 7.7] | 5.7 [3.9, 7.5] | 5.7 [1.9, 10.5] | 8.1 [4.8, 11.9] | 6.7 [3.3, 10.0] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] |
+| newmean-large-span-cuda | 20.7 MB q4 onnx | alone | 0.5 (default) | 0.2 [0.0, 0.5] | 0.0 [0.0, 0.0] | 1.0 [0.0, 2.9] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] |
+| newmean-large-span-cuda | 20.7 MB q4 onnx | floor + model | 0.5 (default) | 0.6 [0.2, 1.2] | 0.2 [0.0, 0.7] | 2.9 [0.0, 6.7] | 0.5 [0.0, 1.4] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] |
+| newmean-nano-screen-cuda | 2.6 MB q4 onnx | alone | 0.5 (default) | 32.2 [28.5, 35.7] | 38.3 [34.5, 42.4] | 0.0 [0.0, 0.0] | 42.9 [36.2, 49.5] | 53.8 [46.7, 60.5] | 4.8 [1.6, 8.8] | 38.4 [29.6, 47.2] |
+| newmean-nano-screen-cuda | 2.6 MB q4 onnx | floor + model | 0.5 (default) | 4.6 [2.9, 6.3] | 4.8 [3.1, 6.8] | 3.8 [1.0, 7.6] | 5.7 [2.9, 9.0] | 6.7 [3.8, 10.0] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] |
+| newmean-nano-span-cuda | 2.6 MB q4 onnx | alone | 0.5 (default) | 0.5 [0.0, 1.1] | 0.0 [0.0, 0.0] | 2.9 [0.0, 5.7] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] |
+| newmean-nano-span-cuda | 2.6 MB q4 onnx | floor + model | 0.5 (default) | 0.6 [0.2, 1.2] | 0.0 [0.0, 0.0] | 3.8 [1.0, 7.6] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] |
+| presidio-screen-cuda | 445.1 MB (spaCy lg) | alone | 0.5 (default) | 15.5 [12.8, 18.3] | 15.2 [12.5, 18.0] | 17.1 [10.5, 24.8] | 16.2 [11.4, 21.4] | 22.4 [16.7, 28.6] | 1.6 [0.0, 4.0] | 14.4 [8.8, 20.8] |
+| presidio-screen-cuda | 445.1 MB (spaCy lg) | floor + model | 0.5 (default) | 3.2 [2.0, 4.8] | 2.8 [1.5, 4.2] | 5.7 [1.9, 10.5] | 4.3 [1.9, 7.6] | 2.9 [1.0, 5.2] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] |
+| privacyguard-screen-cuda | 0.3 MB lexicons | alone | 0.5 (default) | 4.5 [2.9, 6.2] | 5.3 [3.7, 7.3] | 0.0 [0.0, 0.0] | 13.8 [9.5, 18.6] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] |
+| privacyguard-screen-cuda | 0.3 MB lexicons | floor + model | 0.5 (default) | 2.0 [0.9, 3.2] | 1.5 [0.6, 2.6] | 4.8 [1.0, 9.5] | 3.8 [1.4, 6.7] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] |
+| privacyguard-span-cuda | 0.3 MB lexicons | alone | 0.5 (default) | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] |
+| privacyguard-span-cuda | 0.3 MB lexicons | floor + model | 0.5 (default) | 2.0 [0.9, 3.2] | 1.5 [0.6, 2.6] | 4.8 [1.0, 9.5] | 3.8 [1.4, 6.7] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] |
+| r0 | ? | alone | 0.5 (default) | 2.0 [0.9, 3.2] | 2.4 [1.1, 3.7] | 0.0 [0.0, 0.0] | 4.8 [2.4, 7.6] | 1.4 [0.0, 3.3] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] |
+| r0 | ? | floor + model | 0.5 (default) | 1.5 [0.6, 2.6] | 1.3 [0.4, 2.4] | 2.9 [0.0, 6.7] | 1.9 [0.5, 3.8] | 1.4 [0.0, 3.3] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] |
+| r1b | ? | alone | 0.6233 | 5.1 [3.2, 6.8] | 5.0 [3.1, 6.8] | 5.7 [1.9, 10.5] | 4.3 [1.4, 7.1] | 5.7 [2.9, 9.0] | 4.8 [1.6, 8.8] | 0.0 [0.0, 0.0] |
+| r1b | ? | floor + model | 0.6233 | 4.2 [2.6, 5.8] | 4.4 [2.8, 6.2] | 2.9 [0.0, 6.7] | 6.2 [3.3, 9.5] | 3.8 [1.4, 6.7] | 2.4 [0.0, 5.6] | 0.0 [0.0, 0.0] |
+=== REALDEV floor + R1b
+test set: 234 nodes on 33 screens, 76 private values
+matched over-masking budget: 51 harmless words hidden (the floor's)
+system         threshold                        values leaked  excl. clock times  free-text leaked  nodes leaked  word-names leaked  harmless hidden  rate 
+floor (today)  -                                21/76          3/63               3/40              21/56         2/7                51/571           8.9% 
+r1b alone      0.6233                           76/76          63/63              40/40             56/56         7/7                12/571           2.1% 
+r1b alone      0.0004383837222121656 (matched)  75/76          62/63              39/40             55/56         6/7                51/571           8.9% 
+floor + r1b    0.6233                           19/76          1/63               1/40              19/56         0/7                60/571           10.5%
+floor + r1b    0.9996236562728882 (matched)     21/76          3/63               3/40              21/56         2/7                51/571           8.9% 
+=== candidate/pred sha256
+1b6a93fb2616fc9f58585c5927822e0a9d95964a6a78715160406e1e2b8b54da  /tmp/claude-1000/-home-bogdan-Repo-hackatum26-masker/c8dd62f7-4ebe-4fe8-be5b-73e071c76ece/scratchpad/final/cand-frozen.jsonl
+b6fa1438dc724cbead14d3a3e553b569bce9045c0573bdc0cab6dd352acd15ab  /tmp/claude-1000/-home-bogdan-Repo-hackatum26-masker/c8dd62f7-4ebe-4fe8-be5b-73e071c76ece/scratchpad/final/cand-pairs.jsonl
+43a9d618ee84ba7e86f0855a59fb87811fc685be8debe8f7bf9229fde003acb1  /tmp/claude-1000/-home-bogdan-Repo-hackatum26-masker/c8dd62f7-4ebe-4fe8-be5b-73e071c76ece/scratchpad/final/cand-realdev.jsonl
+1f0587a7587411dcf17696ad5275808ef774745c66fb40bc832e471e9eb04386  /tmp/claude-1000/-home-bogdan-Repo-hackatum26-masker/c8dd62f7-4ebe-4fe8-be5b-73e071c76ece/scratchpad/final/r1b-frozen.jsonl
+e401322a2a77405e0600e4f842662c0c2bda74ca21af58f968208df9b690fe11  /tmp/claude-1000/-home-bogdan-Repo-hackatum26-masker/c8dd62f7-4ebe-4fe8-be5b-73e071c76ece/scratchpad/final/r1b-pairs.jsonl
+e889651ebab9d4b59dcd33a45edd46581b85fbf3d4b98c42b4e1f181557f39d7  /tmp/claude-1000/-home-bogdan-Repo-hackatum26-masker/c8dd62f7-4ebe-4fe8-be5b-73e071c76ece/scratchpad/final/r1b-realdev.jsonl
+Sun Nov 29 00:15:25 EET 2026
+DONE
