@@ -23,6 +23,7 @@ import runnerGatewayTest from './RunnerGateway.test';
 import screenGenerationTest from './ScreenGeneration.test';
 import textDetectorTest from './TextDetector.test';
 import textRecognizerTest from './TextRecognizer.test';
+import ocrCoveredTest from './OcrCovered.test';
 import scrollEffectTest from './ScrollEffect.test';
 import settledReadTest from './SettledRead.test';
 import touchGuardTest from './TouchGuard.test';
@@ -68,6 +69,7 @@ export default function testsuite() {
   wantCommandTest();
   textDetectorTest();
   textRecognizerTest();
+  ocrCoveredTest();
   readCacheTest();
   runnerGatewayTest();
   piiDetectorTest();

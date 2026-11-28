@@ -11,6 +11,7 @@ import {
   ImageTextRead,
   ImageTextResult,
 } from 'blindfold_core';
+import { visiblePart, windowsOf, WindowList } from './Covered';
 import { captureNode, NodePixels } from './ScreenCapture';
 import { CachedRead, pixelKey, ReadCache } from './ReadCache';
 import { readRgba, Rgba } from './Rgba';
@@ -26,25 +27,35 @@ interface FreshRead {
 }
 
 // core's ImageText on the phone: capture the screen, crop to the image node, find its text lines with the on-device
-// detector and read each with the recognizer. A line the recognizer cannot read (no model, an error, past
-// MAX_READ_LINES) comes back with text '' (located, not read): it is never dropped. The text is an untrusted read:
-// it can be wrong with high confidence, so it is not a basis for typing a value by itself. A crop with the same
-// pixels as one read before is not read again (ReadCache). Pixels never leave this class.
+// detector and read each with the recognizer. A line the recognizer cannot read (no model, an error, an unsure
+// read, past MAX_READ_LINES) comes back with text '' (located, not read): it is never dropped. The text is an
+// untrusted read: it can be wrong with high confidence, so it is not a basis for typing a value by itself. A crop
+// with the same pixels as one read before is not read again (ReadCache). Pixels never leave this class.
 export class OcrImageText implements ImageText {
   private detector: TextDetector;
   private recognizer: TextRecognizer;
   private cache: ReadCache = new ReadCache();
+  private windows: WindowList;
 
-  constructor(ctx: common.Context) {
+  // `windows`: what lies over the app (the extension's window list by default).
+  constructor(ctx: common.Context, windows?: WindowList) {
     this.detector = new TextDetector(ctx);
     this.recognizer = new TextRecognizer(ctx);
+    this.windows = windows ?? windowsOf(ctx);
   }
 
   async read(node: ImageNode): Promise<ImageTextResult> {
+    // Only the part of the image no other window covers is captured: elsewhere the capture holds that window's
+    // pixels (Covered).
+    const visible = visiblePart(node.bounds, await this.windows.list());
+    if (visible.length !== 4) {
+      const r: DetectorUnavailable = { kind: 'unavailable', message: 'covered by another window' };
+      return r;
+    }
     // Accessibility bounds and the capture are both in physical pixels of the default display.
     const d = display.getDefaultDisplaySync();
     const screen = [0, 0, d.width, d.height];
-    const got = await captureNode(node.bounds, screen);
+    const got = await captureNode(visible, screen);
     if (got.kind === 'denied') {
       const r: ImageTextDenied = { kind: 'denied', message: got.message };
       return r;

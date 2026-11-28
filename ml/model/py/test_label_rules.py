@@ -15,11 +15,6 @@ from templates.shop import UI as SHOP_UI
 POOLS = make_pools(1234)
 FAMILIES = families()
 PER_TEMPLATE = 150
-# Families whose files belong to another owner; their breaks are reported to that owner.
-XFAIL = {
-    "grammar": "grammar.py (grammar's file) labels the sign of a transaction inside the AMOUNT",
-    "oh_system": "oh_system.py (tpl-forms' file) labels a German genitive name without its \"s\" (use german.possessive)",
-}
 
 RELATIVE = set(
     """today yesterday tomorrow tonight now monday tuesday wednesday thursday friday saturday sunday mon tue wed thu
@@ -136,10 +131,7 @@ def breaks(screen: dict) -> list[tuple[str, str, str]]:
     return out
 
 
-@pytest.mark.parametrize(
-    "family",
-    [pytest.param(f, marks=pytest.mark.xfail(reason=XFAIL[f], strict=True)) if f in XFAIL else f for f in FAMILIES],
-)
+@pytest.mark.parametrize("family", FAMILIES)
 def test_labels_follow_the_frozen_sets_rules(family):
     screens = built(family)
     assert {s["lang"] for s in screens} >= {"en", "de", "pl"}

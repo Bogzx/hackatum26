@@ -337,6 +337,15 @@ describe('stock app chrome', () => {
     }
   });
 
+  it('an app named like a person does not unmask that person: its name stays masked in a message', () => {
+    const apps = words.withLabels(['Anna Weber', 'Sky Bishop', 'Penny Lord', 'Charles Schwab', 'Demo Bank']);
+    const said: [string, string][] = [['Call Anna Weber tomorrow', 'Weber'], ['see you and Penny Lord at the hearing', 'Lord'],
+      ['ask Sky Bishop about the keys', 'Bishop'], ['papers from Charles Schwab', 'Schwab']];
+    const out = maskScreen(screen(said.map(([t]): [string, string, string, string[]] => ['Text', t, '', []])), new Vault(), apps);
+    said.forEach(([, name], i) => expect(out.nodes[i + 1].text).not.toContain(name));
+    expect(maskText('Open Demo Bank', new Vault(), apps, origin)).toBe('Open Demo Bank');
+  });
+
   it('an app name unmasks only itself: not its words elsewhere, and not a person an app happens to be named after', () => {
     const apps = words.withLabels(['Oniro App Store', 'Mark']);
     expect(maskText('Device name: Oniro Emulator', new Vault(), apps, origin)).not.toContain('Oniro');

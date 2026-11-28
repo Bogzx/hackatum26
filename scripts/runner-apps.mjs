@@ -11,6 +11,8 @@ import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
 const HOME_ENTITY = 'entity.system.home';
+// A busy phone or an hdc waiting for authorisation must not hang the runner start (the Mate's scan takes ~10 s).
+const HDC_TIMEOUT_MS = 60_000;
 const MARK = '@@@ ';
 // One hdc call: every bundle whose dump mentions the home entity, each after a `@@@ <bundle>` line.
 export const SCAN = 'for b in $(bm dump -a | grep -v "^ID"); do out=$(bm dump -n "$b"); ' +
@@ -79,7 +81,8 @@ export function launchablesOf(scan, labelsDump) {
   return apps;
 }
 
-function main(argv) {
+/** The CLI: prints the list and returns the exit code. */
+export function run(argv, timeoutMs = HDC_TIMEOUT_MS) {
   const arg = (name) => {
     const i = argv.indexOf(name);
     return i >= 0 ? argv[i + 1] : undefined;
@@ -91,7 +94,7 @@ function main(argv) {
     return 2;
   }
   const shell = (cmd) => execFileSync(hdc, ['-t', serial, 'shell', cmd],
-    { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }).replace(/\r/g, '');
+    { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, timeout: timeoutMs }).replace(/\r/g, '');
   let apps;
   try {
     apps = launchablesOf(shell(SCAN), shell('bm dump -a -l'));
@@ -107,4 +110,4 @@ function main(argv) {
   return 0;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) process.exit(main(process.argv.slice(2)));
+if (import.meta.url === pathToFileURL(process.argv[1]).href) process.exit(run(process.argv.slice(2)));

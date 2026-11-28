@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from gen import WIDTH, Gen, Screen, Text, text
 from templates import template
+from templates.german import possessive
 
 RECENT = 24
 
@@ -264,7 +265,8 @@ def device_name(g: Gen) -> Text:
         if g.lang == "en":
             return text(("NAME", who), g.r.choice(["'s ", "’s "]), thing)
         if g.lang == "de":
-            return g.r.choice([text(("NAME", who), "s ", thing), text(thing, " von ", ("NAME", who))])
+            owner, rest = possessive(g, who, "s " + thing)
+            return g.r.choice([text(("NAME", owner), rest), text(thing, " von ", ("NAME", who))])
         return text(thing, " ", ("NAME", who))
     if k < 0.8:
         return text(word(g, "networks") if g.r.random() < 0.5 else word(g, "devices"))
@@ -345,7 +347,8 @@ def permission_dialog(g: Gen) -> Screen:
         who = ("NAME", _remember(g, g.given()))
         thing = word(g, "gadgets")
         if k < 0.77:
-            parts = {"en": ("Pair with ", who, f"'s {thing}?"), "de": ("Mit ", who, f"s {thing} koppeln?"),
+            owner, rest = possessive(g, who[1], f"s {thing} koppeln?")
+            parts = {"en": ("Pair with ", who, f"'s {thing}?"), "de": ("Mit ", ("NAME", owner), rest),
                      "pl": (f"Sparować z urządzeniem {thing} ", who, "?")}[g.lang]
             reason = text(tr(g, "Pairing code ", "Kopplungscode ", "Kod parowania "),
                           ("SECRET", str(g.r.randint(100000, 999999))))

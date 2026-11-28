@@ -7,6 +7,7 @@
 
 import { WORDS_DE } from './data/words_de';
 import { WORDS_EN } from './data/words_en';
+import { WORDS_NAMES } from './data/words_names';
 import { WORDS_PL } from './data/words_pl';
 import { WORDS_PLATFORM } from './data/words_platform';
 import { WORDS_UI } from './data/words_ui';
@@ -21,6 +22,7 @@ import { HandleSource, Screen, WireNode } from './wire';
 
 export class CommonWords {
   private words: Set<string> = new Set<string>();
+  private names: Set<string> = new Set<string>();
   private labels: string[] = [];
 
   constructor(lists: string[]) {
@@ -41,14 +43,36 @@ export class CommonWords {
     return this.words.size;
   }
 
+  // `names` (space-separated, lower case): words many people carry as a name; an app label made only of them, or
+  // of them and unknown capitalised words, could be a person's ("Anna Weber") and is not used.
+  withNames(names: string): CommonWords {
+    const out = new CommonWords([]);
+    out.words = this.words;
+    out.labels = this.labels;
+    for (const n of names.split(' ')) {
+      if (n.length > 0) {
+        out.names.add(n);
+      }
+    }
+    return out;
+  }
+
   // The same words plus the names of the installed apps, which stay readable where one shows whole (the app list
-  // goes to the planner anyway). A name of one capitalised word is left out: it can be a person's ("Mark").
+  // goes to the planner anyway). A name of one capitalised word is left out: it can be a person's ("Mark"), and so
+  // is a label that reads like a person's name.
   withLabels(labels: string[]): CommonWords {
     const out = new CommonWords([]);
     out.words = this.words;
-    out.labels = labels.filter((l: string) => l.length >= 2 && l === l.trim() && (l.indexOf(' ') >= 0 || !isTitleCase(l)))
-      .sort((a: string, b: string) => b.length - a.length);
+    out.names = this.names;
+    out.labels = labels.filter((l: string) => l.length >= 2 && l === l.trim() && (l.indexOf(' ') >= 0 || !isTitleCase(l)) &&
+      !this.isPersonLike(l)).sort((a: string, b: string) => b.length - a.length);
     return out;
+  }
+
+  private isPersonLike(label: string): boolean {
+    const parts = label.split(' ').filter((w: string) => w.length > 0);
+    return parts.filter((w: string) => this.names.has(w.toLowerCase()) || (isTitleCase(w) && !this.has(w)))
+      .length === parts.length;
   }
 
   appLabels(): string[] {
@@ -61,7 +85,7 @@ let defaults: CommonWords | undefined = undefined;
 // The bundled EN + DE + PL + UI + platform allow-list, built once on first use.
 export function defaultWords(): CommonWords {
   if (defaults === undefined) {
-    defaults = new CommonWords([WORDS_EN, WORDS_DE, WORDS_PL, WORDS_UI, WORDS_PLATFORM]);
+    defaults = new CommonWords([WORDS_EN, WORDS_DE, WORDS_PL, WORDS_UI, WORDS_PLATFORM]).withNames(WORDS_NAMES);
   }
   return defaults;
 }

@@ -107,6 +107,11 @@ for i in $(seq 1 "$AAMS_POLLS"); do
   sleep 1
 done
 
+# The apps the runner may list and open, found here with `hdc shell` (bm inside the runner sees no user apps on the
+# Mate). Node runs scripts/runner-apps.mjs. It runs before the forward, so a failed listing leaves nothing behind.
+command -v node >/dev/null || die 2 "node is not on PATH (it lists the phone's apps for the runner)"
+APPS=$(node "$ROOT/scripts/runner-apps.mjs" --hdc "$HDC" --serial "$SERIAL") || die 6 "listing the phone's apps failed"
+
 if [ -n "$PORT" ]; then
   # A runner started with another --log leaves its forward; a second rport of the same port fails, so reuse it.
   if "$HDC" -t "$SERIAL" fport ls 2>&1 | tr -d '\r' | grep -F "$SERIAL" | grep -F "tcp:$PORT tcp:$PORT" | grep Reverse >/dev/null; then
@@ -117,11 +122,6 @@ if [ -n "$PORT" ]; then
     log "phone 127.0.0.1:$PORT -> this machine's port $PORT"
   fi
 fi
-
-# The apps the runner may list and open, found here with `hdc shell` (bm inside the runner sees no user apps on the
-# Mate). Node runs scripts/runner-apps.mjs.
-command -v node >/dev/null || die 2 "node is not on PATH (it lists the phone's apps for the runner)"
-APPS=$(node "$ROOT/scripts/runner-apps.mjs" --hdc "$HDC" --serial "$SERIAL") || die 6 "listing the phone's apps failed"
 
 mkdir -p "$(dirname "$LOG")"
 : >"$LOG"

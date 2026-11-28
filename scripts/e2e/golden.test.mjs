@@ -7,7 +7,8 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { test } from 'node:test';
 import {
-  amountValue, bankFields, errorText, bankScreenOf, canaryForms, captureGrantOf, confirmTaps, contactCanaryForms, contactDetail, darkModeOf, deliveryCanaryForms, frontNodes,
+  amountValue, bankFields, errorText, bankScreenOf, canaryForms, captureGrantOf, confirmTaps, contactCanaryForms, contactDetail,
+  contactListOf, contactShown, darkModeOf, deliveryCanaryForms, frontNodes,
   leakCounts, lockStateOf, parseLayout, placeOrderTaps, requestsOf, runnerTaskEnds, screenOffOverrideOf, shopOrder,
   shopScreenOf, taskEndOf,
 } from './golden.mjs';
@@ -193,6 +194,26 @@ const PLUMBER = { name: 'Marek Zielinski', phone: '+49 171 3920017' };
 
 test('stock Contacts\' saved-contact page is read as the name and number path 7 must show', () => {
   assert.deepEqual(contactDetail(parseLayout(data('contacts-saved.json'))), PLUMBER);
+});
+
+// The Mate's Contacts after the agent saved the plumber (device-b's live run, 2026-11-28): the list starts with "My card"
+// (the row the emulator path taps opens "Edit My card" here), an inline "Allow birthdays to be synced to Calendar?"
+// prompt, and the plumber's row below the fold.
+const MATE_LIST = JSON.parse(data('contacts-mate-list.json'));
+
+test('on the Mate the driver dismisses the birthday prompt and opens the plumber by name, not the first row (My card)', () => {
+  assert.deepEqual(contactListOf(MATE_LIST), { mate: true, dismiss: 'No thanks' });
+});
+
+test('on the emulator the Contacts check keeps opening the first row, as before', () => {
+  assert.deepEqual(contactListOf(parseLayout(data('contacts-list.json'))), { mate: false, dismiss: '' });
+});
+
+test('a page passes path 7 on the Mate only when it shows the real name and the real number', () => {
+  assert.deepEqual(contactShown(parseLayout(data('contacts-saved.json')), PLUMBER), PLUMBER);
+  assert.deepEqual(contactShown(MATE_LIST, PLUMBER), { name: '', phone: '' });
+  const partial = [{ type: 'Text', text: PLUMBER.name }, { type: 'Text', text: '392 0017' }];
+  assert.equal(contactShown(partial, PLUMBER).phone, '');
 });
 
 test('a Contacts page that is not a saved contact gives no name, so path 7 fails there', () => {
