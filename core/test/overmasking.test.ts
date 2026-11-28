@@ -142,14 +142,22 @@ describe('versions and single counts', () => {
     expect(out.nodes.slice(1).map((n) => n.text)).toEqual(shown);
   });
 
-  it('dotted numbers that can be values stay masked: a date, an address like an IP, a decimal amount', () => {
+  it('dotted numbers that can be values stay masked: a date, an IP address, an amount, phone numbers, sort codes', () => {
     const out = maskScreen(screen([
       ['Text', '3.11.24', '', []],
       ['Text', '28.11.2026', '', []],
       ['Text', '192.168.4.20', '', []],
       ['Text', 'owes me 45.50', '', []],
+      ['Text', 'Mobil 49.151.234.56.78', '', []],
+      ['Text', 'BE 32.475.12.34.56', '', []],
+      ['Text', 'Sort code 12.34.56', '', []],
+      ['Text', 'sort code 20.45.77', '', []],
+      ['Text', 'code 12.34.567', '', []],
+      ['Text', '99.88.77', '', []],
+      ['Text', 'total 1.234.567', '', []],
     ]), new Vault(), words);
-    for (const [i, digits] of [[1, '24'], [2, '2026'], [3, '168'], [4, '45']] as [number, string][]) {
+    for (const [i, digits] of [[1, '24'], [2, '2026'], [3, '168'], [4, '45'], [5, '234'], [6, '475'], [7, '34'],
+      [8, '45'], [9, '567'], [10, '88'], [11, '234']] as [number, string][]) {
       expect(out.nodes[i].text).not.toContain(digits);
     }
   });
@@ -159,11 +167,13 @@ describe('versions and single counts', () => {
     expect(out.nodes.slice(1).map((n) => n.text)).toEqual(['After 1 minute', '1 contact']);
   });
 
-  it('a lone 1 before a word that is no count stays masked: a flat number, an age', () => {
-    const out = maskScreen(screen([['Text', 'I live in flat 1 now', '', []], ['Text', 'she is 1 year old', '', []]]),
-      new Vault(), words);
+  it('a lone 1 before a word that is no count stays masked: a flat number, an age in years, months or weeks', () => {
+    const out = maskScreen(screen([['Text', 'I live in flat 1 now', '', []], ['Text', 'she is 1 year old', '', []],
+      ['Text', 'he is 1 month old', '', []], ['Text', 'only 1 week old', '', []]]), new Vault(), words);
     expect(out.nodes[1].text).toMatch(/^I live in flat <NUM_\d+> now$/);
     expect(out.nodes[2].text).toMatch(/^she is <NUM_\d+> year old$/);
+    expect(out.nodes[3].text).toMatch(/^he is <NUM_\d+> month old$/);
+    expect(out.nodes[4].text).toMatch(/^only <NUM_\d+> week old$/);
   });
 });
 

@@ -462,7 +462,7 @@ function joinedAt(text: string, i: number, step: number): boolean {
 
 // A count on screen: a small standalone number right before "×" or a lower-case plural common word ("3 items",
 // "2 × Milk", "Search 12 contacts", "in 5 minutes"). An age ("34 years") and any other small number stay masked.
-const AGE_WORDS: string[] = ['years', 'yrs', 'jahre', 'lat', 'lata'];
+const AGE_WORDS: string[] = ['years', 'yrs', 'months', 'weeks', 'jahre', 'monate', 'wochen', 'lat', 'lata'];
 
 function isCount(s: Span, text: string, words: CommonWords): boolean {
   if (!isSmallNumber(s, text) || text.charAt(s.end) !== ' ') {
@@ -521,10 +521,11 @@ function quantities(text: string, found: Span[]): Span[] {
   return out;
 }
 
-// The end of a version number starting at i (digits up to j): three or more dotted parts of at most three digits,
-// the first of at most two ("1.4.2", "5.12.4"), else j. Stays masked: a phone or card number in dotted groups
-// ("415.555.0132"), thousands ("12.345.678"), four parts of at most 255 (an IP address), and a date (the caller
-// keeps a version only where the rules found plain numbers).
+// The end of a version number starting at i (digits up to j): exactly three dotted parts of at most three digits,
+// the first of at most two and at least one of a single digit ("1.4.2", "5.12.4", "7.1.205"), else j. Stays
+// masked: sort codes and other two-digit groups ("12.34.56"), thousands ("1.234.567"), phone numbers and IP
+// addresses in dotted groups (more parts), and a date (the caller keeps a version only where the rules found
+// plain numbers).
 function versionEnd(text: string, i: number, j: number): number {
   const parts: string[] = [text.substring(i, j)];
   let k = j;
@@ -533,13 +534,12 @@ function versionEnd(text: string, i: number, j: number): number {
     parts.push(text.substring(k + 1, e));
     k = e;
   }
-  if (parts.length < 3 || isWordCharAt(text, k) || parts[0].length > 2 ||
-    parts.filter((p: string) => p.length > 3).length > 0) {
+  if (parts.length !== 3 || isWordCharAt(text, k) || parts[0].length > 2 ||
+    parts.filter((p: string) => p.length > 3).length > 0 || parts.filter((p: string) => p.length === 1).length === 0) {
     return j;
   }
-  const grouped = parts.filter((p: string) => p.length === 3).length === parts.length - 1;
-  const ip = parts.length === 4 && parts.filter((p: string) => Number(p) <= 255).length === 4;
-  return grouped || ip ? j : k;
+  const grouped = parts[1].length === 3 && parts[2].length === 3;
+  return grouped ? j : k;
 }
 
 // The end of the unit right after a number at j ("x" touching it, or a size unit after at most one space), else j.
