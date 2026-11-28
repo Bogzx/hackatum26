@@ -1,0 +1,12 @@
+{
+  "float": [
+    { "name": "space_s", "value": "8vp" },
+    { "name": "space_m", "value": "16vp" },
+    { "name": "space_l", "value": "24vp" },
+    { "name": "radius", "value": "12vp" },
+    { "name": "text_small", "value": "12fp" },
+    { "name": "text_body", "value": "14fp" },
+    { "name": "text_title", "value": "20fp" },
+    { "name": "text_heading", "value": "24fp" }
+  ]
+}
