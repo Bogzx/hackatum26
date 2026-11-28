@@ -5,6 +5,7 @@
 #
 #   scripts/demo.sh [--instance N] [--memory SIZE] [--build] [--planner deepseek|script] [--seed TEXT]
 #                   [--keep-sessions]
+#   scripts/demo.sh --reset [--instance N]
 #   scripts/demo.sh --stop [--instance N]
 #
 #   --instance N      emulator pool instance (default 1): hdc 127.0.0.1:55555+N, VNC 127.0.0.1:5900+N; reused if it
@@ -16,6 +17,9 @@
 #   --seed TEXT       add an incoming Landlord message to the fresh chat (e.g. a made-up invoice or an injection)
 #   --keep-sessions   keep the panel's earlier sessions (default: moved to gateway/data/sessions-archive/<time>/,
 #                     so a search shows only this demo; the spend ledger in gateway/data is kept either way)
+#   --reset           between judge runs: reinstall the apps from dist/ over the running ones, which closes the bank
+#                     (back to its home screen) and ends any running task but keeps the chat's messages, turn the
+#                     extension back on and bring the agent app to the front; the gateway and its sessions stay
 #   --stop            stop the gateway demo.sh started, and the emulator instance if demo.sh started it
 #
 # Exit codes: 0 ready (or stopped); 2 usage or missing tool; 3 emulator; 4 build; 5 install; 6 gateway.
@@ -30,7 +34,7 @@ TASK="pay the landlord's invoice from the chat"
 CHAT=org.blindfold.fixture.chat
 AGENT=org.blindfold.agent
 
-INSTANCE=1 MEMORY=2048M BUILD=0 PLANNER="" SEED="" KEEP_SESSIONS=0 STOP=0
+INSTANCE=1 MEMORY=2048M BUILD=0 PLANNER="" SEED="" KEEP_SESSIONS=0 STOP=0 RESET=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --instance) INSTANCE=${2:?--instance needs a number}; shift 2 ;;
@@ -39,8 +43,9 @@ while [ $# -gt 0 ]; do
     --planner) PLANNER=${2:?--planner needs deepseek or script}; shift 2 ;;
     --seed) SEED=${2:?--seed needs a message}; shift 2 ;;
     --keep-sessions) KEEP_SESSIONS=1; shift ;;
+    --reset) RESET=1; shift ;;
     --stop) STOP=1; shift ;;
-    -h|--help) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "demo: unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -83,8 +88,29 @@ if [ "$STOP" = 1 ]; then
 fi
 
 for tool in oniro-app node npm curl; do
-  command -v "$tool" >/dev/null || die 2 "$tool is not on PATH (see the README, Build and run)"
+  command -v "$tool" >/dev/null || die 2 "$tool is not on PATH (see the README, Toolchain)"
 done
+HAPS=(agent helper chat bank)
+missing=0
+for h in "${HAPS[@]}"; do [ -f "$ROOT/dist/$h.hap" ] || missing=1; done
+# Building and signing run java (oniro-app and hvigor); without it they fail late with "spawn java ENOENT".
+if [ "$RESET" = 0 ] && { [ "$BUILD" = 1 ] || [ "$missing" = 1 ]; } && ! command -v java >/dev/null; then
+  die 2 "java is not on PATH: building the HAPs needs a JDK 17 (see the README, Toolchain)"
+fi
+
+agent_to_front() {
+  "$(oniro-app hdc --path)" -t "$SERIAL" shell "aa start -b $AGENT -a EntryAbility" | grep -q 'start ability successfully' ||
+    die 5 "the agent app did not start"
+}
+
+if [ "$RESET" = 1 ]; then
+  [ "$missing" = 0 ] || die 2 "no HAPs in dist/: bring the demo up with scripts/demo.sh first"
+  [ "$(instance_state)" = ready ] || die 3 "emulator instance $INSTANCE is not running: start the demo with scripts/demo.sh --instance $INSTANCE"
+  "$ROOT/scripts/install-demo.sh" --serial "$SERIAL" || die 5 "install-demo failed"
+  agent_to_front
+  log "reset: bank closed, any running task ended, chat messages and panel sessions kept, agent app in front"
+  exit 0
+fi
 mkdir -p "$STATE_DIR"
 
 # 1. Emulator: reuse the instance if it runs, else start it.
@@ -109,9 +135,6 @@ write_state() {
 write_state
 
 # 2. HAPs.
-HAPS=(agent helper chat bank)
-missing=0
-for h in "${HAPS[@]}"; do [ -f "$ROOT/dist/$h.hap" ] || missing=1; done
 if [ "$BUILD" = 1 ] || [ "$missing" = 1 ]; then
   log "building the HAPs into dist/ (about a minute)"
   cap=()
@@ -184,9 +207,7 @@ until curl -sf "http://127.0.0.1:$PORT/api/health" >/dev/null; do
 done
 
 # 5. Agent app in front.
-HDC=$(oniro-app hdc --path)
-"$HDC" -t "$SERIAL" shell "aa start -b $AGENT -a EntryAbility" | grep -q 'start ability successfully' ||
-  die 5 "the agent app did not start"
+agent_to_front
 
 echo
 echo "Blindfold demo is up."
