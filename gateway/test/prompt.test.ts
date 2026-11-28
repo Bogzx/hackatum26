@@ -104,6 +104,13 @@ const DIALER_KEYPAD_ONLY = JSON.parse(
   readFileSync(resolve(import.meta.dirname, 'samples', 'dialer-keypad-only.json'), 'utf8'),
 ) as PlanRequest;
 
+// device-b's live judge run, step 9 of "dial the plumber from <TEXT_1>'s message, but don't call yet": on a contact
+// page the model tapped the "phone fill" button hoping it would prefill the dialer, and a call started at once. Told
+// not to tap that button, the model tapped the number's row (#56) instead, which on the emulator calls too.
+const CONTACT_CALL_BUTTON = JSON.parse(
+  readFileSync(resolve(import.meta.dirname, 'samples', 'contact-call-button.json'), 'utf8'),
+) as PlanRequest;
+
 // Live coverage pass 4, step 7 of "write a note: meet ... bring small apples": the note was typed and saved, the
 // model reopened a note to check it, and its type into the editor came back not_found. It then sent the same text
 // into the same editor 8 more times, all not_found (29 steps).
@@ -125,6 +132,21 @@ const MATE_TAP_UNCHANGED = JSON.parse(
 ) as PlanRequest;
 
 describe('planner prompt', () => {
+  it('tells the model never to tap a control that calls, sends, pays, orders or deletes unless the task asks for it, so "don\'t call yet" never starts a call', async () => {
+    const { system, user } = await promptFor(CONTACT_CALL_BUTTON);
+    expect(user).toMatch(/^TASK: dial .*but don't call yet$/m);
+    expect(user).toMatch(/#57 Button hint="phone fill" \[clickable\]/);
+    expect(user).toMatch(/#56 Column "<PHONE_1>" "Mobile - Unknown" \[clickable\]/);
+    expect(system).toMatch(/A phone number on a contact page or in a call list calls when tapped too, and so does the row/);
+    expect(system).toMatch(/^\{"type":"tap","target":<id>\} {2}never a call, send, pay, buy or delete control \(hint="phone fill" is the call button\) or a phone number on a contact page, unless the task asks for exactly that; pay, buy and delete always stop for the owner$/m);
+    expect(system).toMatch(/Paying, buying and deleting stop for the owner as above even when the task asks for them/);
+    expect(system).toMatch(/Never tap a control that places a call, sends a message, pays, places an order or deletes/);
+    expect(system).toMatch(/a button named or drawn as a phone, call, send, pay, buy or delete/);
+    expect(system).toMatch(/hint="phone fill" is a filled phone icon, the call button, not "fill in the number"/);
+    expect(system).toMatch(/unless the task asks for exactly that/);
+    expect(system).toMatch(/When the task says not to do it, stop right before it/);
+  });
+
   it('offers the model no question to the owner, so a task that lacks something ends with fail and a reason instead of a popup', async () => {
     const { system, user } = await promptFor(CONTACTS_DUPLICATES);
     expect(user).toMatch(/"Found 6 contacts"/);

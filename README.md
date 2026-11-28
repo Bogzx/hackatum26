@@ -134,7 +134,7 @@ masked payment left the optional reference field empty because the masked "Rent 
 2 runs per row and the private-value list shrank from 27 to 23, so the totals are not comparable.
 
 The sample is small, and the dark-mode runs were repeated after a fix to the simulated phone. The conditions and every
-failed run are in [eval/RESULTS.md](eval/RESULTS.md). The prompt is now `plan-v10`. Two
+failed run are in [eval/RESULTS.md](eval/RESULTS.md). The prompt is now `plan-v11`. Two
 earlier versions got small checks. With `plan-v4`, one run per task and mode succeeded in 5 of 6 runs with Blindfold
 on and 6 of 6 off. With `plan-v5`, a smaller check with Blindfold on succeeded in 2 of 3 runs of the task "send Maria the rent"
 and 1 of 1 of the invoice task, for $0.0337. With Blindfold on, neither check sent an invoice value, but the same

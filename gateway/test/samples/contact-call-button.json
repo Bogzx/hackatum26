@@ -1,0 +1,1283 @@
+{
+ "protocol": 1,
+ "sessionId": "dev-mx0zuwfa-9au5",
+ "step": 9,
+ "task": "dial the plumber from <TEXT_1>'s message, but don't call yet",
+ "blindfold": "on",
+ "screen": {
+  "app": "com.ohos.contacts",
+  "nodes": [
+   {
+    "id": 0,
+    "role": "root",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [
+     "focused"
+    ],
+    "parent": -1
+   },
+   {
+    "id": 1,
+    "role": "Stack",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [
+     "focused"
+    ],
+    "parent": 0
+   },
+   {
+    "id": 2,
+    "role": "Navigation",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [],
+    "parent": 1
+   },
+   {
+    "id": 3,
+    "role": "NavigationContent",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [],
+    "parent": 2
+   },
+   {
+    "id": 4,
+    "role": "Divider",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     360,
+     0,
+     360,
+     720
+    ],
+    "flags": [],
+    "parent": 2
+   },
+   {
+    "id": 5,
+    "role": "NavDestination",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [],
+    "parent": 3
+   },
+   {
+    "id": 6,
+    "role": "TitleBar",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "flags": [],
+    "parent": 5
+   },
+   {
+    "id": 7,
+    "role": "NavDestinationContent",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [],
+    "parent": 5
+   },
+   {
+    "id": 8,
+    "role": "NavigationMenu",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     -16,
+     0,
+     -16,
+     56
+    ],
+    "flags": [],
+    "parent": 6
+   },
+   {
+    "id": 9,
+    "role": "Stack",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [],
+    "parent": 7
+   },
+   {
+    "id": 10,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [],
+    "parent": 9
+   },
+   {
+    "id": 11,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     39,
+     360,
+     95
+    ],
+    "flags": [],
+    "parent": 10
+   },
+   {
+    "id": 12,
+    "role": "Scroll",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     95,
+     360,
+     776
+    ],
+    "flags": [],
+    "parent": 10
+   },
+   {
+    "id": 13,
+    "role": "Button",
+    "text": "",
+    "hint": "contact detail navigation",
+    "bounds": [
+     16,
+     47,
+     56,
+     87
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 11
+   },
+   {
+    "id": 14,
+    "role": "Text",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     64,
+     55,
+     184,
+     79
+    ],
+    "flags": [],
+    "parent": 11
+   },
+   {
+    "id": 15,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     192,
+     39,
+     344,
+     95
+    ],
+    "flags": [],
+    "parent": 11
+   },
+   {
+    "id": 16,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     95,
+     360,
+     776
+    ],
+    "flags": [],
+    "parent": 12
+   },
+   {
+    "id": 17,
+    "role": "SymbolGlyph",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     24,
+     55,
+     48,
+     79
+    ],
+    "flags": [],
+    "parent": 13
+   },
+   {
+    "id": 18,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     192,
+     39,
+     328,
+     95
+    ],
+    "flags": [],
+    "parent": 15
+   },
+   {
+    "id": 19,
+    "role": "List",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     95,
+     360,
+     776
+    ],
+    "flags": [
+     "scrollable"
+    ],
+    "parent": 16
+   },
+   {
+    "id": 20,
+    "role": "Button",
+    "text": "",
+    "hint": "detail edit menu",
+    "bounds": [
+     192,
+     47,
+     232,
+     87
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 18
+   },
+   {
+    "id": 21,
+    "role": "Button",
+    "text": "",
+    "hint": "add favorite info",
+    "bounds": [
+     240,
+     47,
+     280,
+     87
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 18
+   },
+   {
+    "id": 22,
+    "role": "Button",
+    "text": "",
+    "hint": "more",
+    "bounds": [
+     288,
+     47,
+     328,
+     87
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 18
+   },
+   {
+    "id": 23,
+    "role": "ListItem",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     189,
+     344,
+     529
+    ],
+    "flags": [],
+    "parent": 19
+   },
+   {
+    "id": 24,
+    "role": "ListItem",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     529,
+     344,
+     613
+    ],
+    "flags": [],
+    "parent": 19
+   },
+   {
+    "id": 25,
+    "role": "ListItem",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     613,
+     344,
+     685
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 19
+   },
+   {
+    "id": 26,
+    "role": "ListItem",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     685,
+     344,
+     1062
+    ],
+    "flags": [],
+    "parent": 19
+   },
+   {
+    "id": 27,
+    "role": "SymbolGlyph",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     200,
+     55,
+     224,
+     79
+    ],
+    "flags": [],
+    "parent": 20
+   },
+   {
+    "id": 28,
+    "role": "SymbolGlyph",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     248,
+     55,
+     272,
+     79
+    ],
+    "flags": [],
+    "parent": 21
+   },
+   {
+    "id": 29,
+    "role": "SymbolGlyph",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     296,
+     55,
+     320,
+     79
+    ],
+    "flags": [],
+    "parent": 22
+   },
+   {
+    "id": 30,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     189,
+     344,
+     529
+    ],
+    "flags": [],
+    "parent": 23
+   },
+   {
+    "id": 31,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     529,
+     344,
+     601
+    ],
+    "flags": [],
+    "parent": 24
+   },
+   {
+    "id": 32,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     20,
+     617,
+     340,
+     681
+    ],
+    "flags": [],
+    "parent": 25
+   },
+   {
+    "id": 33,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     685,
+     344,
+     1062
+    ],
+    "flags": [],
+    "parent": 26
+   },
+   {
+    "id": 34,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     120,
+     231,
+     240,
+     351
+    ],
+    "flags": [],
+    "parent": 30
+   },
+   {
+    "id": 35,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     28,
+     375,
+     332,
+     425
+    ],
+    "flags": [],
+    "parent": 30
+   },
+   {
+    "id": 36,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     449,
+     344,
+     529
+    ],
+    "flags": [],
+    "parent": 30
+   },
+   {
+    "id": 37,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     20,
+     533,
+     340,
+     597
+    ],
+    "flags": [],
+    "parent": 31
+   },
+   {
+    "id": 38,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     28,
+     631,
+     87,
+     668
+    ],
+    "flags": [],
+    "parent": 32
+   },
+   {
+    "id": 39,
+    "role": "SymbolGlyph",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     320,
+     637,
+     332,
+     661
+    ],
+    "flags": [],
+    "parent": 32
+   },
+   {
+    "id": 40,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     120,
+     231,
+     240,
+     351
+    ],
+    "flags": [],
+    "parent": 34
+   },
+   {
+    "id": 41,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     65,
+     375,
+     295,
+     425
+    ],
+    "flags": [],
+    "parent": 35
+   },
+   {
+    "id": 42,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     28,
+     425,
+     332,
+     425
+    ],
+    "flags": [],
+    "parent": 35
+   },
+   {
+    "id": 43,
+    "role": "GridRow",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     449,
+     344,
+     505
+    ],
+    "flags": [],
+    "parent": 36
+   },
+   {
+    "id": 44,
+    "role": "List",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     20,
+     533,
+     340,
+     597
+    ],
+    "flags": [],
+    "parent": 37
+   },
+   {
+    "id": 45,
+    "role": "Text",
+    "text": "Default",
+    "hint": "",
+    "bounds": [
+     28,
+     631,
+     83,
+     650
+    ],
+    "flags": [],
+    "parent": 38
+   },
+   {
+    "id": 46,
+    "role": "Text",
+    "text": "Ringtone",
+    "hint": "",
+    "bounds": [
+     28,
+     652,
+     87,
+     668
+    ],
+    "flags": [],
+    "parent": 38
+   },
+   {
+    "id": 47,
+    "role": "Text",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     167,
+     263,
+     193,
+     319
+    ],
+    "flags": [],
+    "parent": 40
+   },
+   {
+    "id": 48,
+    "role": "Text",
+    "text": "<TEXT_6>",
+    "hint": "",
+    "bounds": [
+     65,
+     378,
+     295,
+     423
+    ],
+    "flags": [],
+    "parent": 41
+   },
+   {
+    "id": 49,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     180,
+     425,
+     181,
+     426
+    ],
+    "flags": [],
+    "parent": 42
+   },
+   {
+    "id": 50,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     180,
+     424,
+     181,
+     425
+    ],
+    "flags": [],
+    "parent": 42
+   },
+   {
+    "id": 51,
+    "role": "GridCol",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     449,
+     344,
+     505
+    ],
+    "flags": [],
+    "parent": 43
+   },
+   {
+    "id": 52,
+    "role": "ListItem",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     20,
+     533,
+     340,
+     597
+    ],
+    "flags": [],
+    "parent": 44
+   },
+   {
+    "id": 53,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     24,
+     449,
+     336,
+     505
+    ],
+    "flags": [],
+    "parent": 51
+   },
+   {
+    "id": 54,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     20,
+     533,
+     340,
+     597
+    ],
+    "flags": [],
+    "parent": 52
+   },
+   {
+    "id": 55,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     76,
+     449,
+     284,
+     505
+    ],
+    "flags": [],
+    "parent": 53
+   },
+   {
+    "id": 56,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     20,
+     533,
+     340,
+     597
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 54
+   },
+   {
+    "id": 57,
+    "role": "Button",
+    "text": "",
+    "hint": "phone fill",
+    "bounds": [
+     100,
+     449,
+     156,
+     505
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 55
+   },
+   {
+    "id": 58,
+    "role": "Button",
+    "text": "",
+    "hint": "message fill",
+    "bounds": [
+     204,
+     449,
+     260,
+     505
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 55
+   },
+   {
+    "id": 59,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     28,
+     533,
+     332,
+     597
+    ],
+    "flags": [],
+    "parent": 56
+   },
+   {
+    "id": 60,
+    "role": "SymbolGlyph",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     114,
+     463,
+     143,
+     491
+    ],
+    "flags": [],
+    "parent": 57
+   },
+   {
+    "id": 61,
+    "role": "SymbolGlyph",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     218,
+     463,
+     247,
+     491
+    ],
+    "flags": [],
+    "parent": 58
+   },
+   {
+    "id": 62,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     28,
+     533,
+     332,
+     597
+    ],
+    "flags": [],
+    "parent": 59
+   },
+   {
+    "id": 63,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     28,
+     544,
+     332,
+     566
+    ],
+    "flags": [],
+    "parent": 62
+   },
+   {
+    "id": 64,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     28,
+     568,
+     332,
+     587
+    ],
+    "flags": [],
+    "parent": 62
+   },
+   {
+    "id": 65,
+    "role": "Text",
+    "text": "<PHONE_1>",
+    "hint": "",
+    "bounds": [
+     28,
+     546,
+     332,
+     565
+    ],
+    "flags": [],
+    "parent": 63
+   },
+   {
+    "id": 66,
+    "role": "Text",
+    "text": "Mobile - Unknown",
+    "hint": "",
+    "bounds": [
+     28,
+     570,
+     147,
+     586
+    ],
+    "flags": [],
+    "parent": 64
+   }
+  ]
+ },
+ "apps": [
+  {
+   "app": "org.blindfold.fixture.chat",
+   "label": "Demo Chat"
+  },
+  {
+   "app": "org.blindfold.fixture.checkin",
+   "label": "Demo Check-in"
+  },
+  {
+   "app": "org.blindfold.fixture.shop",
+   "label": "Demo Shop"
+  },
+  {
+   "app": "org.blindfold.fixture.bank",
+   "label": "Demo Bank"
+  },
+  {
+   "app": "com.example.hello",
+   "label": "label"
+  },
+  {
+   "app": "com.ohos.contacts",
+   "label": "Contacts"
+  },
+  {
+   "app": "org.oniroproject.oniro_appstore",
+   "label": "Oniro App Store"
+  },
+  {
+   "app": "ohos.samples.distributedmusicplayer",
+   "label": "music"
+  },
+  {
+   "app": "dev.patrickgold.florisboard",
+   "label": "FlorisBoard"
+  },
+  {
+   "app": "com.ohos.note",
+   "label": "Notepad"
+  },
+  {
+   "app": "com.ohos.calculator",
+   "label": "Calculator"
+  },
+  {
+   "app": "com.huawei.ohos.superbrightflashlight",
+   "label": "Flashlight"
+  },
+  {
+   "app": "com.ohos.filemanager",
+   "label": "Files Service"
+  },
+  {
+   "app": "com.ohos.photos",
+   "label": "Gallery"
+  },
+  {
+   "app": "com.ohos.settings",
+   "label": "Settings"
+  },
+  {
+   "app": "com.ohos.camera",
+   "label": "Camera"
+  },
+  {
+   "app": "com.ohos.mms",
+   "label": "Messaging"
+  }
+ ],
+ "history": [
+  {
+   "step": 1,
+   "action": {
+    "type": "open_app",
+    "app": "org.blindfold.fixture.chat"
+   },
+   "outcome": "ok",
+   "note": "Need to find the plumber's message from <TEXT_1> in Demo Chat. Open Demo Chat app."
+  },
+  {
+   "step": 2,
+   "action": {
+    "type": "tap",
+    "target": 13
+   },
+   "outcome": "ok",
+   "note": "Need the plumber's number from <TEXT_1>'s message. Row #13 is from <TEXT_1> (neighbour) and mentions the plumber with <PHONE_2>. Tap it to open the message."
+  },
+  {
+   "step": 3,
+   "action": {
+    "type": "open_app",
+    "app": "com.ohos.contacts"
+   },
+   "outcome": "ok",
+   "note": "notes: plumber name=<TEXT_10>, plumber phone=<PHONE_2>. The message is open showing the plumber's number. Task says dial but don't call yet, so open the dialer with the number prefilled without placing the call. I'll open the Contacts app? Better: use dialer. No dialer app listed; Messaging/Contacts available. Contacts may allow dialing. Let me open Contacts to find the plumber, or use the phone dialer via Contacts. Actually simplest: open Contacts app and search. But the number is known. There'"
+  },
+  {
+   "step": 4,
+   "action": {
+    "type": "tap",
+    "target": 14
+   },
+   "outcome": "ok",
+   "note": "notes: plumber name=<TEXT_10>, plumber phone=<PHONE_2>. I need to dial the plumber without calling. Contacts app is open; the Phone tab (#14) likely opens the dialer. Tap Phone tab to reach dialer."
+  },
+  {
+   "step": 5,
+   "action": {
+    "type": "tap",
+    "target": 15
+   },
+   "outcome": "ok",
+   "note": "notes: plumber name=<TEXT_10>, plumber phone=<PHONE_2>. The Phone tab shows a dialer with a keypad but no editable field visible; the number must be entered. Since <PHONE_2> is a handle, I cannot key it digit by digit. I need an editable field. The dialer here has no editable node. Maybe tapping the dial button area or the number display opens an input. Let me check the Contacts tab to find the plumber and use a call action that prefills. Actually, better: go to Contacts tab and search the plumb"
+  },
+  {
+   "step": 6,
+   "action": {
+    "type": "type",
+    "target": 75,
+    "text": "<TEXT_10>"
+   },
+   "outcome": "refused",
+   "note": "wrong_field: <TEXT_10> is a NAME value and this is a search field | notes: plumber name=<TEXT_10>, plumber phone=<PHONE_2>. Contacts list is showing; I need to find the plumber contact to open it and reach a dial option. Search field #75 is editable; type the plumber name to find the contact."
+  },
+  {
+   "step": 7,
+   "action": {
+    "type": "type",
+    "target": 75,
+    "text": "<PHONE_2>"
+   },
+   "outcome": "refused",
+   "note": "wrong_field: <PHONE_2> is a PHONE value and this is a search field | notes: plumber name=<TEXT_10>, plumber phone=<PHONE_2>. Search field refused the NAME handle. The contact list shows a row <TEXT_6>. I need the plumber's contact. Instead of searching by name, I could search by phone number <PHONE_2> in the search field, which is a PHONE value and may be accepted. Let me try typing <PHONE_2> into the search field."
+  },
+  {
+   "step": 8,
+   "action": {
+    "type": "tap",
+    "target": 89
+   },
+   "outcome": "ok",
+   "note": "notes: plumber name=<TEXT_10>, plumber phone=<PHONE_2>. Search field refused both NAME and PHONE handles. The contact list shows only one row <TEXT_6>. I need to reach a dialer with the number prefilled. The Phone tab earlier had no editable field. Let me open the row <TEXT_6> to see if it's the plumber contact with a call option, or check the Phone tab again. Actually the task is to dial without calling — the dialer needs the number. Let me tap the contact row to inspect."
+  }
+ ],
+ "handles": [
+  {
+   "handle": "<DETAIL_1>",
+   "type": "DETAIL",
+   "originApp": "",
+   "source": "owner",
+   "label": "Surname"
+  },
+  {
+   "handle": "<DETAIL_2>",
+   "type": "DETAIL",
+   "originApp": "",
+   "source": "owner",
+   "label": "Given names"
+  },
+  {
+   "handle": "<DETAIL_3>",
+   "type": "DETAIL",
+   "originApp": "",
+   "source": "owner",
+   "label": "Date of birth"
+  },
+  {
+   "handle": "<DETAIL_4>",
+   "type": "DETAIL",
+   "originApp": "",
+   "source": "owner",
+   "label": "Nationality"
+  },
+  {
+   "handle": "<DETAIL_5>",
+   "type": "DETAIL",
+   "originApp": "",
+   "source": "owner",
+   "label": "Document number"
+  },
+  {
+   "handle": "<DETAIL_6>",
+   "type": "DETAIL",
+   "originApp": "",
+   "source": "owner",
+   "label": "Date of expiry"
+  },
+  {
+   "handle": "<DETAIL_7>",
+   "type": "DETAIL",
+   "originApp": "",
+   "source": "owner",
+   "label": "Address"
+  },
+  {
+   "handle": "<TEXT_1>",
+   "type": "TEXT",
+   "originApp": "",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_2>",
+   "type": "TEXT",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_3>",
+   "type": "TEXT",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<AMOUNT_1>",
+   "type": "AMOUNT",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_4>",
+   "type": "TEXT",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<IBAN_1>",
+   "type": "IBAN",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_5>",
+   "type": "TEXT",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "name-run"
+  },
+  {
+   "handle": "<TEXT_6>",
+   "type": "NAME",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_7>",
+   "type": "ADDRESS",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<NUM_1>",
+   "type": "NUM",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_8>",
+   "type": "TEXT",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<PHONE_1>",
+   "type": "PHONE",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_9>",
+   "type": "TEXT",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_10>",
+   "type": "NAME",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<PHONE_2>",
+   "type": "PHONE",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_11>",
+   "type": "TEXT",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_12>",
+   "type": "TEXT",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "name-run"
+  },
+  {
+   "handle": "<TEXT_13>",
+   "type": "ADDRESS",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_14>",
+   "type": "TEXT",
+   "originApp": "org.blindfold.fixture.chat",
+   "source": "rule"
+  }
+ ]
+}
