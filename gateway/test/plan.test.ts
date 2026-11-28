@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Server } from 'node:http';
 import { readFile, readdir } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import type { PlanResponse } from '../../core/src/wire';
+import type { HandleInfo, PlanResponse } from '../../core/src/wire';
 import { FakeClock } from '../src/adapters/clock';
 import { MemoryCostLedger } from '../src/adapters/costLedger';
 import { DeepSeekClient } from '../src/adapters/deepseek';
@@ -106,6 +106,10 @@ describe('POST /api/plan', () => {
       screen: { app: 'a', nodes: [{ id: 1, role: 'Text', text: '', hint: '', bounds: [0, 0], flags: [], parent: -1 }] },
     }))],
     ['a body over 256 KB', JSON.stringify(request({ task: 'x'.repeat(300 * 1024) }))],
+    ['a handle with an unknown source', JSON.stringify({
+      ...request(),
+      handles: [{ handle: '<IBAN_1>', type: 'IBAN', originApp: 'org.example.chat', source: 'guess' }],
+    })],
   ];
   it.each(badBodies)('rejects %s with bad_request without calling the model', async (_name, body) => {
     const llm = new FakeLlm([TYPE_IBAN]);
@@ -114,6 +118,21 @@ describe('POST /api/plan', () => {
     expect(result.status).toBe(400);
     expect(result.body).toMatchObject({ kind: 'error', code: 'bad_request' });
     expect(llm.calls).toHaveLength(0);
+  });
+
+  it('plans for a phone that says what masked each handle, and keeps it in the recording for the panel', async () => {
+    const gw = await gateway(new FakeLlm([TYPE_IBAN]));
+    const handles: HandleInfo[] = [
+      { handle: '<IBAN_1>', type: 'IBAN', originApp: 'org.example.chat', source: 'rule' },
+      { handle: '<AMOUNT_1>', type: 'AMOUNT', originApp: 'org.example.chat', source: 'model' },
+    ];
+    const { status } = await post(gw.url, JSON.stringify(request({ handles })));
+    expect(status).toBe(200);
+    const lines = (await everythingStored(gw.dataDir)).split('\n').filter((l) => l.trim() !== '');
+    const recorded = lines.map((l) => JSON.parse(l) as { kind: string; received?: string })
+      .find((r) => r.kind === 'request');
+    const sent = JSON.parse(recorded?.received ?? '{}') as { handles: HandleInfo[] };
+    expect(sent.handles.map((h) => h.source)).toEqual(['rule', 'model']);
   });
 
   it('plans on a screen where the phone could not read one node\'s position (bounds []) instead of ending the task', async () => {

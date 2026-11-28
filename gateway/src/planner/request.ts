@@ -2,6 +2,7 @@
 // protocol reaches the prompt. Types come from core (the single source of the wire format).
 import {
   ACTION_TYPES,
+  HANDLE_SOURCES,
   NODE_FLAGS,
   NO_PARENT,
   PROTOCOL,
@@ -106,11 +107,15 @@ function app(value: unknown, path: string): AppEntry {
 }
 
 function handle(value: unknown, path: string): HandleInfo {
-  const obj = object(value, path, ['handle', 'type', 'originApp']);
+  const obj = object(value, path, ['handle', 'type', 'originApp', 'source']);
   const name = str(obj, 'handle', path);
   const found = findHandles(name);
   if (found.length !== 1 || found[0] !== name) throw new BadRequest(`${path}.handle must look like <TYPE_n>`);
-  return { handle: name, type: str(obj, 'type', path), originApp: str(obj, 'originApp', path) };
+  const info: HandleInfo = { handle: name, type: str(obj, 'type', path), originApp: str(obj, 'originApp', path) };
+  if (obj.source === undefined) return info;
+  const source = HANDLE_SOURCES.find((s) => s === obj.source);
+  if (source === undefined) throw new BadRequest(`${path}.source must be one of ${HANDLE_SOURCES.join(', ')}`);
+  return { ...info, source };
 }
 
 function build(value: unknown): PlanRequest {

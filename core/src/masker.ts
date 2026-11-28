@@ -12,10 +12,11 @@ import { WORDS_UI } from './data/words_ui';
 import { classifyField, freeTextTag, FreeTextTag, isInputNode } from './fieldkind';
 import { RawNode, RawScreen } from './result';
 import { ownerSpans } from './owner';
+import { IMAGE_ORIGIN } from './restore';
 import { findSpans } from './rules/index';
 import { isInvisible, isLetter, span, Span, ValueType } from './rules/span';
 import { Origin, Vault } from './vault';
-import { Screen, WireNode } from './wire';
+import { HandleSource, Screen, WireNode } from './wire';
 
 export class CommonWords {
   private words: Set<string> = new Set<string>();
@@ -69,19 +70,29 @@ function maskSpans(text: string, vault: Vault, words: CommonWords, origin: Origi
   tag: FreeTextTag, prose: boolean, personal: number[]): string {
   const found: Span[] = findSpans(text);
   const ruled: Span[] = found.filter((s: Span) => !(isTask ? isSmallNumber(s, text) : isCount(s, text, words)));
-  const rules: Span[] = withSpans(ownerSpans(text, vault.ownerSecrets()), ruled);
+  const owned: Span[] = ownerSpans(text, vault.ownerSecrets());
+  const rules: Span[] = withSpans(owned, ruled);
   const known: Span[] = isTask ? rules : withSpans(rules, stickySpans(text, vault, words, tag));
-  const named: Span[] = prose ? withSpans(known, nameRuns(text, words, tag)) : known;
-  const spans: Span[] = withSpans(named, personalRuns(text, personal, tag));
+  const runs: Span[] = prose ? nameRuns(text, words, tag) : [];
+  const named: Span[] = withSpans(known, runs);
+  const judged: Span[] = personalRuns(text, personal, tag);
+  const spans: Span[] = withSpans(named, judged);
   let out = '';
   let pos = 0;
   for (const s of spans) {
+    const source: HandleSource = owned.indexOf(s) >= 0 ? 'owner' : runs.indexOf(s) >= 0 ? 'name-run' :
+      judged.indexOf(s) >= 0 ? 'model' : ruleSource(origin);
     out += maskWords(text.substring(pos, s.start), vault, words, origin, isTask, tag);
-    out += vault.handleFor(s.type, s.value, origin);
+    out += vault.handleFor(s.type, s.value, origin, source);
     pos = s.end;
   }
   out += maskWords(text.substring(pos), vault, words, origin, isTask, tag);
   return out;
+}
+
+// What masks a value the rules or the word filter found: text read from a picture is the image reader's.
+function ruleSource(origin: Origin): HandleSource {
+  return origin.fieldKind === IMAGE_ORIGIN ? 'image' : 'rule';
 }
 
 // The spans found so far, plus each extra span that overlaps none of them.
@@ -258,6 +269,7 @@ function wordBefore(text: string, i: number): string {
 // <TEXT_n> runs of words of one letter case.
 function maskWords(text: string, vault: Vault, words: CommonWords, origin: Origin, isTask: boolean,
   tag: FreeTextTag): string {
+  const source = ruleSource(origin);
   let out = '';
   let i = 0;
   let runStart = -1; // start of the current run of unknown words
@@ -267,7 +279,7 @@ function maskWords(text: string, vault: Vault, words: CommonWords, origin: Origi
     if (!isLetter(text.charCodeAt(i))) {
       if (runStart < 0 || RUN_JOINERS.indexOf(text.charAt(i)) < 0) {
         if (runStart >= 0) {
-          out += vault.handleFor(tag, text.substring(runStart, runEnd), origin) + text.substring(runEnd, i);
+          out += vault.handleFor(tag, text.substring(runStart, runEnd), origin, source) + text.substring(runEnd, i);
           runStart = -1;
         }
         out += text.charAt(i);
@@ -280,14 +292,14 @@ function maskWords(text: string, vault: Vault, words: CommonWords, origin: Origi
     const own = ownToken(word, vault, words, origin, isTask, tag);
     if (own !== undefined) {
       if (runStart >= 0) {
-        out += vault.handleFor(tag, text.substring(runStart, runEnd), origin) + text.substring(runEnd, i);
+        out += vault.handleFor(tag, text.substring(runStart, runEnd), origin, source) + text.substring(runEnd, i);
         runStart = -1;
       }
       out += own;
     } else {
       const c = caseOf(word);
       if (runStart >= 0 && runCase !== NO_CASE && c !== NO_CASE && c !== runCase) {
-        out += vault.handleFor(tag, text.substring(runStart, runEnd), origin) + text.substring(runEnd, i);
+        out += vault.handleFor(tag, text.substring(runStart, runEnd), origin, source) + text.substring(runEnd, i);
         runStart = -1;
       }
       if (runStart < 0) {
@@ -301,7 +313,7 @@ function maskWords(text: string, vault: Vault, words: CommonWords, origin: Origi
     i = j;
   }
   if (runStart >= 0) {
-    out += vault.handleFor(tag, text.substring(runStart, runEnd), origin) + text.substring(runEnd);
+    out += vault.handleFor(tag, text.substring(runStart, runEnd), origin, source) + text.substring(runEnd);
   }
   return out;
 }
@@ -352,7 +364,7 @@ function ownToken(word: string, vault: Vault, words: CommonWords, origin: Origin
     return vault.handleForTaskWord(word, origin);
   }
   const handle = vault.taskWordHandle(word);
-  return handle !== undefined && tag !== 'TEXT' ? vault.handleFor(tag, word, origin) : handle;
+  return handle !== undefined && tag !== 'TEXT' ? vault.handleFor(tag, word, origin, 'rule') : handle;
 }
 
 // The word without its invisible characters, as the allow-list compares it.
@@ -383,7 +395,7 @@ export function maskScreenWith(raw: RawScreen, vault: Vault, words: CommonWords,
     const node: WireNode = {
       id: n.id,
       role: n.role,
-      text: key ? n.text : secret ? vault.handleFor('TEXT', n.text, origin) : maskSpans(n.text, vault, words, origin, false, tag,
+      text: key ? n.text : secret ? vault.handleFor('TEXT', n.text, origin, 'rule') : maskSpans(n.text, vault, words, origin, false, tag,
         !isControl(n), personal.get(n.id) ?? []),
       hint: maskText(n.hint, vault, words, origin),
       bounds: n.bounds.slice(),

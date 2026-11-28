@@ -5,7 +5,7 @@
 import { compactIban } from './rules/iban';
 import { digitsOf, isFreeText, ValueType } from './rules/span';
 import { OwnerSecret } from './result';
-import { HandleInfo } from './wire';
+import { HandleInfo, HandleSource } from './wire';
 
 export interface VaultEntry {
   handle: string;
@@ -14,6 +14,7 @@ export interface VaultEntry {
   originApp: string;
   originNode: number; // -1 for the task text
   originFieldKind: string;
+  source: HandleSource; // what masked the value first
 }
 
 export interface Origin {
@@ -54,7 +55,8 @@ export class Vault {
   // keeps that origin whenever it was first seen elsewhere, so the password restriction is never lost.
   // Free text is keyed on the value alone: plain TEXT seen again with a tag (NAME, ADDRESS) takes the tag, and a
   // tag once given is never replaced, so a later screen can narrow where the value goes but never widen it.
-  handleFor(type: ValueType, value: string, origin: Origin): string {
+  // `source` is recorded for a new value only: the first one that masked it keeps it.
+  handleFor(type: ValueType, value: string, origin: Origin, source: HandleSource): string {
     const key = keyOf(type, value);
     const known = this.byKey.get(key);
     if (known !== undefined) {
@@ -78,6 +80,7 @@ export class Vault {
       originApp: origin.app,
       originNode: origin.node,
       originFieldKind: origin.fieldKind,
+      source: source,
     };
     this.byHandle.set(handle, entry);
     this.byKey.set(key, handle);
@@ -88,7 +91,7 @@ export class Vault {
   // The handle for an unknown word of the task.
   handleForTaskWord(word: string, origin: Origin): string {
     const key = keyOf('TEXT', word);
-    const handle = this.handleFor('TEXT', word, origin);
+    const handle = this.handleFor('TEXT', word, origin, 'rule');
     if (!this.taskWords.has(key)) {
       this.taskWords.add(key);
       this.taskSpelled.add(key);
@@ -124,13 +127,13 @@ export class Vault {
     return hit;
   }
 
-  // What the planner may know about the handles: name, type and origin app. No values.
+  // What the planner may know about the handles: name, type, origin app and what masked it. No values.
   handleInfos(): HandleInfo[] {
     const out: HandleInfo[] = [];
     for (const h of this.order) {
       const e = this.byHandle.get(h);
       if (e !== undefined) {
-        const info: HandleInfo = { handle: e.handle, type: e.type, originApp: e.originApp };
+        const info: HandleInfo = { handle: e.handle, type: e.type, originApp: e.originApp, source: e.source };
         out.push(info);
       }
     }
