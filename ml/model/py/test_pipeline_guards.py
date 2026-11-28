@@ -39,7 +39,7 @@ def old_artifacts(tmp: Path) -> None:
 def test_a_failed_export_in_finalize_copies_no_older_model_under_the_run_name(tmp_path):
     env = fake_pod(tmp_path, export_ok=False)
     old_artifacts(tmp_path)
-    p = subprocess.run([str(HERE / "finalize.sh"), "r", "0.5"], env=env, capture_output=True, text=True,
+    p = subprocess.run([str(HERE / "finalize.sh"), "r", "0.5"], env=env, capture_output=True, text=True, check=False,
                        cwd=tmp_path)
     assert p.returncode != 0
     assert not (tmp_path / "RSYNC_REACHED").exists()
@@ -48,14 +48,14 @@ def test_a_failed_export_in_finalize_copies_no_older_model_under_the_run_name(tm
 def test_a_successful_export_in_finalize_goes_on_to_copy_the_fresh_artifacts(tmp_path):
     env = fake_pod(tmp_path, export_ok=True)
     old_artifacts(tmp_path)
-    subprocess.run([str(HERE / "finalize.sh"), "r", "0.5"], env=env, capture_output=True, cwd=tmp_path)
+    subprocess.run([str(HERE / "finalize.sh"), "r", "0.5"], env=env, capture_output=True, cwd=tmp_path, check=False)
     assert (tmp_path / "RSYNC_REACHED").exists()
 
 
 def test_rdscore_never_scores_an_onnx_older_than_the_trained_model_when_the_export_fails(tmp_path):
     env = fake_pod(tmp_path, export_ok=False)
     old_artifacts(tmp_path)  # pii.onnx older than model.pt: a previous model under the same run name
-    p = subprocess.run([str(HERE / "rdscore.sh"), "r", "data", "ids"], env=env, capture_output=True, cwd=tmp_path)
+    p = subprocess.run([str(HERE / "rdscore.sh"), "r", "data", "ids"], env=env, capture_output=True, cwd=tmp_path, check=False)
     assert p.returncode != 0
     assert not (tmp_path / "RSYNC_REACHED").exists()
 
@@ -66,7 +66,7 @@ def encode(out: Path, tmp: Path) -> subprocess.CompletedProcess:
     (bin_ / "npx").write_text("#!/bin/bash\nexit 7\n")  # encoding itself is not under test
     (bin_ / "npx").chmod(0o755)
     env = {**os.environ, "PATH": f"{bin_}:{os.environ['PATH']}", "JOBS": "1"}
-    return subprocess.run([str(HERE / "pod-data.sh"), "encode", str(out)], env=env, capture_output=True, text=True)
+    return subprocess.run([str(HERE / "pod-data.sh"), "encode", str(out)], env=env, capture_output=True, text=True, check=False)
 
 
 def test_encode_refuses_screens_the_gates_never_passed(tmp_path):
