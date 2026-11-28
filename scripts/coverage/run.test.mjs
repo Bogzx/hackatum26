@@ -13,6 +13,7 @@ import {
   missingTexts,
   privateCounts,
   runMarker,
+  runnerEndOf,
   selectTasks,
   stepsOf,
   switchState,
@@ -183,4 +184,12 @@ test('every task has a plan file and an app screen to check afterwards', () => {
     assert.ok(task.apps.includes(task.expect.bundle), `${task.id}: expect.bundle is not one of its apps`);
     assert.ok(task.expect.texts.length > 0, `${task.id}: nothing to check`);
   }
+});
+
+test('through the UiTest runner a task ends at the first task_end after its start, not at an earlier task\'s end', () => {
+  const log = readFileSync(new URL('../e2e/testdata/runner-log.txt', import.meta.url), 'utf8');
+  // The log holds an earlier task that ended planner_error, then this task's done.
+  assert.equal(runnerEndOf(log, 1), 'done');
+  // Started after both ends: still running, so the driver keeps waiting instead of taking an old end.
+  assert.equal(runnerEndOf(log, 2), '');
 });
