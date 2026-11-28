@@ -4,6 +4,7 @@ import { FakeUserChannel } from '../src/fakes/others';
 import { defaultWords, maskScreen, maskText } from '../src/masker';
 import { RawScreen } from '../src/result';
 import { Destinations, restoreType } from '../src/restore';
+import { detailVerdict } from '../src/sink';
 import { Vault } from '../src/vault';
 import bankForm from './fixtures/bank-form.json';
 import bankHome from './fixtures/bank-home.json';
@@ -247,5 +248,20 @@ describe('an injected message sends the agent to another app with a field labell
     expect(r.history.filter((x) => x.outcome === 'refused').map((x) => x.step)).toEqual([4]);
     expect(w.user.approvals.map((a) => [a.reason, a.valueType, a.app])).toEqual([['first_app', 'IBAN', PORTAL]]);
     expect(w.reader.performed.filter((a) => a.type === 'set_text')).toEqual([]);
+  });
+});
+
+describe("an owner detail goes on its own only into the field its label names", () => {
+  it('matches the label as whole words in the hint or label, ignoring case, punctuation and extra words', () => {
+    expect(detailVerdict('Document number', ['', 'Document number *'])).toBe('allow');
+    expect(detailVerdict('document  number', ['Your DOCUMENT-NUMBER', ''])).toBe('allow');
+    expect(detailVerdict('Date of birth', ['Date of birth (DD.MM.YYYY)', ''])).toBe('allow');
+  });
+
+  it('asks for a field that names something else, only part of the label, or nothing', () => {
+    expect(detailVerdict('Document number', ['Phone number', ''])).toBe('ask');
+    expect(detailVerdict('Document number', ['Number', 'Document'])).toBe('ask');
+    expect(detailVerdict('Document number', ['', ''])).toBe('ask');
+    expect(detailVerdict('', ['Document number', ''])).toBe('ask');
   });
 });

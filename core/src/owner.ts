@@ -17,6 +17,8 @@ export function ownerType(kind: OwnerSecretKind): ValueType {
       return 'IBAN';
     case 'phone':
       return 'PHONE';
+    case 'detail':
+      return 'DETAIL';
     default:
       return 'EMAIL';
   }

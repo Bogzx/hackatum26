@@ -2,7 +2,9 @@
 
 // NAME and ADDRESS are free text (TEXT) with a tag from the field or label it was seen in; they only narrow where
 // the value may be typed. Free text keeps one handle (<TEXT_n>) whatever tag it gets.
-export type ValueType = 'IBAN' | 'CARD' | 'EMAIL' | 'PHONE' | 'URL' | 'DATE' | 'AMOUNT' | 'NUM' | 'TEXT' | 'NAME' | 'ADDRESS';
+// DETAIL: an owner's saved detail (OwnerSecret kind 'detail'), typed only where a field's label names it.
+export type ValueType = 'IBAN' | 'CARD' | 'EMAIL' | 'PHONE' | 'URL' | 'DATE' | 'AMOUNT' | 'NUM' | 'TEXT' | 'NAME' | 'ADDRESS' |
+  'DETAIL';
 
 export function isFreeText(type: ValueType): boolean {
   return type === 'TEXT' || type === 'NAME' || type === 'ADDRESS';
