@@ -150,7 +150,7 @@ export function hiddenWith(raw: RawScreen, rules: Rule[], names: string[] = []):
     const spans = rules.flatMap((r) => ruleSpans(r, n, raw));
     if (spans.length > 0) personal.set(n.id, spans);
   }
-  const masked = maskScreenWith(raw, vault, defaultWords(), personal);
+  const masked = maskScreenWith(raw, vault, defaultWords(), personal, new Set<number>());
   const value = (handle: string): string => {
     const hit = vault.lookup(handle);
     return hit.kind === 'ok' ? hit.entry.value : '';
