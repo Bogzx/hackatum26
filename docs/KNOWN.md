@@ -38,6 +38,8 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
   the next task lists the apps, and the task ends with "apps unavailable". Run the golden paths before
   `oniro-app test`, or start the task again.
 - The on-device `SettledRead` test failed in 1 of 3 full suite runs.
+- The on-device test `shows_every_event_the_extension_sends_and_ignores_its_debug_replies` failed at its first bus
+  delivery (4 s timeout) in 2 of 7 runs on instance 5 and passed in the others; we have not found the cause.
 
 ## Limits of the privacy boundary
 
