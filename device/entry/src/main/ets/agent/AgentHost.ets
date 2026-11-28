@@ -1,4 +1,3 @@
-import { AccessibilityExtensionContext } from '@kit.AccessibilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import {
   AgentDeps,
@@ -15,14 +14,12 @@ import {
   TaskOptions,
   TaskResult,
 } from 'blindfold_core';
-import { AGENT_BUNDLE, EVENT_TO_UI, publish } from '../bus/Bus';
+import { EVENT_TO_UI, publish } from '../bus/Bus';
 import { BusCommand, DebugCommand, DebugReply, PhoneFinishedMessage } from '../bus/Messages';
 import { errorText, sleep } from './A11yRead';
-import { BusUserChannel } from './BusUserChannel';
-import { compose } from './composition';
-import { Foreground } from './Foreground';
+import { BusUserChannel, ForegroundSwitch } from './BusUserChannel';
+import { compose, Device } from './composition';
 import { HiddenTally } from './HiddenTally';
-import { LauncherAppCatalog } from './LauncherAppCatalog';
 import { captureDebug } from '../vision/VisionDebug';
 
 const DOMAIN = 0xB1F0;
@@ -46,16 +43,17 @@ class DebugError {
   }
 }
 
-// Runs inside the accessibility extension (where the accessibility API lives): starts core's runTask with the
-// device adapters on a StartCommand and relays the UI's answers, approvals and cancel to the running task.
+// Runs where the device can read other apps (the accessibility extension, or the UiTest runner): starts core's
+// runTask with that device's adapters on a StartCommand and relays the UI's answers, approvals and cancel to the
+// running task.
 export class AgentHost {
-  private ctx: AccessibilityExtensionContext;
+  private device: Device;
   private words: CommonWords | undefined = undefined;
   private user: BusUserChannel | undefined = undefined;
   private debugDeps: AgentDeps | undefined = undefined;
 
-  constructor(ctx: AccessibilityExtensionContext) {
-    this.ctx = ctx;
+  constructor(device: Device) {
+    this.device = device;
   }
 
   onCommand(cmd: BusCommand): void {
@@ -86,8 +84,8 @@ export class AgentHost {
     }
   }
 
-  private foreground(): Foreground {
-    return new Foreground(this.ctx, new LauncherAppCatalog(this.ctx, AGENT_BUNDLE), AGENT_BUNDLE);
+  private foreground(): ForegroundSwitch {
+    return this.device.foreground();
   }
 
   private commonWords(): CommonWords {
@@ -117,7 +115,7 @@ export class AgentHost {
     };
     hilog.info(DOMAIN, TAG, 'task start session=%{public}s blindfold=%{public}s gateway=%{public}s',
       options.sessionId, options.blindfold, cmd.gateway ?? '');
-    const deps = compose(this.ctx, cmd.gateway ?? '', user, this.commonWords());
+    const deps = compose(this.device, cmd.gateway ?? '', user, this.commonWords());
     const tally = new HiddenTally(deps.planner);
     deps.planner = tally;
     // The phone stays where the task ended (GP1: the bank's review screen); the result waits on the agent's screen.
@@ -146,7 +144,7 @@ export class AgentHost {
   private async debugCommand(cmd: DebugCommand): Promise<string> {
     if (!this.debugDeps) {
       const user = new BusUserChannel((e: Object) => this.send(e), this.foreground());
-      this.debugDeps = compose(this.ctx, cmd.gateway ?? '', user, this.commonWords());
+      this.debugDeps = compose(this.device, cmd.gateway ?? '', user, this.commonWords());
     }
     const d = this.debugDeps;
     if ((cmd.delayMs ?? 0) > 0) {
@@ -165,7 +163,7 @@ export class AgentHost {
         }
         return JSON.stringify(await d.performer.perform(cmd.action));
       case 'capture':
-        return captureDebug(this.ctx, d.screen);
+        return captureDebug(this.device.context(), d.screen);
       case 'plan_smoke': {
         // A synthetic request with an empty screen: checks the HTTP path without sending any screen text.
         const screen: Screen = { app: 'smoke', nodes: [] };
@@ -174,7 +172,7 @@ export class AgentHost {
           screen: screen, apps: [], history: [], handles: []
         };
         const user = new BusUserChannel((e: Object) => this.send(e), this.foreground());
-        const planner = compose(this.ctx, cmd.gateway ?? '', user, this.commonWords()).planner;
+        const planner = compose(this.device, cmd.gateway ?? '', user, this.commonWords()).planner;
         return JSON.stringify(await planner.plan(req));
       }
       default:
