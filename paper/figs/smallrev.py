@@ -32,10 +32,14 @@ for ax, key, ylabel, ylim in ((axes[0], 'ho_auc', 'Held-out-family AUC (pooled)'
         ax.scatter([int(r['bytes']) for r in rs], [float(r[key]) for r in rs], marker=marker,
                    s=34 if big else 20, facecolors=color if not big else 'none', edgecolors=color if not big else C['ours'],
                    linewidths=1.2 if big else 0.4, label=text, zorder=4 if big else 3, alpha=1)
-    if key == 'rd_leaked':
-        for r in rows:
-            if r['rd_min']:
-                ax.vlines(int(r['bytes']), int(r['rd_min']), int(r['rd_max']), color=C['neutral'], lw=2.5, alpha=0.45, zorder=2)
+    lo_k, hi_k = ('rd_min', 'rd_max') if key == 'rd_leaked' else ('ho_min', 'ho_max')
+    for r in rows:
+        if r[lo_k]:
+            x, lo, hi = int(r['bytes']), float(r[lo_k]), float(r[hi_k])
+            tr = r['family'] == 'trees'
+            ax.vlines(x, lo, hi, color=C['ours'] if tr else C['neutral'], lw=2.5, alpha=0.9 if tr else 0.45, zorder=5 if tr else 2)
+            ax.hlines([lo, hi], x * (0.85 if tr else 0.93), x * (1.17 if tr else 1.07), color=C['ours'] if tr else C['neutral'],
+                      lw=1.2 if tr else 1, alpha=1 if tr else 0.8, zorder=5 if tr else 2)
     pk = next(r for r in rows if r['name'] == 's32-s2.q4')
     ax.scatter([int(pk['bytes'])], [float(pk[key])], marker='*', s=70, color=C['bad'], zorder=6)
     for r in rows:
@@ -44,6 +48,8 @@ for ax, key, ylabel, ylim in ((axes[0], 'ho_auc', 'Held-out-family AUC (pooled)'
             xy, ha = pos[key]
             if key == 'rd_leaked' and r['family'] in ('trees', 'E9'):
                 label = label.replace(' 9', '\n9')
+            if key == 'rd_leaked' and r['name'] == 's100pc':
+                label = 'trees s100pc 99.9 KB,\n0/63 in 3 of 3 seeds'
             ax.annotate(label, (int(r['bytes']), float(r[key])), xytext=xy, ha=ha, va='center', fontsize=6.3,
                         arrowprops=dict(AP, relpos=(0.0, 0.5) if ha == 'left' else ((1.0, 0.5) if ha == 'right' else (0.5, 0.5))),
                         zorder=5)
@@ -61,7 +67,7 @@ axes[1].set_title('Realdev, floor + 17 budget', fontsize=9)
 handles, labels = axes[0].get_legend_handles_labels()
 from matplotlib.lines import Line2D
 handles += [Line2D([], [], color=C['bad'], marker='*', ls='', ms=7), Line2D([], [], color=C['neutral'], lw=2.5, alpha=0.45)]
-labels += ['star: E9 pre-registered pick', 'grey bar: E9 range over 3 seeds']
+labels += ['star: E9 pre-registered pick', 'bar: range over 3 seeds (green: trees)']
 fig.legend(handles, labels, loc='outside lower center', ncol=3, fontsize=6.6)
-axes[1].text(0.98, 0.04, 'dev sets; threshold set\non realdev; one seed', transform=axes[1].transAxes, ha='right', va='bottom', fontsize=6.3, color=C['neutral'])
+axes[1].text(0.98, 0.17, 'dev sets; threshold set\non realdev. Bar: 3 seeds;\nno bar: one seed.', transform=axes[1].transAxes, ha='right', va='bottom', fontsize=6.3, color=C['neutral'])
 style.save(fig, 'smallrev')
