@@ -3,6 +3,7 @@ import { defaultWords, maskScreen, maskText, unmaskedScreen } from '../src/maske
 import { RawScreen } from '../src/result';
 import { Origin, Vault } from '../src/vault';
 import bankForm from './fixtures/bank-form.json';
+import bankHome from './fixtures/bank-home.json';
 import bankReview from './fixtures/bank-review.json';
 import chatThread from './fixtures/chat-thread.json';
 import { Dump, loadDump } from './support/dump';
@@ -84,6 +85,15 @@ describe('masker: default-deny, so private values never reach the cloud', () => 
     for (const label of ['New transfer', 'Recipient name', 'IBAN', 'Amount (EUR)', 'Review']) {
       expect(texts).toContain(label);
     }
+  });
+
+  it('transaction rows keep their category words, so the planner can find the bill it was asked to pay', () => {
+    const screen = maskScreen(loadDump(bankHome as Dump).screen, new Vault(), defaultWords());
+    const texts = screen.nodes.map((n) => n.text);
+    for (const label of ['Monthly transit pass', 'Electricity bill']) {
+      expect(texts).toContain(label);
+    }
+    expect(texts.join('\n')).toContain('Groceries, ');
   });
 
   it('the demo apps\' banner "Demo app, synthetic data" reads in full on every screen, so it holds no handle', () => {
