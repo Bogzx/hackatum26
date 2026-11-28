@@ -72,17 +72,59 @@ def test_dev_files_may_use_held_out_words_as_chrome():
     assert any(w.lower() in POOLS.unseen for s in seen for w in WORD.findall(s))
 
 
+def stock_entries():
+    for kind, words in C.REAL.items():
+        for s in words:
+            yield "real:" + kind, "en", s
+    for kind, d in C.STOCK.items():
+        for lang in LANGS:
+            for s in d[lang]:
+                yield "stock:" + kind, lang, s
+
+
+def test_real_chrome_is_interface_text_of_the_real_stock_screens():
+    texts = []
+    for line in (EVAL / "train-real" / "screens.jsonl").read_text(encoding="utf-8").splitlines():
+        for n in json.loads(line)["raw"]["nodes"]:
+            texts += [n["text"], n["hint"]]
+    for kind, words in C.REAL.items():
+        assert len(words) == len(set(words)), kind
+        for w in words:
+            assert any(w in t for t in texts), (kind, w)
+
+
+def test_stock_pools_hold_unique_entries_in_every_language_and_the_real_ones_in_english():
+    for kind, d in C.STOCK.items():
+        assert set(d) == set(LANGS), kind
+        for lang in LANGS:
+            v = d[lang]
+            assert len(v) >= 10 and len(v) == len(set(v)), (kind, lang, sorted({x for x in v if v.count(x) > 1}))
+            assert all(x == x.strip() and x for x in v), (kind, lang)
+        if kind in C.REAL:
+            assert set(C.REAL[kind]) <= set(d["en"]), kind
+
+
+def test_training_files_never_get_a_held_out_word_as_harmless_stock_chrome():
+    g = Gen(9, POOLS)
+    for lang in LANGS:
+        g.lang = lang
+        for kind in C.STOCK:
+            for _ in range(200):
+                s = C.stock(g, kind)
+                assert not any(w.lower() in POOLS.unseen for w in WORD.findall(s)), (lang, kind, s)
+
+
 def test_no_chrome_entry_holds_a_test_or_pairs_value(tmp_path):
     f = tmp_path / "chrome.jsonl"
     rows = []
-    for i, (pool, lang, s) in enumerate(entries()):
+    for i, (pool, lang, s) in enumerate([*entries(), *stock_entries()]):
         node = {"id": 1, "role": "Text", "text": s, "hint": "", "bounds": [0, 0, 720, 40], "flags": [], "parent": 0}
         root = {"id": 0, "role": "root", "text": "", "hint": "", "bounds": [0, 0, 720, 1440], "flags": [],
                 "parent": -1}
         rows.append({"screen": f"chrome-{i}", "template": pool, "lang": lang,
                      "raw": {"kind": "ok", "app": "train.chrome", "nodes": [root, node]}, "values": []})
     f.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
-    for script in ("testset:overlap", "pairs:overlap"):
-        r = subprocess.run(["npm", "run", "-s", script, "--", str(f)], cwd=EVAL, capture_output=True, text=True,
-                           check=False)
+    for script, extra in (("testset:overlap", []), ("pairs:overlap", []), ("testset:overlap", ["--dir", "realdev"])):
+        r = subprocess.run(["npm", "run", "-s", script, "--", *extra, str(f)], cwd=EVAL, capture_output=True,
+                           text=True, check=False)
         assert r.returncode == 0, (script, r.stdout[-2000:], r.stderr[-2000:])
