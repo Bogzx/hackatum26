@@ -16,7 +16,10 @@ POOLS = make_pools(1234)
 FAMILIES = families()
 PER_TEMPLATE = 150
 # Families whose files belong to another owner; their breaks are reported to that owner.
-XFAIL = {"grammar": "grammar.py (grammar's file) labels the sign of a transaction inside the AMOUNT"}
+XFAIL = {
+    "grammar": "grammar.py (grammar's file) labels the sign of a transaction inside the AMOUNT",
+    "oh_system": "oh_system.py (tpl-forms' file) labels a German genitive name without its \"s\" (use german.possessive)",
+}
 
 RELATIVE = set(
     """today yesterday tomorrow tonight now monday tuesday wednesday thursday friday saturday sunday mon tue wed thu
@@ -36,6 +39,11 @@ RELATIONS = {w.lower() for words in L.RELATIONS.values() for w in words} | set(
 RESIDUE = set(POOLS.residue_seen) | set(POOLS.residue_unseen)
 PLACES = {c.lower() for c in L.CITIES} | set(
     "münchen wien zürich köln deutschland österreich polska warszawa kraków wrocław gdańsk niemcy 中国 北京 上海".split()
+)
+# A postcode, city or country written right after a street belongs to the same address.
+ADDRESS_TAIL = re.compile(
+    r"(?:\s*,\s*|\s+)(?:\d{4,5}(?!\d)|\d\d-\d{3}(?!\d)|(?:" + "|".join(sorted(PLACES, key=len, reverse=True)) + r")(?!\w))",
+    re.IGNORECASE,
 )
 SIGNS = "+-−–—"
 CURRENCY_AFTER = re.compile(r"\s?(?:(?:EUR|PLN|GBP|USD|CHF|CNY)(?![A-Za-z])|zł(?!\w)|[€£$¥元])")
@@ -100,6 +108,8 @@ def breaks(screen: dict) -> list[tuple[str, str, str]]:
         elif kind == "ADDRESS":
             if piece.strip().lower() in PLACES:
                 bad("city or country on its own as ADDRESS")
+            if ADDRESS_TAIL.match(text, b):
+                bad("ADDRESS stops before its postcode or city")
         elif kind == "NAME":
             words = [w.strip(".,'’").lower() for w in piece.split()]
             if words and all(w in RELATIONS and w not in RESIDUE for w in words):

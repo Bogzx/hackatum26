@@ -228,12 +228,14 @@ def device(g: Gen) -> str:
 
 
 def street(g: Gen) -> Text:
-    """A street address, sometimes with a district or city in the same node (neither is private on its own)."""
+    """A street address, sometimes followed by a district (not part of it) or its city (part of it)."""
     value = g.address()
     k = g.r.random()
     if k < 0.6:
         return text(("ADDRESS", value))
-    return text(("ADDRESS", value), ", ", word(g, "districts") if k < 0.8 else g.r.choice(L.CITIES))
+    if k < 0.8:
+        return text(("ADDRESS", value), ", ", word(g, "districts"))
+    return text(("ADDRESS", f"{value}, {g.r.choice(L.CITIES)}"))
 
 
 def number(g: Gen) -> str:

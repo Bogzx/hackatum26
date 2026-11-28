@@ -171,11 +171,11 @@ def product(g: Gen) -> str:
 
 
 def house(g: Gen) -> Text:
-    """Street, sometimes with the city in the same node (a city on its own is not private)."""
+    """Street, sometimes with the city after it, which then belongs to the address."""
     street = g.address()
     if g.r.random() < 0.7:
         return text(("ADDRESS", street))
-    return text(("ADDRESS", street), ", ", g.r.choice(L.CITIES))
+    return text(("ADDRESS", f"{street}, {g.r.choice(L.CITIES)}"))
 
 
 def card(g: Gen) -> Text:

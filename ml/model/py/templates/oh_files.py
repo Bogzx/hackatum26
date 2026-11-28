@@ -472,9 +472,10 @@ def gallery_photo_info(g: Gen) -> Screen:
     s.add("Text", w(g, "Location|Place taken", "Ort|Aufnahmeort", "Miejsce|Lokalizacja"), c, h=32)
     k = g.r.random()
     if k < 0.55:
-        place = text(("ADDRESS", g.address()))
+        street = g.address()
         if g.r.random() < 0.5:
-            place.add(", ").add(g.r.choice(L.CITIES))
+            street += f", {g.r.choice(L.CITIES)}"
+        place = text(("ADDRESS", street))
     elif k < 0.75:
         place = text(g.r.choice(L.CITIES))
     else:
