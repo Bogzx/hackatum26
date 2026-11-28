@@ -40,11 +40,16 @@ export class Vault {
   private taskWords: Set<string> = new Set<string>(); // keys of the task's unknown words
   private taskSpelled: Set<string> = new Set<string>(); // task words no screen has shown yet
 
-  // The handle for a value, issuing a new one the first time the value is seen.
+  // The handle for a value, issuing a new one the first time the value is seen. A value seen in a password field
+  // keeps that origin whenever it was first seen elsewhere, so the password restriction is never lost.
   handleFor(type: ValueType, value: string, origin: Origin): string {
     const key = keyOf(type, value);
     const known = this.byKey.get(key);
     if (known !== undefined) {
+      const entry = this.byHandle.get(known);
+      if (entry !== undefined && origin.fieldKind === 'password') {
+        entry.originFieldKind = 'password';
+      }
       return known;
     }
     const n = (this.counters.get(type) ?? 0) + 1;
