@@ -30,7 +30,7 @@
 #v(0.8em)
 
 // Figure 1 is anchored before the abstract so that it takes the bottom of page 1 at full text width.
-#slot("frontier1", placement: bottom, [Context separates identical words, and a larger detector that
+#slot("frontier1", placement: bottom, [Context separates identical words, and a larger deterministic detector that
   reads only the string still ties at exactly 50%. Node-pair accuracy with 95% bootstrap intervals (545 pairs;
   all models alone; the whole screen as input, except GLiNER-PII edge with the label context and E6's word-blind
   candidate context plus word prior). Left: systems with a measured file or directory size, which is not a
@@ -63,7 +63,7 @@
   #abstract-setting
   We split the remaining decision into two log-odds terms: a prior for the word, and a context score from a
   small network that is not told which word it scores. For one word on two screens the word term cancels, and
-  a string-only detector scores exactly 50%. #abstract-pairs
+  a deterministic string-only detector scores exactly 50%. #abstract-pairs
   Yet at the floor's own over-masking the language model catches none of the 11 leaks.
 ]
 #let abstract-meets = [
@@ -95,7 +95,7 @@
   weights that runs as plain code (92.6 KB), and a byte-level model with no vocabulary (83.8 KB). Each was scored once
   on the frozen sets: #tbd[their leaks and node-pair accuracy].
   The analysis behind them splits the decision into a prior for the word and a score for its context. For one
-  word on two screens the word term cancels, and a string-only detector scores exactly 50%.
+  word on two screens the word term cancels, and a deterministic string-only detector scores exactly 50%.
   #abstract-pairs
   A factorized model built on that split missed its target, fixed before training: its network alone is
   0.84 MB against at most 0.26 MB, and it ranks 56.6% [55.1, 58.1] of the node pairs against at least 84%.
@@ -165,8 +165,8 @@ $ op("logit") p(w, c) = beta thin pi(w) + g_theta (c), $
 where $pi(w)$ is a prior for the word that needs no screen, and $g_theta$ is a small network that reads the
 context without being told which word it scores: the word's literal identity is taken out of its input, and
 its shape stays (@factor, @model). Two things follow. For the same word on two screens the prior cancels,
-so the ordering of such a pair depends on $g$ alone, and a detector that reads only the text gets the same
-input twice, which is why every text-only detector lands on exactly 50% on our pairs. And the network no
+so the ordering of such a pair depends on $g$ alone, and a deterministic detector that reads only the text
+gets the same input twice, which is why every text-only detector we ran lands on exactly 50% on our pairs. And the network no
 longer has to store the candidate's word, which motivates trying a much smaller one; the current runs do not
 isolate how much of the size reduction is due to the factorization.
 
@@ -321,7 +321,7 @@ This section gives the argument in its plainest form. @theory states it in full:
 the term that the independence assumption drops, the proof of the one-half identity, and the line of code each
 equation matches.
 
-#slot("pairs", [The same word is private on one screen and harmless on another, so a detector that scores the
+#slot("pairs", [The same word is private on one screen and harmless on another, so a deterministic detector that scores the
   word alone gets exactly one half on such pairs, and only the context can separate them (@eq-pair). Corner
   Market is a made-up shop, and both screens are drawn for this figure.])
 <fig-pairs>
@@ -455,9 +455,10 @@ The 105 strings were written for this set by the agent that labelled the test se
 words ("Penny Gold", "Hope", "Golden Bakery"), and 25 names that are ordinary words in other languages, which
 are reported as the _unseen_ split. The carriers are the same emulator dumps as the test set's (@app-sets).
 
-In a _node pair_ the scored node's text is the string itself on both screens. A system that reads only that
-text gets the same input twice and returns the same score twice, so its accuracy on node pairs is exactly 50%
-whatever it has learned. Anything above 50% comes from the rest of the screen. In a _word pair_ the private
+In a _node pair_ the scored node's text is the string itself on both screens. A deterministic system that
+reads only that text gets the same input twice and returns the same score twice, so its accuracy on node
+pairs is exactly 50% whatever it has learned. For such a deterministic scorer, anything above 50% comes from
+the rest of the screen. In a _word pair_ the private
 member sits inside a longer text ("Transfer, Penny Gold"), so text alone can separate the two; word pairs are
 reported apart and are not the main measure. There are 650 pairs, 545 node pairs and 105 word pairs.
 
@@ -1272,8 +1273,8 @@ for or against the factorization of @factor.
     pairs to the loss. They did not help, and this row is trained on labels alone. Its AUC is from the same
     recipe and seed trained without the five families.
     #super[d] The candidate for the frozen sets.
-    #super[e] The reference's recipe trained once on exactly the rows the trees see. It has the reference's
-    architecture, so the size is the reference's file size and was not measured again.],
+    #super[e] The reference's recipe trained once on exactly the rows the trees see. Its ONNX file is
+    7,463,540 bytes, measured on the rented machine; the file is not committed.],
 ) <tab-small>
 
 #slot("smallrev", [At about 100 KB, boosted trees leak no more values on the development set than a 7.46 MB
@@ -1479,7 +1480,7 @@ cover the choice of pairs, not the choice of slots: its S pairs come from one no
 the contact list, and it has few harmless slots decided by a row.
 
 *One labeller, which also wrote the rules.* An AI coding agent labelled the test set and the development set
-against written rules, and wrote their synthetic values and the strings of the pairs set. It is the same
+against written rules, and wrote the inserted synthetic values and the strings of the pairs set. It is the same
 agent that wrote the floor's rules, which are scored on these sets. There was no second annotator and no
 human audit of the labels, so there is no agreement figure. The
 pairs' labels follow from their slots, but which range a slot belongs to is a judgement made per slot.
@@ -1765,7 +1766,8 @@ Gallery, Files and the App Store). Each screen keeps the whole tree as the phone
 text nodes where a user's data would be: contact names and numbers, message bodies and previews, the fields of
 a transfer form, the bank's transactions, note titles and bodies, a photo's file name, a folder name and the
 device name. The agent that labelled the set wrote them; the names are common given names and surnames it
-wrote from memory of national name-frequency lists. An edit replaces a text everywhere on its screen, so the screen stays consistent.
+wrote from memory of national name-frequency lists. A few values already typed into the source dumps were
+retained and labelled. An edit replaces a text everywhere on its screen, so the screen stays consistent.
 
 *What is scored.* Only leaf text nodes, because a container repeats its children's text. Keyboard keys, the
 status bar and single characters are left out, and a text that repeats in the same app with the same role is
@@ -2181,8 +2183,9 @@ the screen.
 #claim[Six more limits: on the data, on the thresholds, on what the unmasked words say and on the restore
   policy.]
 
-*Synthetic values on real screens.* The trees are real; every private value was written by the labelling
-agent and placed where it expected a user's data to be. The screens come from ten apps on a fresh emulator with little
+*Synthetic values on real screens.* The trees are real and all private values are synthetic. The labelling
+agent wrote and placed the inserted values; a few values already typed into the source dumps were retained
+and labelled. The screens come from ten apps on a fresh emulator with little
 history. Long chat threads, full contact lists and third-party apps are not covered.
 
 *Matched points are read off the test set.* The threshold that meets the budget is found on the same set that
