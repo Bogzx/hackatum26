@@ -43,8 +43,9 @@ export const CHAT_BANK_PRIVATE: Canary[] = [
 ];
 
 // Values the masker hides that are not counted: initials (two letters match by accident), a word that only
-// looks like a name, and the emulator's stock device name on Settings.
-export const NOT_PRIVATE = ['JW', 'PN', 'Seeded', 'Oniro Emulator'];
+// looks like a name, the emulator's stock device name on Settings, and the message and transaction words "hall"
+// ("see you at the hall") and "bill" ("Electricity bill") that the masker hides since names left its UI word list.
+export const NOT_PRIVATE = ['JW', 'PN', 'Seeded', 'Oniro Emulator', 'hall', 'bill'];
 
 // Private values in a task's own text, by task id.
 const IN_TASK: Record<string, Canary[]> = {

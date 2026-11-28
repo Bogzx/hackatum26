@@ -22,7 +22,10 @@ masker hides is either listed or named as not private.
 - "Test Person", the recipient in the thread's seeded message ("please send `<AMOUNT_3>` to Test Person"). Both
   words are on the English common-word list. docs/KNOWN.md already states this limit.
 - "Corner Market" and "Example Studio", the counterparties of two transactions on the bank's home screen
-  ("`<TEXT_10>`, Corner Market", "Salary, Example Studio").
+  ("`<TEXT_10>`, Corner Market", "Salary, Example Studio"). They count as private because a user's transaction
+  history is personal data (orchestrator, 2026-11-28). The same limit shows on the emulator: the real bank fixture's
+  home screen holds both (`fixtures/bank/entry/src/main/ets/pages/Index.ets:21-22`), and the orchestrator found them
+  in Blindfold-on emulator recordings (6 of 8 ON session files in the gateway worktree, 1 of 1 in the device worktree).
 
 Every payment run with Blindfold on sent "Test Person": all 51 runs re-scored below. "Corner Market" and "Example
 Studio" went out in every such run that opened the bank's home screen (49 of 51). The `dark` runs have no private
@@ -47,7 +50,8 @@ The Final run's directory also holds its first three `dark` runs with Blindfold 
 the table below; neither set has a private value to send. The Final run's headline, with the `dark` rerun:
 **with Blindfold on, 43 of 408 private values reached the cloud, 3 in each payment run (1 in `rent` run 1, which
 never opened the bank's home screen); with it off, 379 of 408.** Across every live run above, Blindfold on sent 149
-of 1396 private values, always some of the same three.
+of 1396 private values, always some of the same three. Without the two counterparties, the Final run with
+Blindfold on sent 15 of 378, all "Test Person".
 
 Also on disk and re-scored, not reported in the sections below: live runs `2026-11-28T03-49-15-646Z` (1 run, 3 of
 27 sent with Blindfold on), `2026-11-28T03-51-12-220Z` (1 run, 1 of 27: "Test Person"), and in the gateway worker's
