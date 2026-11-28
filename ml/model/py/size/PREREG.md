@@ -11,8 +11,11 @@ Written 2026-11-28 21:46 EET, before any run of seed 1 or 2 had finished.
    seeds 0, 1 and 2. If a seed is missing at 00:00, the mean is over the seeds both recipes have.
 3. Seed: the one with the median held-out-family AUC within that recipe (with two seeds, the lower).
 4. realdev does not choose: it has too few values to separate seeds.
-5. Threshold: on realdev at the freeze commit, at the floor's own harmless budget (floor + 0 words), full precision,
-   by `ml/model/js/src/rd-threshold-cli.ts`.
+5. Thresholds: on realdev at the freeze commit, full precision, by `ml/model/js/src/rd-threshold-cli.ts`. The first
+   is at the floor's own harmless budget (floor + 0 words). A second, at floor + 17 (the budget of the paper's dev
+   tables), is recorded beside it. If no finite threshold exists at floor + 0, that is reported as such and no number
+   is put in its place. (Added 21:47, after a trial on realdev at main `c8c1eba` with the seed-0 file showed that this
+   can happen; still before any seed 1 or 2 run had finished.)
 6. The model is not retrained after the choice. Its weights come from training data encoded at core `f1b50e2`; the
    candidates it is scored on are made by the freeze commit.
 
