@@ -1032,7 +1032,8 @@ body.comparing .steps {
 
 /* Header, compare bar, the side's head and caption, paddings: what stands around the two phones. */
 .compare .screen {
-  width: clamp(200px, calc((100dvh - 330px) * var(--W) / var(--H)), 360px);
+  width: clamp(200px, calc((100dvh - 330px) * var(--W) / var(--H)), 520px);
+  max-width: calc(100% - 12px);
 }
 
 .compare .unplaced {

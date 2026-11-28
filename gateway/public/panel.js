@@ -582,8 +582,24 @@ function renderSteps() {
   fitText(container);
 }
 
-function compareSide(run, number, off) {
-  const step = run.steps.find((s) => s.request.step === number && s.body);
+function stepOf(run, number) {
+  return run.steps.find((s) => s.request.step === number && s.body);
+}
+
+/** The session's frame cut just below the lowest thing drawn on either screen, so a half-empty screen is drawn
+ * bigger. Both sides get the same cut, so the two phones stay the same size. */
+function croppedFrame(frame, steps) {
+  let bottom = frame.screen.y1;
+  for (const step of steps) {
+    const target = targetId(step.response?.response?.action);
+    for (const { box } of layoutScreen(nodesOf(step.body), frame.screen, target).drawn) bottom = Math.max(bottom, box[3]);
+  }
+  const h = Math.min(frame.h, bottom - frame.y + FRAME_PAD * 4);
+  return h > 0 ? { ...frame, h } : frame;
+}
+
+function compareSide(run, number, off, frame) {
+  const step = stepOf(run, number);
   if (!step) return el('section', { class: 'side' }, el('p', { class: 'caption waiting' }, 'Step not recorded'));
   const action = step.response?.response?.action;
   return el(
@@ -597,7 +613,7 @@ function compareSide(run, number, off) {
       el('span', { class: 'side-step' }, `Step ${number} · ${appLabel(step.body, step.body?.screen?.app)}`),
     ),
     el('p', { class: 'caption', title: action ? describeAction(action) : undefined }, action ? actionLine(action, step.body) : 'No action'),
-    wireframe(step, run.frame, off),
+    wireframe(step, frame, off),
   );
 }
 
@@ -632,7 +648,9 @@ function renderCompare(container) {
       el('button', { type: 'button', class: 'btn', 'aria-label': 'Next step', disabled: c.index === c.pairs.length - 1, onclick: () => moveCompare(1) }, '›'),
     ),
   );
-  fill(container, bar, el('div', { class: 'compare' }, compareSide(c.on, pair.on, false), compareSide(c.off, pair.off, true)));
+  const shown = [stepOf(c.on, pair.on), stepOf(c.off, pair.off)].filter(Boolean);
+  const frame = croppedFrame(c.on.frame, shown);
+  fill(container, bar, el('div', { class: 'compare' }, compareSide(c.on, pair.on, false, frame), compareSide(c.off, pair.off, true, frame)));
   fitText(container);
 }
 
