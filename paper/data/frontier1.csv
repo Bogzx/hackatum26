@@ -1,7 +1,8 @@
 # Command: python3 paper/data/make_frontier1.py
 # Source: 3d25ed3:ml/baselines/RESULTS.md section 2; frozen scoring at 0f7f713
 # Sizes: rounded file/directory measurements only; blank = unverified file size.
-# E6 is a design target from paper/NUMBERS.md, not a measured detector.
+# E6 source: 0578aabd04bd3e7827000100a686c4aa4bd5ddc3:eval/gates/e6.md; scored at a8fa3d9; one candidate, one seed, scored once.
+# E6 x: g.ms network file only, decimal MB; prior table extra. Hollow target is pre-training, missed.
 system,kind,size_mb,accuracy,low,high,size_basis
 newmean-nano-screen,measured_accuracy,2.6,84.2,81.3,87.3,"file bytes, rounded MB"
 newmean-large-screen,measured_accuracy,20.7,78.7,75.4,82.2,"file bytes, rounded MB"
@@ -12,5 +13,6 @@ gliner-large-screen,measured_accuracy,,71.7,68.2,75.2,unverified file size; repo
 gliner2-screen,measured_accuracy,,65.3,61.5,69.1,unverified file size; report uses parameter storage
 distilbert-ner-screen,measured_accuracy,,60.5,57.6,63.6,unverified file size; report uses parameter storage
 gliner-edge-label,measured_accuracy,,49.4,45.8,53.4,unverified file size; report uses parameter storage
+e6-logit-alone,measured_accuracy,0.838792,56.6,55.1,58.1,g.ms network file bytes; prior table extra
 string-only identity,identity,,50,50,50,any size; mathematical identity
 E6 pre-training target,target,0.26,84,,,target only; no measured point

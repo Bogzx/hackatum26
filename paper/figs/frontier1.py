@@ -33,8 +33,9 @@ for panel in (ax, unknown):
 labels = {
     'newmean-nano-screen': ('newmean nano', (18, -12)),
     'newmean-large-screen': ('newmean large', (8, -17)),
-    'privacyguard-screen': ('PrivacyGuard', (-8, 12)),
+    'privacyguard-screen': ('PrivacyGuard', (-8, 3)),
     'presidio-screen': ('Presidio', (-7, 13)),
+    'e6-logit-alone': ('E6', (10, 5)),
 }
 unknown_labels = {
     'llm-judge-screen': ('Qwen3-8B', 94.1),
@@ -50,7 +51,7 @@ for row in rows:
         # A hollow region, never a point estimate: design bounds fixed before training.
         ax.add_patch(Rectangle((.01, accuracy), size - .01, 100 - accuracy,
                                fill=False, edgecolor=style.C['ours'], linestyle='--', linewidth=1.2))
-        ax.text(.015, 97.8, 'E6 target only\n' + rf'$\leq {size:g}$ MB, $\geq {accuracy:g}\%$',
+        ax.text(.015, 97.8, 'E6 target: missed\n' + rf'$\leq {size:g}$ MB' + '\n' + rf'$\geq {accuracy:g}\%$',
                 color=style.C['ours'], va='top', fontsize=8)
         continue
     if kind == 'identity':
@@ -60,9 +61,13 @@ for row in rows:
     if row['size_mb']:
         x = float(row['size_mb'])
         name, offset = labels[row['system']]
-        ax.errorbar(x, y, yerr=error, color=style.C['model'], fmt='o', capsize=2)
-        ax.annotate(name + (f'\n{y:g}%' if row['system'].startswith('newmean') else ''), (x, y), xytext=offset, textcoords='offset points', fontsize=8,
-                    ha='right' if x > 100 else 'left')
+        e6 = row['system'] == 'e6-logit-alone'
+        colour = style.C['ours'] if e6 else style.C['model']
+        ax.errorbar(x, y, yerr=error, color=colour, fmt='D' if e6 else 'o', capsize=2)
+        label = f'{name}: {y:g}%\n(network size only)' if e6 else name + (f'\n{y:g}%' if row['system'].startswith('newmean') else '')
+        ax.annotate(label, (x, y), xytext=offset, textcoords='offset points', fontsize=8,
+                    color=colour if e6 else 'black',
+                    ha='right' if x > 100 or row['system'] == 'privacyguard-screen' else 'left')
     else:
         name, label_y = unknown_labels[row['system']]
         colour = style.C['judge'] if row['system'].startswith('llm') else style.C['neutral']

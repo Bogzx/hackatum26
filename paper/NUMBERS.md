@@ -434,3 +434,11 @@ Measured file bytes of the factorized model's network `g` from the committed rec
 | E6 network `g`, MindSpore Lite fp32 file | 838,792 bytes (0.84 MB); 20/20 golden inputs within 5% | `ml/model/E6.md` Sizes; `ml/model/e6/PREREG.md` l.76 | figures 4 and 12 |
 | E6 network `g`, ONNX file | 850,131 bytes | same | no |
 | Target met by a measured file | no: the smallest claimed file is 838,792 bytes against at most 0.26 MB | same, `PREREG.md` l.77 | figure 4 |
+
+## E6 measured point (figure 1)
+
+The gate record at `0578aabd04bd3e7827000100a686c4aa4bd5ddc3:eval/gates/e6.md` was scored at `a8fa3d9c95b94963c6ba61dffb39feaf093dc672`. This supplements the earlier size-only rows: Figure 1 now includes the measured accuracy, with the network file size only (the prior table is extra). The pre-training target remains a hollow region and both targets were missed.
+
+| Number | Value | Source | In the paper |
+|---|---|---|---|
+| E6 logit alone, node pairs and measured network size; single frozen evaluation | 56.6% [55.1, 58.1]; 838,792 bytes (0.838792 MB), network only; 1 candidate, 1 seed, scored 1 time | `eval/gates/e6.md` at `0578aab`, Pairs set / Model files; scorer `a8fa3d9` | figure 1 |
