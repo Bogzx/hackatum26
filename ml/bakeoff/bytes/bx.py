@@ -493,7 +493,7 @@ def predict_keys(a: argparse.Namespace) -> None:
     run, prep_dir = Path(a.run), Path(a.prep)
     cfg = read_json(run / "config.json")
     table = KeyTable(read_json(prep_dir / "keys.json"))
-    kidx = read_keys(Path(a.keys), table)
+    kidx = np.load(a.kidx) if a.kidx else read_keys(Path(a.keys), table)
     meta = read_meta(Path(a.meta))
     assert len(kidx) == len(meta), (len(kidx), len(meta))
     prefixes = dict(cfg["prefixes"])
@@ -502,11 +502,26 @@ def predict_keys(a: argparse.Namespace) -> None:
     model = build_model(
         len(prefixes), cfg["buckets"], cfg["dim"], cfg["layers"], cfg["heads"], cfg["ff"] or 2 * cfg["dim"]
     )
-    model.load_state_dict(torch.load(run / "model.pt", map_location="cpu"))
+    model.load_state_dict(
+        packed_state(run / "bx.packed.npz") if a.packed else torch.load(run / "model.pt", map_location="cpu")
+    )
     dev = torch.device("cpu")
     p = predict(model, kidx, torch.from_numpy(g_np), torch.from_numpy(pre_np), dev)
     write_pred(Path(a.out), pred_lines(meta, p), node_ids(a.nodes))
     print(f"{len(meta)} candidates, {len(table.keys)} keys -> {a.out}", flush=True)
+
+
+def packed_state(path: Path) -> dict:
+    """The weights exactly as bx.packed.npz stores them (int8 gram table x fp16 row scale, the rest fp16), as fp32."""
+    import torch
+
+    z = np.load(path)
+    q, scale = z["gram_q"], z["gram_scale"]
+    out = {"gram.weight": torch.from_numpy(q.astype(np.float32) * scale.astype(np.float32)[:, None])}
+    out.update(
+        {k: torch.from_numpy(z[k].astype(np.float32)) for k in z.files if k not in ("gram_q", "gram_scale")}
+    )
+    return out
 
 
 def export(a: argparse.Namespace) -> None:
@@ -606,9 +621,7 @@ def pack(
     rest = {k: v.astype(np.float16) for k, v in sd.items()}
     path = run / "bx.packed.npz"
     np.savez(path, gram_q=q, gram_scale=scale, **rest)
-    deq = {"gram.weight": torch.from_numpy(q.astype(np.float32) * scale.astype(np.float32)[:, None])}
-    deq.update({k: torch.from_numpy(v.astype(np.float32)) for k, v in rest.items()})
-    model.load_state_dict(deq)
+    model.load_state_dict(packed_state(path))
     model.eval()
     res = {"bytes": path.stat().st_size}
     with open(a.pairs, encoding="utf-8") as fh:
@@ -674,7 +687,9 @@ def main() -> None:
     q = sub.add_parser("predict")
     q.add_argument("--prep", required=True)
     q.add_argument("--run", required=True)
-    q.add_argument("--keys", required=True)
+    q.add_argument("--keys", default="", help="keys-cli.ts output")
+    q.add_argument("--kidx", default="", help="or rows of prep's key table (e.g. prep/heldout.kidx.npy)")
+    q.add_argument("--packed", action="store_true", help="use bx.packed.npz, not model.pt")
     q.add_argument("--meta", required=True)
     q.add_argument("--out", required=True)
     q.add_argument("--nodes", default="")

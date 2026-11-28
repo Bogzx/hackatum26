@@ -23,6 +23,7 @@ HELDOUT = ["comms", "media", "orders", "travel", "wallet"]
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--v13", required=True)
+    ap.add_argument("--heldout-lang", default="", help="slice by language instead: this one vs the others")
     ap.add_argument("runs", nargs="+")
     a = ap.parse_args()
     v13 = Path(a.v13)
@@ -32,19 +33,24 @@ def main() -> None:
     held = np.isin(fam, [names.index(f) for f in HELDOUT])
     unseen_words = set(read_json(v13 / "split.json")["unseen"])
     with open(v13 / "dev.meta.jsonl", encoding="utf-8") as fh:
-        unseen = np.array([json.loads(line)["word"].lower() in unseen_words for line in fh])
+        meta = [json.loads(line) for line in fh]
+    unseen = np.array([m["word"].lower() in unseen_words for m in meta])
+    slices = [
+        ("in-family", ~held),
+        ("in-family, unseen-word positives", ~held & ((y == 0) | unseen)),
+        ("held-out families", held),
+        ("held-out, unseen-word positives", held & ((y == 0) | unseen)),
+    ]
+    if a.heldout_lang:
+        lang = np.array([m["lang"] == a.heldout_lang for m in meta])
+        slices = [("trained languages", ~lang), (f"lang={a.heldout_lang} (not trained on)", lang)]
     print("| run | slice | AUC | recall @ FPR 0.1% | recall @ FPR 1% |")
     print("|---|---|---|---|---|")
     for spec in a.runs:
         name, path = spec.split("=", 1)
         s = np.load(path)
         assert len(s) == len(y), name
-        for sl, m in [
-            ("in-family", ~held),
-            ("in-family, unseen-word positives", ~held & ((y == 0) | unseen)),
-            ("held-out families", held),
-            ("held-out, unseen-word positives", held & ((y == 0) | unseen)),
-        ]:
+        for sl, m in slices:
             ss, yy = s[m], y[m]
             rec = []
             for fpr in [0.001, 0.01]:

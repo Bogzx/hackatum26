@@ -11,3 +11,4 @@
 Amendment, 20:10 EET, before any seed 1/2 of the 2048-bucket configs was scored (seed rows known then: 4096x32 s0,
 s1, s2): configs are compared by their **3-seed mean** of the held-out mean-of-5 AUC; a config with one seed only
 is not eligible. Seeds 1 and 2 are queued for 2048x32 and 2048x24.
+Note, 21:14 EET: 1024x32 seed 0 scored (83.8 KB); seeds 1 and 2 queued, same rule (3-seed mean).
