@@ -15,7 +15,8 @@ afterEach(() => { for (const r of roots.splice(0)) rmSync(r, { recursive: true, 
 
 // A root with scripts/demo.sh and a bin/ PATH: real dirname, sed, head, awk; stubs for oniro-app, node, npm, curl
 // that record each call in calls.log. `oniro-app emulator status` lists no running instance. `stubs` adds tools or
-// answers: tool name -> bash lines run before the stub's `exit 1`.
+// answers: tool name -> bash lines run before the stub's `exit 1`. `haps`: true for every demo HAP in dist/, or a
+// list of names.
 function sandbox({ haps = false, stubs = {} } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'demo-test-'));
   roots.push(root);
@@ -29,9 +30,10 @@ function sandbox({ haps = false, stubs = {} } = {}) {
       (tool === 'oniro-app' ? '[ "$1 $2" = "emulator status" ] && { echo "instances:"; exit 0; }\n' : '') + 'exit 1\n');
     chmodSync(join(bin, tool), 0o755);
   }
-  if (haps) {
+  const names = haps === true ? ['agent', 'helper', 'chat', 'bank', 'shop'] : haps || [];
+  if (names.length > 0) {
     mkdirSync(join(root, 'dist'));
-    for (const h of ['agent', 'helper', 'chat', 'bank']) writeFileSync(join(root, 'dist', `${h}.hap`), '');
+    for (const h of names) writeFileSync(join(root, 'dist', `${h}.hap`), '');
   }
   const run = (...args) => spawnSync(BASH, [join(root, 'scripts/demo.sh'), ...args], { env: { PATH: bin }, encoding: 'utf8' });
   const calls = () => (existsSync(join(root, 'calls.log')) ? execFileSync('cat', [join(root, 'calls.log')], { encoding: 'utf8' }) : '');
@@ -40,6 +42,14 @@ function sandbox({ haps = false, stubs = {} } = {}) {
 
 test('a first demo.sh run without java on PATH stops with the missing-tool code before starting the emulator', () => {
   const { run, calls } = sandbox();
+  const r = run('--instance', '2');
+  assert.equal(r.status, 2, r.stderr);
+  assert.match(r.stderr, /\bjava\b/);
+  assert.equal(calls(), '');
+});
+
+test('a dist/ from before Demo Shop counts as incomplete, so demo.sh builds (here: stops on the missing java) instead of failing at install', () => {
+  const { run, calls } = sandbox({ haps: ['agent', 'helper', 'chat', 'bank'] });
   const r = run('--instance', '2');
   assert.equal(r.status, 2, r.stderr);
   assert.match(r.stderr, /\bjava\b/);
