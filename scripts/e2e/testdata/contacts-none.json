@@ -1,0 +1,205 @@
+[
+ {
+  "id": "",
+  "type": "root",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Navigation",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "NavBar",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "NavBarContent",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "tab_item_2",
+  "type": "TabContent",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Navigation",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "NavBar",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "TitleBar",
+  "text": "Contacts",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "__NavigationField__Text__MainTitle__",
+  "type": "Text",
+  "text": "Contacts",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "contactList_contacts_titleGuideClick_btn",
+  "type": "Button",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "contactList_contacts_more_btn",
+  "type": "Button",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "NavBarContent",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "contactList_contacts_valueChange_search",
+  "type": "Search",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "__SearchField__contactList_contacts_valueChange_search",
+  "type": "SearchField",
+  "text": "",
+  "hint": "Search 0 contacts",
+  "selected": false
+ },
+ {
+  "id": "__SearchField__Image__contactList_contacts_valueChange_search",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Image",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "No contacts",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "TabBar",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Column",
+  "text": "Phone",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "Phone",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Column",
+  "text": "Contacts",
+  "hint": "",
+  "selected": true
+ },
+ {
+  "id": "",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "Contacts",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Column",
+  "text": "Favorites",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "Favorites",
+  "hint": "",
+  "selected": false
+ }
+]

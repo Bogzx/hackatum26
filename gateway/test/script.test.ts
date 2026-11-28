@@ -125,6 +125,17 @@ describe('scripted planner', () => {
     expect(response).toMatchObject({ kind: 'action', action: { type: 'type', target: 3, text: '<IBAN_1>' } });
   });
 
+  it('types an owner detail the phone offered by its label, which no screen shows', async () => {
+    const url = await scripted([{ action: { type: 'type', target: { hint: 'IBAN' }, text: { capture: '^(<DETAIL_[0-9]+>) Document number$' } } }]);
+    const handles = [
+      { handle: '<DETAIL_1>', type: 'DETAIL', originApp: '', source: 'owner' as const, label: 'Surname' },
+      { handle: '<DETAIL_2>', type: 'DETAIL', originApp: '', source: 'owner' as const, label: 'Document number' },
+    ];
+    const body = JSON.stringify(request({ step: 1, handles }));
+    const response = (await (await fetch(`${url}/api/plan`, { method: 'POST', body })).json()) as PlanResponse;
+    expect(response).toMatchObject({ kind: 'action', action: { type: 'type', target: 3, text: '<DETAIL_2>' } });
+  });
+
   it('gives invalid_plan when the capture matches no screen of this session, even if another session has it', async () => {
     const url = await scripted([
       { action: { type: 'back' } },

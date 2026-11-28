@@ -85,8 +85,8 @@ export struct ApprovalDialog {
       return '';
     }
     const request = (this.session.approval as ApprovalMessage).request;
-    return request.reason === 'first_app' ? firstAppTitle(request.valueType, this.app()) :
-    approvalTitle(request.valueType, request.fieldKind);
+    return request.reason === 'first_app' ? firstAppTitle(request.values, this.app()) :
+    approvalTitle(request.values, request.fieldKind);
   }
 
   // The request's reason as the id of the buttons' row, so a test driver tells the questions apart without reading
