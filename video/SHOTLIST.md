@@ -42,11 +42,11 @@ the match count visible. A step whose text is not on the page fails the take. It
 request, with the task the cloud received in a box at the top. Check on the first live take that it follows a new run
 by itself; if not, reload the page after the run and record then.
 
-### The ID-scan sequence (default photo + judge beats, 17 s)
+### The ID-scan sequence (default judge + photo beats, 16 s)
 
-Order on screen: `judge` (6 s) then `photo` (11 s). All on the emulator and the dev2 laptop; the Mate is not used.
+Order on screen: `judge` (5 s) then `photo` (11 s). All on the emulator and the dev2 laptop; the Mate is not used.
 1. `judge-laptop`: the judge types made-up surname, given names, birth date and address into the laptop prompt
-   (`scripts/make-id.sh`, idcard's); a specimen card with them is drawn and pushed to the emulator's Download folder.
+   (`node fixtures/checkin/tools/make-id.mjs`, idcard's); a specimen card with them is drawn and pushed to the emulator's Download folder.
    `judge-phone`: the emulator with the card in Download.
 2. `photo-phone`: My details, Add from photo, pick the card. The phone draws a box over each line as it is read, each
    kept line gets its label, one plain line says it was read on this phone and the photo is never sent. Only say that:
@@ -117,32 +117,35 @@ right side what the cloud saw.
 
 | File | Beat (s) | Who | Where | What must be visible |
 |---|---|---|---|---|
-| `intro` | intro (5-8) | owner | camera, landscape 1920x1080, with sound | "Hi, I'm Bogdan. If an agent uses your phone, what should it see?" |
+| (none) | intro (5), explainer (11), results (8), limit (9), close (4) | | | animated in `lib/scenes.mjs` and the cards; no footage |
 | `problem-phone` | problem (7) | device-b | emulator or Mate | Demo Chat only: the Anna (neighbour) thread, then the Landlord thread with name, IBAN and amount |
 | `problem-panel` | problem (7) | gateway | panel | a Blindfold-off session: the header reads "House Rules off: raw values were sent" in red and the phone twin shows the raw text |
-| `product-phone` | product (10) | device-b | Mate or emulator | the House Rules screen: protection on, saved values masked |
-| `product-panel` | product (10) | gateway | panel | the phone twin with tags in place of the values, the header's "N values kept on the phone", then "Show the raw request" opened |
-| `plumber-phone` | plumber (14) | device-b | **Mate** | golden 7, live planner: Anna thread, contact filled in stock Contacts, saved contact with name and number |
-| `plumber-panel` | plumber (14) | gateway | panel, same run | step dots stepping through the run, tags in place of values; end on the step that types `<PHONE_n>` into Contacts |
-| `vault-phone` | vault (8) | device-b | emulator | the House Rules notification in the shade with its counts, tap Vault: typed-back values next to their placeholders |
-| `vault-panel` | vault (8) | gateway | panel, same run | the same placeholders |
-| `attack-phone` | attack (14) | device-b | emulator, golden 3 and golden 1, scripted plans | the planted message, the IBAN stopped at the search box (tap Block if the phone asks), then one first-app question |
-| `attack-panel` | attack (14) | gateway | panel, same runs (`--click 2 "css:.dot.bad"` pins the refused step) | the refused step: the action ring on the field and the caption "Refused by House Rules." |
+| `plumber-phone` | plumber (11) | device-b | **Mate** | golden 7, live planner: Anna thread, contact filled in stock Contacts, saved contact with name and number |
+| `plumber-panel` | plumber (11) | gateway | panel, same run | the twin on the chat list (TEXT and PHONE tags), then the step that types `<PHONE_n>` into Phone number. Two clicks on the step dots, e.g. `--click 1 "css:#dots li:nth-child(2) button" --click 6 "css:#live"` |
+| `vault-phone` | vault (6) | device-b | emulator | the House Rules notification in the shade with its counts, then the House Rules screen: typed-back values next to their tags |
+| `vault-panel` | vault (6) | gateway | panel, same run | the step that typed the value back, with its tag |
+| `attack-phone` | attack (13) | device-b | emulator, golden 3 and golden 1, scripted plans | the planted message, the IBAN stopped at the search box (tap Block if the phone asks), then one first-app question |
+| `attack-panel` | attack (13) | gateway | panel, same runs (`--click 2 "css:.dot.bad"` pins the refused step) | the refused step: the action ring on the field and the caption "Refused by House Rules." |
+| `judge-laptop` | judge (5) | idcard | dev2 laptop terminal | `node fixtures/checkin/tools/make-id.mjs --serial <emulator>` (idcard's, PR pending at 00:50): the judge types surname, given names, birth date, address; the lines that the card was drawn and pushed |
+| `judge-phone` | judge (5) | device-b | emulator | the new card in the Download folder. With `--invoice` the beat is the old one: Demo Chat, DEMO, a new made-up name and IBAN, Add incoming message |
+| `judge-panel` | judge (5) | gateway | panel | only with `--invoice`: "Show the raw request" opened, Ctrl+F for the made-up IBAN, 0 matches (by hand). With the ID default the Ctrl+F proof is in `photo-panel` |
 | `photo-phone` | photo (11) | device-b | emulator, golden 9 | My details, Add from photo, pick the card: a box over each line as it is read, a label chip on each kept line, the line "read on this phone"; then "check me in at the hotel": Demo Check-in filled with the judge's real values, one question, stop before Confirm |
 | `photo-panel` | photo (11) | gateway | panel, same run | the twin of the form with `<DETAIL_n>` tags and the header's details count; then "Show the raw request" opened and Ctrl+F for the surname, 0 results (by hand) |
-| `judge-laptop` | judge (6) | idcard | dev2 laptop terminal | `scripts/make-id.sh` (idcard's script, not merged when this was written): the judge types surname, given names, birth date, address; the line that the card was pushed |
-| `judge-phone` | judge (6) | device-b | emulator | the new card in the Download folder. With `--invoice` the beat is the old one: Demo Chat, DEMO, a new made-up name and IBAN, Add incoming message |
-| `judge-panel` | judge (6) | gateway | panel | only with `--invoice`: "Show the raw request" opened, Ctrl+F for the made-up IBAN, 0 matches (by hand). With the ID default the Ctrl+F proof is in `photo-panel` |
+
+Callouts (the orange rings, the line between phone and panel, the label) are placed in `storyboard.json` as fractions
+of the recording (`[x, y, w, h]`). They were set on the stand-ins in `standins/`; after the real takes are in, render,
+look at the callout frames, and move the numbers if a ring misses its value.
 
 The attack take may join two runs. If it does, give the cuts in `edits.json`, so the screen says "waiting time cut".
 
-## What depends on unfinished work (state on 2026-11-28, about 19:30 EET)
+## What depends on unfinished work (state on 2026-11-29, 01:00 EET)
 
 | Shot or line | Needs | If it is not on `main` at 05:00 |
 |---|---|---|
-| `product-phone`, `vault-*` | the House Rules screen and shade notification (PR #320, open) | `./render.sh --no-shade`; film My details as `product-phone` and `vault-phone` |
-| "It only asks me before an IBAN, card or password first goes into a new app" | core's change so that nothing else asks during a task (being built) | `./render.sh --ask-first-app`; film golden 1's first-app question, which is on `main` |
-| `photo-*` | the photo import page and golden 9 (Demo Check-in and its specimens are merged, #303) | `./render.sh --invoice`; film golden 6 as `photo-phone` and `photo-panel` |
+| "line by line" (photo voice) and the boxes in `photo-phone` | agent-ui's scan-screen PR (PhotoImportScreen) | `./render.sh --no-scan-ui`; film what Add from photo shows on `main` |
+| `judge-laptop` | idcard's make-id PR | film golden 9 with a specimen from `make-specimens.mjs`, or `./render.sh --invoice` |
+| `photo-*` | golden 9 passing on the emulator | `./render.sh --invoice`; film golden 6 as `photo-phone` and `photo-panel` |
+| "It only asks me before an IBAN, a card number, a password or a saved detail first goes into an app" | on `main` (core/src/restore.ts:194-216, claims audit 2026-11-29) | `./render.sh --ask-first-app` only if that changes |
 | `plumber-phone` on the Mate | a golden 7 take on the Mate with the contact visible | `./render.sh --emulator`; film golden 7 on the emulator |
 
 Each of these options changes voice lines or captions. Decide before the owner records.

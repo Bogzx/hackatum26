@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { beatSeconds, finalProblems, fitClip, resolveBeats } from './plan.mjs';
+import { beatSeconds, captionChunks, finalProblems, fitClip, resolveBeats } from './plan.mjs';
 
 const storyboard = JSON.parse(readFileSync(new URL('../storyboard.json', import.meta.url), 'utf8'));
 const video = (seconds) => ({ kind: 'video', seconds });
@@ -29,11 +29,6 @@ test('a long voice take extends its beat, so the owner is not cut off mid-senten
   const [, problem] = resolveBeats(storyboard);
   assert.equal(beatSeconds(problem, 10, []), 10.4);
   assert.equal(beatSeconds(problem, 3, []), problem.seconds);
-});
-
-test("the intro lasts as long as the owner's clip", () => {
-  const [intro] = resolveBeats(storyboard);
-  assert.equal(beatSeconds(intro, undefined, [video(6.5)]), 6.5);
 });
 
 test('the emulator variant never says the run was on the Mate', () => {
@@ -69,4 +64,21 @@ test('no planned beat asks the owner to speak faster than 3 words a second', () 
 test('the planned beats fit the length limit', () => {
   const total = resolveBeats(storyboard).reduce((sum, b) => sum + b.seconds, 0);
   assert.ok(total >= 75 && total <= storyboard.maxSeconds, `${total}s`);
+});
+
+test('the captions show every spoken word once, in order, and end when the line ends', () => {
+  for (const beat of resolveBeats(storyboard)) {
+    const chunks = captionChunks(beat.voice, beat.seconds);
+    assert.equal(chunks.map((c) => c.text).join(' '), beat.voice.split(/\s+/).join(' '));
+    assert.ok(chunks.every((c) => c.text.split(' ').length <= 7), beat.id);
+    assert.ok(chunks.every((c, i) => c.to > c.from && (i === 0 || c.from === chunks[i - 1].to)), beat.id);
+    assert.ok(Math.abs(chunks.at(-1).to - beat.seconds) < 0.01, beat.id);
+  }
+});
+
+test('the ID-scan judge beat uses its own recordings, not the Demo Chat ones', () => {
+  const judge = resolveBeats(storyboard).find((b) => b.id === 'judge');
+  assert.deepEqual(judge.slots.map((s) => s.file), ['judge-phone', 'judge-laptop']);
+  const invoice = resolveBeats(storyboard, { photo: 'invoice' }).find((b) => b.id === 'judge');
+  assert.deepEqual(invoice.slots.map((s) => s.file), ['judge-phone', 'judge-panel']);
 });
