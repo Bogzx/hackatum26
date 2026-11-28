@@ -62,8 +62,23 @@ function resultLabel(result: TaskResult): string {
 function describe(action: PlanResponse, request: PlanRequest | undefined): string {
   if (action.kind !== 'action') return `error ${action.code}`;
   const a = action.action;
-  const node = 'target' in a ? request?.screen.nodes.find((n) => n.id === a.target) : undefined;
-  const label = node === undefined ? '' : node.text !== '' ? ` "${node.text}"` : ` hint="${node.hint}"`;
+  const nodes = request?.screen.nodes ?? [];
+  const node = 'target' in a ? nodes.find((n) => n.id === a.target) : undefined;
+  // A row or button without text of its own is named by its children's text.
+  const children = (id: number): string =>
+    nodes
+      .filter((n) => n.parent === id && n.text !== '')
+      .map((n) => n.text)
+      .join(' ')
+      .slice(0, 60);
+  const label =
+    node === undefined
+      ? ''
+      : node.text !== ''
+        ? ` "${node.text}"`
+        : node.hint !== ''
+          ? ` hint="${node.hint}"`
+          : ` [${children(node.id)}]`;
   switch (a.type) {
     case 'type':
       return `type${label} ${JSON.stringify(a.text)}`;

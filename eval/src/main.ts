@@ -1,4 +1,4 @@
-// npm run live -- [--tasks gp1,gp3,maria,asked,check] [--modes on,off] [--runs 3] [--budget-usd 0.40]
+// npm run live -- [--tasks gp1,gp3,rent,asked,check] [--modes on,off] [--runs 3] [--budget-usd 0.40]
 //                 [--concurrency 1] [--planner deepseek|script --script <file>]
 // Runs each task with Blindfold on and off against the real gateway and model, writes every run's gateway
 // DATA_DIR, results.json and summary.md under eval/runs/<time>/ (gitignored), and prints the table.
