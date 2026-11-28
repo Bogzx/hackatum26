@@ -24,14 +24,20 @@ changes size while recording.
 
 ```bash
 node tools/record-panel.mjs http://127.0.0.1:<gateway port>/ <seconds> footage/<name>.mp4 \
-  --scroll 2 "Refused by House Rules on the phone" --click 6 "Full request the cloud received"
+  --click 2 "css:.dot.bad" --click 6 "Show the raw request"
 ```
 
-A headless 1440x900 browser. Each step is optional: at that second it scrolls to a text or clicks a text (a click on
-"Full request the cloud received" opens that block's complete request). The panel has no search box: the proof beat
-is the browser's own Find (Ctrl+F). Headless Chrome cannot show it, so film that beat by hand: desktop Chrome on the
-panel, a screen recording, Ctrl+F, the made-up IBAN typed in, the match count visible. Whether Chrome opens a collapsed block
-for a Find match is not confirmed (#402 saw it only in headless `window.find`): open the block first, then search. A step whose text is not on the page fails the take. It peaked at 0.75 GB; cap it with
+A headless 1440x900 browser. Each step is optional: at that second it scrolls to a text or clicks a text, or a CSS
+selector written `css:<selector>`. The panel (live twin, gateway/public on main) shows the newest session: a header
+with the task as the cloud received it, a status pill (Running · step N / Done) and "N values kept on the phone" (red
+"House Rules off: raw values were sent" when off); the phone twin with tags in place of values and a ring on the
+element the agent acts on; a caption under it; step dots with a Live button; a collapsed "Show the raw request" and
+"Every request the cloud received". Selectors that exist: text "Show the raw request" (opens the step's full
+request), text "Every request the cloud received", `css:#live` (back to Live), `css:.dot.bad` (the refused step's
+dot; click it to pin that step, its caption starts "Refused by House Rules."). There is no search box and no Side by
+side: the proof beat is the browser's own Find (Ctrl+F). Headless Chrome cannot show it, so film that beat by hand:
+desktop Chrome on the panel, a screen recording, "Show the raw request" opened, Ctrl+F, the made-up IBAN typed in,
+the match count visible. A step whose text is not on the page fails the take. It peaked at 0.75 GB; cap it with
 `systemd-run --user --scope -p MemoryMax=3G nice -n 15`. The panel shows only the newest session and opens at its latest
 request, with the task the cloud received in a box at the top. Check on the first live take that it follows a new run
 by itself; if not, reload the page after the run and record then.
@@ -98,19 +104,19 @@ right side what the cloud saw.
 |---|---|---|---|---|
 | `intro` | intro (5-8) | owner | camera, landscape 1920x1080, with sound | "Hi, I'm Bogdan. If an agent uses your phone, what should it see?" |
 | `problem-phone` | problem (7) | device-b | emulator or Mate | Demo Chat only: the Anna (neighbour) thread, then the Landlord thread with name, IBAN and amount |
-| `problem-panel` | problem (7) | gateway | panel | a Blindfold-off session: the red box "House Rules OFF: raw values sent." at the top and red cards with the raw text |
+| `problem-panel` | problem (7) | gateway | panel | a Blindfold-off session: the header reads "House Rules off: raw values were sent" in red and the phone twin shows the raw text |
 | `product-phone` | product (10) | device-b | Mate or emulator | the House Rules screen: protection on, saved values masked |
-| `product-panel` | product (10) | gateway | panel | a request block with placeholders (tags) in place of the values; open "Full request the cloud received" to show it is the whole request |
+| `product-panel` | product (10) | gateway | panel | the phone twin with tags in place of the values, the header's "N values kept on the phone", then "Show the raw request" opened |
 | `plumber-phone` | plumber (14) | device-b | **Mate** | golden 7, live planner: Anna thread, contact filled in stock Contacts, saved contact with name and number |
-| `plumber-panel` | plumber (14) | gateway | panel, same run | request blocks with placeholders; end on the step that types `<PHONE_n>` into Contacts |
+| `plumber-panel` | plumber (14) | gateway | panel, same run | step dots stepping through the run, tags in place of values; end on the step that types `<PHONE_n>` into Contacts |
 | `vault-phone` | vault (8) | device-b | emulator | the House Rules notification in the shade with its counts, tap Vault: typed-back values next to their placeholders |
 | `vault-panel` | vault (8) | gateway | panel, same run | the same placeholders |
 | `attack-phone` | attack (14) | device-b | emulator, golden 3 and golden 1, scripted plans | the planted message, the IBAN stopped at the search box (tap Block if the phone asks), then one first-app question |
-| `attack-panel` | attack (14) | gateway | panel, same runs (`--scroll` to "Refused by House Rules on the phone") | the refused step |
+| `attack-panel` | attack (14) | gateway | panel, same runs (`--click 2 "css:.dot.bad"` pins the refused step) | the refused step: the action ring on the field and the caption "Refused by House Rules." |
 | `photo-phone` | photo (10) | device-b | emulator | Add from photo with the specimen ID, review, Save; then the check-in task filling Demo Check-in, stopping before Confirm |
 | `photo-panel` | photo (10) | gateway | panel, check-in run | placeholders only |
 | `judge-phone` | judge (6) | device-b | emulator | Demo Chat, DEMO: a new made-up name and IBAN, Add incoming message |
-| `judge-panel` | judge (6) | gateway | panel, a run that read that message | the full request expanded; Ctrl+F in the browser with the made-up IBAN, 0 matches (filmed by hand, see above) |
+| `judge-panel` | judge (6) | gateway | panel, a run that read that message | "Show the raw request" opened; Ctrl+F in the browser with the made-up IBAN, 0 matches (filmed by hand, see above) |
 
 The attack take may join two runs. If it does, give the cuts in `edits.json`, so the screen says "waiting time cut".
 
