@@ -1,0 +1,928 @@
+{
+  "display": {
+    "width": 360,
+    "height": 720
+  },
+  "tree": {
+    "b": [
+      0,
+      0.054,
+      1,
+      1
+    ],
+    "c": [
+      0.5,
+      0.527
+    ],
+    "type": "root",
+    "bundle": "com.ohos.settings",
+    "focus": true,
+    "windowId": 38,
+    "children": [
+      {
+        "b": [
+          0,
+          0.054,
+          1,
+          1
+        ],
+        "c": [
+          0.5,
+          0.527
+        ],
+        "type": "Navigation",
+        "focus": true,
+        "children": [
+          {
+            "b": [
+              0,
+              0.054,
+              1,
+              1
+            ],
+            "c": [
+              0.5,
+              0.527
+            ],
+            "type": "NavBar",
+            "focus": true,
+            "children": [
+              {
+                "b": [
+                  0,
+                  0.054,
+                  1,
+                  0.132
+                ],
+                "c": [
+                  0.5,
+                  0.093
+                ],
+                "type": "TitleBar",
+                "text": "Settings",
+                "children": [
+                  {
+                    "b": [
+                      0.044,
+                      0.074,
+                      0.331,
+                      0.115
+                    ],
+                    "c": [
+                      0.188,
+                      0.094
+                    ],
+                    "type": "Text",
+                    "text": "Settings",
+                    "id": "__NavigationField__Text__MainTitle__"
+                  }
+                ]
+              },
+              {
+                "b": [
+                  0,
+                  0.132,
+                  1,
+                  1
+                ],
+                "c": [
+                  0.5,
+                  0.566
+                ],
+                "type": "NavBarContent",
+                "focus": true,
+                "children": [
+                  {
+                    "b": [
+                      0,
+                      0.132,
+                      1,
+                      0.961
+                    ],
+                    "c": [
+                      0.5,
+                      0.547
+                    ],
+                    "type": "NavRouter",
+                    "id": "Setting.Home",
+                    "click": true,
+                    "children": [
+                      {
+                        "b": [
+                          0.044,
+                          0.132,
+                          0.956,
+                          1
+                        ],
+                        "c": [
+                          0.5,
+                          0.566
+                        ],
+                        "focus": true,
+                        "scroll": true,
+                        "type": "List",
+                        "children": [
+                          {
+                            "b": [
+                              0.056,
+                              0.132,
+                              0.944,
+                              0.199
+                            ],
+                            "c": [
+                              0.5,
+                              0.165
+                            ],
+                            "id": "volume_settings",
+                            "click": true,
+                            "type": "Row",
+                            "children": [
+                              {
+                                "b": [
+                                  0.078,
+                                  0.143,
+                                  0.169,
+                                  0.188
+                                ],
+                                "c": [
+                                  0.124,
+                                  0.165
+                                ],
+                                "type": "SymbolGlyph",
+                                "id": "volume_settings.symbolIcon"
+                              },
+                              {
+                                "b": [
+                                  0.214,
+                                  0.153,
+                                  0.606,
+                                  0.179
+                                ],
+                                "c": [
+                                  0.41,
+                                  0.166
+                                ],
+                                "type": "Text",
+                                "text": "Sounds & vibration",
+                                "id": "volume_settings.title"
+                              },
+                              {
+                                "b": [
+                                  0.889,
+                                  0.149,
+                                  0.922,
+                                  0.182
+                                ],
+                                "c": [
+                                  0.906,
+                                  0.165
+                                ],
+                                "type": "SymbolGlyph",
+                                "id": "volume_settings.detail"
+                              }
+                            ]
+                          },
+                          {
+                            "b": [
+                              0.189,
+                              0.199,
+                              0.944,
+                              0.201
+                            ],
+                            "c": [
+                              0.567,
+                              0.2
+                            ],
+                            "type": "Divider"
+                          },
+                          {
+                            "b": [
+                              0.056,
+                              0.201,
+                              0.944,
+                              0.268
+                            ],
+                            "c": [
+                              0.5,
+                              0.235
+                            ],
+                            "id": "systemui_notification_settings",
+                            "click": true,
+                            "type": "Row",
+                            "children": [
+                              {
+                                "b": [
+                                  0.078,
+                                  0.212,
+                                  0.169,
+                                  0.257
+                                ],
+                                "c": [
+                                  0.124,
+                                  0.235
+                                ],
+                                "type": "SymbolGlyph",
+                                "id": "systemui_notification_settings.symbolIcon"
+                              },
+                              {
+                                "b": [
+                                  0.214,
+                                  0.222,
+                                  0.739,
+                                  0.249
+                                ],
+                                "c": [
+                                  0.476,
+                                  0.235
+                                ],
+                                "type": "Text",
+                                "text": "Notifications & status bar",
+                                "id": "systemui_notification_settings.title"
+                              },
+                              {
+                                "b": [
+                                  0.889,
+                                  0.218,
+                                  0.922,
+                                  0.251
+                                ],
+                                "c": [
+                                  0.906,
+                                  0.235
+                                ],
+                                "type": "SymbolGlyph",
+                                "id": "systemui_notification_settings.detail"
+                              }
+                            ]
+                          },
+                          {
+                            "b": [
+                              0.189,
+                              0.268,
+                              0.944,
+                              0.271
+                            ],
+                            "c": [
+                              0.567,
+                              0.269
+                            ],
+                            "type": "Divider"
+                          },
+                          {
+                            "b": [
+                              0.056,
+                              0.271,
+                              0.944,
+                              0.338
+                            ],
+                            "c": [
+                              0.5,
+                              0.304
+                            ],
+                            "id": "intelligent_scene_entry",
+                            "click": true,
+                            "type": "Row",
+                            "children": [
+                              {
+                                "b": [
+                                  0.078,
+                                  0.282,
+                                  0.169,
+                                  0.326
+                                ],
+                                "c": [
+                                  0.124,
+                                  0.304
+                                ],
+                                "type": "SymbolGlyph",
+                                "id": "intelligent_scene_entry.symbolIcon"
+                              },
+                              {
+                                "b": [
+                                  0.214,
+                                  0.292,
+                                  0.333,
+                                  0.318
+                                ],
+                                "c": [
+                                  0.274,
+                                  0.305
+                                ],
+                                "type": "Text",
+                                "text": "Focus",
+                                "id": "intelligent_scene_entry.title"
+                              },
+                              {
+                                "b": [
+                                  0.889,
+                                  0.287,
+                                  0.922,
+                                  0.321
+                                ],
+                                "c": [
+                                  0.906,
+                                  0.304
+                                ],
+                                "type": "SymbolGlyph",
+                                "id": "intelligent_scene_entry.detail"
+                              }
+                            ]
+                          },
+                          {
+                            "b": [
+                              0.056,
+                              0.365,
+                              0.944,
+                              0.432
+                            ],
+                            "c": [
+                              0.5,
+                              0.399
+                            ],
+                            "id": "system_and_updates",
+                            "click": true,
+                            "type": "Row",
+                            "children": [
+                              {
+                                "b": [
+                                  0.078,
+                                  0.376,
+                                  0.169,
+                                  0.421
+                                ],
+                                "c": [
+                                  0.124,
+                                  0.399
+                                ],
+                                "type": "SymbolGlyph",
+                                "id": "system_and_updates.symbolIcon"
+                              },
+                              {
+                                "b": [
+                                  0.214,
+                                  0.386,
+                                  0.364,
+                                  0.412
+                                ],
+                                "c": [
+                                  0.289,
+                                  0.399
+                                ],
+                                "type": "Text",
+                                "text": "System",
+                                "id": "system_and_updates.title"
+                              },
+                              {
+                                "b": [
+                                  0.889,
+                                  0.382,
+                                  0.922,
+                                  0.415
+                                ],
+                                "c": [
+                                  0.906,
+                                  0.399
+                                ],
+                                "type": "SymbolGlyph",
+                                "id": "system_and_updates.detail"
+                              }
+                            ]
+                          },
+                          {
+                            "b": [
+                              0.189,
+                              0.432,
+                              0.944,
+                              0.435
+                            ],
+                            "c": [
+                              0.567,
+                              0.433
+                            ],
+                            "type": "Divider"
+                          },
+                          {
+                            "b": [
+                              0.056,
+                              0.435,
+                              0.944,
+                              0.501
+                            ],
+                            "c": [
+                              0.5,
+                              0.468
+                            ],
+                            "id": "application_and_service_settings",
+                            "click": true,
+                            "type": "Row",
+                            "children": [
+                              {
+                                "b": [
+                                  0.078,
+                                  0.446,
+                                  0.169,
+                                  0.49
+                                ],
+                                "c": [
+                                  0.124,
+                                  0.468
+                                ],
+                                "type": "SymbolGlyph",
+                                "id": "application_and_service_settings.symbolIcon"
+                              },
+                              {
+                                "b": [
+                                  0.214,
+                                  0.456,
+                                  0.319,
+                                  0.482
+                                ],
+                                "c": [
+                                  0.267,
+                                  0.469
+                                ],
+                                "type": "Text",
+                                "text": "Apps",
+                                "id": "application_and_service_settings.title"
+                              },
+                              {
+                                "b": [
+                                  0.889,
+                                  0.451,
+                                  0.922,
+                                  0.485
+                                ],
+                                "c": [
+                                  0.906,
+                                  0.468
+                                ],
+                                "type": "SymbolGlyph",
+                                "id": "application_and_service_settings.detail"
+                              }
+                            ]
+                          },
+                          {
+                            "b": [
+                              0.189,
+                              0.501,
+                              0.944,
+                              0.504
+                            ],
+                            "c": [
+                              0.567,
+                              0.503
+                            ],
+                            "type": "Divider"
+                          },
+                          {
+                            "b": [
+                              0.056,
+                              0.504,
+                              0.944,
+                              0.571
+                            ],
+                            "c": [
+                              0.5,
+                              0.537
+                            ],
+                            "id": "accessibility_feature",
+                            "click": true,
+                            "type": "Row",
+                            "children": [
+                              {
+                                "b": [
+                                  0.078,
+                                  0.515,
+                                  0.169,
+                                  0.56
+                                ],
+                                "c": [
+                                  0.124,
+                                  0.537
+                                ],
+                                "type": "SymbolGlyph",
+                                "id": "accessibility_feature.symbolIcon"
+                              },
+                              {
+                                "b": [
+                                  0.214,
+                                  0.525,
+                                  0.467,
+                                  0.551
+                                ],
+                                "c": [
+                                  0.34,
+                                  0.538
+                                ],
+                                "type": "Text",
+                                "text": "Accessibility",
+                                "id": "accessibility_feature.title"
+                              },
+                              {
+                                "b": [
+                                  0.889,
+                                  0.521,
+                                  0.922,
+                                  0.554
+                                ],
+                                "c": [
+                                  0.906,
+                                  0.537
+                                ],
+                                "type": "SymbolGlyph",
+                                "id": "accessibility_feature.detail"
+                              }
+                            ]
+                          },
+                          {
+                            "b": [
+                              0.189,
+                              0.571,
+                              0.944,
+                              0.574
+                            ],
+                            "c": [
+                              0.567,
+                              0.572
+                            ],
+                            "type": "Divider"
+                          },
+                          {
+                            "b": [
+                              0.056,
+                              0.574,
+                              0.944,
+                              0.64
+                            ],
+                            "c": [
+                              0.5,
+                              0.607
+                            ],
+                            "id": "storage_settings",
+                            "click": true,
+                            "type": "Row",
+                            "children": [
+                              {
+                                "b": [
+                                  0.078,
+                                  0.585,
+                                  0.169,
+                                  0.629
+                                ],
+                                "c": [
+                                  0.124,
+                                  0.607
+                                ],
+                                "type": "SymbolGlyph",
+                                "id": "storage_settings.symbolIcon"
+                              },
+                              {
+                                "b": [
+                                  0.214,
+                                  0.594,
+                                  0.375,
+                                  0.621
+                                ],
+                                "c": [
+                                  0.294,
+                                  0.608
+                                ],
+                                "type": "Text",
+                                "text": "Storage",
+                                "id": "storage_settings.title"
+                              },
+                              {
+                                "b": [
+                                  0.889,
+                                  0.59,
+                                  0.922,
+                                  0.624
+                                ],
+                                "c": [
+                                  0.906,
+                                  0.607
+                                ],
+                                "type": "SymbolGlyph",
+                                "id": "storage_settings.detail"
+                              }
+                            ]
+                          },
+                          {
+                            "b": [
+                              0.189,
+                              0.64,
+                              0.944,
+                              0.643
+                            ],
+                            "c": [
+                              0.567,
+                              0.642
+                            ],
+                            "type": "Divider"
+                          },
+                          {
+                            "b": [
+                              0.056,
+                              0.643,
+                              0.944,
+                              0.71
+                            ],
+                            "c": [
+                              0.5,
+                              0.676
+                            ],
+                            "id": "battery",
+                            "click": true,
+                            "type": "Row",
+                            "children": [
+                              {
+                                "b": [
+                                  0.078,
+                                  0.654,
+                                  0.169,
+                                  0.699
+                                ],
+                                "c": [
+                                  0.124,
+                                  0.676
+                                ],
+                                "type": "SymbolGlyph",
+                                "id": "battery.symbolIcon"
+                              },
+                              {
+                                "b": [
+                                  0.214,
+                                  0.664,
+                                  0.369,
+                                  0.69
+                                ],
+                                "c": [
+                                  0.292,
+                                  0.677
+                                ],
+                                "type": "Text",
+                                "text": "Battery",
+                                "id": "battery.title"
+                              },
+                              {
+                                "b": [
+                                  0.889,
+                                  0.66,
+                                  0.922,
+                                  0.693
+                                ],
+                                "c": [
+                                  0.906,
+                                  0.676
+                                ],
+                                "type": "SymbolGlyph",
+                                "id": "battery.detail"
+                              }
+                            ]
+                          },
+                          {
+                            "b": [
+                              0.189,
+                              0.71,
+                              0.944,
+                              0.713
+                            ],
+                            "c": [
+                              0.567,
+                              0.711
+                            ],
+                            "type": "Divider"
+                          },
+                          {
+                            "b": [
+                              0.056,
+                              0.713,
+                              0.944,
+                              0.779
+                            ],
+                            "c": [
+                              0.5,
+                              0.746
+                            ],
+                            "id": "biometrics_and_password_settings",
+                            "click": true,
+                            "type": "Row",
+                            "children": [
+                              {
+                                "b": [
+                                  0.078,
+                                  0.724,
+                                  0.169,
+                                  0.768
+                                ],
+                                "c": [
+                                  0.124,
+                                  0.746
+                                ],
+                                "type": "SymbolGlyph",
+                                "id": "biometrics_and_password_settings.symbolIcon"
+                              },
+                              {
+                                "b": [
+                                  0.214,
+                                  0.733,
+                                  0.717,
+                                  0.76
+                                ],
+                                "c": [
+                                  0.465,
+                                  0.747
+                                ],
+                                "type": "Text",
+                                "text": "Biometrics & screen lock",
+                                "id": "biometrics_and_password_settings.title"
+                              },
+                              {
+                                "b": [
+                                  0.889,
+                                  0.729,
+                                  0.922,
+                                  0.762
+                                ],
+                                "c": [
+                                  0.906,
+                                  0.746
+                                ],
+                                "type": "SymbolGlyph",
+                                "id": "biometrics_and_password_settings.detail"
+                              }
+                            ]
+                          },
+                          {
+                            "b": [
+                              0.189,
+                              0.779,
+                              0.944,
+                              0.782
+                            ],
+                            "c": [
+                              0.567,
+                              0.781
+                            ],
+                            "type": "Divider"
+                          },
+                          {
+                            "b": [
+                              0.056,
+                              0.782,
+                              0.944,
+                              0.849
+                            ],
+                            "c": [
+                              0.5,
+                              0.815
+                            ],
+                            "id": "privacy_settings",
+                            "click": true,
+                            "type": "Row",
+                            "children": [
+                              {
+                                "b": [
+                                  0.078,
+                                  0.793,
+                                  0.169,
+                                  0.838
+                                ],
+                                "c": [
+                                  0.124,
+                                  0.815
+                                ],
+                                "type": "SymbolGlyph",
+                                "id": "privacy_settings.symbolIcon"
+                              },
+                              {
+                                "b": [
+                                  0.214,
+                                  0.803,
+                                  0.583,
+                                  0.829
+                                ],
+                                "c": [
+                                  0.399,
+                                  0.816
+                                ],
+                                "type": "Text",
+                                "text": "Privacy & security",
+                                "id": "privacy_settings.title"
+                              },
+                              {
+                                "b": [
+                                  0.889,
+                                  0.799,
+                                  0.922,
+                                  0.832
+                                ],
+                                "c": [
+                                  0.906,
+                                  0.815
+                                ],
+                                "type": "SymbolGlyph",
+                                "id": "privacy_settings.detail"
+                              }
+                            ]
+                          },
+                          {
+                            "b": [
+                              0.189,
+                              0.849,
+                              0.944,
+                              0.851
+                            ],
+                            "c": [
+                              0.567,
+                              0.85
+                            ],
+                            "type": "Divider"
+                          },
+                          {
+                            "b": [
+                              0.056,
+                              0.851,
+                              0.944,
+                              0.918
+                            ],
+                            "c": [
+                              0.5,
+                              0.885
+                            ],
+                            "id": "users_accounts",
+                            "click": true,
+                            "type": "Row",
+                            "children": [
+                              {
+                                "b": [
+                                  0.078,
+                                  0.863,
+                                  0.169,
+                                  0.907
+                                ],
+                                "c": [
+                                  0.124,
+                                  0.885
+                                ],
+                                "type": "SymbolGlyph",
+                                "id": "users_accounts.symbolIcon"
+                              },
+                              {
+                                "b": [
+                                  0.214,
+                                  0.872,
+                                  0.572,
+                                  0.899
+                                ],
+                                "c": [
+                                  0.393,
+                                  0.885
+                                ],
+                                "type": "Text",
+                                "text": "Users & accounts",
+                                "id": "users_accounts.title"
+                              },
+                              {
+                                "b": [
+                                  0.889,
+                                  0.868,
+                                  0.922,
+                                  0.901
+                                ],
+                                "c": [
+                                  0.906,
+                                  0.885
+                                ],
+                                "type": "SymbolGlyph",
+                                "id": "users_accounts.detail"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "b": [
+                          0.956,
+                          0.299,
+                          1,
+                          0.961
+                        ],
+                        "c": [
+                          0.978,
+                          0.63
+                        ],
+                        "type": "ScrollBar",
+                        "scroll": true
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
