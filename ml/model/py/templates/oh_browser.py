@@ -63,6 +63,8 @@ def screen(g: Gen) -> Screen:
 def slug(g: Gen, name: str) -> str:
     """A name as a URL or a user name writes it."""
     plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
+    if not g.clean(plain):  # dropping an accent can turn a name into a listed or held-out word ("Röck")
+        plain = name
     return g.r.choice([".", "-", "+", "_", ""]).join(plain.lower().replace(".", "").replace("'", "").split()) or "user"
 
 
