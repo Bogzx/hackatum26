@@ -1,0 +1,16 @@
+{
+  "system": "presidio",
+  "version": "presidio-analyzer 2.2.366 + en_core_web_lg 3.8.0",
+  "model_id": "microsoft/presidio (default recognizers) + spacy/en_core_web_lg",
+  "licence": "MIT (presidio, en_core_web_lg)",
+  "size": "445.1 MB (spaCy lg)",
+  "params_m": 0.0,
+  "device": "cpu-all-threads",
+  "context": "screen",
+  "screens": 33,
+  "nodes": 234,
+  "ms_per_screen_mean": 17.1,
+  "ms_per_screen_p50": 15.9,
+  "command": "python -m baselines.run --system presidio --context screen --device cuda --testset /workspace/ml-base/realdev --out /workspace/ml-base/preds-realdev",
+  "notes": "inputs memoised across screens: ms/screen is a lower bound"
+}

@@ -1,0 +1,16 @@
+{
+  "system": "gliner-pii-edge",
+  "version": "knowledgator/gliner-pii-edge-v1.0@9b7f39b",
+  "model_id": "knowledgator/gliner-pii-edge-v1.0",
+  "licence": "apache-2.0",
+  "size": "180.7 MB fp32",
+  "params_m": 45.2,
+  "device": "cuda",
+  "context": "span",
+  "screens": 1300,
+  "nodes": 1300,
+  "ms_per_screen_mean": 2.3,
+  "ms_per_screen_p50": 0.1,
+  "command": "python -m baselines.run --system gliner-edge --context span --device cuda --testset /workspace/shared/pairs --out /workspace/ml-base/preds-pairs",
+  "notes": ""
+}

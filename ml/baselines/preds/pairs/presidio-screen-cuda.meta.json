@@ -1,0 +1,16 @@
+{
+  "system": "presidio",
+  "version": "presidio-analyzer 2.2.366 + en_core_web_lg 3.8.0",
+  "model_id": "microsoft/presidio (default recognizers) + spacy/en_core_web_lg",
+  "licence": "MIT (presidio, en_core_web_lg)",
+  "size": "445.1 MB (spaCy lg)",
+  "params_m": 0.0,
+  "device": "cpu-all-threads",
+  "context": "screen",
+  "screens": 1300,
+  "nodes": 1300,
+  "ms_per_screen_mean": 11.6,
+  "ms_per_screen_p50": 14.3,
+  "command": "python -m baselines.run --system presidio --context screen --device cuda --testset /workspace/shared/pairs --out /workspace/ml-base/preds-pairs",
+  "notes": ""
+}

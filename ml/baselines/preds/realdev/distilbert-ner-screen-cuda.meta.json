@@ -1,0 +1,16 @@
+{
+ "system": "distilbert-ner",
+ "version": "dslim/distilbert-NER@dfa2838",
+ "model_id": "dslim/distilbert-NER",
+ "licence": "apache-2.0",
+ "size": "260.8 MB fp32",
+ "params_m": 65.2,
+ "device": "cuda",
+ "context": "screen",
+ "screens": 33,
+ "nodes": 234,
+ "ms_per_screen_mean": 6.5,
+ "ms_per_screen_p50": 5.1,
+ "command": "python -m baselines.run --system distilbert-ner --context screen --device cuda --testset /workspace/ml-base/realdev --out /workspace/ml-base/preds-realdev",
+ "notes": "inputs memoised across screens: ms/screen is a lower bound; control-label nodes left out"
+}

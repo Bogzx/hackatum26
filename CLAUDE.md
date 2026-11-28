@@ -1,10 +1,12 @@
-# Blindfold
+# House Rules
 
-hackaTUM 2026, Huawei / Oniro challenge. Blindfold is an on-device layer for Oniro (OpenHarmony) that alone holds
-screen access: a general-purpose phone agent sees every app only through it (private text becomes placeholders),
-and real values are typed back only into fields where that kind of value belongs. The demo: a judge gives the
-agent a task on the emulator while a laptop panel shows exactly what the cloud received, and searches it for their
-own made-up data. Design: `docs/idea/BLINDFOLD.md`.
+hackaTUM 2026, Huawei / Oniro challenge. House Rules is the on-device protection layer for Oniro (OpenHarmony) that
+strips personal data from what any AI agent sees and types real values back only where they belong: it alone holds
+screen access, private text becomes placeholders, and a value is restored only into a field where that kind of value
+belongs. Agent Assistant, the phone agent in this repo, is the demo client; any agent could sit on top. Every public
+text leads with the layer, never with the agent (user, 2026-11-28). The demo: a task runs on a Huawei Mate 80 or the
+emulator while a laptop panel shows exactly what the cloud received, and a judge searches it for their own made-up
+data. The code and bundle names still say Blindfold. Design: `docs/idea/BLINDFOLD.md`.
 
 ## Event (the owner's answers to the minute-0 questions in the `hackathon` skill)
 - Project registration: Saturday 2026-11-28 10:00 CET; submission: Sunday 2026-11-29 10:00 CET (hackaTUM

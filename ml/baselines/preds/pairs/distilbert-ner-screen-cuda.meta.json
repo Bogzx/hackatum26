@@ -1,0 +1,16 @@
+{
+  "system": "distilbert-ner",
+  "version": "dslim/distilbert-NER@dfa2838",
+  "model_id": "dslim/distilbert-NER",
+  "licence": "apache-2.0",
+  "size": "260.8 MB fp32",
+  "params_m": 65.2,
+  "device": "cuda",
+  "context": "screen",
+  "screens": 1300,
+  "nodes": 1300,
+  "ms_per_screen_mean": 3.9,
+  "ms_per_screen_p50": 4.9,
+  "command": "python -m baselines.run --system distilbert-ner --context screen --device cuda --testset /workspace/shared/pairs --out /workspace/ml-base/preds-pairs",
+  "notes": ""
+}

@@ -397,6 +397,12 @@ class TaskRun {
     const loaded = await this.deps.secrets.load();
     if (loaded.kind === 'ok') {
       this.vault.setOwnerSecrets(loaded.secrets);
+      for (const s of loaded.secrets) {
+        if (s.kind === 'detail') {
+          const origin: Origin = { app: '', node: -1, fieldKind: 'owner' };
+          this.vault.offerDetail(s, maskText(s.label ?? '', this.vault, this.deps.words, origin));
+        }
+      }
     } else {
       this.progress(0, 'observe', 'owner_secrets_' + loaded.kind);
     }

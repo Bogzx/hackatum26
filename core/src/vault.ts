@@ -15,6 +15,8 @@ export interface VaultEntry {
   originNode: number; // -1 for the task text
   originFieldKind: string;
   source: HandleSource; // what masked the value first
+  label: string; // an owner detail's label as the owner wrote it (the sink matches fields on it); '' otherwise
+  wireLabel: string; // the same label masked, for the planner; '' otherwise
 }
 
 export interface Origin {
@@ -81,10 +83,24 @@ export class Vault {
       originNode: origin.node,
       originFieldKind: origin.fieldKind,
       source: source,
+      label: '',
+      wireLabel: '',
     };
     this.byHandle.set(handle, entry);
     this.byKey.set(key, handle);
     this.order.push(handle);
+    return handle;
+  }
+
+  // An owner detail gets its handle before any screen shows it, so the planner can type it by its label.
+  offerDetail(secret: OwnerSecret, maskedLabel: string): string {
+    const origin: Origin = { app: '', node: -1, fieldKind: 'owner' };
+    const handle = this.handleFor('DETAIL', secret.value.trim(), origin, 'owner');
+    const entry = this.byHandle.get(handle);
+    if (entry !== undefined) {
+      entry.label = secret.label ?? '';
+      entry.wireLabel = maskedLabel;
+    }
     return handle;
   }
 
@@ -134,6 +150,9 @@ export class Vault {
       const e = this.byHandle.get(h);
       if (e !== undefined) {
         const info: HandleInfo = { handle: e.handle, type: e.type, originApp: e.originApp, source: e.source };
+        if (e.wireLabel.length > 0) {
+          info.label = e.wireLabel;
+        }
         out.push(info);
       }
     }
