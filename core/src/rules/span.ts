@@ -41,3 +41,27 @@ export function digitsOf(value: string): string {
   }
   return out;
 }
+
+// Letters of any script count as word characters. Letter-like symbols inside the punctuation blocks (super-
+// and subscripts, letterlike symbols and number forms, enclosed alphanumerics such as "Ⓐ") are letters too.
+export function isLetter(c: number): boolean {
+  if ((c >= 65 && c <= 90) || (c >= 97 && c <= 122)) {
+    return true;
+  }
+  if (c < 0xc0 || c === 0xd7 || c === 0xf7) {
+    return false;
+  }
+  if ((c >= 0x2070 && c <= 0x209f) || (c >= 0x2100 && c <= 0x218f) || (c >= 0x2460 && c <= 0x24ff)) {
+    return true;
+  }
+  if ((c >= 0x2000 && c <= 0x2bff) || (c >= 0x3000 && c <= 0x303f) || c === 0xfeff) {
+    return false;
+  }
+  return true;
+}
+
+// Characters that render as nothing (soft hyphen, zero-width space and joiners, word joiner, BOM). Inside a
+// word they must not split it into harmless-looking pieces ("Rose\u200bmary").
+export function isInvisible(c: number): boolean {
+  return c === 0xad || (c >= 0x200b && c <= 0x200d) || c === 0x2060 || c === 0xfeff;
+}
