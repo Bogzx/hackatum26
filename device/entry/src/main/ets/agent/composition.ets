@@ -1,5 +1,5 @@
 import { AccessibilityExtensionContext } from '@kit.AccessibilityKit';
-import { AgentDeps, CommonWords } from 'blindfold_core';
+import { AgentDeps, CommonWords, NoImageText, NoOwnerSecrets, NoPiiDetector } from 'blindfold_core';
 import { AGENT_BUNDLE } from '../bus/Bus';
 import { A11yActionPerformer } from './A11yActionPerformer';
 import { A11yScreenReader } from './A11yScreenReader';
@@ -27,6 +27,9 @@ export function compose(ctx: AccessibilityExtensionContext, gateway: string, use
     user: user,
     clock: new SystemClock(),
     words: words,
+    detector: new NoPiiDetector(),
+    imageText: new NoImageText(),
+    secrets: new NoOwnerSecrets(),
   };
   return deps;
 }
