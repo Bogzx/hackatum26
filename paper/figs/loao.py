@@ -37,10 +37,15 @@ def main():
         raise ValueError('both measured panels are required')
     families = sorted({int(r['category']) for r in e2 if not r['category'].endswith('g')})
     grammar = sorted({r['category'] for r in e2 if r['category'].endswith('g')}, key=lambda k: int(k[:-1]))
-    gap = max(families) / 4
-    grammar_x = {k: max(families) + gap * (i + 1) for i, k in enumerate(grammar)}
-    fig, (left, right) = plt.subplots(1, 2, figsize=(style.W2, 3.9 + max(0, len(apps) - 4) * .25),
-                                      gridspec_kw={'width_ratios': [2.1, 1]})
+    # Reserve a separate condition slot beyond the logarithmic family-count axis.
+    gap = .85
+    grammar_x = {k: max(families) * 2 ** (gap * (i + 1)) for i, k in enumerate(grammar)}
+    fig = plt.figure(figsize=(style.W2, 3.1 + max(0, len(apps) - 4) * .25))
+    grid = fig.add_gridspec(2, 2, width_ratios=[2.1, 1], height_ratios=[1, .14])
+    left, right = fig.add_subplot(grid[0, 0]), fig.add_subplot(grid[0, 1])
+    footer = fig.add_subplot(grid[1, :])
+    footer.set_axis_off()
+    left.set_xscale('log', base=2)
     handles = []
     for model, color, marker, line, label in [
         ('D1', style.C['model'], 'o', '-', 'D1: structure on'),
@@ -56,21 +61,25 @@ def main():
         for row in observed:
             if row['category'] not in grammar_x:
                 continue
-            x = grammar_x[row['category']] + (-.23 if model == 'D1' else .23)
+            x = grammar_x[row['category']] * 2 ** (-.07 if model == 'D1' else .07)
             left.errorbar(x, row['mean'], yerr=[[row['mean'] - row['low']], [row['high'] - row['mean']]],
                           fmt=marker, color=color, markerfacecolor='white', capsize=3)
         handles.append(Line2D([], [], color=color, marker=marker, linestyle=line, label=label))
     ticks = families + list(grammar_x.values())
     labels = [str(k) for k in families] + [k[:-1] + '+\ngrammar' for k in grammar]
     left.set_xticks(ticks, labels)
-    left.set_xlim(min(families) - .6, max(ticks) + .8)
+    left.set_xlim(min(families) / 2 ** .18, max(ticks) * 2 ** .26)
+    left.minorticks_off()
     if grammar:
-        left.axvline(max(families) + gap / 2, color=style.C['neutral'], linestyle=':', linewidth=.8)
+        left.axvline(max(families) * 2 ** (gap / 2), color=style.C['neutral'], linestyle=':', linewidth=.8)
     left.set_ylim(max(0, min(r['low'] for r in e2) - .04), 1.01)
     left.set_ylabel('Held-out-family AUC')
-    left.set_xlabel('Training families, k')
+    left.set_xlabel('Training families, k (log$_2$ scale)')
     left.set_title('(a) Variety at equal training data', loc='left', fontsize=9)
     left.grid(axis='y')
+    if grammar:
+        handles.append(Line2D([], [], color=style.C['neutral'], marker='o',
+                              markerfacecolor='white', linestyle='', label='With grammar family'))
     left.legend(handles=handles, loc='lower center', fontsize=8)
 
     for mode, marker, offset in [('seen', 'o', -.12), ('unseen', 's', .12)]:
@@ -85,18 +94,18 @@ def main():
     right.set_ylim(len(apps) - .4, -.6)
     right.set_xlim(max(0, min(r['low'] for r in loao) - .004), 1.002)
     right.set_xlabel('Synthetic app AUC')
-    right.set_title('(b) D1: app transfer', loc='left', fontsize=9)
+    right.set_title('(b) D1: app transfer\n(synthetic screens)', loc='left', fontsize=9)
     right.grid(axis='x')
     right.legend(handles=[Line2D([], [], marker=m, color=style.C['floor'], linestyle='',
                                  markerfacecolor=style.C['floor'] if mode == 'seen' else 'white', label=mode.capitalize())
                           for mode, m in [('seen', 'o'), ('unseen', 's')]],
-                 loc='lower center', bbox_to_anchor=(.5, - .30), ncol=2, fontsize=8, handletextpad=.3, columnspacing=.7)
+                 loc='lower center', bbox_to_anchor=(.5, - .37), ncol=2, fontsize=8, handletextpad=.3, columnspacing=.7)
     seen = [r for r in loao if r['model'] == 'seen']
     unseen = [r for r in loao if r['model'] == 'unseen']
-    fig.text(.5, .085, 'Mean and observed seed min/max; bands are not confidence intervals.', ha='center', fontsize=8)
-    fig.text(.5, .04, f'E2: {seed_label(e2)} seeds per point. LOAO: seen {seed_label(seen)}, unseen {seed_label(unseen)}.',
+    footer.text(.5, .75, 'Mean and observed seed min/max; bands are not confidence intervals.', ha='center', fontsize=8)
+    footer.text(.5, .12, f'E2: {seed_label(e2)} seeds per point. LOAO: seen {seed_label(seen)}, unseen {seed_label(unseen)}.',
              ha='center', fontsize=8)
-    fig.get_layout_engine().set(rect=(0, .21, 1, .79), w_pad=.08, wspace=.08)
+    fig.get_layout_engine().set(w_pad=.08, h_pad=.02, wspace=.08, hspace=.02)
     style.save(fig, 'loao')
     return fig
 
