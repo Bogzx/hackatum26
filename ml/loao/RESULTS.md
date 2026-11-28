@@ -77,7 +77,7 @@ Mean [min, max] over seeds.
 Words hidden (seed 0): App Store unseen "Built", "CI"; Settings seen "Camera", "Contacts", unseen "Contacts".
 
 What it shows: on the app's own synthetic screens, a model that has never seen the app loses 0.013-0.024 AUC and a
-sixth to a half of its recall at a fixed threshold (App Store 0.92 -> 0.75, Settings 0.83 -> 0.45, Files 0.76 ->
+seventh to a half of its recall at a fixed threshold (App Store 0.92 -> 0.75, Settings 0.83 -> 0.45, Files 0.76 ->
 0.50, Contacts 0.75 -> 0.64), and its false-positive rate goes from at most 0.5% to 0.8-1.9%.
 On realdev's real screens of the app the gap is within one or two words either way: the stock apps' harmless words
 score near 0 for both models. So the same-app advantage that the `oh_*` families give on realdev and the frozen set is
