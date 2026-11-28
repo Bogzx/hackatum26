@@ -2,7 +2,7 @@ import { describe, it, expect } from '@ohos/hypium';
 import { abilityDelegatorRegistry, Driver } from '@kit.TestKit';
 import { util } from '@kit.ArkTS';
 import { AppEntry, AppListOk } from 'blindfold_core';
-import { appsFromParam, UiTestAppCatalog } from '../runner/UiTestAppCatalog';
+import { appsFromParam, Launchable, UiTestAppCatalog } from '../runner/UiTestAppCatalog';
 
 // The UiTest runner's app list and launch, on `bm dump` output cut from the emulator (resources/rawfile/runner):
 // Contacts (two home-screen abilities), Demo Bank, the contacts data provider (no home-screen ability) and the
@@ -147,6 +147,24 @@ export default function uiTestAppsTest() {
       expect((await c.open(AGENT)).kind).assertEqual('not_found');
       expect((await c.launch(AGENT)).kind).assertEqual('ok');
       expect(JSON.stringify(phone.starts())).assertEqual(JSON.stringify(['aa start -b org.blindfold.agent -a EntryAbility']));
+    })
+
+    // A task must not drive Blindfold itself: its launcher, its screens or the helper that switches the extension.
+    it('blindfolds_own_apps_are_neither_listed_nor_opened_and_the_demo_apps_are', 0, async () => {
+      const phone = new FakePhone([BANK]);
+      const known: Launchable[] = [
+        new Launchable(AGENT, 'HouseAbility', 'House Rules'),
+        new Launchable('org.blindfold.assistant', 'EntryAbility', 'Agent Assistant'),
+        new Launchable('org.blindfold.helper', 'EntryAbility', 'House Rules setup'),
+        new Launchable(BANK, 'EntryAbility', 'Demo Bank')
+      ];
+      const c = new UiTestAppCatalog((cmd: string) => phone.shell(cmd), () => phone.front(), async () => {}, AGENT, known);
+      const listed = (await c.list()) as AppListOk;
+      expect(JSON.stringify(listed.apps.map((a: AppEntry) => a.app))).assertEqual(JSON.stringify([BANK]));
+      expect((await c.open('org.blindfold.assistant')).kind).assertEqual('not_found');
+      expect((await c.open('org.blindfold.helper')).kind).assertEqual('not_found');
+      expect(phone.starts().length).assertEqual(0);
+      expect((await c.open(BANK)).kind).assertEqual('ok');
     })
 
     // On a real phone, from the test process: the list holds a stock app, and opening it brings it to the front.

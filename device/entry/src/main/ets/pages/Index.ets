@@ -1,7 +1,7 @@
-import { detailsModel } from '../ui/details/DetailsModel';
 import { pictureText } from '../ui/pictures/PictureText';
 import { agentSession } from '../ui/session/AgentSession';
 import { AgentScreen } from '../ui/view/AgentScreen';
+import { onBack } from '../ui/view/Prompts';
 import { Theme } from '../ui/view/Theme';
 
 @Entry
@@ -14,20 +14,8 @@ struct Index {
     pictureText.refresh();
   }
 
-  // Back on a pending approval means Block; it never leaves the approval unanswered behind the screen.
   onBackPress(): boolean {
-    if (agentSession.approval !== undefined) {
-      agentSession.decide(false);
-      return true;
-    }
-    if (agentSession.question !== undefined) {
-      return true;
-    }
-    if (detailsModel.open) {
-      detailsModel.close();
-      return true;
-    }
-    return false;
+    return onBack();
   }
 
   build() {

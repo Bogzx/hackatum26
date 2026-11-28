@@ -21,7 +21,7 @@ function sandbox({ hilogAnswer = 'Set global log level to I successfully' } = {}
   mkdirSync(join(root, 'scripts'));
   copyFileSync(new URL('../install-demo.sh', import.meta.url), join(root, 'scripts/install-demo.sh'));
   mkdirSync(join(root, 'dist'));
-  for (const h of ['agent', 'helper', 'chat', 'bank', 'shop']) writeFileSync(join(root, 'dist', `${h}.hap`), '');
+  for (const h of ['agent', 'assistant', 'helper', 'chat', 'bank', 'shop']) writeFileSync(join(root, 'dist', `${h}.hap`), '');
   const bin = join(root, 'bin');
   mkdirSync(bin);
   for (const tool of ['dirname', 'sed', 'awk', 'tr', 'grep', 'tail', 'sleep']) symlinkSync(which(tool), join(bin, tool));
@@ -66,4 +66,11 @@ test('a device that refuses the log level stops install-demo with the device cod
   assert.equal(r.status, 3, r.stderr);
   assert.match(r.stderr, /log level/);
   assert.doesNotMatch(calls(), /aa start -b org\.blindfold\.helper/);
+});
+
+test('install-demo installs the Agent Assistant app, so the emulator has both launcher icons', () => {
+  const { run, calls } = sandbox();
+  const r = run();
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(calls(), /oniro-app app install \S+\/assistant\.hap/);
 });

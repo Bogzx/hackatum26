@@ -1,20 +1,21 @@
+// The app's colours; light and dark values are in resources/{base,dark}/element/color.json.
 export class Theme {
-  static readonly background: string = '#F4F5F2';
-  static readonly surface: string = '#FFFFFF';
-  static readonly text: string = '#17201C';
-  static readonly muted: string = '#55605A';
-  static readonly border: string = '#D5DAD6';
-  static readonly accent: string = '#0B6B57';
-  static readonly onAccent: string = '#FFFFFF';
-  static readonly warning: string = '#7A4E00';
-  static readonly warningSurface: string = '#FFF1CC';
-  static readonly danger: string = '#A8201A';
-  static readonly dangerSurface: string = '#FCE9E7';
-  static readonly onDanger: string = '#FFFFFF';
-  static readonly successSurface: string = '#E2F1EB';
-  static readonly scrim: string = '#99000000';
-  static readonly online: string = '#2E9E6B';
-  static readonly offline: string = '#E0483E';
-  static readonly disabled: string = '#E4E7E4';
+  static readonly background: Resource = $r('app.color.hr_background');
+  static readonly surface: Resource = $r('app.color.hr_surface');
+  static readonly text: Resource = $r('app.color.hr_text');
+  static readonly muted: Resource = $r('app.color.hr_muted');
+  static readonly border: Resource = $r('app.color.hr_border');
+  static readonly accent: Resource = $r('app.color.hr_accent');
+  static readonly onAccent: Resource = $r('app.color.hr_on_accent');
+  static readonly warning: Resource = $r('app.color.hr_warning');
+  static readonly warningSurface: Resource = $r('app.color.hr_warning_surface');
+  static readonly danger: Resource = $r('app.color.hr_danger');
+  static readonly dangerSurface: Resource = $r('app.color.hr_danger_surface');
+  static readonly onDanger: Resource = $r('app.color.hr_on_danger');
+  static readonly successSurface: Resource = $r('app.color.hr_success_surface');
+  static readonly scrim: Resource = $r('app.color.hr_scrim');
+  static readonly online: Resource = $r('app.color.hr_online');
+  static readonly offline: Resource = $r('app.color.hr_offline');
+  static readonly disabled: Resource = $r('app.color.hr_disabled');
   static readonly radius: number = 12;
 }

@@ -114,7 +114,7 @@ class TaskRun {
     const listed = await this.deps.apps.list();
     if (listed.kind === 'error') {
       const unlisted = this.failed('apps_unavailable', 'could not list the installed apps: ' + listed.message);
-      this.progress(0, 'finished', unlisted.kind);
+      this.finish(0, unlisted.kind);
       return unlisted;
     }
     this.apps = listed.apps;
@@ -127,12 +127,12 @@ class TaskRun {
     for (let step = 1; step <= this.options.maxSteps; step++) {
       const end = await this.step(step);
       if (end.kind !== 'continue') {
-        this.progress(step, 'finished', end.kind);
+        this.finish(step, end.kind);
         return end;
       }
     }
     const limit: TaskStepLimit = { kind: 'step_limit', history: this.history };
-    this.progress(this.options.maxSteps, 'finished', limit.kind);
+    this.finish(this.options.maxSteps, limit.kind);
     return limit;
   }
 
@@ -450,6 +450,12 @@ class TaskRun {
     } else {
       this.progress(0, 'observe', 'owner_secrets_' + loaded.kind);
     }
+  }
+
+  // The last event of a task: how it ended, and for the phone only what the vault hid.
+  private finish(step: number, note: string): void {
+    const event: ProgressEvent = { step: step, stage: 'finished', note: note, hidden: this.vault.hiddenValues() };
+    this.deps.user.progress(event);
   }
 
   private progress(step: number, stage: ProgressStage, note: string): void {

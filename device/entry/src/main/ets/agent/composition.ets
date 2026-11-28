@@ -17,6 +17,7 @@ import { AssetNameMemory, NAMES_SPACE } from '../vault/AssetNameMemory';
 import { CorePiiEncoder } from '../ml/CorePiiEncoder';
 import { MsLitePiiDetector } from '../ml/MsLitePiiDetector';
 import { RawFileModelFiles } from '../ml/RawFileModelFiles';
+import { windowsOf, WindowList } from '../vision/Covered';
 import { OcrImageText } from '../vision/OcrImageText';
 
 // The one place that picks the device adapters for core's ports.
@@ -36,6 +37,8 @@ export interface Device {
   context(): common.Context;
   screenAccess(words: CommonWords): ScreenAccess;
   foreground(): ForegroundSwitch;
+  // The windows over the app, so the picture reader leaves out what another window covers (the keyboard).
+  windows(): WindowList;
 }
 
 export class A11yDevice implements Device {
@@ -62,6 +65,10 @@ export class A11yDevice implements Device {
   foreground(): ForegroundSwitch {
     return new Foreground(this.ctx, new LauncherAppCatalog(this.ctx, AGENT_BUNDLE), AGENT_BUNDLE);
   }
+
+  windows(): WindowList {
+    return windowsOf(this.ctx);
+  }
 }
 export const DEFAULT_GATEWAY = 'http://10.0.2.2:8110';
 // The PII model's folder in the HAP's resources/rawfile (filled by scripts/fetch-model.sh).
@@ -82,9 +89,9 @@ function sharedDetector(ctx: common.Context, words: CommonWords): PiiDetector {
 // The image text reader holds the text detector model: also one per process, for the same reason.
 let imageText: OcrImageText | undefined = undefined;
 
-function sharedImageText(ctx: common.Context): ImageText {
+function sharedImageText(ctx: common.Context, windows: WindowList): ImageText {
   if (imageText === undefined) {
-    imageText = new OcrImageText(ctx);
+    imageText = new OcrImageText(ctx, windows);
   }
   return imageText;
 }
@@ -104,7 +111,7 @@ export function compose(device: Device, gateway: string, user: UserChannel, word
     clock: new SystemClock(),
     words: words,
     detector: sharedDetector(device.context(), words),
-    imageText: sharedImageText(device.context()),
+    imageText: sharedImageText(device.context(), device.windows()),
     secrets: new AssetOwnerSecrets(OWNER_SPACE),
     names: new AssetNameMemory(NAMES_SPACE),
   };

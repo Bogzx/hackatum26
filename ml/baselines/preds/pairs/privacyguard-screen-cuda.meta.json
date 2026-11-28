@@ -1,0 +1,16 @@
+{
+  "system": "privacyguard",
+  "version": "betterzian/PrivacyGuard@61219ad rule detector",
+  "model_id": "github.com/betterzian/PrivacyGuard",
+  "licence": "MIT",
+  "size": "0.3 MB lexicons",
+  "params_m": 0.0,
+  "device": "cpu-all-threads",
+  "context": "screen",
+  "screens": 1300,
+  "nodes": 1300,
+  "ms_per_screen_mean": 9.5,
+  "ms_per_screen_p50": 8.9,
+  "command": "python -m baselines.run --system privacyguard --context screen --device cuda --testset /workspace/shared/pairs --out /workspace/ml-base/preds-pairs",
+  "notes": ""
+}

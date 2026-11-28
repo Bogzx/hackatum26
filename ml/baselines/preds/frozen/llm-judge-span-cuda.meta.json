@@ -1,0 +1,16 @@
+{
+  "system": "qwen3-8b-judge",
+  "version": "Qwen/Qwen3-8B@b968826 bf16 judge-v2",
+  "model_id": "Qwen/Qwen3-8B",
+  "licence": "apache-2.0",
+  "size": "16.38 GB bf16",
+  "params_m": 8190.7,
+  "device": "cuda",
+  "context": "span",
+  "screens": 55,
+  "nodes": 308,
+  "ms_per_screen_mean": 506.1,
+  "ms_per_screen_p50": 443.8,
+  "command": "python -m baselines.run --system llm-judge --context span --device cuda --testset /workspace/shared/testset --out /workspace/ml-base/preds",
+  "notes": ""
+}

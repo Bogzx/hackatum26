@@ -1,0 +1,16 @@
+{
+  "system": "spacy-trf",
+  "version": "en_core_web_trf 3.8.0",
+  "model_id": "spacy/en_core_web_trf",
+  "licence": "mit",
+  "size": "500.7 MB",
+  "params_m": 0.0,
+  "device": "cuda",
+  "context": "span",
+  "screens": 55,
+  "nodes": 308,
+  "ms_per_screen_mean": 16.7,
+  "ms_per_screen_p50": 13.6,
+  "command": "python -m baselines.run --system spacy-trf --context span --device cuda --testset /workspace/shared/testset --out /workspace/ml-base/preds",
+  "notes": ""
+}

@@ -1,0 +1,16 @@
+{
+ "system": "gliner-pii-edge",
+ "version": "knowledgator/gliner-pii-edge-v1.0@9b7f39b",
+ "model_id": "knowledgator/gliner-pii-edge-v1.0",
+ "licence": "apache-2.0",
+ "size": "180.7 MB fp32",
+ "params_m": 45.2,
+ "device": "cuda",
+ "context": "screen",
+ "screens": 33,
+ "nodes": 234,
+ "ms_per_screen_mean": 14.2,
+ "ms_per_screen_p50": 11.4,
+ "command": "python -m baselines.run --system gliner-edge --context screen --device cuda --testset /workspace/ml-base/realdev --out /workspace/ml-base/preds-realdev",
+ "notes": "inputs memoised across screens: ms/screen is a lower bound; control-label nodes left out"
+}

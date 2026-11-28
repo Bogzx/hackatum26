@@ -3,6 +3,7 @@ import {
   ActionOutcome, AppCatalog, AppEntry, AppListError, AppListOk, AppListResult, OutcomeFailed, OutcomeNotFound,
   OutcomeOk
 } from 'blindfold_core';
+import { isOwnApp } from '../../../main/ets/agent/OwnApps';
 
 // The app list and app launch for the UiTest runner, where the accessibility extension (and with it the launcher
 // read) is not available: apps come from the host's list (phone-runner.sh `-s runner_apps`, scripts/runner-apps.mjs)
@@ -198,7 +199,7 @@ export class UiTestAppCatalog implements AppCatalog {
 
   async list(): Promise<AppListResult> {
     const apps: AppEntry[] = (await this.launchables())
-      .filter((l: Launchable) => l.app !== this.ownBundle)
+      .filter((l: Launchable) => !isOwnApp(l.app, this.ownBundle))
       .map((l: Launchable) => {
         const e: AppEntry = { app: l.app, label: l.label };
         return e;
@@ -212,7 +213,7 @@ export class UiTestAppCatalog implements AppCatalog {
   }
 
   async open(app: string): Promise<ActionOutcome> {
-    if (app === this.ownBundle) {
+    if (isOwnApp(app, this.ownBundle)) {
       return notFound('the agent does not open itself');
     }
     return this.launch(app);

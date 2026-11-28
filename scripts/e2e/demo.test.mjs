@@ -30,7 +30,7 @@ function sandbox({ haps = false, stubs = {} } = {}) {
       (tool === 'oniro-app' ? '[ "$1 $2" = "emulator status" ] && { echo "instances:"; exit 0; }\n' : '') + 'exit 1\n');
     chmodSync(join(bin, tool), 0o755);
   }
-  const names = haps === true ? ['agent', 'helper', 'chat', 'bank', 'shop'] : haps || [];
+  const names = haps === true ? ['agent', 'assistant', 'helper', 'chat', 'bank', 'shop'] : haps || [];
   if (names.length > 0) {
     mkdirSync(join(root, 'dist'));
     for (const h of names) writeFileSync(join(root, 'dist', `${h}.hap`), '');
@@ -49,7 +49,7 @@ test('a first demo.sh run without java on PATH stops with the missing-tool code 
 });
 
 test('a dist/ from before Demo Shop counts as incomplete, so demo.sh builds (here: stops on the missing java) instead of failing at install', () => {
-  const { run, calls } = sandbox({ haps: ['agent', 'helper', 'chat', 'bank'] });
+  const { run, calls } = sandbox({ haps: ['agent', 'assistant', 'helper', 'chat', 'bank'] });
   const r = run('--instance', '2');
   assert.equal(r.status, 2, r.stderr);
   assert.match(r.stderr, /\bjava\b/);

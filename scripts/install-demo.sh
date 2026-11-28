@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 # Installs the Blindfold demo on an emulator and turns the agent's accessibility extension on.
 #
-#   scripts/install-demo.sh [--serial HOST:PORT] [--dist DIR] [--agent HAP] [--helper HAP] [--chat HAP]
-#                           [--bank HAP] [--shop HAP] [--reset-fixtures] [--clean]
+#   scripts/install-demo.sh [--serial HOST:PORT] [--dist DIR] [--agent HAP] [--assistant HAP] [--helper HAP]
+#                           [--chat HAP] [--bank HAP] [--shop HAP] [--reset-fixtures] [--clean]
 #
 # Serial: --serial, else ONIRO_DEVICE_SERIAL (emulator instance N = 127.0.0.1:$((55555+N))).
-# HAPs: each flag, else DIR/<agent|helper|chat|bank|shop>.hap (DIR defaults to dist/, filled by scripts/build-haps.sh).
-# Installs agent, helper, chat, bank, shop in that order, starts the helper (it calls accessibility.config.enableAbility
+# HAPs: each flag, else DIR/<agent|assistant|helper|chat|bank|shop>.hap (DIR defaults to dist/, filled by scripts/build-haps.sh).
+# Installs agent (House Rules), assistant (Agent Assistant), helper, chat, bank, shop in that order, starts the helper (it calls accessibility.config.enableAbility
 # for org.blindfold.agent's extension), then checks the accessibility service lists the agent as a connected client
 # with the retrieve and gesture capabilities (after a reinstall it can be listed with none). Before the helper it
 # wakes the screen, keeps it on until the next reboot and swipes the lock screen away.
 # Safe to rerun, also after an emulator restart (which turns the extension off): an install replaces the old app,
 # and the helper counts "already on" as on.
 #   --reset-fixtures  uninstall chat, bank and shop first, so the chat is back to its seeded messages
-#   --clean           uninstall all five first (needed when the installed HAPs were signed with other keys)
+#   --clean           uninstall all six first (needed when the installed HAPs were signed with other keys)
 #
 # Exit codes: 0 ready; 2 usage, missing tool or HAP; 3 device not reachable (or its log level cannot be set);
 #             4 an install failed;
@@ -23,6 +23,7 @@ set -euo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 AGENT_BUNDLE=org.blindfold.agent
+ASSISTANT_BUNDLE=org.blindfold.assistant
 HELPER_BUNDLE=org.blindfold.helper
 CHAT_BUNDLE=org.blindfold.fixture.chat
 BANK_BUNDLE=org.blindfold.fixture.bank
@@ -33,13 +34,14 @@ SCREEN_ON_MS=86400000
 
 SERIAL=${ONIRO_DEVICE_SERIAL:-}
 DIST="$ROOT/dist"
-AGENT_HAP="" HELPER_HAP="" CHAT_HAP="" BANK_HAP="" SHOP_HAP=""
+AGENT_HAP="" ASSISTANT_HAP="" HELPER_HAP="" CHAT_HAP="" BANK_HAP="" SHOP_HAP=""
 RESET_FIXTURES=0 CLEAN=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --serial) SERIAL=${2:?--serial needs HOST:PORT}; shift 2 ;;
     --dist) DIST=${2:?--dist needs a folder}; shift 2 ;;
     --agent) AGENT_HAP=${2:?}; shift 2 ;;
+    --assistant) ASSISTANT_HAP=${2:?}; shift 2 ;;
     --helper) HELPER_HAP=${2:?}; shift 2 ;;
     --chat) CHAT_HAP=${2:?}; shift 2 ;;
     --bank) BANK_HAP=${2:?}; shift 2 ;;
@@ -51,6 +53,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 AGENT_HAP=${AGENT_HAP:-$DIST/agent.hap}
+ASSISTANT_HAP=${ASSISTANT_HAP:-$DIST/assistant.hap}
 HELPER_HAP=${HELPER_HAP:-$DIST/helper.hap}
 CHAT_HAP=${CHAT_HAP:-$DIST/chat.hap}
 BANK_HAP=${BANK_HAP:-$DIST/bank.hap}
@@ -61,7 +64,7 @@ die() { local code=$1; shift; echo "install-demo: $*" >&2; exit "$code"; }
 
 [ -n "$SERIAL" ] || die 2 "no device: pass --serial HOST:PORT or set ONIRO_DEVICE_SERIAL"
 command -v oniro-app >/dev/null || die 2 "oniro-app is not on PATH (see docs/DEV-LOOP.md)"
-for hap in "$AGENT_HAP" "$HELPER_HAP" "$CHAT_HAP" "$BANK_HAP" "$SHOP_HAP"; do
+for hap in "$AGENT_HAP" "$ASSISTANT_HAP" "$HELPER_HAP" "$CHAT_HAP" "$BANK_HAP" "$SHOP_HAP"; do
   [ -f "$hap" ] || die 2 "missing HAP: $hap (run scripts/build-haps.sh or pass its path)"
 done
 HDC=$(oniro-app hdc --path) || die 2 "oniro-app could not locate hdc"
@@ -77,8 +80,8 @@ uninstall() {
   oniro-app app uninstall "$1" >/dev/null 2>&1 || true
 }
 if [ "$CLEAN" = 1 ]; then
-  log "uninstalling all five apps"
-  for b in "$AGENT_BUNDLE" "$HELPER_BUNDLE" "$CHAT_BUNDLE" "$BANK_BUNDLE" "$SHOP_BUNDLE"; do uninstall "$b"; done
+  log "uninstalling all six apps"
+  for b in "$AGENT_BUNDLE" "$ASSISTANT_BUNDLE" "$HELPER_BUNDLE" "$CHAT_BUNDLE" "$BANK_BUNDLE" "$SHOP_BUNDLE"; do uninstall "$b"; done
 elif [ "$RESET_FIXTURES" = 1 ]; then
   log "uninstalling chat, bank and shop (reset to seeded data)"
   uninstall "$CHAT_BUNDLE"; uninstall "$BANK_BUNDLE"; uninstall "$SHOP_BUNDLE"
@@ -93,6 +96,7 @@ install() {
   log "installed $name ($hap)"
 }
 install agent "$AGENT_HAP"
+install assistant "$ASSISTANT_HAP"
 install helper "$HELPER_HAP"
 install chat "$CHAT_HAP"
 install bank "$BANK_HAP"
