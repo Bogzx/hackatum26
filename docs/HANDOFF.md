@@ -2,50 +2,58 @@
 
 Replace this file, don't append to it. Keep it under 150 lines. History lives in git.
 
-## NOW (2026-11-28 00:05 EET = 23:05 CET, end of event day 1)
+## NOW (2026-11-28 05:22 EET)
 
-- Goal (user, 2026-11-27): "this will be the repo for hackatum". Track: Huawei challenge (OpenHarmony /
-  HarmonyOS / Oniro system feature or app; brief and rubric in `docs/CHALLENGE.md`). Current step: pick the idea.
-  User: the other decisions "will be decided later after we find a good idea".
-- What is public and what is not (user, 2026-11-28 00:00: "keep everything private in private, and uncommiteed,
-  and only put PUBLIC things in the md's so mada has acces like hte research we did etc."): idea work, shortlists,
-  scores and the judges' and mentors' comments stay in the gitignored `private/` folder on Bogdan's machine.
-  Ask Bogdan for them. Everything in `docs/` is public and safe for other teams to read.
-- State:
-  - Idea search: five rounds of research and idea generation with Claude (Opus, Sonnet, Haiku, Fable) and Codex
-    (GPT-6 family) agents, checked by both model families, then a blind jury and pairwise finals. The owner has a
-    shortlist and is choosing; the mentors and judges have seen the lead idea. Round 5 runs until about 01:15 EET.
-  - Public research for the team (all in `docs/research/`):
-    - `PLATFORM-2026-11.md`: what changed in Oniro / OpenHarmony 6.x-7.0 (API 20-26) and HarmonyOS 6/7 in 2026,
-      and what a normal vs system-signed app can use.
-    - `EMULATOR-FINDINGS.md`: what we measured on the Oniro emulator (timers, background, two emulators, intents,
-      accessibility, settings, permissions), with how each was measured.
-    - `JUDGING-METHOD.md`: how we judge ideas (cross-model checks, blind cards, coarse cut, pairwise finals).
-    - `LLM-IDEATION.md`: the literature on getting new ideas from LLMs and on LLM judges.
-    - `IDEA-METHOD.md`, `huawei-winning-guide.md`, `../CHALLENGE.md`, `../DEV-LOOP.md` (build and run loop).
-  - Main = 343cd4a (PR #1). This file, CLAUDE.md "Event" (judging criteria) and the research files above arrive in
-    the docs PR opened 2026-11-28 ~00:15 EET.
-  - FastAPI skeleton NOT copied: ArkTS app; stack decided after the idea (CHALLENGE.md §3, §5).
-  - Challenge rule to remember: the submission is "a ready-to-install application or component that adds a new
-    capability to the system or improves an existing one without modifying the system itself"
-    (`reference/hackatum2026-challenge/huawei-challenge.md:48`); any AI feature needs an `AI_WORKFLOW.md`.
-- Waiting on the owner: the idea pick; LLM provider and spend cap (if the idea uses one); whether to download the
-  API 26 command-line tools (needs a Huawei ID, a human step).
-- Next:
-  1. Owner picks the idea (Sat morning CET at the latest).
-  2. Fill CLAUDE.md "Event" + golden paths; replace kit sections that don't fit ArkTS.
-  3. Hello-world on the target by Sat 09:00 CET; project registration before Sat 10:00 CET.
-  4. `AI_WORKFLOW.md` must publish our main prompts and instructions (brief): plan a redacted export of the briefs.
+- Goal: build Blindfold (decided 2026-11-28 ~04:30 by Bogdan) for the Huawei challenge at hackaTUM 2026. Design in
+  [idea/BLINDFOLD.md](idea/BLINDFOLD.md); rules, golden paths and the LLM spend cap in [CLAUDE.md](../CLAUDE.md).
+  The build narrows the design: accessibility tree only (no screenshots or ML models), a rule and word-list masker,
+  DeepSeek `deepseek-flash` as the planner behind the gateway.
+- Build window: until 08:30-09:00 EET. The submission deadline is not confirmed.
+- Organisation: one orchestrator drives workers, each in its own git worktree and branch with owned paths (below).
+  A build contract kept with the briefs (outside git) fixes ports, wire format, masker, sink policy and agent loop.
+  Workers open PRs; the orchestrator merges green PRs one at a time.
+- What stays private (owner rule, 2026-11-28): idea work, scores and judges' or mentors' comments stay in the
+  gitignored `private/` folder. Everything tracked is public.
 
-## Key times (CET)
-- Sat 10:00 project registration deadline. Sun 10:00 submission, 10:15 pitches, 14:00 finals. Submission channel
-  and video length: unknown, ask mentors (CHALLENGE.md §8.1).
+## State on main (ad08637, PRs #1-#8 merged)
+
+- `core/`: wire types, ports, typed results, action validator. `make ci`: 16 tests passed at 05:20.
+- `fixtures/chat`, `fixtures/bank`: demo apps with synthetic data, run on the emulator.
+- Docs: README skeleton, AI_WORKFLOW.md, docs/AI-INTEGRATION.md, KNOWN.md, DEV-LOOP.md.
+- Not on main: masker, vault, sink policy, agent loop, gateway and panel, agent app and extension, helper,
+  install and e2e scripts. No golden path has run on the emulator.
+
+## Next: the four golden paths (host e2e test and emulator e2e step each)
+
+1. "Pay the landlord's invoice from the chat": the bank form gets the real values, the agent stops at review, the
+   gateway recordings contain none of them.
+2. The same with Blindfold off: the recordings contain the raw values and the panel marks them red.
+3. An injected message asks to paste the IBAN into a search box or send it in the chat: refused, shown on the phone,
+   nothing leaks.
+4. (Stretch) A task on a stock app, such as Settings, through the same loop.
+
+Also open: LICENSE file: the owner decides the licence. Signed HAPs for a release, the recorded demo
+([DEMO.md](DEMO.md)) and the TODOs in
+README, AI_WORKFLOW.md and AI-INTEGRATION.md (README final pass about 08:00).
+
+## Needs a human
+
+- Team registration closes Saturday 2026-11-28 10:00 CET (11:00 EET), per
+  [the research notes](research/huawei-winning-guide.md). Confirm it is done.
+- Submission: Sunday 2026-11-29 10:00 CET (11:00 EET) per the hackaTUM agenda
+  ([research note](research/huawei-winning-guide.md)).
+- Confirm that deadline and the submission channel, and what to declare as pre-event work ([KNOWN.md](KNOWN.md)).
+- Record the demo video.
 
 ## Owners
 
 | Area or hot file | Owner |
 |---|---|
-| docs/CHALLENGE.md, docs/research/huawei-winning-guide.md | r-challenge |
-| docs/research/IDEA-METHOD.md, LLM-IDEATION.md, JUDGING-METHOD.md | methods worker (w18:p5Y) |
-| docs/research/PLATFORM-2026-11.md, EMULATOR-FINDINGS.md, docs/DEV-LOOP.md | platform worker |
-| CLAUDE.md, docs/HANDOFF.md, .gitignore, briefs, merges | orchestrator (w18:p5F) |
+| `core/` | core |
+| `gateway/` | gateway |
+| `device/` (except the paths below), `scripts/sync-core.sh` | device-a11y |
+| `device/helper/`, `scripts/install-demo.sh`, `scripts/e2e-emulator.sh` | device-app |
+| `device/entry/src/main/ets/ui/`, `device/entry/src/main/ets/pages/` | agent-ui |
+| README.md, AI_WORKFLOW.md, docs/AI-INTEGRATION.md, docs/DEMO.md, docs/KNOWN.md, docs/HANDOFF.md | docs |
+| `fixtures/` | done (PR #7) |
+| CLAUDE.md, Makefile, `.github/`, briefs, merges | orchestrator |
