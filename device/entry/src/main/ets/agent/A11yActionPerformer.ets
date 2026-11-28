@@ -142,15 +142,25 @@ export class A11yActionPerformer implements ActionPerformer {
 
   // not_found unless the same app is still in front.
   private async sameApp(): Promise<OutcomeNotFound | undefined> {
+    const generation = this.cache.generation;
     const root = await activeRoot(this.ctx);
     const front = await readString(root.attributeValue('bundleName'));
     if (front !== this.cache.app) {
       return notFound(`the screen changed: ${front} is in front, not ${this.cache.app}`);
     }
+    return this.sameGeneration(generation);
+  }
+
+  // not_found when the screen the action was planned on is no longer the one held (it was read again meanwhile).
+  private sameGeneration(generation: number): OutcomeNotFound | undefined {
+    if (generation === 0 || this.cache.generation !== generation) {
+      return notFound('the screen the action was planned on is gone');
+    }
     return undefined;
   }
 
   private async resolve(id: number): Promise<Resolution> {
+    const generation = this.cache.generation;
     const node = this.cache.node(id);
     const componentId = this.cache.componentId(id);
     if (!node || componentId < 0) {
@@ -164,6 +174,10 @@ export class A11yActionPerformer implements ActionPerformer {
     const el = await findLive(root, componentId, FIND_LIMIT);
     if (!el) {
       return notFound(`node ${id} is no longer on the screen`);
+    }
+    const changed = this.sameGeneration(generation);
+    if (changed !== undefined) {
+      return changed;
     }
     return new LiveTarget(el, node, await readBounds(el));
   }

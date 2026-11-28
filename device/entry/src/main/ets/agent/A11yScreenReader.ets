@@ -37,17 +37,21 @@ export class A11yScreenReader implements ScreenReader {
   }
 
   async observe(): Promise<ObserveResult> {
+    const generation = this.cache.begin();
     let timer = -1;
     const timeout = new Promise<ObserveResult>((resolve) => {
-      timer = setTimeout(() => resolve(observeError('timeout', `no screen after ${OBSERVE_TIMEOUT_MS} ms`)),
-        OBSERVE_TIMEOUT_MS);
+      timer = setTimeout(() => {
+        // The read keeps running after this; abandoning its generation stops it from publishing later.
+        this.cache.abandon(generation);
+        resolve(observeError('timeout', `no screen after ${OBSERVE_TIMEOUT_MS} ms`));
+      }, OBSERVE_TIMEOUT_MS);
     });
-    const result = await Promise.race([this.read(), timeout]);
+    const result = await Promise.race([this.read(generation), timeout]);
     clearTimeout(timer);
     return result;
   }
 
-  private async read(): Promise<ObserveResult> {
+  private async read(generation: number): Promise<ObserveResult> {
     let root: AccessibilityElement;
     try {
       root = await activeRoot(this.ctx);
@@ -80,7 +84,9 @@ export class A11yScreenReader implements ScreenReader {
         }
       }
       const screenBounds = nodes.length > 0 ? nodes[0].bounds : [];
-      this.cache.replace(app, nodes, elements, componentIds, screenBounds);
+      if (!this.cache.publish(generation, app, nodes, elements, componentIds, screenBounds)) {
+        return observeError('timeout', 'a newer observation replaced this one');
+      }
       const screen: RawScreen = { kind: 'ok', app: app, nodes: nodes };
       return screen;
     } catch (e) {
