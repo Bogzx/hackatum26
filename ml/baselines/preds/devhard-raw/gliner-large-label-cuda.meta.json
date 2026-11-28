@@ -1,0 +1,16 @@
+{
+  "system": "gliner-pii-large",
+  "version": "knowledgator/gliner-pii-large-v1.0@f847f54",
+  "model_id": "knowledgator/gliner-pii-large-v1.0",
+  "licence": "apache-2.0",
+  "size": "1.76 GB fp32",
+  "params_m": 440.2,
+  "device": "cuda",
+  "context": "label",
+  "screens": 660,
+  "nodes": 4680,
+  "ms_per_screen_mean": 145.6,
+  "ms_per_screen_p50": 90.4,
+  "command": "python -m baselines.run --system gliner-large --context label --device cuda --testset /workspace/ml-base/devhard --out /workspace/ml-base/preds-devhard",
+  "notes": "inputs memoised across screens: ms/screen is a lower bound"
+}

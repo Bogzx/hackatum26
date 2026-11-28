@@ -1,0 +1,16 @@
+{
+ "system": "newmean-pii-nano",
+ "version": "newmean-ai/pii-nano@7dcc20b onnx/model_q4.onnx",
+ "model_id": "newmean-ai/pii-nano",
+ "licence": "apache-2.0",
+ "size": "2.6 MB q4 onnx",
+ "params_m": 0.0,
+ "device": "cpu-all-threads",
+ "context": "screen",
+ "screens": 660,
+ "nodes": 4680,
+ "ms_per_screen_mean": 56.1,
+ "ms_per_screen_p50": 7.7,
+ "command": "python -m baselines.run --system newmean-nano --context screen --device cuda --testset /workspace/ml-base/devhard --out /workspace/ml-base/preds-devhard",
+ "notes": "inputs memoised across screens: ms/screen is a lower bound; control-label nodes left out"
+}

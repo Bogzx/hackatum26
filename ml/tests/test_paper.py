@@ -55,3 +55,27 @@ def test_a_word_takes_the_highest_overlapping_span_score_and_zero_when_unpredict
     preds = {"chat-thread-2:6": [{"start": 4, "end": 9, "score": 0.3}, {"start": 0, "end": 9, "score": 0.7}]}
     scores = dict(zip((w["word"] for w in words), word_scores(words, preds), strict=True))
     assert scores["court"] == 0.7 and scores["The"] == 0.7 and scores["custody"] == 0.0
+
+
+def test_the_clock_view_keeps_a_dates_date_part_and_drops_a_bare_clock_time():
+    from paper.clock_view import view_node
+
+    by_id = {n["id"]: n for n in nodes()}
+    dated, removed, cut = view_node(by_id["chat-thread-1:7"])  # "21.11. 09:40"
+    assert (removed, cut) == (0, 1) and [s["value"] for s in dated["spans"]] == ["21.11."]
+    bare, removed, _ = view_node(by_id["chat-thread-1:11"])  # "09:58"
+    assert removed == 1 and bare["spans"] == [] and bare["personal"] is False
+
+
+def test_the_clock_view_counts_span_offsets_in_utf16_like_the_scorer():
+    from paper.clock_view import view_node
+
+    node = {
+        "id": "x:1",
+        "text": "😀 21.11. 09:40",
+        "personal": True,
+        "spans": [{"start": 3, "end": 15, "type": "DATE", "value": "21.11. 09:40"}],
+    }
+    out, _, _ = view_node(node)
+    (span,) = out["spans"]
+    assert (span["start"], span["end"], span["value"]) == (3, 9, "21.11.")

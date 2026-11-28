@@ -1,0 +1,76 @@
+test set: 4680 nodes on 660 screens, 1520 private values
+matched over-masking budget: 1277 harmless words hidden
+system                         threshold        values leaked  NAME,ORG leaked  nodes leaked  word-names leaked  harmless hidden  rate 
+floor (today)                  -                708/1520       320/600          688/1120      320/540            1260/11420       11.0%
+distilbert-ner-screen alone    0.5              1146/1520      226/600          931/1120      222/540            879/11420        7.7% 
+distilbert-ner-screen alone    0.246 (matched)  1091/1520      171/600          897/1120      171/540            929/11420        8.1% 
+floor + distilbert-ner-screen  0.5              543/1520       155/600          539/1120      155/540            1932/11420       16.9%
+floor + distilbert-ner-screen  0.990 (matched)  695/1520       307/600          675/1120      307/540            1276/11420       11.2%
+distilbert-ner-span alone      0.5              1064/1520      144/600          868/1120      140/540            1062/11420       9.3% 
+distilbert-ner-span alone      0.238 (matched)  1023/1520      103/600          838/1120      103/540            1130/11420       9.9% 
+floor + distilbert-ner-span    0.5              483/1520       95/600           480/1120      95/540             1882/11420       16.5%
+floor + distilbert-ner-span    0.998 (matched)  707/1520       319/600          687/1120      319/540            1260/11420       11.0%
+gliner-edge-label alone        0.5              944/1520       367/600          756/1120      351/540            728/11420        6.4% 
+gliner-edge-label alone        0.421 (matched)  726/1520       247/600          612/1120      240/540            1261/11420       11.0%
+floor + gliner-edge-label      0.5              503/1520       192/600          495/1120      192/540            1795/11420       15.7%
+floor + gliner-edge-label      0.676 (matched)  680/1520       292/600          661/1120      292/540            1260/11420       11.0%
+gliner-edge-screen alone       0.5              1026/1520      402/600          822/1120      369/540            134/11420        1.2% 
+gliner-edge-screen alone       0.336 (matched)  567/1520       137/600          517/1120      131/540            1277/11420       11.2%
+floor + gliner-edge-screen     0.5              585/1520       231/600          573/1120      231/540            1392/11420       12.2%
+floor + gliner-edge-screen     0.596 (matched)  664/1520       289/600          644/1120      289/540            1277/11420       11.2%
+gliner-edge-span alone         0.5              1014/1520      381/600          826/1120      362/540            860/11420        7.5% 
+gliner-edge-span alone         0.422 (matched)  779/1520       275/600          655/1120      265/540            1272/11420       11.1%
+floor + gliner-edge-span       0.5              571/1520       196/600          564/1120      196/540            1844/11420       16.1%
+floor + gliner-edge-span       0.753 (matched)  706/1520       318/600          687/1120      318/540            1260/11420       11.0%
+gliner-large-label alone       0.5              735/1520       171/600          662/1120      169/540            259/11420        2.3% 
+gliner-large-label alone       0.051 (matched)  533/1520       20/600           491/1120      20/540             1050/11420       9.2% 
+floor + gliner-large-label     0.5              469/1520       104/600          464/1120      104/540            1399/11420       12.3%
+floor + gliner-large-label     0.936 (matched)  644/1520       269/600          627/1120      269/540            1277/11420       11.2%
+gliner-large-screen alone      0.5              835/1520       236/600          744/1120      233/540            149/11420        1.3% 
+gliner-large-screen alone      0.050 (matched)  536/1520       25/600           493/1120      25/540             533/11420        4.7% 
+floor + gliner-large-screen    0.5              514/1520       145/600          511/1120      145/540            1349/11420       11.8%
+floor + gliner-large-screen    0.956 (matched)  670/1520       288/600          652/1120      288/540            1277/11420       11.2%
+gliner-large-span alone        0.5              652/1520       104/600          581/1120      102/540            380/11420        3.3% 
+gliner-large-span alone        0.060 (matched)  523/1520       10/600           482/1120      10/540             1272/11420       11.1%
+floor + gliner-large-span      0.5              428/1520       59/600           426/1120      59/540             1440/11420       12.6%
+floor + gliner-large-span      0.971 (matched)  627/1520       243/600          614/1120      243/540            1277/11420       11.2%
+gliner2-label alone            0.5              648/1520       116/600          582/1120      114/540            604/11420        5.3% 
+gliner2-label alone            0.142 (matched)  562/1520       65/600           509/1120      65/540             1269/11420       11.1%
+floor + gliner2-label          0.5              449/1520       82/600           447/1120      82/540             1664/11420       14.6%
+floor + gliner2-label          0.937 (matched)  576/1520       193/600          565/1120      193/540            1266/11420       11.1%
+gliner2-screen alone           0.5              697/1520       142/600          627/1120      141/540            356/11420        3.1% 
+gliner2-screen alone           0.050 (matched)  546/1520       29/600           497/1120      29/540             1148/11420       10.1%
+floor + gliner2-screen         0.5              476/1520       102/600          473/1120      102/540            1375/11420       12.0%
+floor + gliner2-screen         0.876 (matched)  574/1520       194/600          570/1120      194/540            1277/11420       11.2%
+gliner2-span alone             0.5              650/1520       128/600          595/1120      127/540            864/11420        7.6% 
+gliner2-span alone             0.121 (matched)  508/1520       74/600           460/1120      74/540             1274/11420       11.2%
+floor + gliner2-span           0.5              451/1520       91/600           451/1120      91/540             1716/11420       15.0%
+floor + gliner2-span           0.996 (matched)  705/1520       317/600          685/1120      317/540            1260/11420       11.0%
+llm-judge-screen alone         0.5              424/1520       130/600          365/1120      78/540             1541/11420       13.5%
+llm-judge-screen alone         0.924 (matched)  541/1520       161/600          459/1120      106/540            1277/11420       11.2%
+floor + llm-judge-screen       0.5              247/1520       35/600           244/1120      35/540             2673/11420       23.4%
+floor + llm-judge-screen       1.000 (matched)  691/1520       303/600          671/1120      303/540            1277/11420       11.2%
+newmean-large-screen alone     0.5              891/1520       326/600          771/1120      305/540            218/11420        1.9% 
+newmean-large-screen alone     0.003 (matched)  562/1520       38/600           515/1120      36/540             1268/11420       11.1%
+floor + newmean-large-screen   0.5              592/1520       204/600          587/1120      204/540            1398/11420       12.2%
+floor + newmean-large-screen   0.999 (matched)  697/1520       309/600          678/1120      309/540            1260/11420       11.0%
+newmean-large-span alone       0.5              727/1520       168/600          628/1120      149/540            703/11420        6.2% 
+newmean-large-span alone       0.029 (matched)  602/1520       68/600           539/1120      54/540             1274/11420       11.2%
+floor + newmean-large-span     0.5              487/1520       104/600          484/1120      104/540            1803/11420       15.8%
+floor + newmean-large-span     1.000 (matched)  700/1520       312/600          680/1120      312/540            1260/11420       11.0%
+newmean-nano-screen alone      0.5              784/1520       234/600          697/1120      215/540            344/11420        3.0% 
+newmean-nano-screen alone      0.025 (matched)  486/1520       81/600           447/1120      70/540             1277/11420       11.2%
+floor + newmean-nano-screen    0.5              525/1520       157/600          518/1120      157/540            1538/11420       13.5%
+floor + newmean-nano-screen    0.999 (matched)  703/1520       315/600          683/1120      315/540            1270/11420       11.1%
+newmean-nano-span alone        0.5              546/1520       97/600           500/1120      83/540             1005/11420       8.8% 
+newmean-nano-span alone        0.288 (matched)  499/1520       73/600           460/1120      63/540             1258/11420       11.0%
+floor + newmean-nano-span      0.5              372/1520       57/600           367/1120      57/540             1945/11420       17.0%
+floor + newmean-nano-span      1.000 (matched)  703/1520       320/600          683/1120      320/540            1260/11420       11.0%
+presidio-screen alone          0.5              1179/1520      410/600          948/1120      365/540            791/11420        6.9% 
+presidio-screen alone          0.010 (matched)  1045/1520      410/600          867/1120      365/540            811/11420        7.1% 
+floor + presidio-screen        0.5              588/1520       224/600          582/1120      224/540            1793/11420       15.7%
+floor + presidio-screen        1.000 (matched)  708/1520       320/600          688/1120      320/540            1260/11420       11.0%
+presidio-span alone            0.5              1172/1520      425/600          945/1120      380/540            794/11420        7.0% 
+presidio-span alone            0.010 (matched)  1001/1520      425/600          827/1120      380/540            814/11420        7.1% 
+floor + presidio-span          0.5              520/1520       235/600          514/1120      235/540            1734/11420       15.2%
+floor + presidio-span          1.000 (matched)  708/1520       320/600          688/1120      320/540            1260/11420       11.0%
