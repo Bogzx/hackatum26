@@ -29,6 +29,7 @@ export const OBSERVE_RETRY_MS: number = 500;
 export const SETTLE_MS: number = 400;
 // The planner's thought is kept as the step's note: its only memory of what it read on earlier screens.
 export const MAX_THOUGHT_NOTE: number = 500;
+const THOUGHT_SEPARATOR: string = ' | ';
 
 export interface AgentDeps {
   screen: ScreenReader;
@@ -167,7 +168,8 @@ class TaskRun {
           this.record(step, action, 'failed', 'the user cancelled', raw);
           return this.cancelled();
         }
-        this.record(step, action, 'ok', 'user answered: ' + this.mask(answer.text, raw.app, -1, 'answer'), raw);
+        const answered = 'user answered: ' + this.mask(answer.text, raw.app, -1, 'answer');
+        this.record(step, action, 'ok', withThought(answered, thought), raw);
         return continueLoop();
       }
       case 'wait':
@@ -183,7 +185,7 @@ class TaskRun {
       case 'type': {
         const restored = await restoreType(action, raw, this.vault, this.deps.user, this.destinations);
         if (restored.kind === 'refused') {
-          this.record(step, action, 'refused', restored.code + ': ' + restored.note, raw);
+          this.record(step, action, 'refused', withThought(restored.code + ': ' + restored.note, thought), raw);
           return continueLoop();
         }
         const typed = await this.deps.performer.perform(restored.action);
@@ -278,6 +280,19 @@ class TaskRun {
 function continueLoop(): StepDone {
   const r: StepDone = { kind: 'continue' };
   return r;
+}
+
+// A step's note when something happened besides the action: that first, then the planner's thought, cut to fit
+// MAX_THOUGHT_NOTE so the planner still sees both what happened and what it had read.
+function withThought(happened: string, thought: string): string {
+  if (thought === '') {
+    return happened.slice(0, MAX_THOUGHT_NOTE);
+  }
+  const room = MAX_THOUGHT_NOTE - happened.length - THOUGHT_SEPARATOR.length;
+  if (room <= 0) {
+    return happened.slice(0, MAX_THOUGHT_NOTE);
+  }
+  return happened + THOUGHT_SEPARATOR + thought.slice(0, room);
 }
 
 function outcomeOf(outcome: ActionOutcome): StepOutcome {

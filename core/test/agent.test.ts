@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MAX_THOUGHT_NOTE } from '../src/agent';
 import { PlanRequest } from '../src/wire';
 import { act, BANK, byHint, byText, CHAT, err, invoiceHandles, world } from './support/world';
 
@@ -129,6 +130,56 @@ describe('runTask stops for the right reason', () => {
     expect(refused.length).toBe(1);
     expect(next!.history[next!.history.length - 1].outcome).toBe('refused');
     expect(w.user.refusals.length).toBe(1);
+  });
+
+  it('a refused type keeps what the planner read: its thought and the refusal both reach the next request', async () => {
+    let next: PlanRequest | undefined;
+    let h = { amount: '', name: '', iban: '' };
+    const w = world([
+      () => act({ type: 'open_app', app: CHAT }),
+      (req) => act({ type: 'tap', target: byText(req, 'Landlord').parent }),
+      (req) => {
+        h = invoiceHandles(req);
+        return act({ type: 'open_app', app: BANK });
+      },
+      (req) => {
+        const thought = `invoice: ${h.amount} to ${h.name}, IBAN ${h.iban}. ` + 'look for it first. '.repeat(40);
+        return { ...act({ type: 'type', target: byHint(req, 'Search transactions').id, text: h.iban }), thought };
+      },
+      (req) => {
+        next = req;
+        return done();
+      },
+    ]);
+    await w.run("pay the landlord's invoice from the chat");
+    const last = next!.history[next!.history.length - 1];
+    expect(last.outcome).toBe('refused');
+    expect(last.note).toMatch(/invoice: <AMOUNT_\d+> to <TEXT_\d+>, IBAN <IBAN_\d+>/);
+    expect(last.note).toContain('denied: ');
+    expect(last.note.length).toBeLessThanOrEqual(MAX_THOUGHT_NOTE);
+  });
+
+  it("ask_user keeps what the planner read: its thought comes back next to the user's answer", async () => {
+    let next: PlanRequest | undefined;
+    const w = world(
+      [
+        () => act({ type: 'open_app', app: CHAT }),
+        (req) => act({ type: 'tap', target: byText(req, 'Landlord').parent }),
+        (req) => {
+          const h = invoiceHandles(req);
+          return { ...act({ type: 'ask_user', question: 'Pay it?' }), thought: `invoice: ${h.amount} to ${h.name}` };
+        },
+        (req) => {
+          next = req;
+          return done();
+        },
+      ],
+      { answers: ['yes, pay it'] },
+    );
+    await w.run("pay the landlord's invoice from the chat");
+    const last = next!.history[next!.history.length - 1];
+    expect(last.note).toMatch(/invoice: <AMOUNT_\d+> to <TEXT_\d+>/);
+    expect(last.note).toContain('yes, pay it');
   });
 
   it('the planner remembers which handles it read: its thought comes back in later requests', async () => {
