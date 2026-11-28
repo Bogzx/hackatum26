@@ -100,8 +100,9 @@ function shopPhone(): ShopPhone {
   const raw = new Map<string, RawScreen>([['launcher', { kind: 'ok', app: 'com.ohos.launcher', nodes: [] }]]);
   for (const [k, v] of screens) raw.set(k, v.screen);
   const reader = new FakeScreenReader(raw, 'launcher', transitions, [echo('review_name', 'field_name'), echo('review_phone', 'field_phone')]);
-  // The street and city fields fit no field kind, so the phone asks the user; here the user allows it.
-  return { reader, user: new FakeUserChannel([], true, -1), screens };
+  // Every field of the delivery form has its kind (name, phone, address), so nothing needs the owner: this user
+  // approves nothing.
+  return { reader, user: new FakeUserChannel([], false, -1), screens };
 }
 
 async function runGolden5(sessionId: string) {
@@ -151,6 +152,7 @@ describe('golden path 5: order from the chat in the shop, blindfolded, through t
     const { phone, result, recorded, url } = await runGolden5('gp5');
     expect(result.kind).toBe('done');
     expect(phone.reader.current()).toBe('shop-review');
+    expect(phone.user.approvals).toEqual([]);
 
     const added = (item: string): number => {
       const ids = new Set(

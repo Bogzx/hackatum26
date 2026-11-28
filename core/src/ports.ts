@@ -45,8 +45,9 @@ export interface Planner {
   plan(request: PlanRequest): Promise<PlanResult>;
 }
 
-// The phone asks before a vault value goes into a field the sink policy does not accept by itself.
-// `value` is the real value: it is shown on the phone only.
+// The phone asks before vault values go into a field the sink policy does not accept by itself, once per type
+// action: `handle` lists the values asked about (space-separated), `valueType` is their type (TEXT when they
+// differ), and `value` is the whole text that would be typed, real values included: shown on the phone only.
 export interface ApprovalRequest {
   handle: string;
   valueType: string;
