@@ -116,8 +116,18 @@ describe('layoutScreen', () => {
     expect(values).toContain('Screen timeout');
   });
 
+  // Golden path 6, live rehearsal: the Landlord's invoice photo, whose lines the phone read are nodes inside the
+  // Image node (labelled "Photo").
+  it('draws the lines read from a photo inside its frame, not the photo\'s own label over them', () => {
+    const { drawn, words, values, listed } = layout('chat-invoice-photo.json');
+    expect(words.filter((w) => w.id === 19)).toEqual([]);
+    expect(drawn.some((d) => d.node.id === 19)).toBe(true);
+    expect(values).toEqual(expect.arrayContaining(['Recipient: <TEXT_24>', '<IBAN_2>', 'Amount due: <AMOUNT_2>']));
+    expect(listed).toContain('Photo');
+  });
+
   it('shows every word the cloud received, on the screen or listed beside it', () => {
-    for (const name of ['settings-page-sliding-in.json', 'settings-timeout-menu.json', 'settings-dark-mode.json']) {
+    for (const name of ['settings-page-sliding-in.json', 'settings-timeout-menu.json', 'settings-dark-mode.json', 'chat-invoice-photo.json']) {
       const { nodes, drawn, values, listed } = layout(name);
       const shown = [...values, ...listed];
       for (const n of nodes) {

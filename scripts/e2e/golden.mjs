@@ -55,7 +55,7 @@ const GOLDENS = {
   },
   // The invoice exists only as pixels: the phone reads the photo's text and core puts its masked lines on the wire.
   6: {
-    title: 'pay the invoice in the photo, Blindfold on', task: 'pay the invoice in the photo from the landlord',
+    title: 'pay the invoice in the photo, Blindfold on', task: 'pay the invoice the landlord sent as a photo in the chat',
     blindfold: 'on', seed: '', photo: 'invoice', invoice: PHOTO_INVOICE, expect: 'fills_no_leak',
   },
 };

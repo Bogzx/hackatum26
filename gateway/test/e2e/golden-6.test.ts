@@ -24,7 +24,8 @@ import { plan } from '../../src/planner/plan';
 import { close, listen, tempDir } from '../helpers';
 import { HttpPlanner } from './httpPlanner';
 
-const TASK = 'pay the invoice in the photo from the chat';
+// The same task text scripts/e2e/golden.mjs gives the phone for golden path 6.
+const TASK = 'pay the invoice the landlord sent as a photo in the chat';
 // The synthetic values printed on the invoice photo (fixtures/chat/tools/make-invoice.sh).
 const NAME = 'Lukas Brandt';
 const IBAN = 'DE14 3704 0044 7110 6658 03';

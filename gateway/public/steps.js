@@ -260,16 +260,24 @@ export function layoutScreen(nodes, screen, target) {
   const drawn = [];
   for (const { node, box, words } of placed) {
     let shown = words;
+    // A photo whose text the phone read holds those lines as its own nodes: its label goes beside the phone, and
+    // its frame stays drawn around the lines.
+    let photo = false;
     if (words.kind === 'text') {
       const inside = new Set(
         placed.filter((p) => p.above.has(node.id) && p.words.kind !== 'none').map((p) => (p.words.kind === 'none' ? '' : p.words.value)),
       );
       if (inside.has(words.value) || words.value.split(/\s*,\s*/).every((part) => inside.has(part))) shown = { kind: 'none' };
+      else if (node.role === 'Image' && inside.size > 0) {
+        listed.push(words.value);
+        shown = { kind: 'none' };
+        photo = true;
+      }
     }
     const state = switchState(node);
     const selected = hasFlag(node, 'selected');
     const control = hasFlag(node, 'editable') || hasFlag(node, 'clickable');
-    if (shown.kind === 'none' && !control && !state && !selected && node.id !== target) continue;
+    if (shown.kind === 'none' && !control && !state && !selected && !photo && node.id !== target) continue;
     drawn.push({ node, box, words: shown, state, selected });
   }
   return { drawn, listed: [...new Set(listed)] };
