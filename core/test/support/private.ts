@@ -15,7 +15,7 @@ export const CHAT_BANK_PRIVATE: Canary[] = [
   { type: 'TEXT', value: 'Priya Nair' },
   { type: 'TEXT', value: 'Maria Nowak' },
   { type: 'TEXT', value: 'Ola Zielinska' },
-  { type: 'TEXT', value: 'Test Person' }, // two common words: the masker lets it through (docs/KNOWN.md)
+  { type: 'TEXT', value: 'Test Person' }, // two common words: masked as capitalised words inside a sentence
   { type: 'IBAN', value: 'DE89 3704 0044 0532 0130 00' },
   { type: 'IBAN', value: 'PL61 1090 1014 0000 0712 1981 2874' },
   { type: 'AMOUNT', value: '850.00' },
@@ -43,18 +43,15 @@ export const CHAT_BANK_PRIVATE: Canary[] = [
 ];
 
 // Values the masker hides that are not counted: initials (two letters match by accident), a word that only
-// looks like a name, the emulator's stock device name on Settings, and the message and transaction words "hall"
-// ("see you at the hall") and "bill" ("Electricity bill") that the masker hides since names left its UI word list.
-export const NOT_PRIVATE = ['JW', 'PN', 'Seeded', 'Oniro Emulator', 'hall', 'bill'];
+// looks like a name, the emulator's stock device name on Settings, the message and transaction words "hall"
+// ("see you at the hall") and "bill" ("Electricity bill") that the masker hides since names left its UI word list,
+// and the payment reference "Rent Nov", which reads as a name (two capitalised words inside a sentence).
+export const NOT_PRIVATE = ['JW', 'PN', 'Seeded', 'Oniro Emulator', 'hall', 'bill', 'Rent Nov'];
 
-// Private values that reach the cloud with Blindfold on because the masker lets them through: each is made only
-// of words on the common-word list, which the masker passes even when they are private in context
-// (docs/KNOWN.md, "Limits of the privacy boundary"). Every other listed value must stay on the phone.
-export const KNOWN_PASS: { value: string; reason: string }[] = [
-  { value: 'Test Person', reason: 'a recipient in the landlord thread: both words are common English words' },
-  { value: 'Corner Market', reason: 'a transaction counterparty on the bank home screen: two common words' },
-  { value: 'Example Studio', reason: 'a transaction counterparty on the bank home screen: two common words' },
-];
+// Private values that reach the cloud with Blindfold on because the masker lets them through. Empty since names
+// made of common words in running text are masked ("Test Person", "Corner Market", "Example Studio"); a value made
+// of common words that is not capitalised inside a sentence would still pass (docs/KNOWN.md).
+export const KNOWN_PASS: { value: string; reason: string }[] = [];
 
 // The listed values found in the request bodies, ignoring JSON escapes and IBAN separators.
 export function sentValues(bodies: string[], values: Canary[]): string[] {

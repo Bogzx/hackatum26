@@ -5,6 +5,7 @@ import emptyFieldTest from './EmptyField.test';
 import httpPlannerTest from './HttpPlanner.test';
 import launcherTapTest from './LauncherTap.test';
 import ownerSecretsTest from './OwnerSecrets.test';
+import piiDetectorTest from './PiiDetector.test';
 import screenGenerationTest from './ScreenGeneration.test';
 import scrollEffectTest from './ScrollEffect.test';
 import settledReadTest from './SettledRead.test';
@@ -18,6 +19,7 @@ export default function testsuite() {
   busAgentControlTest();
   screenGenerationTest();
   emptyFieldTest();
+  scrollEffectTest();
   settledReadTest();
   userChannelForegroundTest();
   touchGuardTest();
@@ -25,5 +27,5 @@ export default function testsuite() {
   launcherTapTest();
   ownerSecretsTest();
   wantCommandTest();
-  scrollEffectTest();
+  piiDetectorTest();
 }

@@ -131,6 +131,18 @@ export class Vault {
     return this.order.slice();
   }
 
+  // The free-text values (TEXT, NAME, ADDRESS), in the order first seen.
+  freeTextValues(): string[] {
+    const out: string[] = [];
+    for (const h of this.order) {
+      const e = this.byHandle.get(h);
+      if (e !== undefined && isFreeText(e.type)) {
+        out.push(e.value);
+      }
+    }
+    return out;
+  }
+
   // Every real value in the vault (for canary checks on the device and in tests).
   values(): string[] {
     const out: string[] = [];
