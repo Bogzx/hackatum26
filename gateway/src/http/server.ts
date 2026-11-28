@@ -24,11 +24,13 @@ const STATIC: Record<string, string> = {
   '/': 'index.html',
   '/panel.js': 'panel.js',
   '/panel.css': 'panel.css',
+  '/favicon.svg': 'favicon.svg',
 };
 const TYPES: Record<string, string> = {
   html: 'text/html; charset=utf-8',
   js: 'text/javascript; charset=utf-8',
   css: 'text/css; charset=utf-8',
+  svg: 'image/svg+xml',
 };
 
 /** Reads at most MAX_BODY_BYTES; the rest of an oversize body is drained (so the client can read the

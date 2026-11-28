@@ -1,1 +1,37 @@
-<!doctype html><title>Blindfold gateway</title>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>What the cloud saw · Blindfold gateway</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/panel.css" />
+    <script src="/panel.js" defer></script>
+  </head>
+  <body>
+    <header class="top">
+      <div class="title-row">
+        <h1>What the cloud saw</h1>
+        <p class="status" id="status" role="status">Connecting…</p>
+      </div>
+      <form class="search" id="search-form" role="search">
+        <label class="visually-hidden" for="q">Search everything the cloud received</label>
+        <input
+          id="q"
+          type="search"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Search everything received: a name, IBAN, phone…"
+        />
+      </form>
+      <p class="search-result" id="search-result" aria-live="polite"></p>
+    </header>
+    <main class="layout">
+      <nav class="sessions" aria-label="Sessions">
+        <h2>Sessions</h2>
+        <ul id="session-list"></ul>
+      </nav>
+      <section class="steps" id="steps" aria-live="polite"></section>
+    </main>
+  </body>
+</html>
