@@ -1,0 +1,16 @@
+{
+ "system": "qwen3-8b-judge",
+ "version": "Qwen/Qwen3-8B@b968826 bf16 judge-v2",
+ "model_id": "Qwen/Qwen3-8B",
+ "licence": "apache-2.0",
+ "size": "16.38 GB bf16",
+ "params_m": 8190.7,
+ "device": "cuda",
+ "context": "screen",
+ "screens": 660,
+ "nodes": 4680,
+ "ms_per_screen_mean": 1459.3,
+ "ms_per_screen_p50": 408.9,
+ "command": "python -m baselines.run --system llm-judge --context screen --device cuda --testset /workspace/ml-base/devhard --out /workspace/ml-base/preds-devhard",
+ "notes": "inputs memoised across screens: ms/screen is a lower bound; control-label nodes left out"
+}

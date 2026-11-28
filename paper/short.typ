@@ -1,0 +1,113 @@
+// Two-page summary of paper.typ; paper/build.sh writes it to short.pdf.
+// Same rules as the paper: a number appears here only if it is in paper.typ and has a row in paper/NUMBERS.md
+// (the table's last column names the row), and a result that is not measured yet is #tbd[...].
+
+#import "common.typ": tbd, slot, e6-outcome
+
+#set document(title: "The word and where it sits: two-page summary")
+#set page(paper: "a4", margin: (x: 2cm, y: 1.8cm), numbering: "1")
+#set text(font: "New Computer Modern", size: 10pt, lang: "en")
+#set par(justify: true, leading: 0.58em)
+#show heading: it => block(above: 1em, below: 0.5em, text(size: 11pt, it))
+#show figure.caption: set text(size: 9pt)
+#show table: set text(size: 9pt)
+#show table.cell: set par(justify: false)
+
+#align(center)[
+  #set par(justify: false)
+  #text(size: 14pt, weight: "bold")[The word and where it sits]
+  #v(0.2em)
+  #text(size: 9.5pt)[Two-page summary of the technical report (`paper.pdf`), 2026-11-28. Working title. All
+    data is synthetic.]
+]
+
+= The layer
+
+An AI agent that operates a phone sends what is on the screen to a model in the cloud. House Rules is a layer
+for OpenHarmony between any such agent and the screen. It alone reads the screen, it replaces private text
+with placeholders before an agent sees it, and it types a real value back only into a field that takes that
+kind of value, or after the owner agrees. The agent in our experiments is a small client that exists to
+demonstrate the layer and to measure it.
+
+#slot("system", placement: none, width: 80%, [House Rules is the only component that reads the screen: the planner sees
+  placeholders, and a real value is typed only into a field of its kind. The values are synthetic.])
+
+= The words a word list cannot judge
+
+The layer hides text by default: patterns catch values that have a form, and every other word is hidden unless
+it is on a list of common words. What still gets through are common words that are private where they sit.
+"Corner Market", a made-up shop, is private in a bank's list of transactions and harmless as the title of the
+shop's own app. No reading of the string settles it.
+
+#slot("pairs", placement: none, width: 72%, [The same word is private on one screen and harmless on another, so a detector
+  that scores the word alone gets exactly one half on such pairs, and only the context can separate them.])
+
+= Two terms, and what follows
+
+We write the log-odds that an occurrence of a word $w$ in a context $c$ is personal as a prior for the word
+plus a score for the context,
+
+$ op("logit") p(w, c) = beta thin pi(w) + g_theta (c), $
+
+which is Bayes' rule when word and context are independent given the label. For one string on two screens the
+prior cancels: $op("logit") p(w, c^+) - op("logit") p(w, c^-) = g_theta (c^+) - g_theta (c^-)$. A detector that
+reads only the string therefore scores exactly one half on such pairs, whatever its size, and a benchmark of
+such pairs measures what a detector takes from the screen.
+
+#slot("frontier1", placement: none, [Context separates identical words, and a larger detector that
+  reads only the string still ties at exactly 50%. Left: systems with a measured file or directory size. Right:
+  systems whose reported size is a parameter estimate, so only their accuracy is drawn. The dashed corner is
+  the target fixed before training for the factorized model (E6), not a result.])
+
+= What we measured
+
+#figure(
+  table(
+    columns: (1.5fr, auto, 1.2fr),
+    align: (left, right, left),
+    stroke: none,
+    inset: (x: 5pt, y: 3pt),
+    table.hline(stroke: 0.7pt),
+    table.header([*Measurement*], [*Value*], [*Row in `paper/NUMBERS.md`*]),
+    table.hline(stroke: 0.4pt),
+    [Private values the floor leaks, frozen test set], [12 of 179], [Floor on main `a6ca133`],
+    [Harmless words the floor hides there], [78 of 584], [same row],
+    [Detectors that read only the string, node pairs], [50.0% [50.0, 50.0]], [Text-only systems on node pairs],
+    [8-billion-parameter judge with the whole screen, node pairs], [94.1% [92.3, 96.0]],
+      [Qwen3-8B judge, whole screen, node pairs],
+    [2.6 MB tagger with the whole screen, node pairs], [84.2% [81.3, 87.3]], [Every other row of table 4],
+    [The judge on top of the floor, at the floor's over-masking], [12 of 179 leak],
+      [Floor + Qwen3-8B judge at matched over-masking],
+    [Best detector on top of the floor at that budget (1.23 GB)], [6 of 179 leak],
+      [Floor + baselines at matched over-masking],
+    [Worst-case restore: disclosed with every prompt denied / approved / without the policy],
+      [0 / 8 / 460 of 460], [Worst-case restore, the rules at `d67c242`],
+    [The factorized model: file size, node pairs, leaks], [#tbd[E6]], [Every factorized-model result],
+    table.hline(stroke: 0.7pt),
+  ),
+  caption: [The numbers of this summary. Pairs are the 545 node pairs of a set of 650; intervals are 95%
+    bootstrap intervals over pairs. The test set has 179 synthetic private values on real OpenHarmony screens.],
+)
+
+The judge ranks contexts well and scores single words badly: held to the amount of over-masking the rules
+already cause, it catches none of the floor's 12 leaks.
+#if e6-outcome == "meets" [
+  The factorized model meets the target we fixed before training, at most 0.26 MB and at least 84% on node
+  pairs: #tbd[file bytes, node-pair accuracy, leaks of 179].
+] else if e6-outcome == "misses" [
+  The factorized model misses the target we fixed before training, at most 0.26 MB and at least 84% on node
+  pairs: #tbd[file bytes, node-pair accuracy, leaks of 179]. The identity, the benchmark and the measurements
+  above do not depend on it.
+] else [
+  #tbd[the factorized model against the target fixed before training: at most 0.26 MB and at least 84% on
+  node pairs]
+]
+
+= Limits, and where to check
+
+The sets are small and one person labelled them. Every private value is made up. Everything ran on the Oniro
+emulator and nothing on a physical phone. One agent, ours, was run against the layer, compiled into the same
+app. The restore policy was measured inside a bounded search and not against a language model that was given
+injected text. The report (`paper.pdf`) has the method, the tables and the full list of limits.
+`paper/NUMBERS.md` gives the file or command behind every number, and `python3 paper/repro/check.py`
+re-measures the rows a clone can re-measure.

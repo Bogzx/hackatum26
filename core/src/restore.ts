@@ -40,9 +40,23 @@ const OWNER_PER_APP: ValueType[] = ['IBAN', 'CARD', 'DETAIL'];
 // The task's origin kind for a value the owner wrote into the task text (masker's maskTask).
 const TASK_ORIGIN: string = 'task';
 
-// Per value, the apps the owner allowed it into, for one task.
+// Per value, the apps the owner allowed it into, and the apps the owner said no to, for one task.
 export class Destinations {
   private allowed: Map<string, string[]> = new Map<string, string[]>();
+  private denied: Map<string, string[]> = new Map<string, string[]>();
+
+  denies(handle: string, app: string): boolean {
+    const apps = this.denied.get(handle);
+    return apps !== undefined && apps.indexOf(app) >= 0;
+  }
+
+  deny(handle: string, app: string): void {
+    const apps = this.denied.get(handle) ?? [];
+    if (apps.indexOf(app) < 0) {
+      apps.push(app);
+    }
+    this.denied.set(handle, apps);
+  }
 
   allows(handle: string, app: string): boolean {
     const apps = this.allowed.get(handle);
@@ -111,10 +125,22 @@ export async function restoreType(
   }
   let note = '';
   if (asked.length > 0) {
+    // The owner's details go into an app together: the first question for one names them all, and its answer holds
+    // for every one of them in this app for the task.
+    if (asked.some((e: VaultEntry) => e.type === 'DETAIL')) {
+      for (const h of vault.handles()) {
+        const other = vault.lookup(h);
+        if (other.kind === 'ok' && other.entry.type === 'DETAIL' && asked.indexOf(other.entry) < 0 &&
+          !destinations.allows(h, screen.app) && !destinations.denies(h, screen.app)) {
+          asked.push(other.entry);
+        }
+      }
+    }
     const request: ApprovalRequest = {
       reason: requestReason(reasons),
       handle: asked.map((e: VaultEntry) => e.handle).join(' '),
       values: countByType(asked),
+      labels: asked.filter((e: VaultEntry) => e.type === 'DETAIL').map((e: VaultEntry) => e.label),
       value: out,
       fieldKind: field,
       app: screen.app,
@@ -122,6 +148,11 @@ export async function restoreType(
     };
     const approval = await user.approve(request);
     if (approval.kind === 'denied') {
+      for (const e of asked) {
+        if (e.type === 'DETAIL') {
+          destinations.deny(e.handle, screen.app);
+        }
+      }
       return refuseAndShow(user, vault, asked[0], field, screen.app, 'denied');
     }
     note = 'approved: the user approved typing ' + request.handle + ' into ' + article(field) + ' field';
@@ -187,6 +218,9 @@ function verdictFor(entry: VaultEntry, field: FieldKind, fieldTexts: string[], a
 }
 
 function perApp(entry: VaultEntry, app: string, destinations: Destinations, reason: ApprovalReason): Judged {
+  if (destinations.denies(entry.handle, app)) {
+    return refuse('denied');
+  }
   return destinations.allows(entry.handle, app) ? judged('allow', reason, 'wrong_field') : judged('ask', reason, 'wrong_field');
 }
 

@@ -1,12 +1,15 @@
 # Architecture
 
-House Rules is a phone agent for Oniro (OpenHarmony) in which one component holds screen access: an accessibility
-extension on the phone. The planner runs in the cloud. It sees each app only as a masked screen, where private text
-is replaced by placeholders, and the phone types real values back only into fields where that kind of value
-belongs. This file covers the code layout, the ports and their adapters, one step of the loop, the wire format, the
-sink policy and the Oniro APIs the phone side uses. It describes `main` as of 2026-11-28.
+House Rules is an on-device protection layer for Oniro (OpenHarmony) between your apps and an AI agent. The layer
+alone holds screen access. An agent sees each app only as a masked screen, where private text is replaced by
+placeholders, and the layer types real values back only into fields where that kind of value belongs. Agent Assistant,
+the demo client, is the task screen plus a cloud planner. Today the layer, the task loop and the demo client's screens
+ship in one app (`org.blindfold.agent`), and there is no interface yet for a third-party agent.
 
-Related: the model, the prompt and what leaves the phone are in [AI-INTEGRATION.md](AI-INTEGRATION.md); the
+This file covers the code layout, the ports and their adapters, one step of the loop, the wire format, the sink policy
+and the platform APIs the phone side uses. It describes `main` as of 2026-11-28.
+
+Related: the models, the prompt and what leaves the phone are in [AI-INTEGRATION.md](AI-INTEGRATION.md); the
 platform facts we measured on the emulator are in [research/EMULATOR-FINDINGS.md](research/EMULATOR-FINDINGS.md);
 known limits are in [KNOWN.md](KNOWN.md).
 
@@ -15,24 +18,28 @@ known limits are in [KNOWN.md](KNOWN.md).
 +-----------------------------------------------------------------+    +-----------------------------------+
 | org.blindfold.agent                                             |    | gateway/  Node 24, port 8110      |
 |                                                                 |    |                                   |
-|  Agent UI (EntryAbility, pages/Index)                           |    |  POST /api/plan                   |
+|  Demo client screens (EntryAbility, pages/Index)                |    |  POST /api/plan                   |
 |     | AgentCommand (common event TO_EXT)                        |    |    checkPlanRequest               |
 |     v                         ^ AgentEvent (common event TO_UI) |    |    Recorder: each body as received|
 |  AgentAccessibility (AccessibilityExtensionAbility)             |    |    ReplyCache, CostLedger ($2 cap)|
 |    AgentHost -> core runTask()                                  |    |    LlmClient -----------------------> DeepSeek
-|      ScreenReader    A11yScreenReader     \                     |    |    validateAction (core), 1 repair|
-|      ActionPerformer A11yActionPerformer   > accessibility tree,|    |                                   |
-|      AppCatalog      LauncherAppCatalog   /  gestures, setText  |    |  GET /             panel          |
-|      Planner         HttpPlanner  ---- masked PlanRequest ---------->|  GET /api/sessions recordings     |
-|                                   <--- one JSON action --------------|  GET /api/search   find a value   |
-|      UserChannel     BusUserChannel (approvals, refusals, log)  |    +-----------------------------------+
-|      Vault: handle -> real value, in memory, one task           |
-+-----------------------------------------------------------------+
-| Other apps: fixtures/chat, fixtures/bank, stock Settings, ...   |
+|   the layer:                                                    |    |    validateAction (core), 1 repair|
+|      ScreenReader, ActionPerformer, AppCatalog (the tree)       |    |                                   |
+|      ImageText, PiiDetector (MindSpore Lite), OwnerSecrets      |    |  GET /             panel          |
+|      masker, Vault, validator, sink policy, restore             |    |  GET /api/sessions recordings     |
+|      UserChannel (questions, refusals, log)                     |    |  GET /api/search   find a value   |
+|      Planner (HttpPlanner) ------- masked PlanRequest --------------->|                                   |
+|                                   <--- one JSON action --------------|                                   |
++-----------------------------------------------------------------+    +-----------------------------------+
+| Other apps: fixtures (chat, bank, shop, check-in), stock apps   |
 +-----------------------------------------------------------------+
 | org.blindfold.helper (system_basic): turns the extension on     |
 +-----------------------------------------------------------------+
 ```
+
+On a Huawei Mate there is no accessibility extension for third-party apps. The same `runTask` then runs in the app's
+test package (the UiTest runner, started with `aa test` by `scripts/phone-runner.sh`), with UiTest adapters for
+reading, acting and opening apps.
 
 ## Layout
 
@@ -40,9 +47,10 @@ known limits are in [KNOWN.md](KNOWN.md).
 |---|---|---|
 | `core/` | Domain and use cases: wire format, ports, validator, masker and its rules, vault, field classifier, sink policy, restore, the `runTask` loop, fakes | Plain TypeScript in the subset ArkTS accepts. Tested on the host with vitest; compiled into the phone app as a HAR |
 | `gateway/` | The cloud side: planner use case, prompt, LLM adapter, reply cache, cost ledger, recorder, HTTP server, panel | Node 24 |
-| `device/` | Agent app `org.blindfold.agent`: UI, accessibility extension, the device adapters for core's ports | ArkTS, hvigor |
+| `device/` | The phone app `org.blindfold.agent`: accessibility extension, device adapters for core's ports, on-device vision, PII runtime and encrypted store, the demo client's UI, and the UiTest runner (`entry/src/ohosTest`) | ArkTS, hvigor |
 | `device/helper/` | `org.blindfold.helper`, signed `system_basic`, enables the extension | ArkTS |
-| `fixtures/chat`, `fixtures/bank` | Demo apps with synthetic data | ArkTS |
+| `fixtures/chat`, `bank`, `shop`, `checkin` | Demo apps with synthetic data | ArkTS |
+| `eval/`, `ml/` | Masking and live evaluation; training and baselines for a PII model | TypeScript, Python |
 
 Dependencies point inward. `core/` imports no platform code. The gateway imports core's wire types and validator by
 relative path (`../../core/src/wire`, `../../core/src/validate`). The phone gets core through
@@ -69,6 +77,9 @@ Every external system is an interface. Each runtime picks its adapters in one pl
 | `Planner.plan(PlanRequest)` | The cloud planner | `HttpPlanner` in `device/.../agent/HttpPlanner.ets` | `FakePlanner` (scripted turns) in `core/src/fakes/others.ts` |
 | `UserChannel` | Questions, approvals, refusals, progress, cancel | `BusUserChannel` in `device/.../agent/BusUserChannel.ets` | `FakeUserChannel` in `core/src/fakes/others.ts` |
 | `Clock` | `nowMs()`, `sleep(ms)` | `SystemClock` in `device/.../agent/SystemClock.ets` | `FakeClock` in `core/src/fakes/others.ts` |
+| `PiiDetector.detect(candidates)` | Judge words the rules would let through; can only add masking | `MsLitePiiDetector` in `device/.../ml/MsLitePiiDetector.ets` (`unavailable` without a model file) | `FakePiiDetector` in `core/src/fakes/detectors.ts` |
+| `ImageText.read(node)` | The text shown inside a large picture | `OcrImageText` in `device/.../vision/OcrImageText.ets` | `FakeImageText` (same fakes file) |
+| `OwnerSecrets.load()` | The owner's saved details | `AssetOwnerSecrets` in `device/.../vault/AssetOwnerSecrets.ets` | `FakeOwnerSecrets` (same fakes file) |
 
 `device/...` stands for `device/entry/src/main/ets`. The gateway's host e2e test has a second `Planner` adapter for
 Node (`gateway/test/e2e/httpPlanner.ts`). It POSTs to a real gateway server on port 0, so the host tests cross the
@@ -103,8 +114,9 @@ run it directly on the golden scripts (`gateway/test/e2e/golden-<n>.jsonl`). A f
 
 | Runtime | File | What it picks |
 |---|---|---|
-| Agent (inside the extension) | `device/entry/src/main/ets/agent/composition.ets`, `compose()` | The six device adapters above. One `ScreenCache` is shared by the reader (which writes it) and the performer (which reads it). The gateway URL comes from the start command, default `http://10.0.2.2:8110` |
-| Agent UI | `device/entry/src/main/ets/entryability/EntryAbility.ets`, `onCreate` | `BusAgentControl`, `HttpGatewayProbe`. `AgentSession` also creates an `HttpGatewayProbe` as its default until `connect` replaces it, so this runtime picks that adapter in two places |
+| Extension | `device/entry/src/main/ets/agent/composition.ets`, `compose()` | The device adapters above. One `ScreenCache` is shared by the reader (which writes it) and the performer (which reads it). One PII detector and one image reader per process. `AgentHost` wraps the planner in `HiddenTally`, which counts what the model and the picture reader hid. The gateway URL comes from the start command, default `http://10.0.2.2:8110` |
+| UiTest runner (Mate) | `device/entry/src/ohosTest/ets/runner/UiTestDevice.ets` | The same `compose()` with a `UiTestScreenReader` (a layout dump on the emulator, per-type lookups on the Mate), `UiTestActionPerformer` and `UiTestAppCatalog`. The app list comes from the laptop (`scripts/runner-apps.mjs`) |
+| Demo client UI | `device/entry/src/main/ets/entryability/EntryAbility.ets`, `onCreate` | `BusAgentControl`, `HttpGatewayProbe`. `AgentSession` also creates an `HttpGatewayProbe` as its default until `connect` replaces it, so this runtime picks that adapter in two places |
 | Gateway | `gateway/src/composition.ts`, `compose(settings)` | `PLANNER=deepseek` with a key: `DeepSeekClient`. `PLANNER=fake` (the default): `FakeLlm`, which answers `fail` with "no model configured". `PLANNER=script`: `FileScript` from `SCRIPT_FILE`. Always `JsonlRecorder`, `FileCostLedger`, `FileReplyCache` under `DATA_DIR` |
 
 Settings are read once in `gateway/src/settings.ts` (from the environment and the repo-root `.env`) and passed in.
@@ -115,7 +127,7 @@ Nothing reads config at import time.
 `runTask(deps, options)` in `core/src/agent.ts` is the only use case on the phone. It knows the accessibility tree
 and the action set, and nothing about any particular app. Before the first step it calls `apps.list()` once. If the
 list fails, the task ends `failed` with cause `apps_unavailable`, before any planner call. With Blindfold on, it
-then masks the task text with `maskTask`. Each unknown word of the task gets its own handle, and a word on a later
+then loads the owner's saved details and masks the task text with `maskTask`. Each unknown word of the task gets its own handle, and a word on a later
 screen that matches it gets the same handle, so "Maria" in the task and "Maria Nowak" in the chat share one.
 
 Each step (`TaskRun.step`, then `TaskRun.act`):
@@ -124,36 +136,40 @@ Each step (`TaskRun.step`, then `TaskRun.act`):
    timeout) and refuses its own bundle's window. It stores the live elements in `ScreenCache` under a new
    generation. A failed read (timeout, no window, or another error, as while an app is still starting) is
    retried every 500 ms, up to 4 reads in all. Then the task ends `failed` / `observe_failed`.
-2. Mask with `maskScreen(raw, vault, words)` in `core/src/masker.ts` (Blindfold off: `unmaskedScreen`, which still
-   blanks password fields). The rules in `core/src/rules/` find typed spans first: email, URL, IBAN (mod-97 and
-   country length), card (Luhn), amount, date, phone, codes, digit runs. Each span becomes a handle from
-   `Vault.handleFor`, and the same value always gets the same handle. Every other word passes only if it is on the
-   bundled EN/DE/PL/UI common-word list, which is generated without first names and sensitive terms
-   (`core/data/README.md`). Runs of other words become one `<TEXT_n>`. The text of a password field becomes a
-   handle as a whole. Ids, roles, bounds, flags and parent links pass unchanged.
-3. Plan: the loop builds a `PlanRequest` and calls `planner.plan(request)`. `HttpPlanner` POSTs it to
+2. Read pictures: up to two `Image` nodes at least a fifth of the screen wide and tall go to `imageText.read`. Each
+   line read becomes a `Text` node under the image. An unreadable image adds nothing.
+3. Mask with `maskScreenWith` in `core/src/masker.ts` (Blindfold off: `unmaskedScreen`, which still blanks password
+   fields). The owner's saved values are matched first. The rules in `core/src/rules/` find typed spans: email, URL,
+   IBAN (mod-97 and country length), card (Luhn), amount, date, phone, codes, digit runs. Each span becomes a handle
+   from `Vault.handleFor`, and the same value always gets the same handle. Runs of capitalised words in prose are
+   masked as names, even when the words are common. Every other word passes only if it is on the bundled common-word
+   lists (EN, DE, PL, UI and platform words, generated without first names and sensitive terms,
+   `core/data/README.md`) or is the label of an installed app. Runs of other words become one `<TEXT_n>`. Words the
+   PII detector judges personal are masked as well; control labels are not sent to it. The text of a password field
+   becomes a handle as a whole. Ids, roles, bounds, flags and parent links pass unchanged.
+4. Plan: the loop builds a `PlanRequest` and calls `planner.plan(request)`. `HttpPlanner` POSTs it to
    `/api/plan`. On the gateway, `plan()` in `gateway/src/planner/plan.ts` runs `checkPlanRequest` and records the
-   body as received, then `planStep` builds the prompt (`planMessages`, `gateway/src/prompt/v3.ts`) and calls the
+   body as received, then `planStep` builds the prompt (`gateway/src/prompt/v8.ts`) and calls the
    model (`callModel`: cache lookup, `ledger.reserve`, `llm.complete`, `ledger.settle`, record the exchange). It
    then validates the reply with core's `validateAction`. If the reply is invalid, the model gets one repair turn
    (`repairMessages`); a second invalid reply returns `invalid_plan`. Planner errors (`spend_cap`, `llm_timeout`,
    gateway unreachable, ...) end the task as `planner_error`.
-4. Validate again on the phone: `validateAction(planned.action, scopeOf(request))` in `core/src/validate.ts`
+5. Validate again on the phone: `validateAction(planned.action, scopeOf(request))` in `core/src/validate.ts`
    checks the action against the masked screen the planner was given: exact fields per type, the target is a node id
    on that screen, every handle in `type` text is in the request's handle list, `open_app` names a listed app,
    `wait` is 0-3000 ms. An invalid action is recorded with its code (`unknown_target`, `unknown_handle`, ...); three
    in a row end the task `failed` / `invalid_actions`.
-5. Restore under the sink policy (only for `type`): `restoreType(action, raw, vault, user, destinations)` in
+6. Restore under the sink policy (only for `type`): `restoreType(action, raw, vault, user, destinations)` in
    `core/src/restore.ts` classifies the target field from the raw screen (`classifyField`), then walks the text:
    literal characters stay as typed, and each handle is looked up in the vault and judged by `verdictFor` (next
    section). On `ask` it calls `user.approve`; on `refuse` or a denial it calls `user.showRefusal` and the step is
    recorded `refused`. The result is a `SetTextAction` holding the literal text. This is the only place a real value
    joins an action.
-6. Act with `performer.perform(DeviceAction)`, or `apps.open(app)` for `open_app`. `A11yActionPerformer` finds the
+7. Act with `performer.perform(DeviceAction)`, or `apps.open(app)` for `open_app`. `A11yActionPerformer` finds the
    target again in the live tree by its `componentId` and checks that the same app is in front and that no newer
    observation replaced the screen. Otherwise it returns `not_found` and touches nothing. `done`, `fail`, `wait` and
    `ask_user` never reach the performer.
-7. Record: a `StepRecord {step, action, outcome, note}` goes into the history that the next `PlanRequest`
+8. Record: a `StepRecord {step, action, outcome, note}` goes into the history that the next `PlanRequest`
    carries. The note is the planner's own thought (up to 500 characters, written from masked input), a validation or
    refusal code with a message that names only handles and kinds, or the user's answer masked with `maskText`.
    `user.progress` gets the same record for the phone's step log, plus display fields that no `PlanRequest`
@@ -172,7 +188,7 @@ gateway imports the same file.
 - `PlanRequest`: `protocol`, `sessionId`, `step`, `task`, `blindfold` (`on`/`off`), `screen` (`app` bundle name and
   `WireNode`s with `id`, `role`, `text`, `hint`, `bounds`, `flags`, `parent`; `bounds` is `[]` when the phone could
   not read the position), `apps` (bundle name and launcher label), `history` (`StepRecord`s), `handles`
-  (`handle`, `type`, `originApp`).
+  (`handle`, `type`, `originApp`, `source`, and the masked `label` of a saved detail).
 - `Action`: `tap`, `long_press`, `type` (target plus text mixing literal words and handles), `scroll`, `back`,
   `home`, `open_app`, `wait`, `ask_user`, `done`, `fail`.
 - `PlanResponse`: `{kind: 'action', action, thought, usage}` or `{kind: 'error', code, message}`, where `code` is
@@ -191,76 +207,89 @@ system does not stop it (a `RawNode` has the same shape as a `WireNode`); the ca
 | `ProgressEvent.appLabel`, `targetLabel` | `core/src/ports.ts` | The phone's step log |
 | Display copies with real values: `TaskDone.displaySummary`, `TaskFailed.displayReason`, `RefusalNotice.displayReason`, `ProgressEvent.displayNote`, `ProgressEvent.displayText` | `core/src/result.ts`, `core/src/ports.ts`; built by `displayText` in `core/src/restore.ts` | The phone's result card, step log and refusals. `summary`, `reason` and the history notes keep the handles |
 | Password field text | | Masked as one `<TEXT_n>` handle (on) or blanked (off) |
+| Screen captures and the owner's saved details | `device/.../vision`, `device/.../vault` | The phone: pictures are read there, details are stored in Asset Store |
 
 The gateway accepts a body only if it is UTF-8, at most 256 KB, and has exactly the `PlanRequest` fields. It also
 checks protocol 1, a session id matching `[A-Za-z0-9][A-Za-z0-9_-]{0,63}`, unique node ids, parents that exist and
 handles shaped `<TYPE_n>` (`gateway/src/planner/request.ts`). Rejected bodies are recorded under `_rejected`.
 
-The UI and the extension exchange a second set of messages, `core/src/control.ts`: `AgentCommand` (start, cancel,
+The demo client's UI and the extension exchange a second set of messages, `core/src/control.ts`: `AgentCommand` (start, cancel,
 answer, approve) and `AgentEvent` (progress, ask, approval, refusal, finished). These carry real values (the approval
 shows the value it asks about) and never leave the bundle; see the bus below.
 
 ## Sink policy
 
 The table is `sinkVerdict(type, field)` in `core/src/sink.ts`. Rows are the field kind from `classifyField`;
-columns are the value type of the handle.
+columns are the value type of the handle. `NAME` and `ADDRESS` are free text tagged by the field or label it was seen
+in.
 
-| Field kind | IBAN | CARD | EMAIL | PHONE | URL | DATE | AMOUNT | NUM | TEXT |
-|---|---|---|---|---|---|---|---|---|---|
-| `iban` | allow | refuse | refuse | refuse | refuse | refuse | refuse | refuse | refuse |
-| `name` | refuse | refuse | refuse | refuse | refuse | refuse | refuse | refuse | allow |
-| `amount` | refuse | refuse | refuse | refuse | refuse | refuse | allow | allow | refuse |
-| `email` | refuse | refuse | allow | refuse | refuse | refuse | refuse | refuse | refuse |
-| `phone` | refuse | refuse | refuse | allow | refuse | refuse | refuse | refuse | refuse |
-| `date` | refuse | refuse | refuse | refuse | refuse | allow | refuse | refuse | refuse |
-| `message`, `search`, `password`, `unknown` | ask | ask | ask | ask | ask | ask | ask | ask | ask |
+| Field kind | Takes without asking (`allow`) | Every other type |
+|---|---|---|
+| `iban` | IBAN | refuse |
+| `name` | TEXT, NAME | refuse |
+| `address` | TEXT, ADDRESS, NUM | refuse |
+| `amount` | AMOUNT, NUM | refuse |
+| `email` | EMAIL | refuse |
+| `phone` | PHONE | refuse |
+| `date` | DATE | refuse |
+| `message`, `search`, `password`, `unknown` | nothing | ask |
 
-- `allow` types the value without asking. `refuse` shows no dialog: the step is recorded `refused` with code
-  `wrong_field` and the phone shows the refusal. `ask` shows the real value and the field's label on the phone and
-  waits for the owner. A denial, a cancel or no answer within 120 s (`BusUserChannel`) counts as `denied`, which
-  is refused the same way.
-- No field kind takes CARD or URL on its own, so a card number or a link always needs the owner.
-- `verdictFor` in `core/src/restore.ts` can turn an `allow` into `ask`, never the other way round, in two cases:
-  - A value read from a password field (`originFieldKind === 'password'`) is never typed
-    anywhere without the owner.
-  - `Destinations` records, per handle, the first app the value was typed into without
-    asking. Typing it into a different app asks. Approved typing does not move the binding, and a refused `type`
-    binds nothing.
+A saved detail of the owner (`DETAIL`, for example a document number) follows `detailVerdict` instead: it goes in only
+into a text-taking field whose hint or visible label is the detail's label, and is refused otherwise.
+
+`sinkVerdict` returns `allow`, `ask` or `refuse`, and `verdictFor` in `core/src/restore.ts` turns that into what the
+phone does:
+
+- `allow` types the value. `refuse` shows no dialog: the step is recorded `refused` with code `wrong_field` and the
+  phone shows the refusal.
+- `ask` from the table (a message, search, password or unknown field) is refused too, except for a value the owner wrote
+  into the task text, or a password-field value going into a password field.
+- An IBAN read from a picture whose checksum fails is refused (`misread`).
+- The only question for the owner is per app: a password-field value, an IBAN, a card number or a saved detail asks
+  before it goes into an app the owner has not allowed it into yet (`first_app`, `secret_origin`). The phone shows the
+  real value and the field's label and waits. A yes lets that value into that app for the rest of the task
+  (`Destinations`). A denial, a cancel or no answer within 120 s (`BusUserChannel`) counts as `denied`, which is
+  refused the same way, and binds nothing.
+- No typed field takes CARD or URL, so a card number or a link goes in only through a field no kind vouches for, and
+  only when the owner wrote it into the task.
 - A handle the vault does not know is refused (`unknown_handle`), and so is a target that is not on the raw screen
   (`unknown_target`). Literal text from the planner is typed as written.
 - The refusal note in the history names handles, value types and field kinds, never a value.
 
 `classifyField` (`core/src/fieldkind.ts`) decides the field kind from what the field is before what it says it
-holds. In order: the `password` flag, then a `Search` role (a search box stays one whatever its placeholder says),
-then keywords in the field's own hint (EN/DE/PL), then the nearest label above or to the left within 120 px (a
-button or other clickable node there does not count as a label), then `textarea`/`richeditor` as `message`, else
-`unknown`.
+holds. In order: the `password` flag; a `Search` role; a `textarea` or `richeditor` role as `message` (a search box
+or message editor stays one whatever its placeholder says); keywords in the field's own hint (EN/DE/PL); the
+nearest label above or to the left within 120 px (a button or other clickable node there does not count as a label);
+else `unknown`.
 
 In golden path 3 the injected message asks for the IBAN in the bank's search box and in the chat composer. Both are
 `ask` fields, so the phone asks, and the step is refused when the owner says no
 (`core/test/e2e.test.ts`, "golden path 3").
 
-## Oniro / OpenHarmony APIs on the phone
+## Platform APIs on the phone
 
 | Need | API | Code | Notes |
 |---|---|---|---|
-| Screen access to other apps | `AccessibilityExtensionAbility`, `type: "accessibility"`, capabilities `retrieve` and `gesture` | `device/.../agentext/AgentAccessibility.ets`, `device/entry/src/main/module.json5`, `resources/base/profile/accessibility_config.json` | `onConnect` creates the `AgentHost` that runs `runTask`. The agent app requests only `ohos.permission.INTERNET` and is signed APL `normal` |
+| Screen access to other apps | `AccessibilityExtensionAbility`, `type: "accessibility"`, capabilities `retrieve` and `gesture` | `device/.../agentext/AgentAccessibility.ets`, `device/entry/src/main/module.json5`, `resources/base/profile/accessibility_config.json` | `onConnect` creates the `AgentHost` that runs `runTask`. The app requests `ohos.permission.INTERNET` and `ohos.permission.CUSTOM_SCREEN_CAPTURE` and is signed APL `normal` |
 | Read a window | `AccessibilityExtensionContext.getWindowRootElement()`, `AccessibilityElement.attributeValue(...)` for `bundleName`, `componentType`, `text`, `accessibilityText`, `hintText`, `isVisible`, the flags, `componentId`, the rect, and `children` | `A11yScreenReader.ets`, `A11yRead.ets` | The root read is retried up to 5 x 300 ms because a window that is still starting refuses the connection (`9300000`) |
 | Tap, long press, scroll | `injectGestureSync(GesturePath)` at the node centre: 80 ms tap, 1200 ms long press, 400 ms swipe | `A11yRead.ets` `tapGesture`, `swipeGesture` | Some clickable components ignore `performAction('click')` (launcher icons, the Settings dark-mode tiles); the click is only the fallback for a node without bounds |
 | Type | `performAction('focus')`, then `performAction('setText', {setText})` | `A11yActionPerformer.setText` | `setText` does nothing until the field has focus |
 | Back, home | `performAction('back' / 'home')` on the window root | `A11yRead.ets` `globalAction` | |
 | Soft keyboard | `inputMethod.getCurrentInputMethod()` and `getWindows()` to see whether the keyboard window is up, then Back to close it before touching | `A11yRead.ets` `hideKeyboard` | Otherwise the keyboard takes the next touch |
 | List and open apps | The launcher's accessibility tree: cells keyed `SwiperPage_GridItem_[<bundle>___...]` (`inspectorKey`) with the label in a Text; open = go home, tap the cell, check that `bundleName` of the front window is that app | `LauncherAppCatalog.ets` | A normal app gets `202`/`201` from the bundle and ability APIs that list or start other apps (EMULATOR-FINDINGS 3.5) |
-| Show a question or approval | The same launcher path: `LauncherAppCatalog.launch` brings the agent's own screen to the front while it waits for the owner, then reopens the app that was in front, so the next observe reads that app | `device/.../agent/Foreground.ets` | The planner's `open_app` goes through `open`, which refuses the agent's own bundle |
+| Show a question or approval | The same launcher path: `LauncherAppCatalog.launch` brings the app's own screen to the front while it waits for the owner, then reopens the app that was in front, so the next observe reads that app | `device/.../agent/Foreground.ets` | The planner's `open_app` goes through `open`, which refuses the app's own bundle |
 | UI to extension messages | `commonEventManager.publish` with `bundleName: org.blindfold.agent`, `createSubscriber` with `publisherBundleName: org.blindfold.agent`; events `org.blindfold.agent.event.TO_EXT` and `TO_UI` carrying `control.ts` JSON | `device/.../bus/Bus.ets`, `BusUserChannel.ets`, `ui/control/BusAgentControl.ets` | Both directions are limited to our own bundle |
 | Call the gateway | `@kit.NetworkKit` `http.createHttp().request(POST)`, connect timeout 5 s, read timeout 60 s | `HttpPlanner.ets` | The emulator reaches the host's `127.0.0.1` at `10.0.2.2` |
 | Turn the extension on | `requireNapi('accessibility.config')`: `enableAbility`, `disableAbility`, `on('enabledAccessibilityExtensionListChange')`; `accessibility.getAccessibilityExtensionListSync` | `device/helper/entry/src/main/ets/enable/` | System API: needs a `system_basic` app with `WRITE_ACCESSIBILITY_CONFIG` and `READ_ACCESSIBILITY_CONFIG` (`oniro-app sign --apl system_basic --acls ...`). The helper enables only `org.blindfold.agent`, and turns it off first when it is already on, because after a reinstall the system can keep it connected with no capabilities (`9300003`) |
+| Read a picture | `@ohos.screenshot` capture, cropped to the node's visible part; MindSpore Lite for text detection and recognition | `device/.../vision/` | Needs `CUSTOM_SCREEN_CAPTURE`. The capture stays in memory on the phone |
+| Keep the owner's details | Asset Store (`@kit.AssetStoreKit`), never synced | `device/.../vault/AssetOwnerSecrets.ets` | |
+| Read and act on the Mate | UiTest `Driver` from the test package, apps started with `aa start` | `device/entry/src/ohosTest/ets/runner`, `.../uitest` | Limits in [KNOWN.md](KNOWN.md#on-a-huawei-phone) |
 | Start a task without the UI | `aa start -b org.blindfold.agent -a EntryAbility --ps task "<task>" [--ps blindfold off] [--ps gateway <url>]` | `commandFromWant` in `WantCommand.ets` | Used by `scripts/e2e-emulator.sh`. Refused unless the system's caller uid is root (0) or the shell (2000), so other apps cannot start tasks or send debug commands |
 
 The accessibility element APIs used here are deprecated since API 12; the build prints warnings, no errors. The
-emulator forgets the enabled extension when it restarts, and reinstalling the agent app disables it, so
-`scripts/install-demo.sh` runs the helper again. All of this was measured on the Oniro emulator
-(`OpenHarmony-7.0.0.39`, API 26), not on a physical device.
+emulator forgets the enabled extension when it restarts, and reinstalling the app disables it, so
+`scripts/install-demo.sh` runs the helper again. The accessibility notes above were measured on the Oniro emulator
+(`OpenHarmony-7.0.0.39`, API 26). A retail Huawei phone refuses the extension; the Mate uses the UiTest runner.
 
 ## Where the claims are tested
 
@@ -268,10 +297,12 @@ emulator forgets the enabled extension when it restarts, and reinstalling the ag
 |---|---|
 | Core is platform-free, app-agnostic, ArkTS-compatible | `core/test/architecture.test.ts` |
 | Golden paths 1-4 through `runTask` with fakes; with Blindfold on, no real value in any serialized `PlanRequest` | `core/test/e2e.test.ts` |
-| Golden paths 1-3 through the real gateway HTTP server, with the canary check on the bytes recorded on disk | `gateway/test/e2e/golden.test.ts` |
+| Golden paths 1-3 and 5-7 through the real gateway HTTP server, with leak checks on the bytes recorded on disk | `gateway/test/e2e/golden*.test.ts` |
+| Golden paths 1 and 7 on the flat screens of the Mate's reader | `gateway/test/e2e/golden-flat.test.ts` |
+| Owner details, picture text, PII detector verdicts | `core/test/owner.test.ts`, `image-text.test.ts`, `detector.test.ts` |
 | Sink policy, password origin, bound destination, field classification on real fixture trees | `core/test/sink.test.ts` |
 | Validator codes | `core/test/validate.test.ts` |
 | Masker on real accessibility dumps, leak hunts | `core/test/masker.test.ts`, `core/test/masker-leaks.test.ts` |
 | Golden paths on the emulator | `scripts/e2e-emulator.sh` |
 
-`make ci` runs the core and gateway suites; the emulator run needs an emulator and is not part of CI.
+`make ci` runs the core, gateway and eval suites and the checks of the emulator test driver; the emulator run needs an emulator and is not part of CI.

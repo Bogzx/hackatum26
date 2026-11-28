@@ -15,6 +15,9 @@ import { Dump, loadDump, LoadedScreen } from './support/dump';
 import { fromUitest, loadLookup } from './support/lookup';
 import { act, BANK, byHint, byText, CHAT, clickableAncestor, invoiceHandles, PORTAL, world } from './support/world';
 import { PlanRequest } from '../src/wire';
+import { FakeOwnerSecrets } from '../src/fakes/detectors';
+import { OwnerSecret } from '../src/result';
+import { CHECKIN, checkinWorld } from './support/checkin';
 
 const form = loadDump(bankForm as Dump);
 const home = loadDump(bankHome as Dump);
@@ -291,6 +294,26 @@ describe('one approval releases only the values it names', () => {
   });
 });
 
+describe('a yes releases the values its question named, in that app, and no other', () => {
+  it('two IBANs typed at once ask once naming both; typed again they go on; a third IBAN asks again', async () => {
+    const vault = new Vault();
+    const iban = (value: string): string => (maskTask('pay ' + value, vault, defaultWords()).match(/<IBAN_\d+>/) ?? [''])[0];
+    const [a, b, c] = ['DE89 3704 0044 0532 0130 00', 'GB29 NWBK 6016 1331 9268 19', 'PL61 1090 1014 0000 0712 1981 2874'].map(iban);
+    expect(new Set([a, b, c]).size === 3 && a !== '' && b !== '' && c !== '').toBe(true);
+    const user = new FakeUserChannel(true, -1);
+    const destinations = new Destinations();
+    const both = { type: 'type' as const, target: id(chat, 'composer_input'), text: a + ' ' + b };
+    expect((await restoreType(both, chat.screen, vault, user, destinations)).kind).toBe('ok');
+    expect((await restoreType(both, chat.screen, vault, user, destinations)).kind).toBe('ok');
+    const third = { type: 'type' as const, target: id(chat, 'composer_input'), text: a + ' ' + c };
+    expect((await restoreType(third, chat.screen, vault, user, destinations)).kind).toBe('ok');
+    expect(user.approvals.map((x) => [x.handle, x.values])).toEqual([
+      [a + ' ' + b, [{ type: 'IBAN', count: 2 }]],
+      [c, [{ type: 'IBAN', count: 1 }]],
+    ]);
+  });
+});
+
 describe('the approval on the phone names the field the value would go into', () => {
   it('an IBAN for the bank\'s IBAN field asks about "IBAN"', async () => {
     const user = new FakeUserChannel(false, -1);
@@ -358,13 +381,21 @@ describe('an owner detail goes on its own only into a field of its kind that its
       ['Name', 'Recipient name'],
       ['Date', 'Date of birth'],
       ['Reference', 'Search reference'],
-      ['Document number', 'Your document number'],
+      ['Home address', 'Address'],
+      ['Phone number', 'Number'],
     ]) {
       expect([label, fieldText, detailVerdict(label, 'name', [fieldText, ''])]).toEqual([label, fieldText, 'refuse']);
     }
     expect(detailVerdict('Document number', 'name', ['Number', 'Document'])).toBe('refuse');
     expect(detailVerdict('Document number', 'name', ['', ''])).toBe('refuse');
     expect(detailVerdict('', 'name', ['Document number', ''])).toBe('refuse');
+  });
+
+  it('fits a field whose label is the detail label with words that say whose it is, or a note in brackets', () => {
+    expect(detailVerdict('Address', 'address', ['Street, number, post code and city', 'Home address'])).toBe('allow');
+    expect(detailVerdict('Given names', 'name', ['', 'Given names (as in passport)'])).toBe('allow');
+    expect(detailVerdict('Document number', 'unknown', ['Your document number', ''])).toBe('allow');
+    expect(detailVerdict('Name', 'name', ['Full name', ''])).toBe('allow');
   });
 
   it('refuses a search, message or password field even when its label is the detail label', () => {
@@ -376,5 +407,59 @@ describe('an owner detail goes on its own only into a field of its kind that its
   it('fits a field of no known kind whose label is the detail label ("Document number" on an ID form)', () => {
     expect(detailVerdict('Document number', 'unknown', ['Document number', ''])).toBe('allow');
     expect(detailVerdict('Document number', 'unknown', ['Number', ''])).toBe('refuse');
+  });
+});
+
+describe('the first question for an owner detail in an app names every owner detail, and its answer holds for all', () => {
+  const detail = (label: string, value: string): OwnerSecret => ({ kind: 'detail', label, value });
+  // A synthetic ID card as "Add from photo" saves it.
+  const ID_CARD = [
+    detail('Given names', 'Liana Maren'),
+    detail('Surname', 'Vossberg'),
+    detail('Date of birth', '12.03.1994'),
+    detail('Nationality', 'Demo Republic'),
+    detail('Document number', 'T22000129'),
+    detail('Address', 'Lindenweg 7, 10115 Berlin'),
+  ];
+  const FIELDS: [string, string][] = [
+    ['Given names', 'field_first'],
+    ['Surname', 'field_surname'],
+    ['Date of birth', 'field_birth'],
+    ['Nationality', 'field_nationality'],
+    ['Document number', 'field_document'],
+    ['Address', 'field_address'],
+  ];
+  const handleOf = (req: PlanRequest, label: string): string =>
+    req.handles.find((h) => h.type === 'DETAIL' && h.label === label)!.handle;
+  const script = () => [
+    () => act({ type: 'open_app', app: CHECKIN }),
+    (req: PlanRequest) => act({ type: 'tap', target: byText(req, 'Start check-in').id }),
+    ...FIELDS.map(([label, field]) => (req: PlanRequest) =>
+      act({ type: 'type', target: req.screen.nodes.find((n) => n.id === formId(field))!.id, text: handleOf(req, label) })),
+    () => act({ type: 'done', summary: 'filled' }),
+  ];
+  let formId: (field: string) => number = () => -1;
+  const fill = async (approve: boolean) => {
+    const w = checkinWorld(script(), { secrets: new FakeOwnerSecrets(ID_CARD), approve });
+    const form = w.screens.get('checkin-form')!.ids;
+    formId = (field) => form.get(field)!;
+    const r = await w.run('check me in at the hotel with my details');
+    return { w, r, typed: FIELDS.map(([, field]) => w.reader.typedValue('checkin-form', form.get(field)!)) };
+  };
+
+  it('one yes fills every field whose label fits, the home address too', async () => {
+    const { w, r, typed } = await fill(true);
+    expect(r.kind).toBe('done');
+    expect(typed).toEqual(ID_CARD.map((d) => d.value));
+    expect(w.user.approvals.map((a) => [a.reason, a.values, [...a.labels].sort()])).toEqual([
+      ['first_app', [{ type: 'DETAIL', count: 6 }], ID_CARD.map((d) => d.label!).sort()],
+    ]);
+  });
+
+  it('one no keeps every detail out of the app for the task, without asking again', async () => {
+    const { w, typed } = await fill(false);
+    expect(typed).toEqual(['', '', '', '', '', '']);
+    expect(w.user.approvals.length).toBe(1);
+    expect(w.user.refusals.length).toBe(6);
   });
 });

@@ -10,7 +10,7 @@ import { BusAgentControl } from '../../../main/ets/ui/control/BusAgentControl';
 import { AgentControl, AgentListener, GatewayListener, Unsubscribe } from '../../../main/ets/ui/control/AgentControl';
 import { FakeGatewayProbe } from '../../../main/ets/ui/control/FakeAgentControl';
 import { AgentSession } from '../../../main/ets/ui/session/AgentSession';
-import { approvalTitle, firstAppTitle, hiddenLine, intoField } from '../../../main/ets/ui/session/Describe';
+import { approvalTitle, firstAppQuestion, firstAppTitle, hiddenLine, intoField } from '../../../main/ets/ui/session/Describe';
 import { Strings } from '../../../main/ets/ui/strings';
 import { commonEventManager } from '@kit.BasicServicesKit';
 
@@ -182,6 +182,20 @@ export default function busAgentControlTest() {
       expect(session.result?.detail).assertEqual('The agent says: sent');
     });
 
+    // The product is called House Rules on the phone; the code and bundle names keep the old name.
+    it('names_house_rules_and_not_blindfold_on_the_screens_and_the_result_card', 0, () => {
+      const shown: string[] = [Strings.houseOn, Strings.houseOff, Strings.blindfold, Strings.runningOn,
+        Strings.runningOff, Strings.blindfoldOffBanner];
+      for (const text of shown) {
+        expect(text.indexOf('Blindfold')).assertEqual(-1);
+      }
+      const session = new AgentSession();
+      session.handle(event(REFUSAL));
+      session.handle(event(RECORD_REFUSED));
+      session.handle(event(DONE_SENT));
+      expect(session.result?.title).assertContain('House Rules');
+    });
+
     // The card must say who stopped the value: the owner's own Block is not Blindfold's rule.
     it('says_you_blocked_it_when_the_refusal_was_your_own_block', 0, () => {
       const session = new AgentSession();
@@ -218,6 +232,16 @@ export default function busAgentControlTest() {
       const title = firstAppTitle([{ type: 'IBAN', count: 2 }, { type: 'CARD', count: 1 }], 'Chat');
       expect(title).assertContain('2 IBANs');
       expect(title).assertContain('card number');
+    });
+
+    // The banner is the only question the owner sees over another app: without the labels a yes would let in owner
+    // details it never named.
+    it('names_every_owner_detail_a_banner_yes_lets_into_the_app', 0, () => {
+      const question = firstAppQuestion([{ type: 'DETAIL', count: 2 }], 'Check-in', ['Given names', 'Home address']);
+      expect(question).assertContain('Given names');
+      expect(question).assertContain('Home address');
+      expect(question).assertContain('Check-in');
+      expect(firstAppQuestion([{ type: 'IBAN', count: 1 }], 'Bank', []).indexOf('Details')).assertEqual(-1);
     });
 
     // Error codes and parser messages tell the owner nothing they can act on.

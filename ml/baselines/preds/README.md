@@ -14,11 +14,14 @@ the scorers read.
 | `devpairs-v2/` | ml-model's generated dev pairs (`/workspace/shared/devpairs-v2`), judge prompt variants | 4 | 2026-11-28 16:20-16:55 EET |
 | `realdev-raw/` | `eval/realdev` (234 nodes, 33 screens), as the runs wrote them | 24 | 2026-11-28 ~18:10 EET, RTX A5000 (gpu2) |
 | `realdev/` | the same with every span on a control-label node removed (below) | 24 | from `realdev-raw/` |
+| `devhard-raw/` | `eval/devhard` (PR #333 head 70e612c: 4680 nodes, 660 screens), as the runs wrote them | 18 | 2026-11-28 ~20:40 EET, RTX A5000 (17) + RTX 4090 (judge) |
+| `devhard/` | the same with control-label spans removed (`devhard/control-nodes.txt`, core 9c821a1, 3040 nodes) | 18 | from `devhard-raw/` |
 
 `tables/` holds the outputs the reports quote: `board-87.md`, `board-floor-free.md`, `board-93-free.md` (frozen),
 `pairs-score.md`, `dev-judge-score.md`, `realdev-score-88.txt`, `realdev-score-94.txt`, `realdev-table.md`,
 `realdev-word-auc.md`, `realdev-words.csv.gz` (one row per realdev word: kind, node id, offsets, a score per run;
-join with `eval/realdev/nodes.jsonl` for the words) and `frozen-thresholds.json`.
+join with `eval/realdev/nodes.jsonl` for the words), `frozen-thresholds.json`, `realdev-9c821a1-*` (the clock-time
+rule, RESULTS.md section 7) and `devhard-*` (section 8).
 
 ## Re-score
 

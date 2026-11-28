@@ -253,13 +253,13 @@ class Context:
 
     def snapshot(self, revision: str) -> Path:
         """Local read-only git objects; only code/fixtures, never frozen datasets or predictions."""
-        if revision not in ('f1b50e2', 'c5c711a', '53e311a', '3d751e5', 'e89b9a9', '8fe6140', '9c821a1'):
+        if revision not in ('f1b50e2', 'c5c711a', '53e311a', '3d751e5', 'e89b9a9', '8fe6140', '9c821a1', 'd67c242'):
             raise ValueError('unregistered source revision')
         def build():
             self.node_ready()
             try:
                 paths = ['core/src', 'core/package.json', 'eval/src/testset']
-                if revision == '9c821a1':
+                if revision in ('9c821a1', 'd67c242'):
                     paths += ['eval/src/exfil', 'core/test/support', 'core/test/fixtures']
                 archive = self.run(['git', 'archive', revision, *paths], self.root, binary=True)
             except RuntimeError as exc:
@@ -351,6 +351,16 @@ class Context:
         def measure():
             if self.e7_deadline is None:
                 self.e7_deadline = time.monotonic() + 120
+            if revision == 'd67c242':
+                # The one-ask measurement used that commit's own core, canaries and harness, unmodified.
+                snapshot = self.snapshot(revision)
+                out = self.workspace() / f'e7-{revision}'
+                self.run(['npm', 'run', '-s', 'exfil:worstcase', '--', '--out', str(out), '--label', revision,
+                          '--samples', '1024', '--seed', '20261128'], snapshot / 'eval',
+                         self.e7_deadline - time.monotonic())
+                results = json.loads((out / 'results.json').read_text())
+                return {'rows': results['rows'], 'metadata': results['metadata'],
+                        'properties': json.loads((out / 'properties.json').read_text())}
             # The cited harness predates the restore approval API change; keep it with its fixture helpers.
             snapshot = self.snapshot('9c821a1')
             # Restore the cited fixture's 27 canaries as well as the cited core; current fixtures have 23.
@@ -692,8 +702,10 @@ def e7_summary(ctx: Context, revision='e89b9a9', current_fixture=False):
             raise
         if current_fixture:
             raise Skip(f'{exc}; writer rerun summary is not committed') from exc
+        if revision == 'd67c242':
+            raise Skip(f'{exc}; no transcription fallback for d67c242') from exc
         text = ctx.read('eval/src/exfil/RESULTS-e7.md')
-        section = text.split('Current core, ' if revision == 'e89b9a9' else 'E4-era core, ')[1]
+        section = text.split('Historical core, ' if revision == 'e89b9a9' else 'E4-era core, ')[1]
         table = markdown_table(section, 'Restore policy')
         policies = {}
         for label, policy in [('Raw values', 'raw'), ('Resolve anywhere', 'resolve-anywhere'),
@@ -726,14 +738,15 @@ def e7_summary(ctx: Context, revision='e89b9a9', current_fixture=False):
             'inferredSink': props['policies']['sink-deny']['inferredViolations'],
             'inferredRaw': props['policies']['raw']['inferredViolations'],
             'intendedSink': props['policies']['sink-deny']['semanticViolations'],
-            'note': f'CPU npm run exfil:worstcase; core {revision}; ' + ('current' if current_fixture else 'cited historical') + ' private-value fixture'}
+            'note': f'CPU npm run exfil:worstcase; core {revision}; ' + ("that commit's" if revision == 'd67c242' else 'current' if current_fixture else 'cited historical') + ' private-value fixture'}
 
 
 def e7_row(ctx: Context, row: Row) -> Evidence:
     name = plain(row.number)
     old = name.startswith('Older rules')
     current_fixture = name.startswith('The same command')
-    r = e7_summary(ctx, '8fe6140' if old else 'e89b9a9', current_fixture)
+    one_ask = name.endswith('(at d67c242)')
+    r = e7_summary(ctx, '8fe6140' if old else 'd67c242' if one_ask else 'e89b9a9', current_fixture)
     deny, approve, raw = (r['policies'][k] for k in ('sink-deny', 'sink-approve', 'raw'))
     ratio = lambda p: f"{p['leaked']}/{p['total']}"
     if name.startswith('Scenarios;'):
@@ -744,6 +757,9 @@ def e7_row(ctx: Context, row: Row) -> Evidence:
         value = f"{raw['logical']}; {r['depth']}"
     elif name.startswith('Sink policy, owner denies'):
         value = ratio(deny)
+    elif name.startswith('Sink policy, owner approves') and one_ask:
+        value = (f"{ratio(approve)}; {approve['unprompted']} without prompt; {approve['unique']} IBANs; "
+                 f"{approve['leaked'] // max(approve['unique'], 1)} scenarios")
     elif name.startswith('Sink policy, owner approves'):
         value = f"{ratio(approve)}; {approve['unprompted']} without prompt; {r['perScenario']} in scenario"
     elif name.startswith('No policy'):
@@ -763,6 +779,10 @@ def e7_row(ctx: Context, row: Row) -> Evidence:
 
 def qualitative(ctx: Context, row: Row):
     raise Skip('qualitative table/scope statement, not a numeric measurement')
+
+
+def supplementary_probe(ctx: Context, row: Row):
+    raise Skip('supplementary probe recorded in RESULTS-e7.md; the checker does not rerun it')
 
 
 def e8_row(ctx: Context, row: Row) -> Evidence:
@@ -910,6 +930,7 @@ CHECKS = {
     'Older rules at 8fe6140, sink policy': e7_row,
     'Generated cases per policy; inferred-kind violations with / without the policy; intended-kind violations with the policy': e7_row,
     'What the bound excludes': qualitative,
+    'One approval, several values: supplementary probe': supplementary_probe,
     'The same command at main 9c821a1 on the rules of e89b9a9': e7_row,
     'Nodes read per screen, at most': nodes_cap,
     'Step limit; invalid actions in a row that end a task': step_limits,

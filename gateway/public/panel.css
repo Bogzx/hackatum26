@@ -158,36 +158,40 @@ section.req:first-child {
 .form {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
-  gap: 14px;
+  gap: 4px 14px;
 }
 .form h3 {
   grid-column: 1 / -1;
-  margin: 0;
+  margin: 0 0 6px;
   font-size: 22px;
   overflow-wrap: anywhere;
 }
 .field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  font-size: 15px;
+  gap: 2px;
+  margin: 4px 0;
+  font-size: 14px;
   color: var(--muted);
   min-width: 0;
 }
 .field .v {
   border: 1px solid var(--border);
   border-radius: var(--r-sm);
-  padding: 9px 11px;
+  padding: 4px 10px;
   background: var(--surface);
-  min-height: 40px;
+  min-height: 34px;
+  font-size: 16px;
   color: var(--text);
-  line-height: 1.9;
+  line-height: 1.6;
   overflow-wrap: anywhere;
 }
+/* One line per screen text, close together so a whole screen fits; the line height still fits a tag chip. */
 .para {
   grid-column: 1 / -1;
   margin: 0;
-  line-height: 1.9;
+  font-size: 16px;
+  line-height: 1.6;
   overflow-wrap: anywhere;
 }
 .blank {

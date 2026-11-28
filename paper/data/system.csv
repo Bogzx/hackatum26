@@ -1,0 +1,15 @@
+key,text
+layer,House Rules (the only component that reads or acts on the screen)
+screen,Phone screen\nreal values
+floor,Floor: typed rules\n+ default-deny list
+model,Model: may only\nadd masking
+masked,Masked screen\n+ placeholder list\n<IBAN_1>  <TEXT_4>
+cloud,Cloud planner\n(any agent):\nplaceholders only
+action,Action:\ntype <IBAN_1>\ninto field 3
+sink,Sink policy:\nfield kind must\nmatch value kind
+vault,Vault: real values\n(memory; one task)
+field,Field gets the\nreal value
+refused,Else: refused\nand owner told
+l_masked,masked
+l_type,real value
+note,"Synthetic example. In this build the agent and the layer share one app; the boundary shown is the data path, not a process boundary."

@@ -1,0 +1,16 @@
+# Command: python3 paper/data/make_frontier1.py
+# Source: 3d25ed3:ml/baselines/RESULTS.md section 2; frozen scoring at 0f7f713
+# Sizes: rounded file/directory measurements only; blank = unverified file size.
+# E6 is a design target from paper/NUMBERS.md, not a measured detector.
+system,kind,size_mb,accuracy,low,high,size_basis
+newmean-nano-screen,measured_accuracy,2.6,84.2,81.3,87.3,"file bytes, rounded MB"
+newmean-large-screen,measured_accuracy,20.7,78.7,75.4,82.2,"file bytes, rounded MB"
+privacyguard-screen,measured_accuracy,0.3,52.5,51.7,53.5,"directory bytes, rounded MB"
+presidio-screen,measured_accuracy,445.1,56.0,54.3,57.5,"directory bytes, rounded MB"
+llm-judge-screen,measured_accuracy,,94.1,92.3,96.0,unverified file size; report uses parameter storage
+gliner-large-screen,measured_accuracy,,71.7,68.2,75.2,unverified file size; report uses parameter storage
+gliner2-screen,measured_accuracy,,65.3,61.5,69.1,unverified file size; report uses parameter storage
+distilbert-ner-screen,measured_accuracy,,60.5,57.6,63.6,unverified file size; report uses parameter storage
+gliner-edge-label,measured_accuracy,,49.4,45.8,53.4,unverified file size; report uses parameter storage
+string-only identity,identity,,50,50,50,any size; mathematical identity
+E6 pre-training target,target,0.26,84,,,target only; no measured point

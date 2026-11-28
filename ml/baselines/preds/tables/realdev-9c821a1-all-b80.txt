@@ -1,0 +1,100 @@
+test set: 234 nodes on 33 screens, 76 private values
+matched over-masking budget: 80 harmless words hidden
+system                         threshold        values leaked  free-text leaked  nodes leaked  word-names leaked  harmless hidden  rate 
+floor (today)                  -                22/76          4/40              22/56         3/7                63/571           11.0%
+distilbert-ner-screen alone    0.5              49/76          13/40             41/56         2/7                46/571           8.1% 
+distilbert-ner-screen alone    0.377 (matched)  48/76          12/40             40/56         2/7                47/571           8.2% 
+floor + distilbert-ner-screen  0.5              21/76          3/40              21/56         2/7                97/571           17.0%
+floor + distilbert-ner-screen  0.807 (matched)  22/76          4/40              22/56         3/7                80/571           14.0%
+distilbert-ner-span alone      0.5              47/76          11/40             39/56         1/7                53/571           9.3% 
+distilbert-ner-span alone      0.316 (matched)  46/76          10/40             38/56         0/7                56/571           9.8% 
+floor + distilbert-ner-span    0.5              20/76          2/40              20/56         1/7                94/571           16.5%
+floor + distilbert-ner-span    0.802 (matched)  20/76          2/40              20/56         1/7                80/571           14.0%
+gliner-edge-label alone        0.5              48/76          24/40             40/56         6/7                36/571           6.3% 
+gliner-edge-label alone        0.383 (matched)  26/76          9/40              24/56         4/7                80/571           14.0%
+floor + gliner-edge-label      0.5              18/76          3/40              18/56         2/7                90/571           15.8%
+floor + gliner-edge-label      0.542 (matched)  18/76          3/40              18/56         2/7                79/571           13.8%
+gliner-edge-screen alone       0.5              46/76          22/40             39/56         6/7                7/571            1.2% 
+gliner-edge-screen alone       0.313 (matched)  30/76          8/40              28/56         3/7                80/571           14.0%
+floor + gliner-edge-screen     0.5              20/76          4/40              20/56         3/7                70/571           12.3%
+floor + gliner-edge-screen     0.439 (matched)  20/76          4/40              20/56         3/7                80/571           14.0%
+gliner-edge-span alone         0.5              55/76          25/40             47/56         7/7                44/571           7.7% 
+gliner-edge-span alone         0.395 (matched)  33/76          14/40             29/56         4/7                80/571           14.0%
+floor + gliner-edge-span       0.5              22/76          4/40              22/56         3/7                93/571           16.3%
+floor + gliner-edge-span       0.576 (matched)  22/76          4/40              22/56         3/7                79/571           13.8%
+gliner-large-label alone       0.5              35/76          10/40             32/56         1/7                12/571           2.1% 
+gliner-large-label alone       0.055 (matched)  29/76          4/40              26/56         0/7                50/571           8.8% 
+floor + gliner-large-label     0.5              19/76          1/40              19/56         0/7                69/571           12.1%
+floor + gliner-large-label     0.155 (matched)  19/76          1/40              19/56         0/7                79/571           13.8%
+gliner-large-screen alone      0.5              36/76          11/40             32/56         0/7                9/571            1.6% 
+gliner-large-screen alone      0.051 (matched)  31/76          6/40              28/56         0/7                27/571           4.7% 
+floor + gliner-large-screen    0.5              19/76          1/40              19/56         0/7                68/571           11.9%
+floor + gliner-large-screen    0.051 (matched)  19/76          1/40              19/56         0/7                77/571           13.5%
+gliner-large-span alone        0.5              32/76          7/40              29/56         1/7                18/571           3.2% 
+gliner-large-span alone        0.050 (matched)  30/76          5/40              27/56         0/7                70/571           12.3%
+floor + gliner-large-span      0.5              19/76          1/40              19/56         0/7                71/571           12.4%
+floor + gliner-large-span      0.283 (matched)  19/76          1/40              19/56         0/7                80/571           14.0%
+gliner2-label alone            0.5              27/76          2/40              25/56         0/7                31/571           5.4% 
+gliner2-label alone            0.063 (matched)  24/76          1/40              22/56         0/7                80/571           14.0%
+floor + gliner2-label          0.5              19/76          1/40              19/56         0/7                84/571           14.7%
+floor + gliner2-label          0.603 (matched)  19/76          1/40              19/56         0/7                80/571           14.0%
+gliner2-screen alone           0.5              30/76          5/40              28/56         0/7                18/571           3.2% 
+gliner2-screen alone           0.054 (matched)  27/76          2/40              25/56         0/7                56/571           9.8% 
+floor + gliner2-screen         0.5              19/76          1/40              19/56         0/7                69/571           12.1%
+floor + gliner2-screen         0.213 (matched)  19/76          1/40              19/56         0/7                80/571           14.0%
+gliner2-span alone             0.5              27/76          2/40              25/56         0/7                44/571           7.7% 
+gliner2-span alone             0.051 (matched)  18/76          1/40              16/56         0/7                80/571           14.0%
+floor + gliner2-span           0.5              19/76          1/40              19/56         0/7                87/571           15.2%
+floor + gliner2-span           0.724 (matched)  19/76          1/40              19/56         0/7                80/571           14.0%
+llm-judge-label alone          0.5              16/76          6/40              16/56         1/7                123/571          21.5%
+llm-judge-label alone          0.993 (matched)  29/76          15/40             26/56         3/7                80/571           14.0%
+floor + llm-judge-label        0.5              10/76          2/40              10/56         1/7                180/571          31.5%
+floor + llm-judge-label        1.000 (matched)  21/76          4/40              21/56         3/7                80/571           14.0%
+llm-judge-screen alone         0.5              19/76          5/40              17/56         0/7                81/571           14.2%
+llm-judge-screen alone         0.562 (matched)  20/76          5/40              18/56         0/7                80/571           14.0%
+floor + llm-judge-screen       0.5              12/76          1/40              12/56         0/7                138/571          24.2%
+floor + llm-judge-screen       1.000 (matched)  19/76          1/40              19/56         0/7                80/571           14.0%
+llm-judge-span alone           0.5              18/76          1/40              18/56         0/7                101/571          17.7%
+llm-judge-span alone           0.999 (matched)  22/76          3/40              22/56         1/7                80/571           14.0%
+floor + llm-judge-span         0.5              15/76          1/40              15/56         0/7                159/571          27.8%
+floor + llm-judge-span         1.000 (matched)  21/76          3/40              21/56         2/7                80/571           14.0%
+newmean-large-screen alone     0.5              33/76          8/40              29/56         3/7                11/571           1.9% 
+newmean-large-screen alone     0.002 (matched)  26/76          2/40              24/56         0/7                80/571           14.0%
+floor + newmean-large-screen   0.5              20/76          2/40              20/56         1/7                70/571           12.3%
+floor + newmean-large-screen   0.029 (matched)  20/76          2/40              20/56         1/7                80/571           14.0%
+newmean-large-span alone       0.5              30/76          5/40              28/56         3/7                35/571           6.1% 
+newmean-large-span alone       0.009 (matched)  28/76          3/40              26/56         1/7                80/571           14.0%
+floor + newmean-large-span     0.5              20/76          2/40              20/56         1/7                90/571           15.8%
+floor + newmean-large-span     0.940 (matched)  21/76          3/40              21/56         2/7                80/571           14.0%
+newmean-nano-screen alone      0.5              33/76          8/40              29/56         4/7                19/571           3.3% 
+newmean-nano-screen alone      0.016 (matched)  20/76          3/40              20/56         1/7                80/571           14.0%
+floor + newmean-nano-screen    0.5              21/76          3/40              21/56         2/7                78/571           13.7%
+floor + newmean-nano-screen    0.459 (matched)  20/76          2/40              20/56         1/7                80/571           14.0%
+newmean-nano-span alone        0.5              24/76          6/40              22/56         3/7                50/571           8.8% 
+newmean-nano-span alone        0.073 (matched)  19/76          3/40              19/56         1/7                80/571           14.0%
+floor + newmean-nano-span      0.5              14/76          2/40              14/56         1/7                97/571           17.0%
+floor + newmean-nano-span      0.968 (matched)  15/76          3/40              15/56         2/7                80/571           14.0%
+presidio-screen alone          0.5              44/76          14/40             39/56         2/7                39/571           6.8% 
+presidio-screen alone          0.010 (matched)  38/76          14/40             34/56         2/7                40/571           7.0% 
+floor + presidio-screen        0.5              21/76          3/40              21/56         2/7                89/571           15.6%
+floor + presidio-screen        1.000 (matched)  22/76          4/40              22/56         3/7                63/571           11.0%
+presidio-span alone            0.5              44/76          14/40             39/56         3/7                39/571           6.8% 
+presidio-span alone            0.010 (matched)  36/76          14/40             32/56         3/7                40/571           7.0% 
+floor + presidio-span          0.5              16/76          3/40              16/56         2/7                86/571           15.1%
+floor + presidio-span          1.000 (matched)  22/76          4/40              22/56         3/7                63/571           11.0%
+privacyguard-screen alone      0.5              68/76          38/40             51/56         6/7                30/571           5.3% 
+privacyguard-screen alone      0.333 (matched)  67/76          37/40             50/56         6/7                32/571           5.6% 
+floor + privacyguard-screen    0.5              21/76          3/40              21/56         2/7                79/571           13.8%
+floor + privacyguard-screen    0.667 (matched)  21/76          3/40              21/56         2/7                79/571           13.8%
+privacyguard-span alone        0.5              71/76          39/40             54/56         7/7                25/571           4.4% 
+privacyguard-span alone        0.333 (matched)  70/76          38/40             53/56         7/7                27/571           4.7% 
+floor + privacyguard-span      0.5              22/76          4/40              22/56         3/7                76/571           13.3%
+floor + privacyguard-span      0.333 (matched)  22/76          4/40              22/56         3/7                78/571           13.7%
+spacy-trf-screen alone         0.5              36/76          13/40             31/56         2/7                78/571           13.7%
+spacy-trf-screen alone         1.000 (matched)  36/76          13/40             31/56         2/7                78/571           13.7%
+floor + spacy-trf-screen       0.5              13/76          3/40              13/56         2/7                109/571          19.1%
+floor + spacy-trf-screen       none (matched)   22/76          4/40              22/56         3/7                63/571           11.0%
+spacy-trf-span alone           0.5              18/76          8/40              16/56         0/7                105/571          18.4%
+spacy-trf-span alone           none (matched)   76/76          40/40             56/56         7/7                0/571            0.0% 
+floor + spacy-trf-span         0.5              1/76           1/40              1/56          0/7                128/571          22.4%
+floor + spacy-trf-span         none (matched)   22/76          4/40              22/56         3/7                63/571           11.0%

@@ -2,11 +2,11 @@ import { AgentControl, GatewayProbe, Unsubscribe } from '../control/AgentControl
 import {
   AgentCommand, AgentEvent, AnswerCommand, ApprovalMessage, ApproveCommand, AskMessage, Blindfold, CancelCommand,
   OpenAppAction, PhoneFinishedMessage, ProgressMessage, RefusalMessage, RefusalNotice, StartCommand, StepRecord,
-  TypeAction, HiddenCounts
+  TypeAction, HiddenCounts, HiddenValue, PhoneProgressMessage
 } from '../control/Protocol';
 import { HttpGatewayProbe } from '../control/HttpGatewayProbe';
 import { Strings } from '../strings';
-import { cloudSaw, describeAction, describeResult, refusalTitle, ResultView, sentence } from './Describe';
+import { cloudSaw, describeAction, describeResult, refusalTitle, ResultView, sentence, valueName } from './Describe';
 
 export type Phase = 'idle' | 'starting' | 'running' | 'cancelling' | 'finished';
 export type GatewayState = 'checking' | 'reachable' | 'unreachable';
@@ -47,6 +47,17 @@ export class LogEntry {
   }
 }
 
+// A blocked value as the shade may show it: kind and app only.
+export class RefusalNote {
+  readonly valueKind: string;
+  readonly app: string;
+
+  constructor(valueKind: string, app: string) {
+    this.valueKind = valueKind;
+    this.app = app;
+  }
+}
+
 // A value the phone typed where the cloud only had placeholders. Shown on the phone only.
 export class TypedBack {
   readonly key: string;
@@ -78,6 +89,8 @@ export class AgentSession {
   @Trace detailsMissing: boolean = false; // this task runs without the owner's saved values
   @Trace hidden: HiddenCounts | undefined = undefined; // of the last finished task
   @Trace typedBack: TypedBack[] = []; // of this task
+  @Trace hiddenValues: HiddenValue[] = []; // of the last finished task; real values, shown only on the House Rules screen
+  refusals: RefusalNote[] = []; // of this task: a new array at every launch, which is how a watcher tells tasks apart
   private watcher: () => void = () => {
   };
   private control: AgentControl | undefined = undefined;
@@ -178,6 +191,8 @@ export class AgentSession {
     this.detailsMissing = false;
     this.hidden = undefined;
     this.typedBack = [];
+    this.hiddenValues = [];
+    this.refusals = [];
     this.blocked = 0;
     this.byYou = 0;
     this.ownBlocks = [];
@@ -244,6 +259,14 @@ export class AgentSession {
   }
 
   handle(event: AgentEvent): void {
+    // The list rides on the finished progress message, which can arrive after the finished event.
+    if (event.kind === 'progress') {
+      const hidden = (event as PhoneProgressMessage).hidden;
+      if (hidden !== undefined) {
+        this.hiddenValues = hidden;
+        this.watcher();
+      }
+    }
     if (event.kind === 'finished') {
       if (this.phase !== 'finished') {
         const finished = event as PhoneFinishedMessage;
@@ -328,6 +351,8 @@ export class AgentSession {
     this.blocked += 1;
     const title = refusalTitle(notice);
     const app = this.appName(notice.app);
+    this.refusals.push(new RefusalNote(valueName(notice.valueType), app));
+    this.watcher();
     const own = this.ownBlocks.indexOf(blockKey(notice.handle, notice.app, notice.fieldKind));
     if (own >= 0) {
       this.ownBlocks.splice(own, 1);

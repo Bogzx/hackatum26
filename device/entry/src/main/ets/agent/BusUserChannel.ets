@@ -7,11 +7,11 @@ import {
   ApprovalMessage,
   ApprovalRequest,
   ProgressEvent,
-  ProgressMessage,
   RefusalMessage,
   RefusalNotice,
   UserChannel,
 } from 'blindfold_core';
+import { PhoneProgressMessage } from '../bus/Messages';
 import { BannerCheck } from '../bus/Banners';
 
 // No reply from the phone in this time counts as deny.
@@ -116,7 +116,7 @@ export class BusUserChannel implements UserChannel {
   }
 
   progress(event: ProgressEvent): void {
-    const msg: ProgressMessage = { kind: 'progress', step: event.step, stage: event.stage, note: event.note };
+    const msg: PhoneProgressMessage = { kind: 'progress', step: event.step, stage: event.stage, note: event.note };
     if (event.record !== undefined) {
       msg.record = event.record;
     }
@@ -131,6 +131,9 @@ export class BusUserChannel implements UserChannel {
     }
     if (event.displayText !== undefined) {
       msg.displayText = event.displayText;
+    }
+    if (event.hidden !== undefined) {
+      msg.hidden = event.hidden;
     }
     this.send(msg);
   }

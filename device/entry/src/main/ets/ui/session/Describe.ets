@@ -71,7 +71,7 @@ export function outcomeLabel(outcome: StepOutcome): string {
   }
 }
 
-function valueName(type: string): string {
+export function valueName(type: string): string {
   switch (type) {
     case 'IBAN':
       return 'IBAN';
@@ -164,9 +164,11 @@ export function firstAppTitle(values: ApprovalValue[], appName: string): string 
   return `${Strings.title}: type your ${valuesName(values)} into ${appName}?`;
 }
 
-// The same question in House Rules' banner, under the House Rules title.
-export function firstAppQuestion(values: ApprovalValue[], appName: string): string {
-  return `Type your ${valuesName(values)} into ${appName}?`;
+// The same question in House Rules' banner, under the House Rules title, with the labels of the owner details a yes
+// lets in (the dialog's Details line), since the banner has no other place for them.
+export function firstAppQuestion(values: ApprovalValue[], appName: string, labels: string[]): string {
+  const question = `Type your ${valuesName(values)} into ${appName}?`;
+  return labels.length === 0 ? question : `${question} Details: ${labels.join(', ')}`;
 }
 
 // A refusal's reason as a sentence.
@@ -259,14 +261,14 @@ function failedAdvice(cause: TaskFailCause): string {
   }
 }
 
-// The summary and a give-up reason are the planner's own claim, which Blindfold doesn't check.
+// The summary and a give-up reason are the planner's own claim, which House Rules doesn't check.
 function agentSays(words: string): string {
   return words.length === 0 ? '' : `The agent says: ${words}`;
 }
 
 // What the phone did about the refused values: `byYou` of the `blocked` refusals were the owner's own Block.
 function blockedTitle(blocked: number, byYou: number): string {
-  const who = byYou === blocked ? 'You' : 'Blindfold';
+  const who = byYou === blocked ? 'You' : 'House Rules';
   return `${who} blocked ${blocked} ${blocked === 1 ? 'attempt' : 'attempts'}. Nothing was typed there.`;
 }
 
@@ -282,7 +284,7 @@ export function hiddenLine(counts: HiddenCounts | undefined): string {
   return parts.join(' · ');
 }
 
-// `blocked` counts this task's refusals: values Blindfold's policy or the owner (`byYou`) kept from being typed.
+// `blocked` counts this task's refusals: values House Rules' policy or the owner (`byYou`) kept from being typed.
 // With any, the card leads with that in the `protected` tone, whatever the end; the planner's words or the failure
 // come second.
 export function describeResult(result: TaskResult, blocked: number, byYou: number,

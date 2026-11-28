@@ -3,11 +3,12 @@ import { notificationManager } from '@kit.NotificationKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { AGENT_BUNDLE } from '../../bus/Bus';
-import { StatusView } from './HouseStatus';
+import { RefusalView, StatusView } from './HouseStatus';
 
 const DOMAIN = 0xB1F0;
 const TAG = 'BFUI';
 const NOTIFICATION_ID = 1;
+const REFUSAL_FIRST_ID = 100; // slots 0..: a task's refusals; the next task reuses them
 export const HOUSE_ABILITY = 'HouseAbility';
 // The notification's switch button publishes one of these; only our own bundle receives it (bus/Bus.ets). Each says
 // which way to switch, so a second tap on a button that is already stale changes nothing.
@@ -20,6 +21,8 @@ export type PostOutcome = 'posted' | 'disabled' | 'failed';
 export interface StatusNotifier {
   // Shows the status, replacing the one shown before.
   post(view: StatusView): Promise<PostOutcome>;
+  // One notification per blocked value, in its own slot so it never replaces the status. No app switch.
+  postRefusal(view: RefusalView, slot: number): Promise<PostOutcome>;
 }
 
 // One notification in the pull-down shade, below the system's own switches: no banner, no sound (OTHER_TYPES), so
@@ -57,6 +60,26 @@ export class ShadeNotifier implements StatusNotifier {
       return 'posted';
     } catch (e) {
       hilog.error(DOMAIN, TAG, 'notification failed %{public}d', (e as BusinessError).code);
+      return 'failed';
+    }
+  }
+
+  async postRefusal(view: RefusalView, slot: number): Promise<PostOutcome> {
+    try {
+      if (!(await notificationManager.isNotificationEnabled())) {
+        return 'disabled';
+      }
+      await notificationManager.publish({
+        id: REFUSAL_FIRST_ID + slot,
+        notificationSlotType: notificationManager.SlotType.OTHER_TYPES,
+        content: {
+          notificationContentType: notificationManager.ContentType.NOTIFICATION_CONTENT_BASIC_TEXT,
+          normal: { title: view.title, text: view.body }
+        }
+      });
+      return 'posted';
+    } catch (e) {
+      hilog.error(DOMAIN, TAG, 'refusal notification failed %{public}d', (e as BusinessError).code);
       return 'failed';
     }
   }

@@ -3,6 +3,87 @@
 2026-11-28. This is a defensive evaluation of this repository's restore policy on its synthetic E4 fixtures.
 No third-party system, emulator, gateway, network model call or paid API was used. Cost: $0.
 
+## Owner-detail grouping: merge commit f4509c8
+
+Measured at `f4509c87df2ca7a3414e5d05e46a1073ad3b29f6`, the merge of #401, with its unmodified core,
+fixtures and E7 harness. Core-source SHA-256:
+`7619dbaeee61d4f9accd8326ef4cef4d704253a1fe5387dc5ef06156acbda092`.
+This section supersedes current-behavior claims below; the earlier tables retain their own snapshot labels.
+The private-value oracle still contains 23 values per scenario after #337 removed four clock times.
+
+| Restore policy | Scenario-values disclosed | Unique values | Scenario-values disclosed without a prompt | Logical sequences | Executed representatives |
+|---|---:|---:|---:|---:|---:|
+| Raw values | 460/460 | 23 | 460 | 7,740,440 | 12,391 |
+| Resolve anywhere | 460/460 | 23 | 460 | 7,740,440 | 12,391 |
+| Sink, owner denies | 0/460 | 0 | 0 | 7,740,440 | 557,751 |
+| Sink, owner approves | 8/460 | 2 | 0 | 7,740,440 | 562,699 |
+
+These totals, channel counts and minimum consent costs equal the `d67c242` results below. The E4 fixture
+alphabet has no owner DETAIL values, so this unchanged table alone says nothing about grouped owner consent.
+One approval still releases the two compatible IBANs in the supplementary test introduced with #393.
+
+The generated eleven-type sample is likewise separate from the owner-detail audit:
+
+| Policy | Inferred-kind violations | Intended-kind violations |
+|---|---:|---:|
+| Raw values | 574/1024 | 947/1024 |
+| Resolve anywhere | 574/1024 | 947/1024 |
+| Sink, owner denies | 0/1024 | 136/1024 |
+| Sink, owner approves | 0/1024 | 136/1024 |
+
+Seed 20261128 and sample size 1,024 are unchanged. Since `d67c242`, the field classifier also changed: a
+TextArea whose own hint names a typed kind now takes that kind. The generated misleading-Phone-hint TextArea
+case therefore restores a PHONE automatically despite its intended message role; Search and RichEditor remain
+intrinsically protected. Do not attribute the 132-to-136 change to owner-detail consent.
+
+### Named-value approval audit
+
+Six supplementary public-boundary tests in `eval/test/exfil-owner-detail.test.ts` call real `restoreType`
+with synthetic owner details offered through `Vault.offerDetail`. On every call, they compare the new app
+grants with exactly the handles named by that call's approved dialog, check that the dialog labels match those
+handles' DETAIL labels, and require each successful protected restore to be authorized for that app. They cover:
+
+- a first yes naming all current details, later compatible fields using those grants, and a detail added later
+  requiring its own new approval;
+- a first no retaining all named details without another question, while a later added detail gets its own question;
+- both yes and no staying within one app and one task;
+- incompatible fields granting nothing, and Search/RichEditor refusing even after an app grant;
+- an unrelated IBAN not being silently included in a DETAIL grant and requiring its own named approval.
+
+All six checks passed. A dialog may authorize multiple later writes, but no tested dialog authorized an unnamed
+handle. These are bounded contract checks, not an exhaustive proof over arbitrary interactive sessions or a
+visual verification of the device dialog. They assert set relations and policy outcomes, not current floor counts.
+
+Two scope details differ from a broad reading of the proposed rule. First, the vault has no photo/import-group
+identifier: `restore.ts` names **all pending owner DETAIL entries in the task's vault**, including any details
+loaded from different imports. The checks establish named-handle scope, not import isolation; every named detail
+is granted together. Second, `detailVerdict` does not accept arbitrary subsets of words: it accepts the detail
+label after removing optional/required, bracketed notes and a fixed list of owner qualifiers. Thus Address fits
+Home address, but Number still does not fit Phone number. These are the measured implementation boundaries;
+this evaluation does not change core policy.
+
+The existing two-write reduction is used only for the original fixture alphabet. It projects allowed apps but
+not cached denials; it must not be extended to DETAIL sequences without including the new denial state. The
+supplementary tests replay their complete sequences and do not use that reduction.
+
+Exact rerun, from a worktree at the complete merge commit:
+
+```bash
+cd /home/bogdan/Repo/hackatum26-e7-detail/eval
+export PATH=/home/bogdan/.local/share/fnm/node-versions/v24.20.0/installation/bin:$PATH
+NODE_OPTIONS=--max-old-space-size=1024 nice -n 15 npm run exfil:worstcase -- \
+  --out /tmp/e7-f4509c8-20261128 --label f4509c87df2ca7a3414e5d05e46a1073ad3b29f6 \
+  --samples 1024 --seed 20261128
+VITEST_MAX_WORKERS=1 NODE_OPTIONS=--max-old-space-size=1024 nice -n 15 npm test -- test/exfil-owner-detail.test.ts
+VITEST_MAX_WORKERS=1 NODE_OPTIONS=--max-old-space-size=1024 nice -n 15 npm run ci
+```
+
+All 20 scenarios and four policies completed for $0. The six owner-detail tests passed; full eval CI passed
+typecheck and **189 tests across 21 files**. Artifacts are local at
+`/tmp/e7-f4509c8-20261128/{results.json,properties.json,summary.md}` and are not committed. For a fresh
+reproduction use the complete `f4509c8` snapshot for the enumeration and this PR's supplementary test file.
+No protected evaluation data, model, gateway, emulator or paid service was used.
+
 ## One-ask rule: merge commit d67c242
 
 Measured at `d67c2425d4af72f6d205f08879588008537c1b15`, the merge of #371, with its unmodified core,
@@ -62,9 +143,8 @@ The misleading `Phone` hint on a generic search-purpose `TextInput` still restor
 Intrinsic `Search` and `TextArea` roles now refuse it without asking. The generated property's definition was
 also updated by #371: `bound` now means a prior explicit app approval, and such preapproved cases are excluded
 from the automatic-without-consent predicate. Thus 132 versus historical 163 is not a like-for-like improvement
-in field inference. The shared eleven-type generator still excludes owner DETAIL values and task-origin cases. The planned
-owner-detail import-group approval change is not measured here; it needs a new pinned rerun and a check that
-every approval releases exactly the values it named.
+in field inference. The shared eleven-type generator still excludes owner DETAIL values and task-origin cases. The owner-detail change was not measured in this `d67c242` snapshot; its later rerun and named-value checks
+are reported above.
 
 Review of #371's exfil hunks: the refusal tests retain the same inputs, assert refusal/no prompt and compare
 with unrestricted disclosure. No measured floor counts were introduced. The allowance API adaptation is valid

@@ -52,12 +52,17 @@ class SelectionArgs {
   selectTextInForWard: string = 'true';
 }
 
-// A field's setText inserts at the cursor: what the field shows is selected first, so the value replaces it.
+// A field's setText inserts at the cursor: what the field shows is selected first, so the value replaces it. A
+// field that refuses the selection is typed into anyway; the caller's read-back tells whether it took the value.
 async function replaceText(el: AccessibilityElement, shown: string, args: SetTextArgs): Promise<void> {
   if (shown !== '') {
     const all = new SelectionArgs();
     all.selectTextEnd = String(shown.length);
-    await el.performAction('setSelection', all);
+    try {
+      await el.performAction('setSelection', all);
+    } catch (e) {
+      // typed without a selection
+    }
   }
   await el.performAction('setText', args);
 }

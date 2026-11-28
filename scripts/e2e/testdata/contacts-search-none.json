@@ -1,0 +1,1017 @@
+[
+ {
+  "id": "",
+  "type": "",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "root",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Navigation",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "NavBar",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "NavBarContent",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "tab_item_2",
+  "type": "TabContent",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Navigation",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "NavBar",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "TitleBar",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "NavBarContent",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "contactList_contacts_back_arrowBack",
+  "type": "Button",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "contactList_contacts_valueChange_search",
+  "type": "Search",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "__SearchField__contactList_contacts_valueChange_search",
+  "type": "SearchField",
+  "text": "Marek Zielinski",
+  "hint": "Search 0 contacts",
+  "selected": false
+ },
+ {
+  "id": "__SearchField__Image__contactList_contacts_valueChange_search",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "__SearchField__CancelImage__contactList_contacts_valueChange_search",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "__SearchField__CancelButton__contactList_contacts_valueChange_search",
+  "type": "Button",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "ContactList_Contacts_Refresh_Refresh",
+  "type": "Refresh",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Navigation",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "NavBar",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "NavBarContent",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "ContactSearch_.Contacts_SearchResultTouch_Stack",
+  "type": "Stack",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Image",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "No results",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "session20",
+  "type": "WindowScene",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "StatusBarBox",
+  "type": "__Common__",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "StatusBarBridgeView",
+  "type": "__Common__",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "StatusBarViewV2",
+  "type": "Stack",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "EffectComponent",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "StatusBarView",
+  "type": "Stack",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "StatusBarBackground_Row_0",
+  "type": "Row",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "sbg_left",
+  "type": "Stack",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "StatusBarIconWrapper_status_bar_clock",
+  "type": "Stack",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "ClockStatusView",
+  "type": "Flex",
+  "text": "19, :, 08",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "TimeView_Text_timeText",
+  "type": "TextClock",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "19",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "TimeView_Text_timeText",
+  "type": "Text",
+  "text": ":",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "TimeView_Text_timeText",
+  "type": "TextClock",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "08",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "sbg_right",
+  "type": "RelativeContainer",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "StatusBarIconWrapper_status_bar_ethernet",
+  "type": "Stack",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "StatusBarIconItemEthernetComponent_Image_icon",
+  "type": "Image",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "StatusBarIconWrapper_status_bar_signal",
+  "type": "Stack",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "SignalComponent-SignalIcon_Image_cellular",
+  "type": "Image",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "SignalComponent-SignalIcon_Image_cellularImage",
+  "type": "Image",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "StatusBarIconWrapper_status_bar_battery",
+  "type": "Stack",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "BatteryComponent-batteryIcon_Image_batteryIcon",
+  "type": "Row",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "BatteryComponent-batteryIcon_Image_batteryBorder",
+  "type": "Image",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "BatteryComponent-batteryIcon_Text_batterySoc",
+  "type": "Text",
+  "text": "100",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "BatteryComponent-batteryIcon_Image_batteryCharging",
+  "type": "Image",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "root",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Stack",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Image",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Flex",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "1",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "q",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Flex",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "2",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "w",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Flex",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "3",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "e",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Flex",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "4",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "r",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Flex",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "5",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "t",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Flex",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "6",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "y",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Flex",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "7",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "u",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Flex",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "8",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "i",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Flex",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "9",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "o",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Flex",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "0",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "p",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Flex",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "~",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "a",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Flex",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "!",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "s",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Flex",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "@",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "d",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Flex",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "#",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "f",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Flex",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "%",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "g",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Flex",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "'",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "h",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Flex",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "&",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "j",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Flex",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "*",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "k",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Flex",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "?",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "l",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Stack",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Image",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Flex",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "H",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "z",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Flex",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "I",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "x",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Flex",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "¯",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "c",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Flex",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "_",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "v",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Flex",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": ":",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "b",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Flex",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": ";",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "n",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Flex",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "/",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "m",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Stack",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Image",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Stack",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "?123",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Flex",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": ",",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Stack",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "space",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Flex",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": ".",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Stack",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "Search",
+  "hint": "",
+  "selected": false
+ }
+]

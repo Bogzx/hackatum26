@@ -9,6 +9,9 @@ import { parseLayout } from '../e2e/golden.mjs';
 import {
   firstStartDialog,
   homeAbility,
+  installedBundles,
+  onPhone,
+  stageApps,
   mediaUri,
   parseArgs,
   missingTexts,
@@ -277,4 +280,32 @@ test('a slow phone can be given a longer quiet limit, so a long type step is not
   const base = ['--serial', '127.0.0.1:55557', '--out', 'out', '--port', '8115'];
   assert.equal(parseArgs(base).quietS, 30);
   assert.equal(parseArgs([...base, '--quiet-s', '90']).quietS, 90);
+});
+
+// On the Mate the stock apps are com.huawei.hmos.* (Settings, Calculator, Notepad, ...), so a check that read
+// com.ohos.settings got an empty screen and failed every Settings task the agent had done (Mate run 3, 10 of 12), and
+// Settings was never stopped between tasks. testdata/bm-dump-a-mate.txt holds the 147 bundles the Mate listed in run 3
+// (phone-demo reads them with the same `bm dump -a`); bm-dump-a-emulator.txt is that command on Oniro instance 2.
+test('on a Huawei phone the check reads the app the task used, by its Huawei bundle, so a done Settings task can pass', () => {
+  const installed = installedBundles(data('./testdata/bm-dump-a-mate.txt'));
+  const want = { 'settings-language': 'com.huawei.hmos.settings', calculator: 'com.huawei.hmos.calculator', 'notes-shopping-list': 'com.huawei.hmos.notepad', 'contacts-add': 'com.ohos.contacts' };
+  for (const [id, bundle] of Object.entries(want)) {
+    const placed = onPhone(TASKS.find((t) => t.id === id), installed);
+    assert.equal(placed.kind, 'ok', id);
+    assert.equal(placed.task.expect.bundle, bundle, id);
+    assert.ok(placed.task.apps.includes(bundle), id);
+  }
+});
+
+test('on a Huawei phone every app of the suite is stopped between tasks by the bundle the phone has', () => {
+  const apps = stageApps(TASKS, installedBundles(data('./testdata/bm-dump-a-mate.txt')));
+  assert.ok(apps.includes('com.huawei.hmos.settings'));
+  assert.ok(apps.includes('com.huawei.hmos.notepad'));
+  assert.equal(apps.filter((a) => a.startsWith('com.ohos.') && !['com.ohos.contacts', 'com.ohos.mms'].includes(a)).length, 0);
+});
+
+test('on the Oniro emulator every task keeps the bundles it names', () => {
+  const installed = installedBundles(data('./testdata/bm-dump-a-emulator.txt'));
+  for (const task of TASKS) assert.deepEqual(onPhone(task, installed), { kind: 'ok', task }, task.id);
+  assert.deepEqual(stageApps(TASKS, installed), [...new Set(TASKS.flatMap((t) => t.apps))]);
 });

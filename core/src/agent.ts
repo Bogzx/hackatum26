@@ -49,6 +49,9 @@ export const OBSERVE_RETRY_MS: number = 500;
 // with no window while its window comes up.
 export const OBSERVE_ATTEMPTS: number = 4;
 export const SETTLE_MS: number = 400;
+// The agent app's own name on the phone (device/AppScope app_name). The catalog never lists the agent (the planner
+// cannot open it), but Settings and the system dialogs name it, so it reads like any installed app's label.
+export const AGENT_LABEL: string = 'House Rules';
 // The planner's thought is kept as the step's note: its only memory of what it read on earlier screens.
 export const MAX_THOUGHT_NOTE: number = 500;
 const THOUGHT_SEPARATOR: string = ' | ';
@@ -120,7 +123,7 @@ class TaskRun {
       return unlisted;
     }
     this.apps = listed.apps;
-    this.words = this.deps.words.withLabels(listed.apps.map((a: AppEntry) => a.label));
+    this.words = this.deps.words.withLabels(listed.apps.map((a: AppEntry) => a.label).concat([AGENT_LABEL]));
     if (this.options.blindfold === 'on') {
       await this.loadOwnerSecrets();
       await this.loadNames();

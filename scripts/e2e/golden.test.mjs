@@ -8,7 +8,7 @@ import { createServer } from 'node:http';
 import { test } from 'node:test';
 import {
   amountValue, bankFields, errorText, bankScreenOf, canaryForms, captureGrantOf, confirmTaps, contactCanaryForms, contactDetail,
-  bannerIn, contactListOf, contactShown, contactStepOf, darkModeOf, deliveryCanaryForms, frontNodes, heldTaskOf,
+  bannerIn, contactListOf, contactShown, contactStepOf, darkModeOf, deliveryCanaryForms, frontNodes, heldTaskOf, contactDeleteStepOf, wipesContacts, pathEndOf, sceneboardPidOf,
   leakCounts, lockStateOf, parseLayout, placeOrderTaps, requestsOf, runnerTaskEnds, screenOffOverrideOf, shopOrder,
   shopScreenOf, taskEndOf,
 } from './golden.mjs';
@@ -271,6 +271,29 @@ test('a task whose agent process is gone (reinstall, force-stop) is not held', (
   assert.equal(heldTaskOf(data('hilog-held-task.txt'), PS_NO_AGENT), '');
 });
 
+// `ps -ef` on instance 8 before and after SceneBoard restarted mid-task (2026-11-28 18:22 UTC, golden 7 of a
+// five-path run): the new SceneBoard came up on its lock screen and the agent's next step read that.
+const PS_RESTARTED = data('ps-sceneboard-restarted.txt');
+
+test('SceneBoard\'s pid is read from ps, not its theme extension\'s', () => {
+  assert.equal(sceneboardPidOf(PS), '1301');
+  assert.equal(sceneboardPidOf(PS_RESTARTED), '23709');
+  assert.equal(sceneboardPidOf(PS_NO_AGENT.split('\n').filter((l) => !l.includes('sceneboard')).join('\n')), '');
+});
+
+test('a path that failed because SceneBoard restarted under the agent is named sceneboard_restarted, not planner_error', () => {
+  const before = sceneboardPidOf(PS);
+  const after = sceneboardPidOf(PS_RESTARTED);
+  assert.equal(pathEndOf('planner_error', before, after), 'sceneboard_restarted');
+  assert.equal(pathEndOf('quiet', before, after), 'sceneboard_restarted');
+});
+
+test('a path keeps its own end when SceneBoard did not restart, or when the task finished anyway', () => {
+  assert.equal(pathEndOf('planner_error', '1301', '1301'), 'planner_error');
+  assert.equal(pathEndOf('done', '1301', '23709'), 'done');
+  assert.equal(pathEndOf('quiet', '', '23709'), 'quiet');
+});
+
 test('a gateway request that fails says why (refused, reset), not only "fetch failed", so a broken run can be routed', async () => {
   const server = createServer();
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -295,4 +318,37 @@ test('House Rules banner for an IBAN into a search field is answered with Block,
 
 test('a screen with no House Rules banner gives no banner, so the driver taps nothing', () => {
   assert.equal(bannerIn(data('bank-review.json')), undefined);
+});
+
+// Leaving the phone as the path found it (golden 7). Real reads: the emulator's stock Contacts on instance 8
+// (2026-11-28) with the More menu open, the delete dialog, and a search for the plumber with no results; the Mate's
+// contact page (uitest dump, device-b 18:25) as the driver's nodes; the lists and pages above.
+const DETAIL_MENU = JSON.parse(data('contacts-detail-menu.json'));
+const DELETE_DIALOG = JSON.parse(data('contacts-delete-confirm.json'));
+const SEARCH_NONE = JSON.parse(data('contacts-search-none.json'));
+const MATE_DETAIL = JSON.parse(data('contacts-mate-detail.json'));
+
+test('the driver deletes the contact the path saved: More on its page, then Delete in the menu and in the dialog', () => {
+  assert.equal(contactDeleteStepOf(parseLayout(data('contacts-saved.json')), PLUMBER), 'more');
+  assert.equal(contactDeleteStepOf(MATE_DETAIL, PLUMBER), 'more');
+  assert.equal(contactDeleteStepOf(DETAIL_MENU, PLUMBER), 'delete');
+  assert.equal(contactDeleteStepOf(DELETE_DIALOG, PLUMBER), 'delete');
+});
+
+test('the driver finds the contact to delete in the list, or searches for it when the list does not show it', () => {
+  assert.equal(contactDeleteStepOf(parseLayout(data('contacts-list.json')), PLUMBER), 'open');
+  assert.equal(contactDeleteStepOf(MATE_LIST, PLUMBER), 'search');
+  assert.equal(contactDeleteStepOf(PHONE_TAB, PLUMBER), 'contacts_tab');
+  assert.equal(contactDeleteStepOf(COLD_START, PLUMBER), 'retry');
+});
+
+test('a contact counts as gone only when an empty list or a search for its name shows it is not there', () => {
+  assert.equal(contactDeleteStepOf(SEARCH_NONE, PLUMBER), 'gone');
+  assert.equal(contactDeleteStepOf(NO_CONTACT, PLUMBER), 'gone');
+});
+
+test('the owner\'s contacts are never wiped: only the Oniro Emulator has its contacts data cleared', () => {
+  assert.equal(wipesContacts('Oniro Emulator'), true);
+  assert.equal(wipesContacts('Mate 80'), false);
+  assert.equal(wipesContacts(''), false);
 });
