@@ -8,7 +8,7 @@ import { HttpGatewayProbe } from '../ui/control/HttpGatewayProbe';
 import { detailsModel } from '../ui/details/DetailsModel';
 import { pictureText } from '../ui/pictures/PictureText';
 import { SystemCaptureAccess } from '../ui/pictures/SystemCaptureAccess';
-import { agentSession, DEFAULT_GATEWAY } from '../ui/session/AgentSession';
+import { agentSession } from '../ui/session/AgentSession';
 import { AssetOwnerSecrets, OWNER_SPACE } from '../vault/AssetOwnerSecrets';
 import { commandFromWant, WantOk, WantRefused } from './WantCommand';
 
@@ -47,7 +47,7 @@ export default class EntryAbility extends UIAbility {
     if (cmd.kind === 'start') {
       const start = cmd as StartCommand;
       detailsModel.close();
-      agentSession.launch(start.task, start.blindfold, start.gateway === '' ? DEFAULT_GATEWAY : start.gateway);
+      agentSession.launch(start.task, start.blindfold, start.gateway);
       return;
     }
     publish(EVENT_TO_EXT, JSON.stringify(cmd)).then(() => {

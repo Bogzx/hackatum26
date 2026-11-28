@@ -64,6 +64,7 @@ export class AgentSession {
   private control: AgentControl | undefined = undefined;
   private probe: GatewayProbe = new HttpGatewayProbe();
   private unsubscribe: Unsubscribe | undefined = undefined;
+  private unsubscribeGateway: Unsubscribe | undefined = undefined;
   private watchdog: number = -1;
   private rows: number = 0;
   private blocked: number = 0; // refusals of this task
@@ -80,6 +81,20 @@ export class AgentSession {
     this.control = control;
     this.probe = probe;
     this.unsubscribe = control.subscribe((event: AgentEvent) => this.handle(event));
+    if (this.unsubscribeGateway !== undefined) {
+      this.unsubscribeGateway();
+    }
+    this.unsubscribeGateway = control.onGateway((gateway: string) => this.useGateway(gateway));
+  }
+
+  // The agent decides the gateway (the UiTest runner): show and probe that one.
+  private useGateway(gateway: string): void {
+    if (gateway === this.gatewayUrl) {
+      return;
+    }
+    this.gatewayUrl = gateway;
+    this.gateway = 'checking';
+    this.checkGateway();
   }
 
   busy(): boolean {
@@ -98,14 +113,16 @@ export class AgentSession {
     }
   }
 
-  // A task started from outside the screen (`aa start` want parameters).
+  // A task started from outside the screen (`aa start` want parameters); gateway '' keeps the screen's.
   launch(task: string, blindfold: Blindfold, gateway: string): void {
     if (this.busy()) {
       return;
     }
     this.task = task;
     this.blindfold = blindfold === 'on';
-    this.gatewayUrl = gateway;
+    if (gateway !== '') {
+      this.gatewayUrl = gateway;
+    }
     this.gateway = 'checking';
     this.checkGateway();
     this.start();

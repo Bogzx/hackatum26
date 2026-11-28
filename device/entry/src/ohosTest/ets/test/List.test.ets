@@ -18,6 +18,7 @@ import piiDetectorTest from './PiiDetector.test';
 import piiEncodeGoldenTest from './PiiEncodeGolden.test';
 import readBackTest from './ReadBack.test';
 import readCacheTest from './ReadCache.test';
+import runnerGatewayTest from './RunnerGateway.test';
 import screenGenerationTest from './ScreenGeneration.test';
 import textDetectorTest from './TextDetector.test';
 import textRecognizerTest from './TextRecognizer.test';
@@ -37,7 +38,8 @@ export default function testsuite() {
   // Not a test: the UiTest runner (scripts/phone-runner.sh), which serves until stopped.
   const runner = abilityDelegatorRegistry.getArguments().parameters['-s agent_runner'];
   if (runner === 'dump' || runner === 'lookup') {
-    agentRunnerTest(runner);
+    const gateway = abilityDelegatorRegistry.getArguments().parameters['-s runner_gateway'];
+    agentRunnerTest(runner, typeof gateway === 'string' ? gateway : '');
   }
   appCatalogTest();
   httpPlannerTest();
@@ -65,6 +67,7 @@ export default function testsuite() {
   textDetectorTest();
   textRecognizerTest();
   readCacheTest();
+  runnerGatewayTest();
   piiDetectorTest();
   piiEncodeGoldenTest();
   webViewHintTest();

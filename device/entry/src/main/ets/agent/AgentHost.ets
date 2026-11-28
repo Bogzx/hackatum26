@@ -79,6 +79,9 @@ export class AgentHost {
       case 'debug':
         this.debug(cmd as DebugCommand);
         return;
+      case 'hello':
+        // The extension runs tasks against the gateway each start names; only the runner answers.
+        return;
       default:
         hilog.warn(DOMAIN, TAG, 'unknown command kind');
     }
