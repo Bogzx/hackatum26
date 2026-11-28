@@ -96,8 +96,14 @@ export interface Clock {
   sleep(ms: number): Promise<void>;
 }
 
+// The screen around a candidate, the same for every candidate of one screen (screenGist in pii-encode.ts).
+export interface ScreenGist {
+  title: string; // the screen's title text ('' when none)
+  types: string[]; // rule span types present in the screen's texts, in GIST_ORDER
+}
+
 // A word of screen text the rules and the word filter would let through, with the context it appeared in
-// (pii-encode-v2, ml/model/ENCODING.md; built by screenCandidates in pii-encode.ts). Raw text: the detector runs
+// (pii-encode-v3, ml/model/ENCODING.md; built by screenCandidates in pii-encode.ts). Raw text: the detector runs
 // on the device. `id` matches the verdict to the candidate.
 export interface PiiCandidate {
   id: number;
@@ -111,6 +117,7 @@ export interface PiiCandidate {
   parentRole: string; // '' for a root
   parentFlags: string[]; // [] for a root
   fieldKind: string; // an input node's classifyField, '' for any other node
+  gist: ScreenGist; // the screen's title and the rule types on it
 }
 
 // Decides per span whether it is personal data. It may only make masking stricter: the rules mask first.
