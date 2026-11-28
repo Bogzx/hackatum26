@@ -73,8 +73,8 @@ Before the demo:
    (`.agents/reports/device-a11y-idbreak.md`). The file picker opened in about 2 s in 18 of 18 cold tries at 2048M and
    3072M. Keep at least 3.2 GB of RAM free on the laptop for a 3072M emulator, besides the browser and the panel.
 2. Run `scripts/demo.sh --reset` before handing the phone over: the Agent Assistant task box keeps the last task.
-3. Clear old cards from the emulator's Download folder, so the picker shows only the new card (make-id clears its old
-   cards; it lands with #523).
+3. Clear old cards from the emulator's Download folder (`hdc shell rm` of the old files), so the picker shows only the new
+   card. make-id (lands with #523) writes `my-id.png` and replaces only an earlier `my-id.png`.
 
 On stage:
 
@@ -90,7 +90,9 @@ On stage:
 2. The presenter, not the judge, does the picker: House Rules app, My details, Add from photo, "My phone", Download. Tap
    the round selector on the file's row, then Done (it stays grey and reads "0 selected" until then). The newest file is
    on top. The phone reads the card on the device (6 to 8 s), and the judge checks the list of fields before tapping Save
-   (7 of 7 were exact in the rehearsal).
+   (7 of 7 were exact in the rehearsal). A surname with an umlaut, ß or an accent shows without the "Matches the
+   machine-readable lines" check mark; the value is still right. With several judges in a row, each new card's details
+   replace the previous judge's by label (#527, on main); the review row says it replaces the saved value.
 3. Open Agent Assistant, type "check me in at the hotel" and press Start. Watch the phone about 13 s after Start: House
    Rules asks once, in a banner, before the saved details go into Demo Check-in. If the banner folds into the shade,
    answer from the shade (#482). The task finishes in about 40 s with the review screen showing the judge's real values;
