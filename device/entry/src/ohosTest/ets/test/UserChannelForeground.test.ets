@@ -6,12 +6,13 @@ import { BusUserChannel } from '../../../main/ets/agent/BusUserChannel';
 import { BannerCheck } from '../../../main/ets/bus/Banners';
 import { Foreground } from '../../../main/ets/agent/Foreground';
 import { LauncherAppCatalog } from '../../../main/ets/agent/LauncherAppCatalog';
-import { FakeContext, FakeLauncher, Gate, asContext, element, launcherObject } from './FakeA11y';
+import { FakeContext, FakeElement, FakeLauncher, Gate, asContext, element, launcherObject } from './FakeA11y';
 
 // The user channel and the foreground switch it uses, over a fake window and launcher. Gates decide when the
 // launcher answers, so no timer decides an outcome.
 const AGENT = 'org.blindfold.agent';
 const APP = 'org.example.messenger';
+const SCENEBOARD = 'com.ohos.sceneboard';
 
 class Sent {
   events: Object[] = [];
@@ -35,13 +36,47 @@ class FakeBanners implements BannerCheck {
 class Rig {
   sent: Sent = new Sent();
   launcher: FakeLauncher = new FakeLauncher();
+  ctx: FakeContext;
   channel: BusUserChannel;
 
   constructor(banners: boolean = false) {
-    const ctx = new FakeContext(element(1, 'root', { 'bundleName': APP }, []));
+    const ctx = new FakeContext(appWindow());
+    this.ctx = ctx;
     const foreground = new Foreground(asContext(ctx), launcherObject(this.launcher) as LauncherAppCatalog, AGENT);
     this.channel = new BusUserChannel((e: Object) => this.sent.events.push(e), foreground, new FakeBanners(banners));
   }
+}
+
+function appWindow(): FakeElement {
+  return element(1, 'root', { 'bundleName': APP }, []);
+}
+
+// The window in front after the owner tapped Allow once in the notification shade (emulator, 2026-11-28): SceneBoard's
+// shade, still pulled down over the app. Back closes it when `closes`.
+function openShade(ctx: FakeContext, closes: boolean): FakeElement {
+  const clear = element(2, 'Text', { 'text': 'Clear all notifications' }, []);
+  const more = element(3, 'Text', { 'text': 'More notifications' }, []);
+  const shade = element(1, 'WindowScene', { 'bundleName': SCENEBOARD }, [clear, more]);
+  shade.onAction = (name: string) => {
+    if (name === 'back' && closes) {
+      ctx.root = appWindow();
+    }
+  };
+  return shade;
+}
+
+async function answerFromShade(rig: Rig, closes: boolean, approved: boolean): Promise<Approval> {
+  const pending = rig.channel.approve(ibanRequest());
+  await drain();
+  const msg = rig.sent.events[0] as ApprovalMessage;
+  rig.ctx.root = openShade(rig.ctx, closes);
+  const answer: ApproveCommand = { kind: 'approve', requestId: msg.requestId, approved: approved };
+  rig.channel.onApprove(answer);
+  return pending;
+}
+
+async function frontApp(ctx: FakeContext): Promise<string> {
+  return (await ctx.getWindowRootElement()).attrs['bundleName'] as string;
 }
 
 function ibanRequest(): ApprovalRequest {
@@ -112,6 +147,29 @@ export default function userChannelForegroundTest() {
       const approval = await pending;
       expect(rig.launcher.launched.join(',')).assertEqual('');
       expect(approval.kind).assertEqual('approved');
+    })
+
+    // Dropped, an owner who answers after the banner folded (about 5 s) leaves the shade over the app: the value is
+    // typed into nothing and the next step reads the shade.
+    it('a_yes_from_the_notification_shade_closes_the_shade_and_releases_the_value_into_the_app', 0, async () => {
+      const rig = new Rig(true);
+      const approval = await answerFromShade(rig, true, true);
+      expect(approval.kind).assertEqual('approved');
+      expect(await frontApp(rig.ctx)).assertEqual(APP);
+    })
+
+    it('a_no_from_the_notification_shade_also_closes_the_shade_so_the_next_step_reads_the_app', 0, async () => {
+      const rig = new Rig(true);
+      const approval = await answerFromShade(rig, true, false);
+      expect(approval.kind).assertEqual('denied');
+      expect(await frontApp(rig.ctx)).assertEqual(APP);
+    })
+
+    it('a_yes_from_a_shade_that_will_not_close_releases_nothing', 0, async () => {
+      const rig = new Rig(true);
+      rig.launcher.outcomes[APP] = 'failed';
+      const approval = await answerFromShade(rig, false, true);
+      expect(approval.kind).assertEqual('denied');
     })
 
     it('an_approved_value_is_released_once_its_app_is_back_in_front', 0, async () => {
