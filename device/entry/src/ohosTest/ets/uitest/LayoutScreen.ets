@@ -21,6 +21,8 @@ export class LayoutRead {
   screen: RawScreen;
   keys: string[]; // per node id: a key that is the same in every read while the component lives
   keyboardShown: boolean; // the input method's window is listed: it covers the lower part of the app
+  // What the source's probe returns while the screen stays as read ('' when the source has no probe).
+  fingerprint: string = '';
 
   constructor(screen: RawScreen, keys: string[], keyboardShown: boolean) {
     this.screen = screen;
