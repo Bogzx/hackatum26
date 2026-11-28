@@ -94,6 +94,38 @@ floor   -          5/76
         self.assertIn('committed-result transcription only', result['note'])
         self.assertIn('no completed E7 rerun', result['note'])
 
+    def test_e8_and_e8b_replay_with_separate_scorers_and_detect_changed_recovery_claims(self):
+        root = Path(__file__).resolve().parents[2]
+        rows = parse_tables((root / 'paper/NUMBERS.md').read_text())
+        ctx = Context(root)
+        self.addCleanup(ctx.close)
+        historical = next(r for r in rows if r.number.startswith('Values asked about;'))
+        self.assertEqual(evaluate(historical, ctx).status, 'OK')
+        for dataset in ('realdev', 'devhard'):
+            row = next(r for r in rows if r.number.startswith(f'E8b {dataset} attacker tables:'))
+            with self.subTest(dataset=dataset):
+                result = evaluate(row, ctx)
+                self.assertEqual(result.status, 'OK', result.detail)
+                self.assertIn('all tables byte-identical', result.detail)
+                changed = Row(row.number, '999/999 recovered', row.source, row.section, row.prologue, row.line)
+                self.assertEqual(evaluate(changed, ctx).status, 'DIFF')
+
+    def test_e8b_checks_the_whole_committed_table_including_nonfloor_rows(self):
+        root = Path(__file__).resolve().parents[2]
+        row = next(r for r in parse_tables((root / 'paper/NUMBERS.md').read_text())
+                   if r.number.startswith('E8b realdev attacker tables:'))
+        ctx = Context(root)
+        self.addCleanup(ctx.close)
+        read = ctx.read
+        def changed_table(path):
+            text = read(path)
+            return (text.replace('| gliner2 | matched |', '| changed | matched |')
+                    if path == 'ml/attack/results/realdev/tables.md' else text)
+        ctx.read = Mock(side_effect=changed_table)
+        result = evaluate(row, ctx)
+        self.assertEqual(result.status, 'DIFF', result.detail)
+        self.assertIn('differs from committed tables.md', result.detail)
+
     def test_code_and_escaped_pipes_do_not_shift_the_source_cell(self):
         rows = parse_tables('''## Constants
 | Number | Value | Source | In the paper |

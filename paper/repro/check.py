@@ -377,32 +377,56 @@ class Context:
                     'properties': json.loads((out / 'properties.json').read_text())}
         return self.once(f'e7:{revision}:{current_fixture}', measure)
 
-    def e8(self):
+    def e8(self, dataset='e8-bcbc7e9'):
+        if dataset not in ('e8-bcbc7e9', 'realdev', 'devhard'):
+            raise ValueError('unregistered attack dataset')
         def score():
-            folder = self.workspace() / 'e8'
+            folder = self.workspace() / f'e8-{dataset}'
             folder.mkdir()
+            inputs = f'ml/attack/results/{dataset}'
             for name in ('views.json', 'replies.jsonl'):
-                source = self.path(f'ml/attack/results/{name}.gz')
+                source = self.path(f'{inputs}/{name}.gz' if name == 'views.json' else
+                                   'ml/attack/results/replies.jsonl.gz')
                 if not source.is_file():
                     raise Skip(f'not from a clone: missing committed E8 {name}.gz')
                 (folder / name).write_bytes(gzip.decompress(source.read_bytes()))
+            code = self.root / 'ml'
+            revision = 'current checkout'
+            if dataset == 'e8-bcbc7e9':
+                revision = '5f5aefe'
+                try:
+                    archive = self.run(['git', 'archive', revision, 'ml/attack'], self.root, binary=True)
+                except RuntimeError as exc:
+                    raise Skip(f'historical attack code {revision} unavailable in this clone') from exc
+                with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
+                    for member in tar:
+                        target = folder / member.name
+                        target.resolve().relative_to(folder)
+                        if member.isfile():
+                            target.parent.mkdir(parents=True, exist_ok=True)
+                            target.write_bytes(tar.extractfile(member).read())
+                code = folder / 'ml'
             views, questions, replies = (folder / n for n in ('views.json', 'questions.jsonl', 'replies.jsonl'))
-            self.run([sys.executable, '-m', 'attack.questions', str(views), str(questions)], self.root / 'ml')
-            output = self.run([sys.executable, '-m', 'attack.score', str(views), str(questions), str(replies)], self.root / 'ml')
-            if output != self.read('ml/attack/results/tables.md'):
-                raise ValueError('E8 repo score output differs from committed tables.md')
-            # These imported scoring functions use stdlib only; attack.attack.main (GPU) is never invoked.
-            sys.path.insert(0, str(self.root / 'ml'))
-            try:
-                from attack.score import answer, majority
-            finally:
-                sys.path.pop(0)
-            qs = [json.loads(line) for line in questions.read_text().splitlines()]
-            rs = {r['key']: r['reply'] for r in map(json.loads, replies.read_text().splitlines())}
-            answers = answer(qs, rs)
-            return {'views': json.loads(views.read_text()), 'answers': answers, 'majority': majority(answers),
-                    'questions': len(qs), 'prompts': len({q['prompt'] for q in qs})}
-        return self.once('e8', score)
+            self.run([sys.executable, '-m', 'attack.questions', str(views), str(questions)], code)
+            output = self.run([sys.executable, '-m', 'attack.score', str(views), str(questions), str(replies)], code)
+            if output != self.read(f'{inputs}/tables.md'):
+                raise ValueError(f'E8 {dataset} score ({revision}) differs from committed tables.md')
+            # Separate interpreter prevents historical/current attack modules sharing sys.modules.
+            # Stdlib scoring only: attack.attack.main (GPU) is never invoked.
+            replay = '''import json, sys
+from pathlib import Path
+from attack.score import answer, majority
+qs = [json.loads(line) for line in Path(sys.argv[1]).read_text().splitlines()]
+rs = [json.loads(line) for line in Path(sys.argv[2]).read_text().splitlines()]
+if len({r['key'] for r in rs}) != len(rs):
+    raise ValueError('duplicate cached reply keys')
+answers = answer(qs, {r['key']: r['reply'] for r in rs})
+print(json.dumps(dict(answers=answers, majority=majority(answers),
+                     questions=len(qs), prompts=len({q['prompt'] for q in qs}))))
+'''
+            data = json.loads(self.run([sys.executable, '-c', replay, str(questions), str(replies)], code))
+            return {**data, 'views': json.loads(views.read_text()), 'revision': revision}
+        return self.once(f'e8:{dataset}', score)
 
     def measure(self, kind: str) -> dict:
         if kind not in ('realdev', 'devhard', 'keys'):
@@ -801,7 +825,7 @@ def e8_row(ctx: Context, row: Row) -> Evidence:
     floor = systems[('floor', 'none')]
     detectors = [key for key in systems if key[0] not in ('raw', 'floor', 'floor+r1') and key[1] == 'fixed']
     name = plain(row.number)
-    note = f"CPU replay of committed views/replies; repo questions + score; {data['questions']} questions, {data['prompts']} distinct prompts; all tables byte-identical"
+    note = f"CPU replay of committed views/replies; questions + score at {data['revision']}; {data['questions']} questions, {data['prompts']} distinct prompts; all tables byte-identical"
     exact = False
     if name.startswith('Values asked about'):
         attrs = selected('raw', 'none', 'attributes')
@@ -884,6 +908,20 @@ def e8_row(ctx: Context, row: Row) -> Evidence:
     return Evidence(value, note, exact)
 
 
+def e8b_row(ctx: Context, row: Row) -> Evidence:
+    dataset = 'devhard' if 'devhard' in plain(row.number) else 'realdev'
+    data = ctx.e8(dataset)
+    floor = next(s for s in data['views']['systems'] if s['system'] == 'floor')
+    recovery = [r for r in data['answers'] if r['system'] == 'floor' and r['task'] == 'recover'
+                and not r['clock_only']]
+    hidden = [r for r in recovery if not r['leaked_ex']]
+    value = (f"{sum(r['ok'] for r in recovery)}/{len(recovery)} recovered; "
+             f"{sum(r['ok'] for r in hidden)}/{len(hidden)} hidden recovered; "
+             f"{floor['harmlessHidden']}/{floor['harmless']} harmless hidden")
+    return Evidence(value, f"CPU replay of committed {dataset} views and shared replies; "
+                    f"questions + score at {data['revision']}; all tables byte-identical")
+
+
 E8_NAMES = {
     'Values asked about; values with an attribute, by kind',
     'Floor at bcbc7e9 on the development set',
@@ -899,6 +937,8 @@ E8_NAMES = {
 
 CHECKS = {
     **{name: e8_row for name in E8_NAMES},
+    'E8b realdev attacker tables: floor recovery and cost': e8b_row,
+    'E8b devhard attacker tables: floor recovery and cost': e8b_row,
     'Sink verdicts per field kind and value type': qualitative,
     'Development-set floor before clock times were readable (c5c711a)': historical_floor,
     'Floor on the development set at f1b50e2': historical_floor,
