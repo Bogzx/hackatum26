@@ -4,20 +4,21 @@ The AI feature in Blindfold is a phone agent whose planner is a cloud language m
 model, how one step runs, what leaves the phone, how data is handled, the limits and the validation. How we used AI
 tools to build the project is in [AI_WORKFLOW.md](../AI_WORKFLOW.md).
 
-Status on 2026-11-28 05:20 EET: **none of this is on main yet.** The text describes the build contract that the
-code is being written against. Items marked TODO are filled in when the code lands. Where this differs from the
-earlier design in [BLINDFOLD.md](idea/BLINDFOLD.md) (for example screenshots and on-device ML models, which this
-build does not include), this document describes the build.
+Status on 2026-11-28 07:00 EET: the core, the gateway, the phone app, the extension and the scripts are on `main`.
+Open problems are listed in [KNOWN.md](KNOWN.md). Where this differs from the earlier design in
+[BLINDFOLD.md](idea/BLINDFOLD.md) (for example screenshots and on-device ML models, which this build does not
+include), this document describes the build.
 
 ## Model
 
 The planner is DeepSeek `deepseek-flash`, called through DeepSeek's OpenAI-compatible chat completions API. We chose
-it because it is cheap and fast, and the loop calls it at every step. Only the gateway calls it; the API key is in
-the gateway's environment and never on the phone.
+it because it is cheap and fast, and the loop calls it at every step. Thinking is disabled, temperature is 0, a reply
+is capped at 512 tokens, and the prompt version is `plan-v3`. Only the gateway calls the model; the API key is in the
+gateway's environment and never on the phone.
 
 The model sits behind the gateway's `LlmClient` interface, so another model can replace it without changing the
-phone side. A custom model is a possible later step. A `FakeLlm` adapter runs tests and the demo profile that needs
-no key.
+phone side. A custom model is a possible later step. Tests use a `FakeLlm` adapter. Without a key, a scripted planner
+(`PLANNER=script`) replays a recorded plan, and its replies are labelled "Scripted planner, no model".
 
 ## One step of the agent
 
@@ -32,7 +33,8 @@ no key.
 7. The phone validates the action again against the current masked screen: the target exists, the placeholders
    exist, the values are legal.
 8. For `type`, the sink policy on the phone decides whether each real value may go into that field. If so, the value
-   is restored on the phone and typed. If not, the step is recorded as refused and shown to the user.
+   is restored on the phone and typed. If not, the step is recorded as refused and shown to the user. The phone also
+asks before it types a value that was read from a password field, or a value that already went into another app.
 
 The model proposes; code on the phone decides. The model never sees the mapping from placeholders to values and
 cannot override the sink policy.
@@ -105,13 +107,43 @@ The gateway runs on the demo laptop and binds to `127.0.0.1`. The emulator reach
 
 ## Validation
 
-| Check | State | Result |
+| Check | Where | State on 2026-11-28 |
 |---|---|---|
-| Unit tests: masker, sink policy, action validator, agent loop error paths | planned, in progress on feature branches | TODO |
-| Gateway tests: request validation, bad model output, timeouts, spend cap | planned | TODO |
-| Host end-to-end test per golden path, with a canary check that no vault value appears in any request | planned | TODO |
-| Golden paths on the emulator | planned | TODO |
-| Evaluation numbers (task success, leaked values with Blindfold on and off, latency per step) | planned | TODO |
+| Unit tests: masker, vault, sink policy, action validator, agent loop errors | `core/test/` | on `main`, run by CI |
+| Gateway tests: request validation, bad model output, timeouts, spend cap | `gateway/test/` | on `main`, run by CI |
+| Host end-to-end tests for the golden paths, with scripted plans and a check that no private value is recorded | `gateway/test/e2e/` (paths 1-3), `core/test/e2e.test.ts` (path 4) | on `main`, run by CI |
+| Golden paths on the emulator, scripted plans | `scripts/e2e-emulator.sh` | paths 1, 2 and 4 passed; no passing run of path 3 yet |
+| Live model against a simulated phone | `eval/` | numbers below |
+| Latency per step | | not measured |
+
+### Live evaluation
+
+From the "Final run" in [eval/RESULTS.md](../eval/RESULTS.md), 2026-11-28 06:42 EET: `deepseek-flash` with thinking
+disabled, prompt `plan-v3`, through the real gateway, on commit `ef5e8fc`. Six tasks, each three times with Blindfold
+on and three times off. The phone was simulated from screens cut from the emulator.
+
+| Measure | Blindfold on | Blindfold off |
+|---|---|---|
+| Payment tasks that succeeded (five tasks) | 14 of 15 | 13 of 15 |
+| All runs that succeeded | 14 of 18 | 14 of 18 |
+| Private values that reached the cloud | 0 of 426 | 395 of 426 |
+
+The 36 runs cost $0.3439 in 456 model calls, priced at the cache-miss rate, so the bill is at most that.
+
+The dark-mode task succeeded 0 of 3 times with Blindfold on and 1 of 3 off. It failed the same way in both modes
+because of the simulated phone, not masking: its screen loader dropped the `selected` and `checked` flags, so the model
+could not see which theme tile was on, and nothing was behind the "Dark mode" row. Those rows mean nothing until the
+loader keeps the flags and the task is run again.
+
+Three runs per task and mode with one model is a small sample, so a difference of one or two runs is noise. The
+simulated phone's owner denies every approval and answers no question. The run is also older than the later changes to
+the masker and the sink policy.
+
+History:
+
+- First run (05:58 EET, prompt `plan-v1`): payment tasks 10 of 15 with Blindfold on against 13 of 15 off.
+- What closed the gap: the planner keeps notes of what it read on earlier screens, and `plan-v3` tells it that one
+  name can be several placeholders in a row, so it types all of them.
 
 ## Privacy
 
