@@ -120,23 +120,25 @@ The gateway runs on the demo laptop and binds to `127.0.0.1`. The emulator reach
 
 From the "Final run" in [eval/RESULTS.md](../eval/RESULTS.md), 2026-11-28 06:42 EET: `deepseek-flash` with thinking
 disabled, prompt `plan-v3`, through the real gateway, on commit `ef5e8fc`. Six tasks, each three times with Blindfold
-on and three times off. The phone was simulated from screens cut from the emulator.
+on and three times off. The phone was simulated from screens cut from the emulator. The dark-mode runs were repeated at
+06:54 EET on commit `a5a3994`, after a fix to the simulated phone, and their rows below come from that rerun.
 
 | Measure | Blindfold on | Blindfold off |
 |---|---|---|
 | Payment tasks that succeeded (five tasks) | 14 of 15 | 13 of 15 |
-| All runs that succeeded | 14 of 18 | 14 of 18 |
+| All runs that succeeded | 17 of 18 | 16 of 18 |
 | Private values that reached the cloud | 0 of 426 | 395 of 426 |
 
-The 36 runs cost $0.3439 in 456 model calls, priced at the cache-miss rate, so the bill is at most that.
+The 36 runs cost $0.3439 in 456 model calls and the dark-mode rerun $0.0315 in 52 calls, $0.3754 together. Prices
+assume every prompt token misses DeepSeek's cache, so the bill is at most that.
 
-The dark-mode task succeeded 0 of 3 times with Blindfold on and 1 of 3 off. It failed the same way in both modes
-because of the simulated phone, not masking: its screen loader dropped the `selected` and `checked` flags, so the model
-could not see which theme tile was on, and nothing was behind the "Dark mode" row. Those rows mean nothing until the
-loader keeps the flags and the task is run again.
+Dark-mode caveat: in the first attempt the task succeeded 0 of 3 times with Blindfold on and 1 of 3 off. The simulated
+phone dropped the `selected` and `checked` flags, so the model could not see which theme tile was on. With the flags
+kept it succeeded 3 of 3 in both modes, but took 7 to 11 steps where 4 would do. The simulation has no screen behind
+the "Dark mode" row, which every run tapped.
 
 Three runs per task and mode with one model is a small sample, so a difference of one or two runs is noise. The
-simulated phone's owner denies every approval and answers no question. The run is also older than the later changes to
+simulated phone's owner denies every approval and answers no question. The main run is also older than the later changes to
 the masker and the sink policy.
 
 History:

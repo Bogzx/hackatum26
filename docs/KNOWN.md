@@ -37,15 +37,20 @@ values typed into the wrong app (below). These are still open:
   IBAN field before the bank, the IBAN is typed there without asking, and only the bank then asks.
 - The approval does not say why it asks, for example that the value came from a password field or already went into
   another app.
-- A word on the common-word list passes even when it is private in context. That includes given names that are also
-  words (Will, Faith, Hope, Dawn, May) and city names. The words that pass can reveal what a message is about.
-- The word lists cover English, German and Polish. Numbers written as words are not caught by the digit rules.
-- Most symbols, such as arrows, pass through like punctuation.
-- A code that mixes letters and digits can show its letter part if that part is a common word (`Summer2024` is sent as
-  `Summer<NUM_1>`). Dates written month first ("March 7, 1988") are only partly hidden, and an invisible character
-  inside a word can split it into common words. A fix is open in PR #61.
-- Words that differ only in letter case share one placeholder, which restores the spelling seen first. This matters for
-  case-sensitive text.
+- A word on the common-word list passes even when it is private in context. The words that pass can reveal what a
+  message is about.
+- First names that are also words, such as Will, Faith, Hope, Dawn and May, reach the cloud in clear. So do city names
+  on the list, such as München, Warszawa and Berlin: in an address the city is visible, while the street name, house
+  number and postcode are hidden.
+- The word lists cover English, German and Polish. Numbers written out as words ("four eight two nine") pass.
+- An email written to dodge the pattern ("anna dot kowalska at gmail dot com") is only masked word by word, so any
+  part that is a common word stays visible.
+- A code made only of letters is hidden only if it contains a word that is not on the list: "QWERTYAB" is masked, but
+  "HELLO-WORLD" passes.
+- Arrows, dingbats, box drawing and the emoji in the U+2000-2BFF punctuation blocks pass through like punctuation.
+  Characters in that range that act as digits or letters are masked.
+- Values of hidden text that differ only in letter case share one placeholder, which restores the spelling seen first.
+  This matters for case-sensitive text.
 - Every digit is hidden, so ordinary numbers on a screen such as Settings ("2 minutes") reach the model as
   placeholders, and it cannot compare them.
 - Names and labels of installed apps, the foreground app's bundle name and the layout of the screen are sent unmasked.
