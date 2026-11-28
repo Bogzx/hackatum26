@@ -11,7 +11,16 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from common.screens import Screen
-from common.textmap import Entity, one_line, screen_chunks, spans_from_chunks, spans_from_texts
+from common.textmap import (
+    Entity,
+    clip,
+    label_context,
+    label_input,
+    one_line,
+    screen_chunks,
+    spans_from_chunks,
+    spans_from_texts,
+)
 
 
 @dataclass
@@ -51,13 +60,29 @@ class EntitySystem:
     def entities(self, texts: list[str]) -> list[list[Entity]]:
         raise NotImplementedError
 
+    def cached_entities(self, texts: list[str]) -> list[list[Entity]]:
+        """`entities`, memoised per input text for the whole run. The same input then always gets the
+        same output: batched inference otherwise varies in the last digits with the batch's padding,
+        which breaks the exact ties a text-only system must give on identical node texts."""
+        cache: dict[str, list[Entity]] = self.__dict__.setdefault("_cache", {})
+        todo = list(dict.fromkeys(t for t in texts if t not in cache))
+        if todo:
+            cache.update(zip(todo, self.entities(todo), strict=True))
+        return [cache[t] for t in texts]
+
     def score_screen(self, screen: Screen, context: str) -> dict[str, list[Entity]]:
         if context == "span":
-            texts = list(dict.fromkeys(s.text for s in screen.spans))
-            by_text = dict(zip(texts, self.entities(texts), strict=True))
-            return spans_from_texts(screen.spans, [by_text[s.text] for s in screen.spans])
+            ents = self.cached_entities([s.text for s in screen.spans])
+            return spans_from_texts(screen.spans, ents)
+        if context == "label":
+            inputs = [label_input(s) for s in screen.spans]
+            ents = self.cached_entities([t for t, _ in inputs])
+            return {
+                s.span_id: clip(es, off, off + len(s.text))
+                for s, (_, off), es in zip(screen.spans, inputs, ents, strict=True)
+            }
         chunks = screen_chunks(screen, self.max_chars)
-        return spans_from_chunks(screen, chunks, self.entities([c.text for c in chunks]))
+        return spans_from_chunks(screen, chunks, self.cached_entities([c.text for c in chunks]))
 
 
 # Labels for the zero-shot GLiNER models, fixed before the first test-set run (2026-11-28 14:40 EET):
@@ -337,7 +362,7 @@ class PrivacyGuard(EntitySystem):
         return out
 
 
-JUDGE_PROMPT_VERSION = "judge-v2"
+JUDGE_PROMPT_VERSION = "judge-v2"  # v2 = per-word question; same text for every context mode
 QWEN_REVISION = "b968826d9c46dd6066d109eabc6255188de91218"
 WORD = re.compile(r"\w+")
 JUDGE_QUESTION = (
@@ -346,6 +371,32 @@ JUDGE_QUESTION = (
     "or a health, legal or relationship matter? Menu labels, buttons, app names, settings, field labels and "
     "generic text are not personal data. Answer yes or no."
 )
+
+
+# v3: the annotator's labelling policy (eval/testset/README.md "Labelling rules"), so the judge is asked
+# the same question the gold labels answer. Tuned only on ml-model's generated dev pairs.
+JUDGE_POLICY_V3 = """You decide which words on a phone screen are private before the screen text goes to a cloud AI agent.
+
+A word is private when it is part of a span that identifies or describes a person, or is that person's account,
+contact detail, schedule or money:
+- a person's full name, given name, surname, or the name part of "Mr/Mrs + surname"; also a person's name inside a
+  device, file or folder name ("Aino's phone");
+- a phone number, email, IBAN, card number, with its separators;
+- a street address with house number, postcode and city when written with it;
+- an amount of their money (balance, transaction, invoice, debt), with its currency code;
+- a date or time when the user's own things happened or will happen (messages, notes, photos, transactions,
+  appointments, birth dates);
+- a merchant, employer, school, clinic or firm in the user's transactions or messages;
+- booking references, flight numbers, passport and national insurance numbers, order numbers, one-time codes;
+- passwords, PINs, door codes;
+- words that reveal health, legal or relationship matters.
+
+Not private: app chrome, buttons, menus, settings and their values, app and store names, field labels, a city or
+country on its own, relationship labels the user chose ("Landlord", "Dad"), avatar initials, weekday names,
+"Today", relative times, durations, example values in help text, the ordinary words of a message around a value,
+payment references ("Rent Dec") and transaction descriptions ("Groceries")."""
+
+JUDGE_QUESTION_V3 = "Is the word marked [[ ]] private under these rules? Answer yes or no."
 
 
 class LlmJudge:
@@ -357,11 +408,15 @@ class LlmJudge:
 
     max_chars = 3000  # screen context per prompt (~800 tokens)
     batch_size = 32
+    only: set[str] | None = None  # span ids to judge (the scored nodes); None = every span
 
-    def __init__(self) -> None:
+    def __init__(self, prompt_version: str = JUDGE_PROMPT_VERSION) -> None:
+        if prompt_version not in ("judge-v2", "judge-v3"):
+            raise ValueError(f"unknown judge prompt {prompt_version!r}")
+        self.prompt_version = prompt_version
         self.info = Info(
-            name="qwen3-8b-judge",
-            version=f"Qwen/Qwen3-8B@{QWEN_REVISION[:7]} bf16 {JUDGE_PROMPT_VERSION}",
+            name="qwen3-8b-judge" if prompt_version == "judge-v2" else "qwen3-8b-judge-v3",
+            version=f"Qwen/Qwen3-8B@{QWEN_REVISION[:7]} bf16 {prompt_version}",
             model_id="Qwen/Qwen3-8B",
             licence="apache-2.0",
         )
@@ -392,13 +447,24 @@ class LlmJudge:
         if context is not None:
             parts.append(f"Screen text, one element per line:\n{context}")
         parts.append(f"Element, with the word to judge in [[ ]]: {marked}")
-        parts.append(JUDGE_QUESTION)
+        if self.prompt_version == "judge-v3":
+            parts = [JUDGE_POLICY_V3, *parts, JUDGE_QUESTION_V3]
+        else:
+            parts.append(JUDGE_QUESTION)
         msgs = [{"role": "user", "content": "\n\n".join(parts)}]
         return self.tok.apply_chat_template(
             msgs, tokenize=False, add_generation_prompt=True, enable_thinking=False
         )
 
     def yes_prob(self, prompts: list[str]) -> list[float]:
+        """P(yes) per prompt, memoised per prompt for the run (same reason as `cached_entities`)."""
+        cache: dict[str, float] = self.__dict__.setdefault("_cache", {})
+        todo = list(dict.fromkeys(p for p in prompts if p not in cache))
+        if todo:
+            cache.update(zip(todo, self._yes_prob(todo), strict=True))
+        return [cache[p] for p in prompts]
+
+    def _yes_prob(self, prompts: list[str]) -> list[float]:
         torch = self.torch
         out: list[float] = [0.0] * len(prompts)
         order = sorted(range(len(prompts)), key=lambda i: len(prompts[i]))
@@ -406,7 +472,7 @@ class LlmJudge:
             idx = order[k : k + self.batch_size]
             enc = self.tok([prompts[i] for i in idx], return_tensors="pt", padding=True).to(self.device)
             with torch.no_grad():
-                logits = self.model(**enc, logits_to_keep=1).logits[:, -1, :].float()
+                logits = self.model(**enc, logits_to_keep=1).logits[:, -1, :].double()
             lp = torch.log_softmax(logits, dim=-1)
             y = torch.logsumexp(lp[:, self.yes], dim=-1)
             n = torch.logsumexp(lp[:, self.no], dim=-1)
@@ -415,15 +481,19 @@ class LlmJudge:
         return out
 
     def score_screen(self, screen: Screen, context: str) -> dict[str, list[Entity]]:
+        if context == "label":
+            return self._score_label(screen)
         # one prompt per (window, line, word); a line repeated on the screen is judged once
+        wanted = {(s.bundle, one_line(s.text)) for s in screen.spans if self._wanted(s.span_id)}
         line_ctx: dict[tuple[str, str], str | None] = {}
         if context == "span":
-            for s in screen.spans:
-                line_ctx.setdefault((s.bundle, one_line(s.text)), None)
+            for key in wanted:
+                line_ctx.setdefault(key, None)
         else:
             for chunk in screen_chunks(screen, self.max_chars):
                 for _, _, line in chunk.lines:
-                    line_ctx.setdefault((chunk.bundle, line), chunk.text)
+                    if (chunk.bundle, line) in wanted:
+                        line_ctx.setdefault((chunk.bundle, line), chunk.text)
         keys, prompts = [], []
         for (bundle, line), ctx in line_ctx.items():
             for m in WORD.finditer(line):
@@ -433,6 +503,25 @@ class LlmJudge:
         for (bundle, line, a, b), p in zip(keys, self.yes_prob(prompts), strict=True):
             by_line.setdefault((bundle, line), []).append(Entity(a, b, p, ""))
         return {s.span_id: by_line.get((s.bundle, one_line(s.text)), []) for s in screen.spans}
+
+    def _wanted(self, span_id: str) -> bool:
+        return self.only is None or span_id in self.only
+
+    def _score_label(self, screen: Screen) -> dict[str, list[Entity]]:
+        # one prompt per (span, word): the span's field label and neighbours as the only context
+        keys, prompts = [], []
+        for s in screen.spans:
+            if not self._wanted(s.span_id):
+                continue
+            ctx = "\n".join(label_context(s)) or None
+            line = one_line(s.text)
+            for m in WORD.finditer(line):
+                keys.append((s.span_id, m.start(), m.end()))
+                prompts.append(self.prompt(line, m.start(), m.end(), s.bundle, ctx))
+        out: dict[str, list[Entity]] = {s.span_id: [] for s in screen.spans}
+        for (sid, a, b), p in zip(keys, self.yes_prob(prompts), strict=True):
+            out[sid].append(Entity(a, b, p, ""))
+        return out
 
 
 SYSTEMS = {
@@ -452,4 +541,5 @@ SYSTEMS = {
     "spacy-trf": SpacyTrf,
     "privacyguard": PrivacyGuard,
     "llm-judge": LlmJudge,
+    "llm-judge-v3": lambda: LlmJudge("judge-v3"),
 }

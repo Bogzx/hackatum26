@@ -6,8 +6,9 @@ orchestrator's GPU brief); the scorer is the TypeScript one in `eval/` (`eval/te
 - `common/`: readers and the prediction format, shared by every system.
   - `screens.py`: the frozen test set (`eval/testset/screens.jsonl` + `nodes.jsonl`) or raw emulator dumps ->
     spans (one per non-empty `text`/`hint` of a node, with role, hint, bundle, neighbours).
-  - `textmap.py`: "span" input (node text alone) and "screen" input (the window's distinct texts, one per line,
-    hint before value), and model entities back to character spans in each node's own text.
+  - `textmap.py`: three inputs: "span" (node text alone), "screen" (the window's distinct texts, one per line,
+    hint before value) and "label" (the node with its field label and neighbours prepended, from the test
+    set's own `context` when it has one); and model entities back to character spans in each node's text.
   - `predictions.py`: writes `<name>.jsonl` (`{"id", "spans": [{"start", "end", "score", "label"}]}`, code-point
     offsets, one line per scored node) and `<name>.meta.json` (size, model id, licence, device, ms per screen,
     the run command), the files `npm run testset:board` reads.
@@ -34,7 +35,19 @@ orchestrator's GPU brief); the scorer is the TypeScript one in `eval/` (`eval/te
    /root/ml-base/venv/bin/python -m baselines.run --system gliner-large --context screen --device cuda
    --testset /workspace/shared/testset --out /workspace/ml-base/preds`
 4. All systems x {screen, span} on the GPU, then 1-thread CPU timing on 10 screens: `baselines/run_all.sh`.
-   The LLM judge (row 7) is separate: `SYSTEMS=llm-judge CPU_SYSTEMS= baselines/run_all.sh`.
+   "With context" rows (GLiNER edge/large and GLiNER2 in "label" mode, the LLM judge in all three modes):
+   `baselines/run_context.sh [testset dir] [out dir]`. The contextual pairs set (`eval/pairs`, on the pod at
+   `/workspace/shared/pairs`), every system once:
+
+   ```bash
+   RUNS="gliner-large:span gliner-large:label gliner-large:screen gliner-edge:span gliner-edge:label \
+     gliner2:span gliner2:label gliner2:screen newmean-nano:span newmean-nano:screen newmean-large:span \
+     newmean-large:screen privacyguard:span privacyguard:screen presidio:screen distilbert-ner:screen \
+     llm-judge:span llm-judge:screen llm-judge:label" \
+     baselines/run_context.sh /workspace/shared/pairs /workspace/ml-base/preds-pairs
+   ```
+
+   Score on dev1: `cd eval && npm run pairs:score -- --pred <name>=<file> ...`.
 5. Score on dev1: `rsync -rlt gpu:/workspace/ml-base/preds/ <dir>/ && cd eval && npm run testset:board -- <dir>`
    (add `--budget 87` for the allowance column).
 6. Tests (dev1 or pod): `cd ml && uvx pytest -q`.

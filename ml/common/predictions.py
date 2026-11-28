@@ -27,7 +27,7 @@ class RunMeta:
     size: str  # e.g. "1.8 GB" (weights on disk) or "0.28 MB lexicons"
     params_m: float  # parameters in millions (0 for rule systems)
     device: str  # "cuda", "cpu-1t" or "cpu-all-threads"
-    context: str  # "span" (node text alone) or "screen" (the window's text around it)
+    context: str  # "span" (node text alone), "screen" (window text) or "label" (label + neighbours)
     screens: int
     nodes: int
     ms_per_screen_mean: float
@@ -49,7 +49,7 @@ def _row(node_id: str, text_len: int, ents: list[Entity]) -> dict:
     for e in sorted(ents, key=lambda e: (e.start, e.end, -e.score)):
         if not (isinstance(e.start, int) and isinstance(e.end, int) and 0 <= e.start < e.end <= text_len):
             raise ValueError(f"{node_id}: bad span {e.start}..{e.end} for a text of {text_len}")
-        span = {"start": e.start, "end": e.end, "score": round(check_score(e.score), 6)}
+        span = {"start": e.start, "end": e.end, "score": check_score(e.score)}
         if e.label:
             span["label"] = e.label
         spans.append(span)
