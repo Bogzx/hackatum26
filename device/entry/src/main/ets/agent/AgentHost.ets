@@ -24,6 +24,7 @@ import { compose } from './composition';
 
 const DOMAIN = 0xB1F0;
 const TAG = 'BFHOST';
+const LOG_CHUNK = 3000;
 
 class DebugError {
   error: string;
@@ -102,12 +103,14 @@ export class AgentHost {
       options.sessionId, options.blindfold, cmd.gateway ?? '');
     const deps = compose(this.ctx, cmd.gateway ?? '', user, this.commonWords());
     runTask(deps, options).then((result: TaskResult) => {
-      hilog.info(DOMAIN, TAG, 'task finished session=%{public}s result=%{public}s steps=%{public}d',
-        options.sessionId, result.kind, result.history.length);
+      // The e2e driver waits for this exact line.
+      hilog.info(DOMAIN, 'BlindfoldAgent', 'task_end result=%{public}s steps=%{public}d session=%{public}s',
+        result.kind, result.history.length, options.sessionId);
       const done: FinishedMessage = { kind: 'finished', result: result };
       this.send(done);
     }).catch((e: Object) => {
       hilog.error(DOMAIN, TAG, 'task crashed session=%{public}s: %{public}s', options.sessionId, errorText(e));
+      hilog.info(DOMAIN, 'BlindfoldAgent', 'task_end result=crashed steps=0 session=%{public}s', options.sessionId);
     }).finally(() => {
       this.user = undefined;
     });
@@ -165,7 +168,12 @@ export class AgentHost {
 
   private send(event: Object): void {
     const data = JSON.stringify(event);
-    hilog.info(DOMAIN, TAG, 'to ui %{public}s', data.slice(0, 3500));
+    // hilog cuts lines at about 4 KB: long events go out in numbered chunks (`to ui [i/n] ...`).
+    const n = Math.max(1, Math.ceil(data.length / LOG_CHUNK));
+    for (let i = 0; i < n; i++) {
+      hilog.info(DOMAIN, TAG, 'to ui [%{public}d/%{public}d] %{public}s', i + 1, n,
+        data.substring(i * LOG_CHUNK, (i + 1) * LOG_CHUNK));
+    }
     publish(EVENT_TO_UI, data).catch((e: Object) => {
       hilog.error(DOMAIN, TAG, 'publish failed %{public}s', errorText(e));
     });
