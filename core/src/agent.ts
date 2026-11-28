@@ -95,11 +95,13 @@ class TaskRun {
   private history: StepRecord[] = [];
   private invalidInARow: number = 0;
   private apps: AppEntry[] = [];
+  private words: CommonWords;
   private task: string = '';
 
   constructor(deps: AgentDeps, options: TaskOptions) {
     this.deps = deps;
     this.options = options;
+    this.words = deps.words;
   }
 
   async run(): Promise<TaskResult> {
@@ -110,10 +112,11 @@ class TaskRun {
       return unlisted;
     }
     this.apps = listed.apps;
+    this.words = this.deps.words.withLabels(listed.apps.map((a: AppEntry) => a.label));
     if (this.options.blindfold === 'on') {
       await this.loadOwnerSecrets();
     }
-    this.task = this.options.blindfold === 'on' ? maskTask(this.options.task, this.vault, this.deps.words) : this.options.task;
+    this.task = this.options.blindfold === 'on' ? maskTask(this.options.task, this.vault, this.words) : this.options.task;
     for (let step = 1; step <= this.options.maxSteps; step++) {
       const end = await this.step(step);
       if (end.kind !== 'continue') {
@@ -246,13 +249,13 @@ class TaskRun {
   // The masked screen: the observed nodes, then each line read from an image, masked with the image origin
   // (restore.ts asks the owner before typing a misread-looking IBAN from a picture).
   private async maskedScreen(seen: RawScreen, lines: RawNode[]): Promise<Screen> {
-    const screen = maskScreenWith(seen, this.vault, this.deps.words, await this.personalWords(seen));
+    const screen = maskScreenWith(seen, this.vault, this.words, await this.personalWords(seen));
     for (const l of lines) {
       const origin: Origin = { app: seen.app, node: l.id, fieldKind: IMAGE_ORIGIN };
       screen.nodes.push({
         id: l.id,
         role: l.role,
-        text: maskText(l.text, this.vault, this.deps.words, origin),
+        text: maskText(l.text, this.vault, this.words, origin),
         hint: '',
         bounds: l.bounds.slice(),
         flags: [],
@@ -313,7 +316,7 @@ class TaskRun {
   // so the rules' masking stands as it is.
   private async personalWords(raw: RawScreen): Promise<Map<number, number[]>> {
     const out = new Map<number, number[]>();
-    const set: CandidateSet = candidateSet(raw, this.deps.words);
+    const set: CandidateSet = candidateSet(raw, this.words);
     const labels = controlLabels(raw);
     const asked: PiiCandidate[] = [];
     for (let i = 0; i < set.candidates.length; i++) {
@@ -347,7 +350,7 @@ class TaskRun {
       return text;
     }
     const origin: Origin = { app: app, node: node, fieldKind: fieldKind };
-    return maskText(text, this.vault, this.deps.words, origin);
+    return maskText(text, this.vault, this.words, origin);
   }
 
   private record(step: number, action: Action, outcome: StepOutcome, note: string, raw: RawScreen): void {

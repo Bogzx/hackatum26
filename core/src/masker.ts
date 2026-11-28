@@ -21,6 +21,7 @@ import { HandleSource, Screen, WireNode } from './wire';
 
 export class CommonWords {
   private words: Set<string> = new Set<string>();
+  private labels: string[] = [];
 
   constructor(lists: string[]) {
     for (const list of lists) {
@@ -38,6 +39,20 @@ export class CommonWords {
 
   size(): number {
     return this.words.size;
+  }
+
+  // The same words plus the names of the installed apps, which stay readable where one shows whole (the app list
+  // goes to the planner anyway). A name of one capitalised word is left out: it can be a person's ("Mark").
+  withLabels(labels: string[]): CommonWords {
+    const out = new CommonWords([]);
+    out.words = this.words;
+    out.labels = labels.filter((l: string) => l.length >= 2 && l === l.trim() && (l.indexOf(' ') >= 0 || !isTitleCase(l)))
+      .sort((a: string, b: string) => b.length - a.length);
+    return out;
+  }
+
+  appLabels(): string[] {
+    return this.labels;
   }
 }
 
@@ -70,7 +85,7 @@ export function maskTask(text: string, vault: Vault, words: CommonWords): string
 function maskSpans(text: string, vault: Vault, words: CommonWords, origin: Origin, isTask: boolean,
   tag: FreeTextTag, prose: boolean, personal: number[]): string {
   const found: Span[] = findSpans(text);
-  const kept: Span[] = quantities(text, found);
+  const kept: Span[] = withSpans(quantities(text, found), labelSpans(text, found, words));
   const ruled: Span[] = found.filter((s: Span) => !(isTask ? isSmallNumber(s, text) : isCount(s, text, words)) &&
     kept.filter((k: Span) => s.start < k.end && k.start < s.end).length === 0);
   const owned: Span[] = ownerSpans(text, vault.ownerSecrets());
@@ -488,6 +503,25 @@ function isCount(s: Span, text: string, words: CommonWords): boolean {
 // factor ("10x", "3.5x"). It stays readable, digits and unit as written, unless a rule found more there than plain
 // numbers (the end of a phone number or an IBAN before "GB" stays masked).
 const SIZE_UNITS: string[] = ['KB', 'kB', 'MB', 'GB', 'TB'];
+
+// Where an installed app's name shows as whole words, in its own letter case, and no typed value (IBAN, email,
+// phone, ...) overlaps it.
+function labelSpans(text: string, found: Span[], words: CommonWords): Span[] {
+  const out: Span[] = [];
+  for (const label of words.appLabels()) {
+    let from = text.indexOf(label);
+    while (from >= 0) {
+      const end = from + label.length;
+      const whole = (from === 0 || !isWordCharAt(text, from - 1)) && !isWordCharAt(text, end);
+      const typed = found.filter((s: Span) => s.start < end && from < s.end && s.type !== 'NUM' && s.type !== 'TEXT');
+      if (whole && typed.length === 0 && out.filter((s: Span) => from < s.end && s.start < end).length === 0) {
+        out.push(span(from, end, 'TEXT', text));
+      }
+      from = text.indexOf(label, from + 1);
+    }
+  }
+  return out;
+}
 
 function quantities(text: string, found: Span[]): Span[] {
   const out: Span[] = [];
