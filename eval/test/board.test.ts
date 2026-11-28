@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { boardMarkdown, leaderboard, loadEntries } from '../src/testset/board';
 import { loadTestSet, runFloor } from '../src/testset/load';
-import { scoreNodes } from '../src/testset/score';
+import { parseSubset, scoreNodes, subsetTally } from '../src/testset/score';
 
 const set = loadTestSet();
 const floorRun = runFloor(set);
@@ -60,6 +60,26 @@ describe('leaderboard', () => {
     const floorLine = md.find((l) => l.startsWith('| floor (today) |')) ?? '';
     expect(floorLine).toContain(`| ${floorScore.leaked}/${floorScore.values} (`);
     expect(md.filter((l) => l.startsWith('| names |'))).toHaveLength(4);
+  });
+});
+
+describe('type subset (--types)', () => {
+  it('reports the free-text values (79 of 179) leaked next to all values, so a free-text detector gets a fair row', () => {
+    const r = parseSubset('free-text');
+    if (r.kind !== 'ok') throw new Error(r.reason);
+    const sub = subsetTally(floorScore, r.subset);
+    expect(sub.of).toBe(79);
+    const md = boardMarkdown([{ system: 'floor (today)', size: 'rules', mode: 'rules only', point: '-', score: floorScore }], 0.5, 0, r.subset).split('\n');
+    expect(md.find((l) => l.startsWith('| System |'))).toContain('| Values leaked | Values leaked (free-text) |');
+    const cells = (md.find((l) => l.startsWith('| floor (today) |')) ?? '').split(' | ');
+    expect(cells[4]).toBe(`${floorScore.leaked}/${floorScore.values} (${((100 * floorScore.leaked) / floorScore.values).toFixed(1)}%)`);
+    expect(cells[5]).toBe(`${sub.leaked}/79 (${((100 * sub.leaked) / 79).toFixed(1)}%)`);
+  });
+
+  it('takes a list of gold types and refuses one it does not know', () => {
+    const r = parseSubset('NAME,ORG');
+    expect(r.kind === 'ok' && subsetTally(floorScore, r.subset).of).toBe(floorScore.byType.NAME.of + floorScore.byType.ORG.of);
+    expect(parseSubset('NAME,PERSON').kind).toBe('invalid');
   });
 });
 

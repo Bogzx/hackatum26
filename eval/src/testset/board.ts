@@ -3,7 +3,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parsePredictions } from './load';
-import { atBudget, type Hidden, type Score, scoreNodes, type System, systemHidden } from './score';
+import { atBudget, type Hidden, type Score, scoreNodes, type Subset, subsetTally, type System, systemHidden } from './score';
 import type { Prediction, TestNode } from './types';
 
 export interface Entry {
@@ -77,13 +77,15 @@ export function leaderboard(
 
 const ratio = (a: number, b: number): string => `${a}/${b} (${b === 0 ? '-' : ((100 * a) / b).toFixed(1) + '%'})`;
 
-export function boardMarkdown(rows: BoardRow[], threshold: number, budget: number): string {
+// With a subset, a column of its values leaked follows the column of all values.
+export function boardMarkdown(rows: BoardRow[], threshold: number, budget: number, subset?: Subset): string {
   const head = [
     'System',
     'Size',
     'Mode',
     'Operating point',
     'Values leaked',
+    ...(subset === undefined ? [] : [`Values leaked (${subset.label})`]),
     'Common-word names leaked',
     'Harmless words hidden',
   ];
@@ -95,7 +97,8 @@ export function boardMarkdown(rows: BoardRow[], threshold: number, budget: numbe
   ];
   for (const r of rows) {
     const s = r.score;
-    const leaks = [ratio(s.leaked, s.values), ratio(s.wordNames.leaked, s.wordNames.of)];
+    const sub = subset === undefined ? [] : [subsetTally(s, subset)].map((t) => ratio(t.leaked, t.of));
+    const leaks = [ratio(s.leaked, s.values), ...sub, ratio(s.wordNames.leaked, s.wordNames.of)];
     const cells = [r.system, r.size, r.mode, r.point, ...leaks, ratio(s.harmlessHidden, s.harmless)];
     lines.push(`| ${cells.join(' | ')} |`);
   }
