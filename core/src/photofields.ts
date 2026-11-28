@@ -72,7 +72,8 @@ class Line {
 export function photoFields(lines: ImageTextLine[]): PhotoFieldsResult {
   const all: Line[] = lines.map((l: ImageTextLine) => new Line(l)).filter((l: Line) => l.text.length > 0);
   const zone = all.filter((l: Line) => isMrzLine(l.text));
-  const mrz = readMrz(zone.map((l: Line) => l.text));
+  const mrz = readMrz(zone.map((l: Line) => l.text),
+    all.filter((l: Line) => zone.indexOf(l) < 0).map((l: Line) => l.text));
   const ordered = all.filter((l: Line) => zone.indexOf(l) < 0).sort((a: Line, b: Line): number =>
     sameRow(a, b) ? a.x1 - b.x1 : a.y1 - b.y1);
   const fields: PhotoField[] = [];
@@ -215,9 +216,16 @@ function below(above: Line, lines: Line[], smaller: boolean): Line | undefined {
   return best;
 }
 
-// The zone as OCR reads it, in the zone's alphabet: no spaces, a multiplication sign or guillemet read for X or <.
+// The zone as OCR reads it, in the zone's alphabet: no spaces, a multiplication sign read for X, and a guillemet,
+// caret, capital lambda or logical-and sign read for <.
 function zoneText(text: string): string {
-  return text.split(' ').join('').split('\u00d7').join('X').split('\u00ab').join('<').toUpperCase();
+  return text.split(' ').join('').split('\u00d7').join('X').split('\u00ab').join('<').split('^').join('<')
+    .split('\u039b').join('<').split('\u2227').join('<').toUpperCase();
+}
+
+// Letters and digits OCR confuses, folded together: O and 0, I and 1.
+function folded(s: string): string {
+  return s.split('O').join('0').split('I').join('1');
 }
 
 function isMrzLine(text: string): boolean {
@@ -252,6 +260,11 @@ class Mrz {
     if (this.numbers.indexOf(compact) >= 0) {
       return value;
     }
+    // A number printed with O for 0 or I for 1: the zone's, whose check digit holds, is the right one.
+    const zoneNumber = this.numbers.filter((n: string) => folded(n) === folded(compact));
+    if (zoneNumber.length > 0) {
+      return zoneNumber[0];
+    }
     const date = yymmdd(value);
     if (date.length > 0 && this.dates.indexOf(date) >= 0) {
       return value;
@@ -284,9 +297,30 @@ class Mrz {
   }
 }
 
+// The document number at `start` and its check digit. When the check fails, the OCR may have added a letter: a
+// number with one character dropped counts only if its check holds and a printed line of the card reads the same
+// number (O and 0, I and 1 alike), so two reads agree.
+function numberAt(line: string, start: number, printed: string[]): string[] {
+  const number = line.substring(start, start + 9);
+  const check = line.substring(start + 9, start + 10);
+  if (number.length === 9 && checkDigit(number) === check) {
+    return [number, check];
+  }
+  for (let i = start; i < start + 10 && i < line.length; i++) {
+    const t = line.substring(0, i) + line.substring(i + 1);
+    const n = t.substring(start, start + 9);
+    if (n.length === 9 && checkDigit(n) === t.substring(start + 9, start + 10) &&
+      printed.some((p: string) => folded(p.split(' ').join('').toUpperCase()) === folded(n))) {
+      return [n, t.substring(start + 9, start + 10)];
+    }
+  }
+  return [number, check];
+}
+
 // TD1 (three lines of 30: ID cards) or TD3 (two lines of 44: passports). The OCR may drop or add filler '<', so
-// only the leading fields of each line are read by position; the name is split at '<'.
-function readMrz(zone: string[]): Mrz {
+// only the leading fields of each line are read by position; the name is split at '<'. `printed` are the card's
+// other lines, which may confirm a document number the zone holds with an added letter.
+function readMrz(zone: string[], printed: string[]): Mrz {
   const m = new Mrz();
   const z = zone.map((t: string) => zoneText(t));
   if (z.length === 0) {
@@ -297,14 +331,16 @@ function readMrz(zone: string[]): Mrz {
   let dates = '';
   let nameLine = '';
   if (z.length >= 3) {
-    number = z[0].substring(5, 14);
-    numberCheck = z[0].substring(14, 15);
+    const n = numberAt(z[0], 5, printed);
+    number = n[0];
+    numberCheck = n[1];
     dates = z[1];
     nameLine = z[2];
   } else if (z.length === 2) {
     nameLine = z[0].substring(5);
-    number = z[1].substring(0, 9);
-    numberCheck = z[1].substring(9, 10);
+    const n = numberAt(z[1], 0, printed);
+    number = n[0];
+    numberCheck = n[1];
     dates = z[1].substring(13);
   }
   const birth = dates.substring(0, 6);
