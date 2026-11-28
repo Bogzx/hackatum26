@@ -60,20 +60,29 @@ class EntitySystem:
     def entities(self, texts: list[str]) -> list[list[Entity]]:
         raise NotImplementedError
 
+    def cached_entities(self, texts: list[str]) -> list[list[Entity]]:
+        """`entities`, memoised per input text for the whole run. The same input then always gets the
+        same output: batched inference otherwise varies in the last digits with the batch's padding,
+        which breaks the exact ties a text-only system must give on identical node texts."""
+        cache: dict[str, list[Entity]] = self.__dict__.setdefault("_cache", {})
+        todo = list(dict.fromkeys(t for t in texts if t not in cache))
+        if todo:
+            cache.update(zip(todo, self.entities(todo), strict=True))
+        return [cache[t] for t in texts]
+
     def score_screen(self, screen: Screen, context: str) -> dict[str, list[Entity]]:
         if context == "span":
-            texts = list(dict.fromkeys(s.text for s in screen.spans))
-            by_text = dict(zip(texts, self.entities(texts), strict=True))
-            return spans_from_texts(screen.spans, [by_text[s.text] for s in screen.spans])
+            ents = self.cached_entities([s.text for s in screen.spans])
+            return spans_from_texts(screen.spans, ents)
         if context == "label":
             inputs = [label_input(s) for s in screen.spans]
-            ents = self.entities([t for t, _ in inputs])
+            ents = self.cached_entities([t for t, _ in inputs])
             return {
                 s.span_id: clip(es, off, off + len(s.text))
                 for s, (_, off), es in zip(screen.spans, inputs, ents, strict=True)
             }
         chunks = screen_chunks(screen, self.max_chars)
-        return spans_from_chunks(screen, chunks, self.entities([c.text for c in chunks]))
+        return spans_from_chunks(screen, chunks, self.cached_entities([c.text for c in chunks]))
 
 
 # Labels for the zero-shot GLiNER models, fixed before the first test-set run (2026-11-28 14:40 EET):
@@ -399,6 +408,7 @@ class LlmJudge:
 
     max_chars = 3000  # screen context per prompt (~800 tokens)
     batch_size = 32
+    only: set[str] | None = None  # span ids to judge (the scored nodes); None = every span
 
     def __init__(self, prompt_version: str = JUDGE_PROMPT_VERSION) -> None:
         if prompt_version not in ("judge-v2", "judge-v3"):
@@ -447,6 +457,14 @@ class LlmJudge:
         )
 
     def yes_prob(self, prompts: list[str]) -> list[float]:
+        """P(yes) per prompt, memoised per prompt for the run (same reason as `cached_entities`)."""
+        cache: dict[str, float] = self.__dict__.setdefault("_cache", {})
+        todo = list(dict.fromkeys(p for p in prompts if p not in cache))
+        if todo:
+            cache.update(zip(todo, self._yes_prob(todo), strict=True))
+        return [cache[p] for p in prompts]
+
+    def _yes_prob(self, prompts: list[str]) -> list[float]:
         torch = self.torch
         out: list[float] = [0.0] * len(prompts)
         order = sorted(range(len(prompts)), key=lambda i: len(prompts[i]))
@@ -466,14 +484,16 @@ class LlmJudge:
         if context == "label":
             return self._score_label(screen)
         # one prompt per (window, line, word); a line repeated on the screen is judged once
+        wanted = {(s.bundle, one_line(s.text)) for s in screen.spans if self._wanted(s.span_id)}
         line_ctx: dict[tuple[str, str], str | None] = {}
         if context == "span":
-            for s in screen.spans:
-                line_ctx.setdefault((s.bundle, one_line(s.text)), None)
+            for key in wanted:
+                line_ctx.setdefault(key, None)
         else:
             for chunk in screen_chunks(screen, self.max_chars):
                 for _, _, line in chunk.lines:
-                    line_ctx.setdefault((chunk.bundle, line), chunk.text)
+                    if (chunk.bundle, line) in wanted:
+                        line_ctx.setdefault((chunk.bundle, line), chunk.text)
         keys, prompts = [], []
         for (bundle, line), ctx in line_ctx.items():
             for m in WORD.finditer(line):
@@ -484,10 +504,15 @@ class LlmJudge:
             by_line.setdefault((bundle, line), []).append(Entity(a, b, p, ""))
         return {s.span_id: by_line.get((s.bundle, one_line(s.text)), []) for s in screen.spans}
 
+    def _wanted(self, span_id: str) -> bool:
+        return self.only is None or span_id in self.only
+
     def _score_label(self, screen: Screen) -> dict[str, list[Entity]]:
         # one prompt per (span, word): the span's field label and neighbours as the only context
         keys, prompts = [], []
         for s in screen.spans:
+            if not self._wanted(s.span_id):
+                continue
             ctx = "\n".join(label_context(s)) or None
             line = one_line(s.text)
             for m in WORD.finditer(line):

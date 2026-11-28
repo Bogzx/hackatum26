@@ -36,7 +36,18 @@ orchestrator's GPU brief); the scorer is the TypeScript one in `eval/` (`eval/te
    --testset /workspace/shared/testset --out /workspace/ml-base/preds`
 4. All systems x {screen, span} on the GPU, then 1-thread CPU timing on 10 screens: `baselines/run_all.sh`.
    "With context" rows (GLiNER edge/large and GLiNER2 in "label" mode, the LLM judge in all three modes):
-   `baselines/run_context.sh [testset dir] [out dir]`; for masker's hard set pass `/workspace/shared/hardset`.
+   `baselines/run_context.sh [testset dir] [out dir]`. The contextual pairs set (`eval/pairs`, on the pod at
+   `/workspace/shared/pairs`), every system once:
+
+   ```bash
+   RUNS="gliner-large:span gliner-large:label gliner-large:screen gliner-edge:span gliner-edge:label \
+     gliner2:span gliner2:label gliner2:screen newmean-nano:span newmean-nano:screen newmean-large:span \
+     newmean-large:screen privacyguard:span privacyguard:screen presidio:screen distilbert-ner:screen \
+     llm-judge:span llm-judge:screen llm-judge:label" \
+     baselines/run_context.sh /workspace/shared/pairs /workspace/ml-base/preds-pairs
+   ```
+
+   Score on dev1: `cd eval && npm run pairs:score -- --pred <name>=<file> ...`.
 5. Score on dev1: `rsync -rlt gpu:/workspace/ml-base/preds/ <dir>/ && cd eval && npm run testset:board -- <dir>`
    (add `--budget 87` for the allowance column).
 6. Tests (dev1 or pod): `cd ml && uvx pytest -q`.

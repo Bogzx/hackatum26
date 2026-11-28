@@ -59,6 +59,8 @@ def main(argv: list[str]) -> int:
     text_len = {s.span_id: len(s.text) for sc in screens for s in sc.spans}
 
     system = SYSTEMS[args.system]()
+    if hasattr(system, "only"):
+        system.only = set(node_ids)  # per-word judges: skip words of nodes nobody scores
     system.load(args.device)
     system.score_screen(screens[0], args.context)  # warm-up, not timed
 
