@@ -223,7 +223,8 @@ class TaskRun {
         }
         const typed = await this.deps.performer.perform(restored.action);
         await this.settle(typed);
-        this.record(step, action, outcomeOf(typed), thought, raw);
+        const note = restored.note === '' ? thought : withThought(restored.note, thought);
+        this.record(step, action, outcomeOf(typed), note, raw);
         return continueLoop();
       }
       default: {
