@@ -7,14 +7,16 @@
 # Serial: --serial, else ONIRO_DEVICE_SERIAL (emulator instance N = 127.0.0.1:$((55555+N))).
 # HAPs: each flag, else DIR/<agent|helper|chat|bank>.hap (DIR defaults to dist/, filled by scripts/build-haps.sh).
 # Installs agent, helper, chat, bank in that order, starts the helper (it calls accessibility.config.enableAbility
-# for org.blindfold.agent's extension), then checks the accessibility service lists the agent as a connected client.
+# for org.blindfold.agent's extension), then checks the accessibility service lists the agent as a connected client
+# with the retrieve and gesture capabilities (after a reinstall it can be listed with none).
 # Safe to rerun, also after an emulator restart (which turns the extension off): an install replaces the old app,
 # and the helper counts "already on" as on.
 #   --reset-fixtures  uninstall chat and bank first, so the chat is back to its seeded messages
 #   --clean           uninstall all four first (needed when the installed HAPs were signed with other keys)
 #
 # Exit codes: 0 ready; 2 usage, missing tool or HAP; 3 device not reachable; 4 an install failed;
-#             5 the helper did not report the extension enabled; 6 the extension is enabled but not connected.
+#             5 the helper did not report the extension enabled; 6 the extension is enabled but not connected with
+#             its capabilities.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -38,7 +40,7 @@ while [ $# -gt 0 ]; do
     --bank) BANK_HAP=${2:?}; shift 2 ;;
     --reset-fixtures) RESET_FIXTURES=1; shift ;;
     --clean) CLEAN=1; shift ;;
-    -h|--help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "install-demo: unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -88,8 +90,16 @@ install helper "$HELPER_HAP"
 install chat "$CHAT_HAP"
 install bank "$BANK_HAP"
 
+# The agent's client block in the service dump: bundleName comes first, capabilities a few lines later.
+agent_capabilities() {
+  dev "hidumper -s AccessibilityManagerService -a -c" |
+    awk -v b="bundleName: $AGENT_BUNDLE" '$0 ~ b"$" { on = 1 } on && /capabilities:/ { print; exit }'
+}
 agent_connected() {
-  dev "hidumper -s AccessibilityManagerService -a -c" | grep -q "bundleName: $AGENT_BUNDLE\$"
+  local caps
+  caps=$(agent_capabilities)
+  case "$caps" in *retrieve/*) ;; *) return 1 ;; esac
+  case "$caps" in *gesture/*) ;; *) return 1 ;; esac
 }
 
 log "starting the helper"
@@ -108,7 +118,8 @@ case "$said" in result=enabled*) ;; *) die 5 "the helper did not enable the exte
 
 deadline=$((SECONDS + ENABLE_TIMEOUT_S))
 until agent_connected; do
-  [ $SECONDS -lt $deadline ] || die 6 "the accessibility service lists no $AGENT_BUNDLE client after ${ENABLE_TIMEOUT_S}s"
+  [ $SECONDS -lt $deadline ] ||
+    die 6 "no $AGENT_BUNDLE client with retrieve and gesture after ${ENABLE_TIMEOUT_S}s (dump: '$(agent_capabilities)')"
   sleep 0.5
 done
 log "ready: $AGENT_BUNDLE's accessibility extension is connected on $SERIAL"

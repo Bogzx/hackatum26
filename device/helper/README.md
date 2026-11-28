@@ -4,7 +4,9 @@ Bundle `org.blindfold.helper`. The Oniro emulator has no settings page or shell 
 accessibility extension, and `accessibility.config.enableAbility` is a system API. This small app is signed
 `system_basic` with `WRITE_ACCESSIBILITY_CONFIG` and `READ_ACCESSIBILITY_CONFIG`; on launch it enables every
 accessibility extension of `org.blindfold.agent` with the capabilities that extension declares, waits until the
-system lists it as enabled, and shows the result. It enables nothing else, so other apps cannot use it to turn on
+system lists it as enabled, and shows the result. An extension that is already on is turned off first, because
+after an agent reinstall the system can keep it connected with no capabilities (every read then fails with
+9300003). It enables nothing else, so other apps cannot use it to turn on
 their own services. The emulator forgets the enabled state when it restarts: run the helper again
 (`scripts/install-demo.sh` does).
 
