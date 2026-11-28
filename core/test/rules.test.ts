@@ -64,6 +64,8 @@ describe('email, URL, phone, date, amount and digit rules', () => {
     expect(found('bis 01.12.2026')).toEqual(['DATE:01.12.2026']);
     expect(found('do 1 grudnia 2026')).toEqual(['DATE:1 grudnia 2026']);
     expect(found('by 1 December 2026')).toEqual(['DATE:1 December 2026']);
+    expect(found('27.11. 22:14')).toEqual(['DATE:27.11.', 'DATE:22:14']);
+    expect(found('at 7:05:30')).toEqual(['DATE:7:05:30']);
   });
 
   it('money amounts with a currency, in EU and UK notation', () => {

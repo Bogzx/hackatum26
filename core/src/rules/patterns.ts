@@ -21,6 +21,9 @@ const MONTHS =
 const DATE_ISO = '\\b[12][0-9]{3}-[01]?[0-9]-[0-3]?[0-9]\\b';
 const DATE_NUMERIC = '\\b[0-3]?[0-9][./-][01]?[0-9][./-](?:[12][0-9]{3}|[0-9]{2})\\b';
 const DATE_WORDS = '\\b[0-3]?[0-9]\\.? (?:' + MONTHS + ')\\.?(?: [12][0-9]{3})?(?![A-Za-zÀ-ž])';
+// Day and month without a year as chats show it ("27.11."), and clock times ("22:14"), also as DATE.
+const DATE_SHORT = '\\b[0-3]?[0-9]\\.[01]?[0-9]\\.(?![0-9])';
+const TIME = '\\b[0-2]?[0-9]:[0-5][0-9](?::[0-5][0-9])?\\b';
 
 const CURRENCY = '(?:€|EUR|PLN|zł|zl|£|GBP|\\$|USD|CHF)';
 const NUMBER = '[0-9]{1,3}(?:[ .,\u00a0\']?[0-9]{3})*(?:[.,][0-9]{1,2})?';
@@ -77,6 +80,8 @@ export function findDates(text: string): Span[] {
   collect(DATE_ISO, 'g', text, 'DATE', out);
   collect(DATE_NUMERIC, 'g', text, 'DATE', out);
   collect(DATE_WORDS, 'gi', text, 'DATE', out);
+  collect(DATE_SHORT, 'g', text, 'DATE', out);
+  collect(TIME, 'g', text, 'DATE', out);
   return out;
 }
 

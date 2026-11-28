@@ -46,6 +46,7 @@ describe('core architecture', () => {
       ['index signature', /\[\s*\w+\s*:\s*(?:string|number)\s*\]\s*:/],
       ['intersection type', /:\s*\w+\s*&\s*\w+/],
       ['keyof/typeof type', /:\s*(?:keyof|typeof)\s/],
+      ['Record literal with unquoted keys', /Record<string,\s*\w+>\s*=\s*\{\s*[A-Za-z_$][\w$]*\s*:/],
     ];
     const found = banned.filter(([, re]) => offenders(re).length > 0).map(([name, re]) => name + ' in ' + offenders(re).join(', '));
     expect(found).toEqual([]);

@@ -11,7 +11,8 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "ci": "npm run typecheck && npm run test"
+    "ci": "npm run typecheck && npm run test",
+    "eval:utility": "vite-node scripts/utility-table.ts"
   },
   "devDependencies": {
     "typescript": "5.9.3",
