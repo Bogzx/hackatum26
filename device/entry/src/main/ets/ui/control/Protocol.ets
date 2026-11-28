@@ -5,7 +5,7 @@ export {
 } from 'blindfold_core';
 export { ApprovalRequest, ProgressStage, RefusalNotice } from 'blindfold_core';
 export {
-  TaskCancelled, TaskDone, TaskFailed, TaskPlannerError, TaskResult, TaskStepLimit
+  TaskCancelled, TaskDone, TaskFailCause, TaskFailed, TaskPlannerError, TaskResult, TaskStepLimit
 } from 'blindfold_core';
 export {
   AgentCommand, AgentEvent, AnswerCommand, ApprovalMessage, ApproveCommand, AskMessage, CancelCommand,

@@ -1,6 +1,6 @@
 import {
-  Action, OpenAppAction, RefusalNotice, LongPressAction, ScrollAction, StepOutcome, TapAction, TaskDone, TaskFailed,
-  TaskPlannerError, TaskResult, TypeAction, WaitAction
+  Action, OpenAppAction, RefusalNotice, LongPressAction, ScrollAction, StepOutcome, TapAction, TaskDone, TaskFailCause,
+  TaskFailed, TaskPlannerError, TaskResult, TypeAction, WaitAction
 } from '../control/Protocol';
 
 export type AppNames = (app: string) => string;
@@ -151,6 +151,21 @@ function plannerTitle(code: string): string {
   }
 }
 
+function failedTitle(cause: TaskFailCause): string {
+  switch (cause) {
+    case 'agent_gave_up':
+      return 'The agent gave up';
+    case 'observe_failed':
+      return 'Could not read the screen';
+    case 'invalid_actions':
+      return 'Three invalid steps in a row';
+    case 'apps_unavailable':
+      return 'Could not list the apps';
+    default:
+      return 'The task failed';
+  }
+}
+
 export function describeResult(result: TaskResult): ResultView {
   switch (result.kind) {
     case 'done':
@@ -165,13 +180,7 @@ export function describeResult(result: TaskResult): ResultView {
     }
     default: {
       const failed = result as TaskFailed;
-      let title = 'The agent gave up';
-      if (failed.cause === 'observe_failed') {
-        title = 'Could not read the screen';
-      } else if (failed.cause === 'invalid_actions') {
-        title = 'Three invalid steps in a row';
-      }
-      return new ResultView(result.kind, 'danger', title, failed.reason);
+      return new ResultView(result.kind, 'danger', failedTitle(failed.cause), failed.reason);
     }
   }
 }
