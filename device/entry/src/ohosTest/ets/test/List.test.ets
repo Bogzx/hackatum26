@@ -27,6 +27,7 @@ import userChannelForegroundTest from './UserChannelForeground.test';
 import wantCommandTest from './WantCommand.test';
 import webViewHintTest from './WebViewHint.test';
 import uiTestScreenTest from './UiTestScreen.test';
+import uiTestPerformTest from './UiTestPerform.test';
 
 export default function testsuite() {
   agentTest();
@@ -60,4 +61,5 @@ export default function testsuite() {
   piiEncodeGoldenTest();
   webViewHintTest();
   uiTestScreenTest();
+  uiTestPerformTest();
 }
