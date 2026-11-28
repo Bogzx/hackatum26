@@ -69,7 +69,7 @@ The briefs live outside git. A brief contains:
 All build workers also read one binding contract before their brief. It fixes the repo layout and ownership, the
 ports and adapters, the language subset that both TypeScript and ArkTS accept, the JSON wire format between phone
 and gateway, the masking rules, the policy that decides where a real value may be typed, the agent loop, the
-gateway's behaviour, and the four golden paths. The design requirement we gave it was that the agent be general:
+gateway's behaviour, and the four golden paths of that time (there are nine now). The design requirement we gave it was that the agent be general:
 it works on any app's accessibility tree and nothing may branch on a demo app's name or text.
 
 ## Review and testing
@@ -124,7 +124,8 @@ it works on any app's accessibility tree and nothing may branch on a demo app's 
 
 ## Known limits of this workflow
 
-- Most research and documents were written by AI agents. Statements marked as measured were run on our machines;
+- Most research and documents were written by AI agents. The evaluation labels were too: the masker agent labelled the
+  test, pairs and realdev sets, and no person checked them (no agreement figure). Statements marked as measured were run on our machines;
   other research claims were read, and not all of them were verified.
 - Prompts are summarised here. The briefs themselves are not in the repo.
 - No API keys, credentials or personal data belong in prompts, fixtures or recordings; demo data is synthetic.

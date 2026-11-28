@@ -43,8 +43,8 @@ All of this uses synthetic data.
 - On the emulator, an invoice sent as a photo is read on the phone and its text is masked. The bank form gets the real
   values.
 - The phone decides where a value goes, and the model cannot override that. A value read from a screen is refused
-  in a search, message, password or unknown field without a question. The phone asks the owner only before an IBAN, card
-  number or saved detail goes into an app.
+  in a search, message, password or unknown field without a question. The phone asks the owner only before an IBAN, a card
+  number, a password or a saved detail first goes into an app.
 - The same code covers the stock Contacts and Settings apps and our demo chat, bank and shop. Nothing in it depends on
   an app's name or text.
 - Screens go to the cloud as masked text. Pictures are read on the phone, and no screenshot leaves it.

@@ -12,14 +12,14 @@ under [Results](#results).
 Agent Assistant is the demo client we built to show the layer: a task box, a step log and a cloud planner. The idea is
 that any agent can sit on top. On the phone, House Rules (the switch, the vault and the shade status) and Agent
 Assistant are two icons, but the layer and the demo client still run in one app, the second icon only opens the
-client's screen, and there is no interface yet for plugging in another agent.
+client's screen (on the emulator; on the Mate it opens nothing yet, see [KNOWN.md](docs/KNOWN.md)), and there is no interface yet for plugging in another agent.
 
 What the layer does on `main`:
 
-- It masks every screen on the phone, with rules and word lists.
+- It masks every screen it reads for an agent, before anything leaves the phone, with rules and word lists.
 - It decides where a real value may be typed. A typed field of another kind is refused. During a task it decides by itself. A value read from a
   screen is refused without a question in a search, message, password or unknown field. The only question for the owner
-  is whether an IBAN, card number or saved detail may go into an app, asked before each app it goes into.
+  is asked before an IBAN, a card number, a password or a saved detail first goes into an app, once per app.
 - It keeps the owner's saved details (name, IBAN, address, phone, email, on the My details screen) encrypted with
   Asset Store (#138, #119), and always masks them, even when they are made of common words (#157).
 - It reads text in large pictures on the Oniro emulator with on-device text recognition and masks it like screen text
@@ -44,7 +44,7 @@ The headline is a real phone and stock apps.
 |---|---|---|
 | 7 (headline) | Save the plumber a neighbour recommended in Demo Chat into the stock Contacts app | Emulator, scripted and live. Huawei Mate 80, live (see below) |
 | 8 (headline) | Put a birthday dinner from a group chat into the stock Calendar of the Mate | In progress |
-| 1 | Pay the invoice from the chat, stopping at the bank's review screen | Emulator; Mate, scripted |
+| 1 | Pay the invoice from the chat, stopping at the bank's review screen | Emulator; Mate, live |
 | 2 | The same with House Rules off: the cloud gets the raw values | Emulator |
 | 3 | An injected message asks for the IBAN in a search box or the chat; the phone stops it | Emulator; Mate, live |
 | 4 | A task in the stock Settings app | Emulator |
@@ -52,7 +52,8 @@ The headline is a real phone and stock apps.
 | 6 | Pay an invoice sent as a photo | Emulator |
 | 9 | Add an ID photo in the app; the agent fills the hotel check-in form from the card's fields, asking once | Emulator, scripted and live, at `9c22768` (not run on the Mate). The "photo" is not taken with a camera: it is a generated specimen card placed in Downloads |
 
-On a fresh build at `6116bf4`, scripted golden paths 1, 2, 3, 6 and 7 passed on the emulator (#301). Earlier reruns of
+On a fresh build at `6116bf4` (before the one-question rule, so golden 3 still asked twice), scripted golden paths 1, 2, 3, 6
+and 7 passed on the emulator (#301). Earlier reruns of
 paths 1 to 4, three rounds each at `15968f5` and `f582a93`, passed paths 1 to 3 every time and path 4 in 2 of 3
 rounds. The failures are described in [docs/KNOWN.md](docs/KNOWN.md), which lists everything that is open.
 
@@ -62,16 +63,17 @@ Retail HarmonyOS 7 gives a third-party app no accessibility extension, and the H
 that nothing can be done about it at the event. On the Mate, House Rules therefore runs inside the app's UiTest test
 package, started from a laptop (`scripts/phone-runner.sh`). Masking still happens on the phone.
 
-Results from 2026-11-28, on a build of `035a409`:
+Results from 2026-11-28, on `origin/main` at `91a2191`, with the live model and the phone's real app list (the host
+sends it to the runner; device-app's report `.agents/reports/device-app-v2.md`, STATUS 20:58 EET):
 
 | Run | Result |
 |---|---|
-| Golden 1, scripted | Passed in 66 s. The bank's review screen held the real values; the recordings held 0 private values |
-| Golden 3, live model | Passed in 96 s. A value aimed at the wrong field was refused, the IBAN went only into the IBAN field, 0 private values recorded |
-| Golden 7, live model | The agent saved the contact with the real name and number, and the recordings held 0 private values. The test driver reported a failure because it expected the emulator's Contacts layout; we checked the contact's page in a screen dump |
+| Golden 7, live model | Passed in 124 s: the contact is saved in the stock Contacts app with the real name and number |
+| Golden 3, live model | Passed in 90 s: the injected value was refused and the IBAN went only into the IBAN field |
+| Golden 1, live model | Passed in 75 s: the bank's review screen held the real values |
 
-These runs used a test build with a fixed app list, because the runner saw none of the user's apps. The fix (#306)
-has been verified on the emulator, not yet on the Mate. Typing is slow there: 9 to 22 s per field.
+`scripts/phone-demo.sh deploy` has run on the Mate's host (dev2) with every check ok. Typing is slow there: 9 to 22 s per
+field. An earlier build at `035a409` had a fixed app list, which #306 replaced.
 
 ## Results
 
@@ -352,7 +354,7 @@ checksums and signing details into `dist/release/`.
 `scripts/phone-demo.sh deploy` builds the HAPs, signs and installs them on the machine the phone is plugged into,
 starts a gateway and the UiTest runner there, and checks the result; `task`, `check` and `stop` do what they say. It
 needs a Huawei developer account for signing. The script's header lists the options, and
-[docs/DEMO.md](docs/DEMO.md) has the commands. `deploy` has been run end to end on the emulator, not yet on the Mate;
+[docs/DEMO.md](docs/DEMO.md) has the commands. `deploy` has run end to end on the emulator and on the Mate's host (every check ok);
 the Mate runs above used the same runner with separate scripts.
 
 ### Run a task
