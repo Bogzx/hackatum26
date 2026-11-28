@@ -1,0 +1,101 @@
+{
+ "source": "Huawei Mate, stock Contacts new-contact sheet (filled), uitest dumpLayout by device-b (2026-11-28); only type, bounds and key of the text-less Buttons without a key and of the keyed components within Buttons, as DriverLookupSource reads them",
+ "screen": [
+  0,
+  0,
+  1280,
+  2832
+ ],
+ "buttons": [
+  {
+   "type": "Button",
+   "text": "",
+   "key": "",
+   "bounds": [
+    84,
+    1059,
+    343,
+    1144
+   ]
+  },
+  {
+   "type": "Button",
+   "text": "",
+   "key": "",
+   "bounds": [
+    371,
+    1059,
+    524,
+    1144
+   ]
+  },
+  {
+   "type": "Button",
+   "text": "",
+   "key": "",
+   "bounds": [
+    56,
+    220,
+    196,
+    360
+   ]
+  },
+  {
+   "type": "Button",
+   "text": "",
+   "key": "",
+   "bounds": [
+    1084,
+    220,
+    1224,
+    360
+   ]
+  },
+  {
+   "type": "Button",
+   "text": "",
+   "key": "",
+   "bounds": [
+    1070,
+    1326,
+    1210,
+    1466
+   ]
+  },
+  {
+   "type": "Button",
+   "text": "",
+   "key": "",
+   "bounds": [
+    1070,
+    1523,
+    1210,
+    1663
+   ]
+  }
+ ],
+ "wrappers": [
+  {
+   "type": "SymbolGlyph",
+   "text": "",
+   "key": "cancel_btn",
+   "bounds": [
+    84,
+    248,
+    169,
+    332
+   ]
+  },
+  {
+   "type": "SymbolGlyph",
+   "text": "",
+   "key": "save_click_btn",
+   "bounds": [
+    1112,
+    248,
+    1197,
+    332
+   ]
+  }
+ ]
+}
