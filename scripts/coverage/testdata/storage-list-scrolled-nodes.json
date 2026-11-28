@@ -1,0 +1,387 @@
+[
+ {
+  "id": "",
+  "type": "root",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Navigation",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "NavigationContent",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage",
+  "type": "NavDestination",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "TitleBar",
+  "text": "Storage",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "__NavdestinationField__BackButton__Back__Setting.Storage",
+  "type": "BackButton",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.title_id",
+  "type": "Text",
+  "text": "Storage",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "NavDestinationContent",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "List",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup",
+  "type": "ListItemGroup",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.org.blindfold.agent,0",
+  "type": "Row",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Divider",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.contacts,0",
+  "type": "Row",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.contacts,0.icon",
+  "type": "Image",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.contacts,0.title",
+  "type": "Text",
+  "text": "Contacts",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.contacts,0.result",
+  "type": "Text",
+  "text": "8.88 MB",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.contacts,0.detail",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Divider",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.mms,0",
+  "type": "Row",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.mms,0.icon",
+  "type": "Image",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.mms,0.title",
+  "type": "Text",
+  "text": "Messaging",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.mms,0.result",
+  "type": "Text",
+  "text": "8.2 MB",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.mms,0.detail",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Divider",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.note,0",
+  "type": "Row",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.note,0.icon",
+  "type": "Image",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.note,0.title",
+  "type": "Text",
+  "text": "Notepad",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.note,0.result",
+  "type": "Text",
+  "text": "5.66 MB",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.note,0.detail",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Divider",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.callui,0",
+  "type": "Row",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.callui,0.icon",
+  "type": "Image",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.callui,0.title",
+  "type": "Text",
+  "text": "Phone",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.callui,0.result",
+  "type": "Text",
+  "text": "3.44 MB",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.callui,0.detail",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Divider",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.calculator,0",
+  "type": "Row",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.calculator,0.icon",
+  "type": "Image",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.calculator,0.title",
+  "type": "Text",
+  "text": "Calculator",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.calculator,0.result",
+  "type": "Text",
+  "text": "2.68 MB",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.calculator,0.detail",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Divider",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Row",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "More",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "System data",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.SystemDataGroup",
+  "type": "ListItemGroup",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.SystemDataGroup.systemSizeNumber",
+  "type": "Row",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.SystemDataGroup.systemSizeNumber.title",
+  "type": "Text",
+  "text": "System",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.SystemDataGroup.systemSizeNumber.result",
+  "type": "Text",
+  "text": "0 byte",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "Other data",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.OtherDataGroup",
+  "type": "ListItemGroup",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.OtherDataGroup.OtherSystemResource",
+  "type": "Row",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.OtherDataGroup.OtherSystemResource.title",
+  "type": "Text",
+  "text": "Other system resources",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "Includes caches, logs, user data, and resources required for system operation. This value changes depending on how you use your device.",
+  "hint": "",
+  "selected": false
+ }
+]

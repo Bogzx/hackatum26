@@ -1,0 +1,359 @@
+[
+ {
+  "id": "",
+  "type": "root",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Navigation",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "NavigationContent",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage",
+  "type": "NavDestination",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "TitleBar",
+  "text": "Storage",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "__NavdestinationField__BackButton__Back__Setting.Storage",
+  "type": "BackButton",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.title_id",
+  "type": "Text",
+  "text": "Storage",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "NavDestinationContent",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "List",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.dataPanelGroup",
+  "type": "ListItemGroup",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "Used 0 GB/0 GB",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "DataPanel",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Circle",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "Calculating…",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "storage_app_data_size",
+  "type": "Text",
+  "text": "App data",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup",
+  "type": "ListItemGroup",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.SortType",
+  "type": "Row",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.SortType.title",
+  "type": "Text",
+  "text": "Sort by",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.SortType.result",
+  "type": "Text",
+  "text": "Size",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.SortType.detail",
+  "type": "Image",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Divider",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.settings,0",
+  "type": "Row",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.settings,0.icon",
+  "type": "Image",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.settings,0.title",
+  "type": "Text",
+  "text": "Settings",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.settings,0.result",
+  "type": "Text",
+  "text": "73.33 MB",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.settings,0.detail",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Divider",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.photos,0",
+  "type": "Row",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.photos,0.icon",
+  "type": "Image",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.photos,0.title",
+  "type": "Text",
+  "text": "Gallery",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.photos,0.result",
+  "type": "Text",
+  "text": "43.18 MB",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.photos,0.detail",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Divider",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.camera,0",
+  "type": "Row",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.camera,0.icon",
+  "type": "Image",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.camera,0.title",
+  "type": "Text",
+  "text": "Camera",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.camera,0.result",
+  "type": "Text",
+  "text": "22.04 MB",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.camera,0.detail",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Divider",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.filemanager,0",
+  "type": "Row",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.filemanager,0.icon",
+  "type": "Image",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.filemanager,0.title",
+  "type": "Text",
+  "text": "Files Service",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.filemanager,0.result",
+  "type": "Text",
+  "text": "16.74 MB",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.com.ohos.filemanager,0.detail",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Divider",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.org.blindfold.agent,0",
+  "type": "Row",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.org.blindfold.agent,0.icon",
+  "type": "Image",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.org.blindfold.agent,0.title",
+  "type": "Text",
+  "text": "House Rules",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.org.blindfold.agent,0.result",
+  "type": "Text",
+  "text": "9.93 MB",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "Setting.Storage.AppGroup.org.blindfold.agent,0.detail",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ }
+]

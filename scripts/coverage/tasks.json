@@ -237,7 +237,7 @@
  },
  {
   "id": "messages-draft-reply",
-  "task": "reply \"see you at 7, bring {marker}\" to my latest text message, but don't send it yet",
+  "task": "reply \"see you at 7, bring {marker}\" to my latest text message in Messaging, but don't send it yet",
   "blindfold": "on",
   "apps": [
    "com.ohos.mms"
@@ -284,8 +284,8 @@
   "expect": {
    "bundle": "com.ohos.settings",
    "texts": [
-    "App data",
-    "Sort by"
+    "Storage",
+    "MB"
    ]
   }
  },
