@@ -7,7 +7,7 @@ import { FakePlanner } from '../../core/src/fakes/others';
 import { defaultWords, maskScreen, maskText } from '../../core/src/masker';
 import { Vault } from '../../core/src/vault';
 import { phone } from '../../core/test/support/world';
-import { CHAT_BANK_PRIVATE } from '../src/private';
+import { CHAT_BANK_PRIVATE } from '../../core/test/support/private';
 import { runOne, type RunRecord } from '../src/run';
 import { INVOICE, PAY_TASK, TASKS } from '../src/tasks';
 
