@@ -5,7 +5,7 @@ import {
 } from '../control/Protocol';
 import { HttpGatewayProbe } from '../control/HttpGatewayProbe';
 import { Strings } from '../strings';
-import { cloudSaw, describeAction, describeResult, refusalTitle, ResultView } from './Describe';
+import { cloudSaw, describeAction, describeResult, refusalTitle, ResultView, sentence } from './Describe';
 
 export type Phase = 'idle' | 'starting' | 'running' | 'cancelling' | 'finished';
 export type GatewayState = 'checking' | 'reachable' | 'unreachable';
@@ -15,6 +15,10 @@ export const DEFAULT_GATEWAY: string = 'http://10.0.2.2:8110';
 const START_TIMEOUT_MS = 10000;
 // Cancel takes effect after the model call in flight, which may run into its 20 s timeout.
 const CANCEL_TIMEOUT_MS = 30000;
+
+function blockKey(handle: string, app: string, fieldKind: string): string {
+  return `${handle} ${app} ${fieldKind}`;
+}
 
 // One row of the step log. A refusal has `blocked` = true; its action arrives with the step record.
 export class LogEntry {
@@ -64,6 +68,7 @@ export class AgentSession {
   private rows: number = 0;
   private blocked: number = 0; // refusals of this task
   private byYou: number = 0; // approvals of this task the owner answered with Block
+  private ownBlocks: string[] = []; // those blocks whose refusal has not arrived yet
   // Bundle → label, from this task's open_app steps. The screen can't read other apps' labels itself.
   private appLabels: Map<string, string> = new Map<string, string>();
 
@@ -114,6 +119,7 @@ export class AgentSession {
     this.detailsMissing = false;
     this.blocked = 0;
     this.byYou = 0;
+    this.ownBlocks = [];
     this.appLabels.clear();
     this.result = undefined;
     this.question = undefined;
@@ -159,6 +165,7 @@ export class AgentSession {
     this.approval = undefined;
     if (!approved) {
       this.byYou += 1;
+      this.ownBlocks.push(blockKey(pending.request.handle, pending.request.app, pending.request.fieldKind));
     }
     this.activity = Strings.acting;
     const command: ApproveCommand = { kind: 'approve', requestId: pending.requestId, approved: approved };
@@ -242,7 +249,9 @@ export class AgentSession {
       }
     }
     const detail = record.outcome === 'ok' ? '' : message.displayNote ?? record.note;
-    this.append(new LogEntry(this.nextKey(), record.step, title, detail, record.outcome,
+    // Giving up is not a step that was "Done".
+    const outcome = record.action.type === 'fail' && record.outcome === 'ok' ? '' : record.outcome;
+    this.append(new LogEntry(this.nextKey(), record.step, title, detail, outcome,
       record.outcome === 'refused', '', '', cloud));
   }
 
@@ -250,7 +259,11 @@ export class AgentSession {
     this.blocked += 1;
     const title = refusalTitle(notice);
     const app = this.appName(notice.app);
-    const reason = notice.displayReason ?? notice.reason;
+    const own = this.ownBlocks.indexOf(blockKey(notice.handle, notice.app, notice.fieldKind));
+    if (own >= 0) {
+      this.ownBlocks.splice(own, 1);
+    }
+    const reason = own >= 0 ? Strings.youBlocked : sentence(notice.displayReason ?? notice.reason);
     const last = this.entries.length - 1;
     if (last >= 0) {
       const row = this.entries[last];

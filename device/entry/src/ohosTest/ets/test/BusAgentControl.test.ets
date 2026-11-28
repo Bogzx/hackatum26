@@ -177,6 +177,31 @@ export default function busAgentControlTest() {
       expect(title).assertContain('search');
     });
 
+    // Error codes and parser messages tell the owner nothing they can act on.
+    it('keeps_the_error_message_off_the_failed_result_card_and_says_what_to_do', 0, () => {
+      const session = new AgentSession();
+      session.handle(event(FINISHED));
+      expect(session.result?.detail.includes('selector')).assertFalse();
+      expect((session.result?.detail.length ?? 0) > 0).assertTrue();
+    });
+
+    it('says_in_the_step_log_that_you_pressed_block', 0, () => {
+      const session = new AgentSession();
+      session.connect(new QuietControl(), new FakeGatewayProbe(true));
+      session.handle(event(APPROVAL));
+      session.decide(false);
+      session.handle(event(REFUSAL));
+      expect(session.entries[session.entries.length - 1].detail).assertEqual(Strings.youBlocked);
+    });
+
+    // A policy refusal was not the owner's doing: the row must not claim it was.
+    it('keeps_the_policys_reason_on_a_refusal_you_did_not_answer', 0, () => {
+      const session = new AgentSession();
+      session.handle(event(REFUSAL));
+      const detail = session.entries[session.entries.length - 1].detail;
+      expect(detail.startsWith('The user did not approve')).assertTrue();
+    });
+
     // "unknown field" is the app's internal word: the owner cannot decide anything from it.
     it('names_a_field_of_unknown_kind_in_plain_words', 0, () => {
       expect(approvalTitle('IBAN', 'unknown').includes('unknown')).assertFalse();
