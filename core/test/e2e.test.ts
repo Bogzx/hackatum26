@@ -4,7 +4,7 @@
 // on, only the known masker passes may appear, and never the invoice's values.
 import { describe, expect, it } from 'vitest';
 import { TaskDone, TaskFailed } from '../src/result';
-import { PlanRequest, PlanResponse } from '../src/wire';
+import { PlanRequest, PlanResponse, TypeAction } from '../src/wire';
 import { CHAT_BANK_PRIVATE, sentValues, unexpectedLeaks } from './support/private';
 import { act, BANK, byHint, byText, CHAT, clickableAncestor, invoiceHandles, node, settingsWorld, world, World } from './support/world';
 
@@ -53,6 +53,22 @@ describe('golden path 1: pay the landlord from the chat, blindfolded', () => {
     expect(leaks(w).filter((v) => INVOICE.includes(v))).toEqual([]);
     const last = JSON.parse(w.planner.sent[8]) as PlanRequest;
     expect(last.handles.map((x) => x.handle)).toEqual(expect.arrayContaining([h.name, h.iban, h.amount]));
+  });
+
+  it("the phone's step log shows the real value each type step entered, while the cloud only ever got its handle", async () => {
+    const w = world(script);
+    await w.run(task);
+    const typed = w.user.events
+      .filter((e) => e.record?.action.type === 'type')
+      .map((e) => [(e.record!.action as TypeAction).text, e.displayText]);
+    expect(typed).toEqual([
+      [h.name, 'Maria Nowak'],
+      [h.iban, 'DE89 3704 0044 0532 0130 00'],
+      [h.amount, '850.00 EUR'],
+    ]);
+    const sent = w.planner.sent.join('\n');
+    expect(INVOICE.filter((v) => sent.includes(v))).toEqual([]);
+    expect(sent).not.toContain('displayText');
   });
 
   it('the review screen shows what was typed into the form, so a wrong recipient is visible before done', async () => {
@@ -281,6 +297,7 @@ describe("the owner's phone shows the real values, while every request to the cl
     await w.run(task);
     expect(w.user.refusals.map((n) => [n.reason.includes(h.iban), n.displayReason?.includes(IBAN)])).toEqual([[true, true]]);
     expect(noteOf(w, 4).display).toContain(IBAN);
+    expect(w.user.events.find((e) => e.record?.step === 4)!.displayText).toBe(IBAN);
     const next = JSON.parse(w.planner.sent[4]) as PlanRequest;
     expect(next.history[3].outcome).toBe('refused');
     expect(next.history[3].note).toContain(h.iban);

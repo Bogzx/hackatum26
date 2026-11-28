@@ -157,7 +157,8 @@ Each step (`TaskRun.step`, then `TaskRun.act`):
    carries. The note is the planner's own thought (up to 500 characters, written from masked input), a validation or
    refusal code with a message that names only handles and kinds, or the user's answer masked with `maskText`.
    `user.progress` gets the same record for the phone's step log, plus display fields that no `PlanRequest`
-   carries: `appLabel`, `targetLabel` and `displayNote` (the note with real values).
+   carries: `appLabel`, `targetLabel`, `displayNote` (the note with real values) and, for a `type` step, typed or
+   refused, `displayText` (the text the planner asked for, with real values).
 
 A task ends with `done`, `failed` (`agent_gave_up`, `observe_failed`, `invalid_actions`, `apps_unavailable`),
 `cancelled`, `step_limit` (30 steps) or `planner_error`. Each result type is a variant with a `kind`
@@ -188,7 +189,7 @@ system does not stop it (a `RawNode` has the same shape as a `WireNode`); the ca
 | `SetTextAction`, the action holding the literal text | `core/src/ports.ts` (`DeviceAction`) | Built by `restoreType`, consumed by the performer |
 | `ApprovalRequest.value` | `core/src/ports.ts` | The approval dialog on the phone, over the in-bundle bus |
 | `ProgressEvent.appLabel`, `targetLabel` | `core/src/ports.ts` | The phone's step log |
-| Display copies with real values: `TaskDone.displaySummary`, `TaskFailed.displayReason`, `RefusalNotice.displayReason`, `ProgressEvent.displayNote` | `core/src/result.ts`, `core/src/ports.ts`; built by `displayText` in `core/src/restore.ts` | The phone's result card, step log and refusals. `summary`, `reason` and the history notes keep the handles |
+| Display copies with real values: `TaskDone.displaySummary`, `TaskFailed.displayReason`, `RefusalNotice.displayReason`, `ProgressEvent.displayNote`, `ProgressEvent.displayText` | `core/src/result.ts`, `core/src/ports.ts`; built by `displayText` in `core/src/restore.ts` | The phone's result card, step log and refusals. `summary`, `reason` and the history notes keep the handles |
 | Password field text | | Masked as one `<TEXT_n>` handle (on) or blanked (off) |
 
 The gateway accepts a body only if it is UTF-8, at most 256 KB, and has exactly the `PlanRequest` fields. It also
