@@ -16,3 +16,10 @@ oh_modules/
 build/
 .hvigor/
 local.properties
+
+# Blindfold build
+dist/
+gateway/data/
+device/**/core-gen/
+*.hap
+coverage/
