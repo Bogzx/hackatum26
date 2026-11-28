@@ -12,8 +12,14 @@ OUT=$HERE/out/final/$RUN
 PY=$HERE/py/.venv/bin/python
 IDS=$HERE/${IDS:-out}
 mkdir -p "$OUT"
-ssh gpu "cd /workspace/ml-model/code && CUDA_VISIBLE_DEVICES= nice -n 10 /root/ml-model/venv/bin/python export.py \
-  --run ../runs/$RUN --data ../$DATA 2>&1 | grep -v -i warn | tail -1"
+# The remote shell fails when export.py fails (pipefail there; grep finding no line is fine), and only artifacts
+# written at or after the start of this export (the same mtime tick counts) are copied, so a failed export can
+# never hand on an older run's files.
+ssh gpu "set -o pipefail; cd /workspace/ml-model/code && touch ../runs/$RUN/.export-start && \
+  CUDA_VISIBLE_DEVICES= nice -n 10 /root/ml-model/venv/bin/python export.py \
+  --run ../runs/$RUN --data ../$DATA 2>&1 | { grep -v -i warn || true; } | tail -1 && \
+  [ ! ../runs/$RUN/.export-start -nt ../runs/$RUN/pii.onnx ] && \
+  [ ! ../runs/$RUN/.export-start -nt ../runs/$RUN/golden-io.json ]"
 rsync -rt "gpu:/workspace/ml-model/runs/$RUN/"{pii.onnx,golden-io.json,config.json,metrics.json} "$OUT/"
 "$HERE/convert.sh" "$OUT"
 "$PY" "$HERE/py/predict.py" --onnx "$OUT/pii.onnx" --ids "$IDS/testset" --out "$OUT/testset.jsonl" \
