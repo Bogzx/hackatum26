@@ -8,13 +8,17 @@ import { Norm, Rgba, sampleInto } from './Rgba';
 
 // PP-OCRv6 tiny text recognizer (CTC) through MindSpore Lite: one text line per call. The model file is
 // rawfile/vision/ppocr_rec.ms with its dictionary ppocr_rec_dict.txt (NOTICE next to them); its input is fixed at
-// NHWC [1, 48, 640, 3] float32. A line is scaled to height 48 with its aspect kept (squeezed if wider than 640)
-// and padded at the right.
+// NHWC [1, 48, 640, 3] float32. A line is scaled to height 48 with its aspect kept and padded at the right; a line
+// wider than that (more than 13 times its height: a long address, a machine-readable zone) is scaled down to 640 wide,
+// aspect still kept, and padded above and below. Squeezed into the input instead, its letters lost their shape: the
+// address's last letter dropped and the zone's '<' read as '^'.
 export const REC_MODEL = 'vision/ppocr_rec.ms';
 export const REC_DICT = 'vision/ppocr_rec_dict.txt';
 const IN_H = 48;
 const IN_W = 640;
 const NORM = new Norm([0.5, 0.5, 0.5], [0.5, 0.5, 0.5]);
+// Blank kept left and right of a line's box, in line heights.
+const MARGIN = 0.25;
 
 // Below this line confidence the recognizer is guessing (PaddleOCR's drop_score): stock Contacts' empty call log
 // picture reads as "3" at 0.12, printed lines read at 0.97-0.99. High confidence still proves nothing (a wrong read
@@ -78,15 +82,19 @@ export class TextRecognizer {
     const model = this.model as mindSporeLite.Model;
     try {
       const t0 = Date.now();
-      const bw = box.x2 - box.x1;
       const bh = box.y2 - box.y1;
-      if (bw <= 0 || bh <= 0) {
+      if (box.x2 <= box.x1 || bh <= 0) {
         return modelFailure('failed', 'empty line box');
       }
+      // The detector's box ends at the last glyph; the recognizer reads the edge letters only with a margin.
+      const x1 = Math.max(0, box.x1 - Math.round(MARGIN * bh));
+      const bw = Math.min(img.width, box.x2 + Math.round(MARGIN * bh)) - x1;
       const dw = Math.max(1, Math.min(IN_W, Math.ceil(IN_H * bw / bh)));
+      const dh = Math.max(1, Math.min(IN_H, Math.round(IN_W * bh / bw)));
+      const top = Math.floor((IN_H - dh) / 2);
       const input = this.input;
       input.fill(0);
-      sampleInto(img, box.x1, box.y1, bw, bh, input, IN_W, dw, IN_H, NORM);
+      sampleInto(img, x1, box.y1, bw, bh, input.subarray(top * IN_W * 3), IN_W, dw, dh, NORM);
       this.inputs[0].setData(input.buffer);
       const out = await model.predict(this.inputs);
       const shape = out[0].shape;
