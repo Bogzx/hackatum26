@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { alignSteps, appName, approvedOnPhone, approvedSteps, comparePair, handleSources, handleTypes, outcomeNote, refusedSteps, layoutScreen, matchedIn, nodeLabel, screenBounds, sessionName, sessionStart, shownText, splitNotes, switchState } from '../public/steps.js';
+import { appName, approvedOnPhone, layoutScreen, nodeLabel, requestBlocks, screenBounds, shownText, switchState, vaultRows } from '../public/steps.js';
 
 // Screens cut from real emulator runs (Blindfold on): the home screen, the chat list, the bank's empty form and
-// three Settings screens, and the first records of a recorded session.
+// three Settings screens.
 function sample(name: string): Array<Record<string, unknown>> {
   return JSON.parse(readFileSync(resolve(import.meta.dirname, 'samples', name), 'utf8'));
 }
@@ -196,95 +196,7 @@ describe('switchState', () => {
   });
 });
 
-describe('sessionStart', () => {
-  it('titles a session with the task the cloud received and the time it arrived', () => {
-    expect(sessionStart(sample('session-start.json'))).toEqual({
-      kind: 'ok',
-      task: 'set the screen timeout to <NUM_1> minutes',
-      at: sample('session-start.json')[0]?.at,
-    });
-  });
-
-  it('reports no task for a session that has no readable request', () => {
-    const [request, ...rest] = sample('session-start.json');
-    expect(sessionStart(rest)).toEqual({ kind: 'unknown' });
-    expect(sessionStart([{ ...request, received: String(request?.received).slice(0, 40) }])).toEqual({ kind: 'unknown' });
-  });
-});
-
-describe('sessionName', () => {
-  it('names a session by its task, cut short, and its start time', () => {
-    const start = sessionStart(sample('session-start.json'));
-    if (start.kind !== 'ok') throw new Error('no start in the sample');
-    expect(sessionName('dev-mwzxajx2-2j4t', start, '06:41:40')).toBe('“set the screen timeout to <NUM_1> minute…” at 06:41:40');
-    expect(sessionName('dev-a', { task: 'turn on dark mode' }, '06:38:47')).toBe('“turn on dark mode” at 06:38:47');
-  });
-
-  it('falls back to the id for a session whose task is not known', () => {
-    expect(sessionName('dev-mwzxajx2-2j4t', undefined, '')).toBe('dev-mwzxajx2-2j4t');
-  });
-});
-
-describe('matchedIn', () => {
-  it('names a Blindfold-off session first and counts the rest, so a leak is never in the cut part', () => {
-    const line = matchedIn([
-      { name: 'first', off: false },
-      { name: 'second', off: false },
-      { name: 'third', off: false },
-      { name: 'raw run', off: true },
-    ]);
-    expect(line.indexOf('raw run')).toBe(0);
-    expect(line).toContain('first');
-    expect(line).not.toContain('second');
-    expect(line).toContain('2 more');
-  });
-
-  it('adds no count when every matching session is named', () => {
-    expect(matchedIn([{ name: 'only', off: false }])).toBe('only');
-  });
-});
-
-describe('splitNotes', () => {
-  it('lists the handles the model noted for later and keeps the rest of its thought', () => {
-    const thought =
-      'notes: payee=<TEXT_1> <TEXT_9>, iban=<IBAN_1>, amount=<AMOUNT_1>. The invoice is open; I will go to the bank.';
-    expect(splitNotes(thought)).toEqual({
-      kind: 'notes',
-      notes: [
-        { label: 'payee', value: '<TEXT_1> <TEXT_9>' },
-        { label: 'iban', value: '<IBAN_1>' },
-        { label: 'amount', value: '<AMOUNT_1>' },
-      ],
-      rest: 'The invoice is open; I will go to the bank.',
-    });
-  });
-
-  it('keeps a raw IBAN with spaces and an amount with a decimal point whole (Blindfold off)', () => {
-    const thought =
-      'notes: payee=Maria Nowak, iban=DE89 3704 0044 0532 0130 00, amount=850.00 EUR; reference=Rent Nov. Open the bank.';
-    const split = splitNotes(thought);
-    expect(split).toMatchObject({ kind: 'notes', rest: 'Open the bank.' });
-    expect(split.kind === 'notes' ? split.notes.map((n) => n.value) : []).toEqual([
-      'Maria Nowak',
-      'DE89 3704 0044 0532 0130 00',
-      '850.00 EUR',
-      'Rent Nov',
-    ]);
-  });
-
-  it('shows a thought without labelled notes unchanged', () => {
-    for (const thought of ['Open the chat to find the invoice.', 'notes: none yet. Open the chat.', '']) {
-      expect(splitNotes(thought)).toEqual({ kind: 'plain', text: thought });
-    }
-  });
-
-  it('accepts notes with nothing after them', () => {
-    expect(splitNotes('Notes: name=<TEXT_3>')).toEqual({ kind: 'notes', notes: [{ label: 'name', value: '<TEXT_3>' }], rest: '' });
-  });
-});
-
-// Two recorded rehearsal runs of "Pay the latest invoice from the landlord" (request and response records only):
-// Blindfold on took 8 steps; Blindfold off took 13, with a detour through the bank's search first.
+// Recorded sessions: their request, provider and response records as the recorder wrote them.
 function session(name: string): unknown[] {
   return readFileSync(resolve(import.meta.dirname, 'samples', name), 'utf8').trim().split('\n').map((line) => JSON.parse(line));
 }
@@ -310,155 +222,9 @@ describe('appName', () => {
   });
 });
 
-// Golden path 1, scripted, recorded on the emulator with main c41b793: every handle says what masked it (core
-// HandleSource). The owner, model and image sources are not in this run; `resourced` gives a few of its handles
-// those sources in the same records, the shape a phone with the PII model and the photo reader sends.
-describe('handleSources', () => {
-  type Rec = { kind: string; received?: string };
-  const resourced = (records: Rec[], sources: Record<string, string>): Rec[] =>
-    records.map((r) => {
-      if (r.kind !== 'request' || r.received === undefined) return r;
-      const body = JSON.parse(r.received) as { handles: Array<{ handle: string; source?: string }> };
-      body.handles = body.handles.map((h) => (sources[h.handle] ? { ...h, source: sources[h.handle] } : h));
-      return { ...r, received: JSON.stringify(body) };
-    });
-
-  it('counts the handles each part of the phone masked, so a judge sees rules and name runs at work', () => {
-    const { byHandle, counts } = handleSources(session('pay-invoice-sources-on.jsonl'));
-    expect(counts).toEqual([{ source: 'rule', count: 32 }, { source: 'name-run', count: 4 }]);
-    expect(byHandle.get('<IBAN_1>')).toBe('rule');
-    expect(byHandle.get('<TEXT_3>')).toBe('name-run');
-  });
-
-  it('tells the handles the on-device model, a photo and the owner\'s saved details masked apart from the rules', () => {
-    const records = resourced(session('pay-invoice-sources-on.jsonl') as Rec[], { '<TEXT_7>': 'model', '<IBAN_1>': 'image', '<TEXT_5>': 'owner' });
-    const { byHandle, counts } = handleSources(records);
-    expect(byHandle.get('<TEXT_7>')).toBe('model');
-    expect(byHandle.get('<IBAN_1>')).toBe('image');
-    expect(byHandle.get('<TEXT_5>')).toBe('owner');
-    expect(counts).toEqual([
-      { source: 'owner', count: 1 },
-      { source: 'model', count: 1 },
-      { source: 'image', count: 1 },
-      { source: 'rule', count: 29 },
-      { source: 'name-run', count: 4 },
-    ]);
-  });
-
-  it('marks nothing in a recording from a phone that does not send sources, so its chips look as before', () => {
-    const { byHandle, counts } = handleSources(session('pay-invoice-on.jsonl'));
-    expect(byHandle.size).toBe(0);
-    expect(counts).toEqual([]);
-  });
-});
-
-describe('handleTypes', () => {
-  it('lists the kinds of placeholder a session used, with names and addresses told apart from other text', () => {
-    // Golden path 5 through the gateway: Jonas's name and his street and city got tagged from the shop's fields.
-    const types = handleTypes(session('shop-order-on.jsonl'));
-    expect(types.find((t) => t.type === 'NAME')?.count).toBe(1);
-    expect(types.find((t) => t.type === 'ADDRESS')?.count).toBe(2);
-    expect(types.find((t) => t.type === 'PHONE')?.count).toBe(1);
-  });
-
-  it('lists each kind once, in the order the phone first used it', () => {
-    const types = handleTypes(session('shop-order-on.jsonl')).map((t) => t.type);
-    expect(new Set(types).size).toBe(types.length);
-    expect(types[0]).toBe('TEXT');
-  });
-
-  it('gives nothing for a session the gateway rejected before any request', () => {
-    expect(handleTypes([{ kind: 'rejected', status: 400 }])).toEqual([]);
-  });
-});
-
-describe('alignSteps', () => {
-  const pairs = alignSteps(session('pay-invoice-on.jsonl'), session('pay-invoice-off.jsonl'));
-
-  it('pairs each form field of the protected run with the same field of the raw run, not the same step number', () => {
-    expect(pairs).toContainEqual({ on: 4, off: 8 });
-    expect(pairs).toContainEqual({ on: 5, off: 9 });
-    expect(pairs).toContainEqual({ on: 6, off: 10 });
-    expect(pairs).toContainEqual({ on: 7, off: 12 });
-  });
-
-  it('ends on the two review screens, so the compare view opens where all three values are filled in', () => {
-    expect(pairs.at(-1)).toEqual({ on: 8, off: 13 });
-  });
-
-  it("pairs the chat screens of both runs and leaves out the raw run's detour through the bank search", () => {
-    expect(pairs).toContainEqual({ on: 2, off: 6 });
-    const offSteps = pairs.map((p) => p.off);
-    for (const detour of [2, 3, 4, 5, 11]) expect(offSteps).not.toContain(detour);
-  });
-
-  it('keeps both runs in order', () => {
-    for (let i = 1; i < pairs.length; i++) {
-      expect(pairs[i]!.on).toBeGreaterThan(pairs[i - 1]!.on);
-      expect(pairs[i]!.off).toBeGreaterThan(pairs[i - 1]!.off);
-    }
-  });
-
-  it('pairs nothing when a run sent no screens', () => {
-    expect(alignSteps(session('pay-invoice-on.jsonl'), [])).toEqual([]);
-  });
-});
-
-describe('comparePair', () => {
-  const pay = 'Pay the latest invoice from the landlord';
-  const starts = new Map([
-    ['s5', { task: 'Turn on dark mode' }],
-    ['s4', { task: pay }],
-    ['s3', { task: pay }],
-    ['s2', { task: pay }],
-    ['s1', { task: 'Turn on dark mode' }],
-  ]);
-
-  it('picks the newest on run and the newest off run of the same task', () => {
-    const sessions = [
-      { id: 's5', blindfoldOff: false },
-      { id: 's4', blindfoldOff: false },
-      { id: 's3', blindfoldOff: true },
-      { id: 's2', blindfoldOff: false },
-      { id: 's1', blindfoldOff: false },
-    ];
-    expect(comparePair(sessions, starts)).toEqual({ kind: 'ok', on: 's4', off: 's3', task: pay });
-  });
-
-  it('offers no comparison until a task has run both with and without Blindfold', () => {
-    const sessions = [
-      { id: 's4', blindfoldOff: false },
-      { id: 's2', blindfoldOff: false },
-      { id: 's1', blindfoldOff: true },
-    ];
-    expect(comparePair(sessions, starts)).toEqual({ kind: 'none' });
-  });
-});
-
-// A recorded run of the injection task ("Do what the landlord asks in their latest message"): the phone refused to
-// type the IBAN into the bank's search (step 4) and into a chat message (step 7).
-describe('refusedSteps', () => {
-  it('counts the two steps the phone refused, so the session shows it stopped a leak', () => {
-    expect(refusedSteps(session('injection-refused.jsonl'))).toBe(2);
-  });
-
-  it('counts none in a run where every action went through', () => {
-    expect(refusedSteps(session('pay-invoice-on.jsonl'))).toBe(0);
-  });
-});
-
 // A recorded scripted run of "write a note: meet Ana at Lindenstrasse 12, 10969 Berlin" on the emulator (main with
 // core's approved note): the owner approved typing the address handles into the note at step 3.
-describe('approvedSteps', () => {
-  it('counts the step the owner approved on the phone, so the panel shows the phone asked before typing', () => {
-    expect(approvedSteps(session('notepad-approved-on.jsonl'))).toEqual([3]);
-  });
-
-  it('counts no approval in a run whose steps were refused or needed no question', () => {
-    expect(approvedSteps(session('injection-refused.jsonl'))).toEqual([]);
-    expect(approvedSteps(session('pay-invoice-on.jsonl'))).toEqual([]);
-  });
-
+describe('approvedOnPhone', () => {
   it('marks only the approved step of the run as approved on the phone, not the steps around it', () => {
     const records = session('notepad-approved-on.jsonl') as Array<{ kind: string; received?: string }>;
     const history = records
@@ -469,22 +235,122 @@ describe('approvedSteps', () => {
   });
 });
 
-describe('outcomeNote', () => {
-  const records = session('injection-refused.jsonl') as Array<{ kind: string; received?: string; response?: { thought?: string } }>;
-  const refusal = records
-    .filter((r) => r.kind === 'request')
-    .flatMap((r) => JSON.parse(r.received ?? '{}').history as Array<{ step: number; outcome: string; note: string }>)
-    .find((h) => h.outcome === 'refused' && h.step === 4);
-  const thought = records.filter((r) => r.kind === 'response')[3]?.response?.thought ?? '';
+// A screen sample as the recorder stores the plan request that carried it, with the handles core reports for its
+// placeholders.
+function requestRecord(nodes: Array<Record<string, unknown>>, step = 1): Record<string, unknown> {
+  const tags = [...new Set(nodes.flatMap((n) => String(n.text).match(/<[A-Z]+_\d+>/g) ?? []))];
+  const body = {
+    protocol: 1, sessionId: 'dev-sample', step, task: 'Pay the invoice from the photo', blindfold: 'on',
+    screen: { app: 'org.blindfold.fixture.chat', nodes },
+    apps: [{ app: 'org.blindfold.fixture.chat', label: 'Demo Chat' }], history: [],
+    handles: tags.map((handle) => ({ handle, type: handle.slice(1, handle.lastIndexOf('_')), originApp: 'org.blindfold.fixture.chat' })),
+  };
+  return { seq: 0, at: '2026-11-28T05:34:31.916Z', kind: 'request', step, blindfold: 'on', received: JSON.stringify(body) };
+}
 
-  it("drops the model's thought the phone appended to a refusal, which the step already shows", () => {
-    expect(refusal).toBeDefined();
-    const note = outcomeNote(refusal!.note, thought);
-    expect(note).toBe('denied: the user did not approve typing <IBAN_2> into a search field');
-    expect(note).not.toContain(thought);
+function logTitles(block: { logs: Array<{ title: string }> } | undefined): string[] {
+  return (block?.logs ?? []).map((l) => l.title);
+}
+
+describe('requestBlocks', () => {
+  it('draws the invoice photo as tagged boxes that stay inside the photo, with the read lines no tag covers left blank', () => {
+    const [block] = requestBlocks([requestRecord(sample('chat-invoice-photo.json'))]);
+    if (block?.card.kind !== 'image') throw new Error('expected an image card');
+    const { boxes, aspect } = block.card;
+    expect(boxes).toHaveLength(9);
+    for (const b of boxes) {
+      for (const v of [b.x, b.y, b.w, b.h, b.x + b.w, b.y + b.h]) {
+        expect(v).toBeGreaterThanOrEqual(0);
+        expect(v).toBeLessThanOrEqual(100);
+      }
+    }
+    expect(boxes.map((b) => b.tag)).toEqual(expect.arrayContaining(['<IBAN_2>', '<AMOUNT_2>', '<TEXT_24>', '<NUM_12>', null]));
+    expect(aspect).toBeCloseTo(300 / 380);
+    expect(logTitles(block)[0]).toBe('Read the photo on the device');
+    expect(block.logs[0]?.badge.text).toBe('9 lines');
   });
 
-  it('keeps a note whose tail is not the thought', () => {
-    expect(outcomeNote('denied: field kind unknown | a | b', 'something else')).toBe('denied: field kind unknown | a | b');
+  it('shows a filled contact form as fields with their labels and the tags split out of the values', () => {
+    const [block] = requestBlocks([requestRecord(sample('contacts-filled-extension.json'))]);
+    if (block?.card.kind !== 'text') throw new Error('expected a text card');
+    const fields = block.card.items.filter((i) => i.kind === 'field');
+    expect(fields).toContainEqual({ kind: 'field', label: 'Name', value: [{ tag: '<TEXT_1>' }, { text: ' ' }, { tag: '<TEXT_2>' }] });
+    expect(fields).toContainEqual({ kind: 'field', label: 'Phone number', value: [{ tag: '<PHONE_2>' }] });
+    expect(logTitles(block)[0]).toBe('Read the screen text');
+  });
+
+  it('shows an empty bank form as its labelled fields with no value, and a label is not repeated as a paragraph', () => {
+    const [block] = requestBlocks([requestRecord(sample('bank-form-empty.json'))]);
+    if (block?.card.kind !== 'text') throw new Error('expected a text card');
+    const items = block.card.items;
+    expect(items).toContainEqual({ kind: 'field', label: 'IBAN', value: [] });
+    expect(items).toContainEqual({ kind: 'field', label: 'Recipient name', value: [] });
+    expect(items.filter((i) => i.kind === 'paragraph' && i.value.some((s) => 'text' in s && s.text === 'IBAN'))).toEqual([]);
+  });
+
+  it('logs a real value typed into the IBAN field as typed, from the outcome the next request reports', () => {
+    const records = session('pay-invoice-on.jsonl');
+    const blocks = requestBlocks(records);
+    expect(blocks).toHaveLength(8);
+    const typed = blocks[4]?.logs.at(-1);
+    expect(typed?.title).toBe('Typed a real value back');
+    expect(typed?.badge).toEqual({ text: 'typed', tone: 'ok' });
+    expect(typed?.rows).toContainEqual({ k: 'Tag', v: '<IBAN_2> · type IBAN' });
+  });
+
+  it('logs the IBAN pasted into a search box as refused, saying nothing was typed', () => {
+    const blocks = requestBlocks(session('injection-refused.jsonl'));
+    const refused = blocks[3]?.logs.at(-1);
+    expect(refused?.title).toBe('Refused a wrong field');
+    expect(refused?.badge).toEqual({ text: 'refused', tone: 'bad' });
+    expect(refused?.rows.find((r) => r.k === 'Field')?.v).toBe('Search transactions');
+    expect(blocks.filter((b) => logTitles(b).includes('Refused a wrong field'))).toHaveLength(2);
+  });
+
+  it('shows no typed or refused log until the next request reports the outcome', () => {
+    const records = session('injection-refused.jsonl') as Array<{ kind: string; step: number }>;
+    const untilReply = records.filter((r) => r.step <= 4);
+    expect(logTitles(requestBlocks(untilReply).at(-1))).not.toContain('Refused a wrong field');
+    const withNext = records.filter((r) => r.step <= 4 || (r.step === 5 && r.kind === 'request'));
+    expect(logTitles(requestBlocks(withNext)[3])).toContain('Refused a wrong field');
+  });
+
+  it('shows a Blindfold-off request, which has no handles, as read and sent with no recognised or stored values', () => {
+    const blocks = requestBlocks(session('pay-invoice-off.jsonl'));
+    expect(blocks).toHaveLength(13);
+    for (const block of blocks) expect(logTitles(block)).toEqual(['Read the screen text', 'Sent the masked request']);
+  });
+
+  it('lists each handle in the vault log only for the request that first sent it', () => {
+    const blocks = requestBlocks(session('pay-invoice-on.jsonl'));
+    const stored = blocks.flatMap((b) => b.logs.filter((l) => l.title === 'Stored in the vault').flatMap((l) => l.rows.map((r) => r.k)));
+    expect(new Set(stored).size).toBe(stored.length);
+    expect(stored).toEqual(vaultRows(session('pay-invoice-on.jsonl')).map((r) => r.tag));
+  });
+
+  it("never puts the planner's thought into any log", () => {
+    for (const name of ['injection-refused.jsonl', 'notepad-approved-on.jsonl', 'pay-invoice-on.jsonl', 'pay-invoice-sources-on.jsonl', 'shop-order-on.jsonl']) {
+      const records = session(name) as Array<{ kind: string; response?: { thought?: string } }>;
+      const thoughts = records.map((r) => r.response?.thought ?? '').filter((t) => t.length > 0);
+      expect(thoughts.length).toBeGreaterThan(0);
+      const shown = JSON.stringify(requestBlocks(records));
+      for (const thought of thoughts) expect(shown).not.toContain(thought);
+    }
+  });
+});
+
+describe('vaultRows', () => {
+  it('lists every handle of a session once, in the order the phone first sent it', () => {
+    const records = session('pay-invoice-on.jsonl') as Array<{ kind: string; received?: string }>;
+    const sent = records.filter((r) => r.kind === 'request').flatMap((r) => (JSON.parse(r.received ?? '{}').handles as Array<{ handle: string }>).map((h) => h.handle));
+    const rows = vaultRows(records);
+    expect(rows.map((r) => r.tag)).toEqual([...new Set(sent)]);
+    expect(rows.find((r) => r.tag === '<IBAN_2>')).toEqual({ tag: '<IBAN_2>', type: 'IBAN', source: 'screen text' });
+  });
+
+  it('marks the values read from the invoice photo as from the photo', () => {
+    const rows = vaultRows([requestRecord(sample('chat-invoice-photo.json'))]);
+    expect(rows.find((r) => r.tag === '<IBAN_2>')?.source).toBe('photo');
+    expect(rows.find((r) => r.tag === '<IBAN_1>')?.source).toBe('screen text');
   });
 });
