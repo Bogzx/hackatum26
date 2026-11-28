@@ -1,0 +1,7 @@
+{"thought": "the dinner plan is in the chat", "action": {"type": "open_app", "app": "org.blindfold.fixture.chat"}}
+{"thought": "open the birthday conversation", "action": {"type": "tap", "target": {"text": "Dinner for"}}}
+{"thought": "the message has the time and place; open Notepad", "action": {"type": "open_app", "app": "com.ohos.note"}}
+{"thought": "the icon at the top right starts a new note", "action": {"type": "tap", "target": 13}}
+{"thought": "the editor is still loading", "action": {"type": "wait", "ms": 2000}}
+{"thought": "type the time and place from the message", "action": {"type": "type", "target": {"flag": "editable"}, "text": {"capture": "birthday, (.+)$"}}}
+{"thought": "the note holds the plan", "action": {"type": "done", "summary": "The dinner plan is in a note."}}

@@ -1,0 +1,5 @@
+{"thought": "open Settings", "action": {"type": "open_app", "app": "com.ohos.settings"}}
+{"thought": "it is further down the list", "action": {"type": "scroll", "target": -1, "direction": "down"}}
+{"thought": "it is further down the list", "action": {"type": "scroll", "target": -1, "direction": "down"}}
+{"thought": "open Battery", "action": {"type": "tap", "target": {"text": "Battery", "role": "Text"}}}
+{"thought": "the Battery page shows the level", "action": {"type": "done", "summary": "The battery level is on the Battery page."}}

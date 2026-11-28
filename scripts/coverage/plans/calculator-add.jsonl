@@ -1,0 +1,5 @@
+{"thought": "open Calculator", "action": {"type": "open_app", "app": "com.ohos.calculator"}}
+{"thought": "clear the last sum", "action": {"type": "tap", "target": {"text": "clear", "role": "Button"}}}
+{"thought": "type the sum into the expression", "action": {"type": "type", "target": {"role": "TextInput", "flag": "editable"}, "text": "19.99+4.50"}}
+{"thought": "the key at the bottom right of the digits is equals", "action": {"type": "tap", "target": 114}}
+{"thought": "the display shows the total", "action": {"type": "done", "summary": "The total is on the display."}}

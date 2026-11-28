@@ -1,0 +1,3 @@
+{"thought": "open Settings", "action": {"type": "open_app", "app": "com.ohos.settings"}}
+{"thought": "open Notifications & status bar", "action": {"type": "tap", "target": {"text": "Notifications & status bar", "role": "Text"}}}
+{"thought": "the list shows which apps have notifications disabled", "action": {"type": "done", "summary": "The apps with notifications disabled are listed."}}

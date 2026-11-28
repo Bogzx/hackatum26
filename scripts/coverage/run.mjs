@@ -15,7 +15,8 @@
 //   - the end the phone logged and every step with its outcome and note (from the last request's history);
 //   - where it failed: the first step that was not ok, or a plan step whose selector matched nothing, with the
 //     masked screen the gateway got at that step (the texts the model would have seen);
-//   - whether the expected texts are on the app's screen afterwards;
+//   - whether the expected texts are on the app's screen afterwards (`texts` anywhere in a node, `whole` as a node's
+//     whole text) and the `absent` ones (an edit form left open) are not;
 //   - with Blindfold on: how often each of the task's private values reached the gateway's recordings (must be 0).
 // Results go to OUT/<task>/result.json and OUT/summary.json; one line per task on stdout. The phone's log of each
 // task (`hilog -x` from the task's start) goes to OUT/<task>/phone.log, a seed run's to OUT/<task>/seed/phone.log.
@@ -272,6 +273,18 @@ export function mediaUri(text) {
 export function missingTexts(nodes, texts) {
   const shown = nodes.map((n) => norm(`${n.text} ${n.hint}`));
   return texts.filter((t) => !shown.some((s) => s.includes(norm(t))));
+}
+
+/** Which texts no node shows as its whole text (ignoring case and spaces): a number typed after the old one fails. */
+export function missingWholeTexts(nodes, texts) {
+  const shown = new Set(nodes.map((n) => norm(n.text)));
+  return texts.filter((t) => !shown.has(norm(t)));
+}
+
+/** Which texts that must not be on screen (an unsaved edit form's title) the app's nodes still show. */
+export function presentTexts(nodes, texts) {
+  const missing = missingTexts(nodes, texts);
+  return texts.filter((t) => !missing.includes(t));
 }
 
 // ---------- stage ----------
@@ -617,12 +630,14 @@ async function runTask(args, task, apps) {
   }
   writeFileSync(join(out, 'final-layout.json'), JSON.stringify(nodes, null, 1));
   const { steps, failure } = stepsOf(run.records, run.end);
-  const missing = missingTexts(nodes, task.expect.texts);
+  const missing = [...missingTexts(nodes, task.expect.texts), ...missingWholeTexts(nodes, task.expect.whole ?? [])];
+  const present = presentTexts(nodes, task.expect.absent ?? []);
   const leaks = task.blindfold === 'on' ? privateCounts(recordingsText(dataDir, run.id), task.private ?? []) : {};
   const leaked = Object.values(leaks).reduce((a, b) => a + b, 0);
   const checks = [
     { name: 'the phone ended the task done', pass: run.end === 'done', detail: run.end },
-    { name: `the app shows ${task.expect.texts.join(' + ')}`, pass: missing.length === 0, detail: missing.length ? `missing ${missing.join(', ')}` : '' },
+    { name: `the app shows ${[...task.expect.texts, ...(task.expect.whole ?? [])].join(' + ')}`, pass: missing.length === 0, detail: missing.length ? `missing ${missing.join(', ')}` : '' },
+    ...(task.expect.absent ? [{ name: `the app no longer shows ${task.expect.absent.join(' + ')}`, pass: present.length === 0, detail: present.length ? `still shows ${present.join(', ')}` : '' }] : []),
     { name: 'no private value reached the gateway', pass: leaked === 0, detail: leaked ? JSON.stringify(leaks) : '' },
   ];
   const result = { id: task.id, task: task.task, blindfold: task.blindfold, planner: args.live ? 'deepseek' : 'script', costMicroUsd, session: run.id, end: run.end, approvals: run.approvals, passed: checks.every((c) => c.pass), checks, failure, steps };
