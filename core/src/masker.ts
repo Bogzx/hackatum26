@@ -415,7 +415,7 @@ export function maskScreenWith(raw: RawScreen, vault: Vault, words: CommonWords,
     const kind = isInputNode(n) ? classifyField(n, raw) : 'unknown';
     const origin: Origin = { app: raw.app, node: n.id, fieldKind: kind };
     const secret = n.flags.indexOf('password') >= 0 && n.text.length > 0;
-    const key = isArithmetic(n.text, values) || isSliderValue(n) ||
+    const key = isArithmetic(n.text, values) || isSliderValue(n) || isVersionValue(n, raw) ||
       (!isInputNode(n) && (isLoneNumber(n.text) || (sums && isResult(n.text, values))));
     const tag = freeTextTag(n, raw);
     const node: WireNode = {
@@ -499,6 +499,15 @@ function quantities(text: string, found: Span[]): Span[] {
       continue;
     }
     let j = digitsEnd(text, i);
+    const cued = VERSION_CUES.indexOf(wordBefore(text, i).toLowerCase()) >= 0 ? versionShapeEnd(text, i) : -1;
+    if (cued > 0) {
+      if (found.filter((s: Span) => s.start < cued && i < s.end &&
+        (s.type !== 'NUM' && s.type !== 'DATE' || s.start < i || s.end > cued)).length === 0) {
+        out.push(span(i, cued, 'NUM', text));
+      }
+      i = cued;
+      continue;
+    }
     const version = versionEnd(text, i, j);
     if (version > j) {
       if (found.filter((s: Span) => s.start < version && i < s.end &&
@@ -526,6 +535,38 @@ function quantities(text: string, found: Span[]): Span[] {
 // masked: sort codes and other two-digit groups ("12.34.56"), thousands ("1.234.567"), phone numbers and IP
 // addresses in dotted groups (more parts), and a date (the caller keeps a version only where the rules found
 // plain numbers).
+// Words that name a version: the number right after one is a version, whatever its shape ("API 23",
+// "OpenHarmony 6.1", "Version 7.0.0.39"), and so is a lone version-shaped value whose label has one.
+const VERSION_CUES: string[] = ['version', 'build', 'api', 'sdk', 'openharmony', 'harmonyos', 'android', 'ios',
+  'wersja'];
+
+// The end of a version at i: up to five dot-separated numbers, then an optional "(build)" number; -1 when the
+// shape does not end at a word boundary.
+function versionShapeEnd(text: string, i: number): number {
+  let k = digitsEnd(text, i);
+  for (let parts = 1; parts < 5 && text.charAt(k) === '.' && isDigitAt(text, k + 1); parts++) {
+    k = digitsEnd(text, k + 1);
+  }
+  if (text.charAt(k) === '(' && isDigitAt(text, k + 1)) {
+    const e = digitsEnd(text, k + 1);
+    if (text.charAt(e) === ')') {
+      k = e + 1;
+    }
+  }
+  return isWordCharAt(text, k) || (text.charAt(k) === '.' && isDigitAt(text, k + 1)) ? -1 : k;
+}
+
+// A screen value that is only a version ("7.0.0.39") in a row whose label names one ("Software version": a text
+// of the same parent, left of the value).
+function isVersionValue(n: RawNode, raw: RawScreen): boolean {
+  if (isInputNode(n) || !isDigitAt(n.text, 0) || versionShapeEnd(n.text, 0) !== n.text.length) {
+    return false;
+  }
+  return raw.nodes.filter((o: RawNode) => o.id !== n.id && o.parent === n.parent && o.text.length <= 40 &&
+    o.bounds[2] <= n.bounds[0] && o.text.toLowerCase().split(' ').filter((w: string) => VERSION_CUES.indexOf(w) >= 0)
+    .length > 0).length > 0;
+}
+
 function versionEnd(text: string, i: number, j: number): number {
   const parts: string[] = [text.substring(i, j)];
   let k = j;

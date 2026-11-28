@@ -7,6 +7,7 @@ import { Origin, Vault } from '../src/vault';
 import calculatorDump from './fixtures/calculator-expression.json';
 import annaThread from './fixtures/chat-thread-anna.json';
 import filesDialogDump from './fixtures/files-notification-dialog.json';
+import aboutDump from './fixtures/settings-about.json';
 import newNoteDump from './fixtures/notes-new-note.json';
 import connectivityDump from './fixtures/settings-connectivity.json';
 import { Dump, loadDump } from './support/dump';
@@ -299,6 +300,19 @@ describe('stock app chrome', () => {
   it('Chinese names, places and note text stay masked like any other private words', () => {
     for (const t of ['张伟', '北京', '柏林', '数学公式', '好好学习，天天向上']) {
       expect(maskText(t, new Vault(), words, origin)).not.toContain(t.slice(0, 2));
+    }
+  });
+
+  it('a version number next to its name stays readable, so the agent can report what the phone runs', () => {
+    expect(texts(aboutDump)).toContain('7.0.0.39');
+    for (const t of ['A web browser for OpenHarmony 6.1 (API 23)', 'Version 7.0.0.39', 'Build 7.0.0.39(26)']) {
+      expect(maskText(t, new Vault(), words, origin)).toBe(t);
+    }
+  });
+
+  it('a dotted number with no version name before it stays masked: an IP address, a code, an amount', () => {
+    for (const [t, digits] of [['Server 192.168.4.20', '168'], ['my code is 7.0.0.39', '39'], ['version: owes me 45.50', '45']]) {
+      expect(maskText(t, new Vault(), words, origin)).not.toContain(digits);
     }
   });
 
