@@ -398,4 +398,3 @@ One LightGBM 4.7.0 model, the pre-registered s100pc run, seed 0 (`gpu:/workspace
 | Gain share, columns, splits: Own node role and flags | 2.0%; 12; 182 | `paper/data/treesgain.csv` (`make_treesgain.py`) | figure 14 |
 | Gain share, columns, splits: Label and hint words | 1.7%; 5; 145 | `paper/data/treesgain.csv` (`make_treesgain.py`) | figure 14 |
 | Gain share, columns, splits: Bag of words of its own node | 0.6%; 64; 95 | `paper/data/treesgain.csv` (`make_treesgain.py`) | figure 14 |
-||||||| a0464d0
