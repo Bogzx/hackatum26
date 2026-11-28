@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { beatSeconds, finalProblems, fitClip, resolveBeats } from './plan.mjs';
+
+const storyboard = JSON.parse(readFileSync(new URL('../storyboard.json', import.meta.url), 'utf8'));
+const video = (seconds) => ({ kind: 'video', seconds });
+
+test('a sped-up recording is labelled with its speed, so the video does not pass it off as real time', () => {
+  const fit = fitClip(video(60), 15);
+  assert.equal(fit.speed, 4);
+  assert.deepEqual(fit.labels, ['4x speed']);
+});
+
+test('cut waiting time is labelled, and the speed counts only the kept parts', () => {
+  const fit = fitClip(video(80), 15, { cuts: [[0, 10], [50, 60]] });
+  assert.deepEqual(fit.labels, ['1.4x speed', 'waiting time cut']);
+});
+
+test('a short recording plays at real speed with no label', () => {
+  assert.deepEqual(fitClip(video(9), 15).labels, []);
+});
+
+test('a cut past the end of a recording is reported instead of rendering a frozen frame', () => {
+  assert.equal(fitClip(video(20), 15, { cuts: [[0, 30]] }).kind, 'invalid');
+});
+
+test('a long voice take extends its beat, so the owner is not cut off mid-sentence', () => {
+  const [, problem] = resolveBeats(storyboard);
+  assert.equal(beatSeconds(problem, 10, []), 10.4);
+  assert.equal(beatSeconds(problem, 3, []), problem.seconds);
+});
+
+test("the intro lasts as long as the owner's clip", () => {
+  const [intro] = resolveBeats(storyboard);
+  assert.equal(beatSeconds(intro, undefined, [video(6.5)]), 6.5);
+});
+
+test('the emulator variant never says the run was on the Mate', () => {
+  const plumber = resolveBeats(storyboard, { mate: false }).find((b) => b.id === 'plumber');
+  assert.doesNotMatch([plumber.voice, ...plumber.labels].join(' '), /Mate/);
+});
+
+test('the invoice variant describes the invoice recordings, not the ID ones', () => {
+  const photo = resolveBeats(storyboard, { photo: 'invoice' }).find((b) => b.id === 'photo');
+  assert.doesNotMatch(photo.slots.map((s) => s.describe).join(' '), /specimen/i);
+});
+
+test('a final render is refused with a placeholder, a missing voice take or an overlong cut', () => {
+  const beats = resolveBeats(storyboard);
+  const problems = finalProblems(beats, {
+    missingFootage: ['attack-phone'],
+    missingVoice: ['close'],
+    durations: beats.map(() => 11),
+    maxSeconds: 90,
+    silent: false,
+  });
+  assert.deepEqual(problems.map((p) => p.kind).sort(), ['intro_too_long', 'missing_footage', 'missing_voice', 'too_long']);
+});
+
+test('the planned beats fit the length limit', () => {
+  const total = resolveBeats(storyboard).reduce((sum, b) => sum + b.seconds, 0);
+  assert.ok(total >= 75 && total <= storyboard.maxSeconds, `${total}s`);
+});
