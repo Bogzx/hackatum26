@@ -51,8 +51,8 @@
   phone between any such agent and the screen: it alone reads the screen, replaces private text with
   placeholders, and types real values back only where they belong. It hides by default: a word that is not
   on a list of common words is hidden. What this floor still shows are common words that are private where
-  they sit, such as a shop's name in a bank's list of payments: 12 of the 179 synthetic private values of our
-  frozen test set of real OpenHarmony screens.
+  they sit, such as a shop's name in a bank's list of payments: 11 of the 160 synthetic private values counted
+  on our frozen test set of real OpenHarmony screens.
 ]
 // The benchmark sentence, shared by every variant.
 #let abstract-pairs = [
@@ -64,7 +64,7 @@
   We split the remaining decision into two log-odds terms: a prior for the word, and a context score from a
   small network that is not told which word it scores. For one word on two screens the word term cancels, and
   a string-only detector scores exactly 50%. #abstract-pairs
-  Yet at the floor's own over-masking the language model catches none of the 12 leaks.
+  Yet at the floor's own over-masking the language model catches none of the 11 leaks.
 ]
 #let abstract-meets = [
   #abstract-common
@@ -77,8 +77,8 @@
   #abstract-common
   The factorized model misses both parts of its target, fixed before training, at most 0.26 MB and at least
   84% on node pairs: its network alone is 0.84 MB, and it ranks 56.6% [55.1, 58.1] of the node pairs correctly.
-  Scored once, under later rules that leave 160 values to count, it takes the floor's leaks from 11 to 6 by
-  hiding 17 more of 584 harmless words. The identity and the benchmark stand without that model.
+  Scored once, it takes the floor's leaks from 11 to 6 by hiding 17 more of 584 harmless words. The identity
+  and the benchmark stand without that model.
 ]
 #let abstract-pending = [
   #abstract-common
@@ -92,15 +92,14 @@
   #abstract-setting
   A small model on the phone, the reviewer, decides those words. We built three of about 100 KB: boosted
   trees over the fields the phone already hands a reviewer (99.9 KB), a two-layer transformer with 4-bit
-  weights that runs as plain code (92.6 KB), and #tbd[the byte-level model, its size]. Each was scored once
+  weights that runs as plain code (92.6 KB), and a byte-level model with no vocabulary (83.8 KB). Each was scored once
   on the frozen sets: #tbd[their leaks and node-pair accuracy].
   The analysis behind them splits the decision into a prior for the word and a score for its context. For one
   word on two screens the word term cancels, and a string-only detector scores exactly 50%.
   #abstract-pairs
   A factorized model built on that split missed its target, fixed before training: its network alone is
   0.84 MB against at most 0.26 MB, and it ranks 56.6% [55.1, 58.1] of the node pairs against at least 84%.
-  Under later rules that leave 160 values to count, it takes the floor's leaks from 11 to 6 by hiding 17 more
-  of 584 harmless words.
+  It takes the floor's leaks from 11 to 6 by hiding 17 more of 584 harmless words.
 ]
 // Added to the E6 abstract when `small-outcome` is "fails".
 #let abstract-small-fails = [
@@ -140,8 +139,9 @@ experiments is a small client that exists to demonstrate the layer and to measur
 Inside the layer the default is inverted. Typed rules find values that have a form
 (IBANs, cards, phone numbers, dates, amounts), and every other word is hidden unless it is on a list of common
 words built without names. A miss then costs readability, not privacy. The list has a known hole: a private
-string made only of ordinary words passes it. On our frozen test set of 179 synthetic private values on real
-OpenHarmony screens, the rules leak 12, all of them free text, while hiding 78 of 584 harmless words.
+string made only of ordinary words passes it. Our frozen test set has 179 synthetic private values on real
+OpenHarmony screens. The rules show 19 of them on purpose, dates that are only a clock time, and of the other
+160 they leak 11, all of them free text, while hiding 57 of 584 harmless words.
 
 We follow one made-up string through the paper: _Corner Market_, a shop. In a bank's list of transactions a
 row that reads "Corner Market" says where the user spends money, and it is private. As the title of the shop's
@@ -151,7 +151,7 @@ Market" on either screen. No reading of the string settles it; the screen does (
 fall short in our measurements. A detector that reads the string cannot tell the two screens apart, whatever
 its size. A large language model given the whole screen can: it ranks the private occurrence above the
 harmless one in 94.1% of our node pairs. But it weighs 16 GB, and when it is held to the amount of over-masking the
-rules already cause, it catches none of the 12 leaks, because its confident answers also land on harmless
+rules already cause, it catches none of the 11 leaks, because its confident answers also land on harmless
 words.
 
 This paper separates the two questions that are mixed in that decision. How likely is this word to be a name
@@ -420,8 +420,9 @@ a word list lets through. @app-sets describes the screens, the labels and what i
 
 *Measures.* A word is a maximal run of letters or digits. A private value _leaks_ when any of its letters or
 digits stays visible; one visible character is enough, because half a name or half an IBAN can still identify
-someone. A harmless word is _hidden_ when any of its characters is hidden. We report values leaked out of 179
-and harmless words hidden out of 584.
+someone. A harmless word is _hidden_ when any of its characters is hidden. We report values leaked out of 179,
+or out of the 160 that are not only a clock time where the rules show clock times on purpose, and harmless
+words hidden out of 584.
 
 *Floor plus model.* A system under test writes, for each node, the spans it would hide, each with a score. At
 a threshold it hides every span at or above it. Scored alone, a system hides only its own spans. Scored as
@@ -614,19 +615,22 @@ and scored on development data (@tab-e6-abl).
 
 #claim[Detectors that read only the string score exactly 50.0% on node pairs. An 8-billion-parameter judge
   that reads the screen ranks 94.1% of them correctly and, held to the floor's over-masking, catches none of the
-  floor's 12 leaks.]
+  floor's 11 leaks.]
 
-The numbers of the first three subsections were measured with the rules at commit `a6ca133` of the repository; the later subsections name their own. Each
+The numbers of the first three subsections were measured with the rules at the freeze commit `5fd5a84` of the repository, in one scoring recorded in `eval/gates/freeze-5fd5a84.md`; the later subsections name their own. Each
 baseline's predictions were produced once on the frozen sets, and the same scorer scored every system.
 
 == The floor
 
-At the freeze the floor leaked 22 of the 179 values and hid 81 of the 584 harmless words. Three changes to the
-rules brought it to 12 leaked and 78 hidden: runs of capitalised common words in running text are masked and
-stay masked; words and small numbers of the task stay readable; and small numbers that are a quantity or a
-count stay readable. Every one of the 12 remaining leaks is free text: 7 names, 3 sensitive phrases, 1
-identifier and 1 address, and 7 of the 26 common-word names leak. No IBAN, card, phone number, email, date or
-amount leaks. The files of the set did not change after the freeze, but the rules did, and their author could
+When the set was frozen the floor leaked 22 of the 179 values and hid 81 of the 584 harmless words. Three
+changes to the rules brought it to 12 leaked and 78 hidden: runs of capitalised common words in running text
+are masked and stay masked; words and small numbers of the task stay readable; and small numbers that are a
+quantity or a count stay readable. Later rules show clock times on purpose, so that an agent can set an alarm
+or a time picker, and the set still labels them private. At the freeze commit the floor therefore leaks 30 of
+179, of which 19 are dates that are only a clock time, and hides 57 of 584 harmless words. We count the other
+160 values from here on. Every one of the 11 leaks among them is free text: 6 names, 3 sensitive phrases, 1
+identifier and 1 address, and 6 of the 26 common-word names leak. No IBAN, card, phone number, email or
+amount leaks, and no date apart from the clock times. The files of the set did not change after the freeze, but the rules did, and their author could
 see which values the scorer reported as leaked. The floor's row therefore describes today's rules on this set;
 it is not a held-out estimate.
 
@@ -639,44 +643,44 @@ it is not a held-out estimate.
     stroke: none,
     inset: (x: 6pt, y: 3.2pt),
     table.hline(stroke: 0.7pt),
-    table.header([*Floor plus*], [*Size*], [*Leaked (179)*], [*Common-word names (26)*]),
+    table.header([*Floor plus*], [*Size*], [*Leaked (160)*], [*Common-word names (26)*]),
     table.hline(stroke: 0.4pt),
-    [nothing (the floor alone)], [rules], [12], [7],
-    [GLiNER2, label context], [1.23 GB], [6], [3],
-    [GLiNER-PII large, label context], [1.76 GB], [8], [4],
-    [GLiNER-PII large, span], [1.76 GB], [8], [4],
-    [GLiNER2, whole screen], [1.23 GB], [8], [6],
-    [GLiNER2, span], [1.23 GB], [9], [5],
-    [newmean-pii nano, span], [2.6 MB], [9], [5],
-    [newmean-pii nano, whole screen], [2.6 MB], [10], [7],
+    [nothing (the floor alone)], [rules], [11], [6],
+    [GLiNER2, label context], [1.23 GB], [5], [2],
+    [GLiNER-PII large, label context], [1.76 GB], [7], [3],
+    [GLiNER-PII large, span], [1.76 GB], [7], [3],
+    [GLiNER2, whole screen], [1.23 GB], [7], [5],
+    [GLiNER-PII large, whole screen], [1.76 GB], [9], [5],
+    [GLiNER-PII edge, label context], [180.7 MB], [10], [5],
+    [GLiNER2, span], [1.23 GB], [10], [6],
     [newmean-pii large, span], [20.7 MB], [10], [6],
-    [GLiNER-PII edge, label context], [180.7 MB], [11], [6],
-    [Qwen3-8B judge, any context], [16.38 GB], [12], [7],
-    [hand context rules (R0)], [rules], [12], [7],
-    [other systems#super[a]], [0.3 to 501 MB], [12], [7],
+    [Qwen3-8B judge, any context], [16.38 GB], [11], [6],
+    [hand context rules (R0)], [rules], [11], [6],
+    [the earlier trained model (@unfact)], [7.4 MB], [11], [6],
+    [other systems#super[a]], [0.3 to 501 MB], [11], [6],
     table.hline(stroke: 0.7pt),
   ),
-  caption: [Test set, floor plus model at matched over-masking: each system at the lowest threshold that hides
-    no more than the floor's 78 of 584 harmless words. Every leak in the table is a free-text value.
+  caption: [Test set, floor plus model at matched over-masking, with the rules at `5fd5a84`: each system at the
+    lowest threshold that hides no more than the floor's 57 of 584 harmless words. Leaks are counted over the
+    160 values that are not only a clock time, and every leak in the table is a free-text value.
     #super[a] Presidio, the spaCy pipeline, the PrivacyGuard rule detector, DistilBERT-NER, GLiNER-PII edge
-    (span, whole screen) and newmean-pii large (whole screen).],
+    (span, whole screen), newmean-pii nano (span, whole screen) and newmean-pii large (whole screen).],
 ) <tab-matched>
 
-@tab-matched holds each system to the floor's own over-masking. The best one halves the floor's leaks, from 12
-to 6, with a 1.23 GB model. A 2.6 MB tagger catches 3 of the 12. Several other systems, including the
+@tab-matched holds each system to the floor's own over-masking. The best one takes the floor's leaks from 11
+to 5, with a 1.23 GB model. The 2.6 MB tagger catches none of the 11. Most other systems, including the
 8-billion-parameter judge, add nothing at this budget: their confident spans also fall on harmless words, so
-every threshold that catches one of the 12 goes over the budget. One leak is about 0.6 percentage points on
+every threshold that catches one of the 11 goes over the budget. One leak is about 0.6 percentage points on
 this set. Differences of one or two values are small counts; without a screen-level uncertainty estimate we
-cannot say how stable their ordering is. One of the 24 runs is missing from
-the table, because the table it was copied from does not list it: GLiNER-PII large on the whole screen. Scored
-with the rules of an earlier commit (`0f7f713`, where the floor hid 87 harmless words), it leaks 10 of 179 and 6
-of the 26 names; at that commit every other row has the leak counts of @tab-matched.
+cannot say how stable their ordering is.
 
-The budget matters. At a fixed threshold of 0.5 the judge with the whole screen, on top of the floor, leaks 0
-of 179, and hides 237 of 584 harmless words, three times what the floor hides. GLiNER2 on the node text leaks
-3 and hides 100. A set of five hand-written context rules with a name list (R0) gives every hit the same
-score, so it has one operating point: on top of the floor it leaks 5 of 179 and none of the 26 common-word
-names, and hides 104 harmless words. @tab-r0 compares the strongest detectors at that larger budget.
+The budget matters. Allowed 78 hidden harmless words, the floor's count under earlier rules, five of the
+GLiNER runs leak 3 of the 160. At a fixed threshold of 0.5 the judge with the whole screen, on top of the
+floor, leaks none of the 160, and hides 221 of 584 harmless words, 3.9 times what the floor hides. GLiNER2 on
+the node text leaks 3 and hides 81. A set of five hand-written context rules with a name list (R0) gives every
+hit the same score, so it has one operating point: on top of the floor it leaks 5 of 160 and none of the 26
+common-word names, and hides 83 harmless words. @tab-r0 compares the strongest detectors at R0's budget under
+the earlier rules.
 
 == Does a detector use the screen?
 
@@ -698,8 +702,8 @@ names, and hides 104 harmless words. @tab-r0 compares the strongest detectors at
     [DistilBERT-NER, screen], [260.8 MB], [60.5 [57.6, 63.6]], [51.0], [76.7], [49.2], [56.4], [66.2],
     [Presidio, screen], [445.1 MB], [56.0 [54.3, 57.5]], [54.5], [60.5], [50.8], [54.8], [55.7],
     [PrivacyGuard rules, screen], [0.3 MB], [52.5 [51.7, 53.5]], [56.9], [49.5], [50.0], [50.0], [50.0],
+    [the floor], [rules], [52.0 [51.3, 52.8]], [55.2], [50.0], [50.0], [50.0], [65.2],
     [hand context rules (R0)], [rules], [51.6 [50.9, 52.3]], [53.3], [50.7], [50.0], [50.0], [50.5],
-    [the floor], [rules], [49.8 [49.5, 50.0]], [49.5], [50.0], [50.0], [50.0], [65.2],
     [four systems, span#super[b]], [], [50.0 [50.0, 50.0]], [50.0], [50.0], [50.0], [50.0], [30.5 to 85.7],
     table.hline(stroke: 0.7pt),
   ),
@@ -710,7 +714,7 @@ names, and hides 104 harmless words. @tab-r0 compares the strongest detectors at
 
 @tab-pairs is the pairs set. The four systems that read only the node's text land on exactly 50.0 on node
 pairs, with an interval of zero width, as the construction says they must; we read that as a check that the
-set and the scorer are right. The floor sits at 49.8: with few exceptions it hides both members of a pair or neither.
+set and the scorer are right. The floor sits at 52.0: with few exceptions it hides both members of a pair or neither.
 
 Given the whole screen, the 8-billion-parameter judge ranks 94.1% of node pairs correctly, and its score drops
 to 84.1 when it is given only the label and the neighbouring texts, with most of the loss in the S pairs
@@ -744,7 +748,7 @@ hiding one more harmless word, and the judge adds nothing with any of its three 
   of 571 harmless words hidden). Symbols and lines are the thresholds a run attains, not interpolated operating
   points. An open symbol is the lowest threshold within the floor's budget, which the dotted vertical line
   marks. The horizontal axis is logarithmic. All 24 runs are drawn. This is the floor of @tab-dev, not today's
-  rules and not the test set's 12 leaks.])
+  rules and not the test set's 11 leaks.])
 <fig-overmask>
 
 Read one word at a time, the judge with the whole screen separates the words of private values from the app's
@@ -821,7 +825,9 @@ The earlier, unfactorized model, which sees the word, was also scored once on th
 against a bar fixed before training (@app-r1b; rules at `a765ea7`, where the floor hides 59 of the 584
 harmless words). At its own threshold, floor plus model leaks 6 of 179 and hides
 24 more harmless words than the floor. Held to the floor's budget, no span of the model fits, so floor plus
-model is the floor: 12 of 179. It failed the bar and was not shipped as the trained detector. On the pairs set
+model is the floor: 12 of 179. At the freeze commit the same model and threshold leak 7 of the 160 values
+where the floor leaks 11, with 78 harmless words hidden against 57, and held to the floor's budget it is again
+the floor. It failed the bar and was not shipped as the trained detector. On the pairs set
 the model alone gets 55.3% [53.8, 56.8] of the node pairs right, far below the 84.2 of the 2.6 MB tagger.
 
 How a model of this shape does on layouts it was not trained on, with and without its structural tokens, and
@@ -1152,9 +1158,9 @@ the floor's own over-masking, and leaks 2 when allowed 17 more harmless words. #
   Filled points are the ones no smaller file beats on AUC and node pairs together, open squares the rest. In the
   first two panels the step line shows the best value available up to each file size; the leakage panel shows
   individual operating points. The dotted line is the size of the
-  unfactorized model's MindSpore Lite file, for scale. One seed per point, so the leakage panel shows one draw
-  of each model (#tbd[the leaks of the small students over three seeds]). Development data only, and no point
-  ran on a phone.])
+  unfactorized model's MindSpore Lite file, for scale. The star is the candidate picked for the frozen sets.
+  The small students were trained with three seeds: their dot is seed 0 and the grey bar the range over the
+  three. Every other point is one seed. Development data only, and no point ran on a phone.])
 <fig-sizefront>
 
 *As plain code.* At this size the reviewer does not need an inference runtime. A runner in plain TypeScript
@@ -1214,9 +1220,11 @@ for or against the factorization of @factor.
     [nothing (the floor alone)], [rules], [4], [4], [3], [n/a], [72.4], [n/a],
     [transformer 4×128#super[a]], [7.46 MB], [2], [2], [1], [0.9571], [73.0], [8.3],
     [boosted trees], [99.9 KB], [0], [0], [0], [0.9685], [87.2], [11.0],
-    [transformer 4×128, the trees' rows#super[e]], [TBD], [1], [TBD], [TBD], [0.9604], [72.5], [5.3],
+    [transformer 4×128, the trees' rows#super[e]], [7.46 MB], [1], [TBD], [TBD], [0.9604], [72.5], [5.3],
     [transformer 2×48, labels only#super[c]], [712.6 KB], [1], [1], [0], [0.9497], [76.0], [TBD],
-    [byte-level model], [TBD], [TBD], [TBD], [TBD], [TBD], [TBD], [TBD],
+    [byte-level model, seed 0], [83.8 KB], [1], [1], [1], [0.9588], [74.2], [TBD],
+    [#h(1em) seed 1], [], [0], [0], [0], [0.9626], [72.6], [],
+    [#h(1em) seed 2], [], [2], [2], [1], [0.9626], [73.9], [],
     table.hline(stroke: 0.4pt),
     table.cell(colspan: 8)[_scored in the compression sweep_],
     [transformer 4×128, 32-bit#super[b]], [7.41 MB], [1], [1], [1], [0.9552], [TBD], [TBD],
@@ -1244,7 +1252,8 @@ for or against the factorization of @factor.
     pairs to the loss. They did not help, and this row is trained on labels alone. Its AUC is from the same
     recipe and seed trained without the five families.
     #super[d] The candidate for the frozen sets.
-    #super[e] The reference's recipe trained once on exactly the rows the trees see.],
+    #super[e] The reference's recipe trained once on exactly the rows the trees see. It has the reference's
+    architecture, so the size is the reference's file size and was not measured again.],
 ) <tab-small>
 
 #slot("smallrev", [At about 100 KB, boosted trees leak no more values on the development set than a 7.46 MB
@@ -1268,7 +1277,16 @@ their seeds they leak between 0 and 3 of the 63 values where the teacher leaks o
 A third small model is a transformer of 172,978 parameters in a 712.6 KB file, trained on labels alone. It
 leaks 1, 2 and 1 of the 63 values over three seeds and catches 76.0% of devhard in the seed of the table. It
 comes from an experiment that added the judge's preferences between pairs to the loss, which did not help.
-#tbd[a third small reviewer, a byte-level model: its row and its text, once its results are on main]
+
+The byte-level model has no vocabulary. It reads the same 64 keys as the transformer and builds each key's
+vector from hashed byte n-grams of its text, followed by two transformer layers of width 32; its packed file
+is 83.8 KB. Over three seeds it leaks 1, 0 and 2 of the 63 values where the reference transformer leaks 2, has
+held-out AUCs of 0.9588, 0.9626 and 0.9626 against 0.9571, and catches between 72.6% and 74.2% of devhard
+against 73.0%. On devhard it is level with the reference and far from the trees. Its candidate, retrained at
+the freeze commit, leaks 1 of the 63 on the development set when allowed 17 more harmless words than the
+floor, where the floor leaks 3. The reason to try bytes was transfer to a language the model never saw, and
+that did not hold: a larger variant trained without Polish scores an AUC of 0.910 and 0.921 on Polish screens
+in two seeds, where the transformer trained the same way scores 0.962.
 
 Devhard is the set of names made of ordinary words, the hole in the word list that the reviewer exists for.
 Of its 600 name and organisation values, 10 appear as a labelled value somewhere in the trees' training
@@ -1329,7 +1347,7 @@ screen). Neither small reviewer has an ArkTS port.
     table.hline(stroke: 0.4pt),
     [boosted trees], [99.9 KB], [TBD], [TBD], [TBD],
     [transformer 2×32, 4-bit], [92.6 KB], [TBD], [TBD], [TBD],
-    [byte-level model], [TBD], [TBD], [TBD], [TBD],
+    [byte-level model], [83.8 KB], [TBD], [TBD], [TBD],
     table.hline(stroke: 0.4pt),
     [unfactorized model, as scored (@unfact)], [7.4 MB], [12], [7], [55.3],
     table.hline(stroke: 0.7pt),
@@ -1474,13 +1492,13 @@ apps, and the bound on the restore policy.
     were chosen on development data, and their frozen-set scores are open.
   ]]
 
-At `a6ca133`, our default-deny floor leaked 12 of 179 values, all common words private in their contexts,
-while hiding 78 of 584 harmless words. The pairs test whether a detector distinguishes the same string across
+At the freeze commit `5fd5a84`, our default-deny floor leaks 11 of the 160 values that are not only a clock
+time, all common words private in their contexts, while hiding 57 of 584 harmless words. The pairs test whether a detector distinguishes the same string across
 contexts: on 545 node pairs, every deterministic string-only detector we ran scores 50.0%, the
 8-billion-parameter judge 94.1%, and the 2.6 MB tagger 84.2%. Prior cancellation is exact per matched word; a
 multiword minimum need not isolate $g$. Ranking the pairs
 well did not carry over to the budget. Held to the floor's own over-masking, the language model removes none
-of the 12 leaks, and the best detector we ran removes 6 with a 1.23 GB model.
+of the 11 leaks, and the best detector we ran removes 6 with a 1.23 GB model.
 
 The model we designed from the split missed its target. Its network alone is 0.84 MB where the target was
 0.26 MB, and it ranks 56.6% [55.1, 58.1] of the node pairs correctly where the target was 84%. At `a8fa3d9`,
@@ -1781,7 +1799,7 @@ test set's; a value replaces the text of a real node, and no screen was drawn by
 
 == At a larger budget
 
-@tab-r0 is the comparison at the one operating point the hand-written context rules have (@results).
+@tab-r0 is the comparison at the budget the hand-written context rules had under earlier rules (@results).
 
 #figure(
   table(
@@ -1790,17 +1808,19 @@ test set's; a value replaces the text of a real node, and no screen was drawn by
     stroke: none,
     inset: (x: 6pt, y: 3.2pt),
     table.hline(stroke: 0.7pt),
-    table.header([*Floor plus*], [*Size*], [*Leaked (179)*], [*Names (26)*], [*Hidden (584)*]),
+    table.header([*Floor plus*], [*Size*], [*Leaked (160)*], [*Names (26)*], [*Hidden (584)*]),
     table.hline(stroke: 0.4pt),
-    [hand context rules (R0)], [rules], [5], [0], [104],
-    [GLiNER-PII large, whole screen], [1.76 GB], [3], [0], [99],
+    [hand context rules (R0)], [rules], [5], [0], [83],
+    [GLiNER-PII large, whole screen], [1.76 GB], [3], [0], [83],
     [GLiNER-PII large, span], [1.76 GB], [3], [0], [104],
-    [GLiNER2, whole screen], [1.23 GB], [3], [1], [103],
-    [GLiNER2, span], [1.23 GB], [3], [1], [104],
+    [GLiNER2, whole screen], [1.23 GB], [2], [1], [104],
+    [GLiNER2, span], [1.23 GB], [2], [1], [104],
     table.hline(stroke: 0.7pt),
   ),
-  caption: [Test set, floor plus model with a budget of 104 harmless words (26 more than the floor), the one
-    operating point the hand rules have. Names are the common-word names; hidden counts harmless words.],
+  caption: [Test set, floor plus model with a budget of 104 harmless words, with the rules at `5fd5a84`. That
+    budget was the hand rules' one operating point under earlier rules; at this commit they hide 83, 26 more
+    than the floor. Leaks are counted over the 160 values that are not only a clock time. Names are the
+    common-word names; hidden counts harmless words.],
 ) <tab-r0>
 
 == Two shortcuts that do not work <shortcuts>
@@ -1892,8 +1912,8 @@ compared with each other and not with a number from another commit.
 ) <tab-dev>
 
 The pattern of @tab-matched repeats. Three runs take the floor from 4 leaks to 1 without hiding one more
-harmless word, all of them GLiNER models above 1 GB. The 2.6 MB tagger, which caught 3 of the 12 on the test
-set, adds nothing here. Neither does the judge, with any of its three inputs. At a threshold of 0.5 the judge
+harmless word, all of them GLiNER models above 1 GB. The 2.6 MB tagger adds nothing here, as on the test
+set. Neither does the judge, with any of its three inputs. At a threshold of 0.5 the judge
 with the whole screen does reach 1 leak, and hides 160 harmless words; GLiNER2 gets to the same 1 leak with 94
 hidden. One value is 1.3 points on this set.
 
@@ -1969,8 +1989,8 @@ words the model leaks 6 of 179 and 4 of 26, where R0 leaks 5 and none. On the pa
 tagger and the 94.1 of the judge (@tab-pairs), and it is one seed where the bar asked for the mean of three.
 The development set, which decided nothing, shows the same: 2 of 76 leaked with 72 of 571 hidden at the
 model's threshold, and the floor's 4 of 76 at the floor's 63. The model was not shipped as the trained
-detector. These counts were taken at another commit than @tab-matched and @tab-r0, where the floor hides 78
-and R0's budget is 104, so they are not rows of those tables. R1b is also not the training run behind the
+detector. These counts were taken at another commit than @tab-matched and @tab-r0, where the floor hides 57,
+so they are not rows of those tables; the model's row at the freeze commit is in @tab-matched. R1b is also not the training run behind the
 recurrence result of @shortcuts.
 
 == What the cloud can still infer: the full table <app-infer>
@@ -2210,9 +2230,10 @@ The frozen files are `eval/testset/nodes.jsonl` (sha256 `56c5c57f…dec6c`) and 
 baseline row does not depend on the floor: we re-ran @tab-word from the committed prediction files and got the
 committed table byte for byte. Candidate-filtered models additionally require their recorded encoding
 contract. Floor-plus-model rows also change when the floor changes. The historical tables at `a6ca133` are
-preserved in `docs/EVAL.md` at `1ebd179`; the current document records a later re-score. @tab-matched and @tab-r0 were scored with the rules at `a6ca133`, @tab-dev at `f1b50e2` and @tab-infer at `bcbc7e9`,
-and a later checkout gives other counts. The committed boards for the test set are from `0f7f713`, where the floor hid 87
-harmless words and not 78; we did not re-score @tab-matched and @tab-r0 from the committed files. The worst-case search of @app-write is
+preserved in `docs/EVAL.md` at `1ebd179`. @tab-matched, @tab-r0 and the floor's row of @tab-pairs were scored
+once at the freeze commit `5fd5a84` by the owner of the sets; the record is `eval/gates/freeze-5fd5a84.md` and
+the scorer's output `eval/gates/freeze-5fd5a84.log`, from which we copied the rows without re-scoring them.
+@tab-dev was scored at `f1b50e2` and @tab-infer at `bcbc7e9`, and a later checkout gives other counts. The worst-case search of @app-write is
 recorded in `eval/src/exfil/RESULTS-e7.md` for both sets of rules, each with its commit and command. Its
 earlier run has 27 private values per scenario; we re-ran those rules at `9c821a1`, where the list holds 23, and
 got the same outcome: none disclosed with every prompt denied, all with every prompt approved. `python3 paper/repro/check.py` re-measures the rows of

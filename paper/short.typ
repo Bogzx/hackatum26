@@ -73,16 +73,16 @@ such pairs measures what a detector takes from the screen.
     table.hline(stroke: 0.7pt),
     table.header([*Measurement*], [*Value*], [*Row in `paper/NUMBERS.md`*]),
     table.hline(stroke: 0.4pt),
-    [Private values the floor leaks, frozen test set], [12 of 179], [Floor on main `a6ca133`],
-    [Harmless words the floor hides there], [78 of 584], [same row],
+    [Private values the floor leaks, frozen test set], [11 of 160], [Floor at the freeze commit `5fd5a84`],
+    [Harmless words the floor hides there], [57 of 584], [same row],
     [Detectors that read only the string, node pairs], [50.0% [50.0, 50.0]], [Text-only systems on node pairs],
     [8-billion-parameter judge with the whole screen, node pairs], [94.1% [92.3, 96.0]],
       [Qwen3-8B judge, whole screen, node pairs],
     [2.6 MB tagger with the whole screen, node pairs], [84.2% [81.3, 87.3]], [Every other row of table 4],
-    [The judge on top of the floor, at the floor's over-masking], [12 of 179 leak],
+    [The judge on top of the floor, at the floor's over-masking], [11 of 160 leak],
       [Floor + Qwen3-8B judge at matched over-masking],
-    [Best detector on top of the floor at that budget (1.23 GB)], [6 of 179 leak],
-      [Floor + baselines at matched over-masking],
+    [Best detector on top of the floor at that budget (1.23 GB)], [5 of 160 leak],
+      [Floor + baselines at the floor's budget],
     [Worst-case restore: disclosed with every prompt denied / approved / without the policy],
       [0 / 8 / 460 of 460], [Worst-case restore, the rules at `d67c242`],
     [The factorized model: network file, node pairs, leaks on top of the floor],
@@ -91,13 +91,14 @@ such pairs measures what a detector takes from the screen.
     table.hline(stroke: 0.7pt),
   ),
   caption: [The numbers of this summary. Pairs are the 545 node pairs of a set of 650; intervals are 95%
-    bootstrap intervals over pairs. The test set has 179 synthetic private values on real OpenHarmony screens.
-    The E6 row uses `a8fa3d9`, excludes clock-time-only values (160), and uses budget 74 = 57 + 17; the
-    historical baseline rows use `a6ca133` and budget 78.],
+    bootstrap intervals over pairs. The test set has 179 synthetic private values on real OpenHarmony screens;
+    leaks are counted over the 160 that are not only a clock time, which the rules show on purpose. The floor
+    and baseline rows use the freeze commit `5fd5a84` and the floor's budget of 57
+    (`eval/gates/freeze-5fd5a84.md`); the E6 row uses `a8fa3d9` and budget 74 = 57 + 17.],
 )
 
 At the floor's budget the judge fails to improve leakage, despite strong ranking: held to the amount of
-over-masking the rules already cause, it catches none of the floor's 12 leaks.
+over-masking the rules already cause, it catches none of the floor's 11 leaks.
 #if e6-outcome == "meets" [
   The factorized model meets the target we fixed before training, at most 0.26 MB and at least 84% on node
   pairs: #tbd[file bytes, node-pair accuracy, leaks of 179].
