@@ -1,6 +1,6 @@
 import { OwnerSecretStore, SecretList } from '../../vault/OwnerSecrets';
 import { AgentSession } from '../session/AgentSession';
-import { statusView, StatusView } from './HouseStatus';
+import { refusalView, statusView, StatusView } from './HouseStatus';
 import { PostOutcome, StatusNotifier } from './StatusNotifier';
 
 // The state behind House Rules: the switch and this task's counts live in the agent session (one switch, wherever
@@ -13,6 +13,7 @@ export class HouseModel {
   private store: OwnerSecretStore | undefined = undefined;
   private notifier: StatusNotifier | undefined = undefined;
   private shown: string = '';
+  private announced: number = 0; // refusals of the session's task already posted
   private posting: Promise<void> = Promise.resolve();
 
   // Called once by the composition.
@@ -56,6 +57,15 @@ export class HouseModel {
     const notifier = this.notifier;
     if (session === undefined || notifier === undefined) {
       return;
+    }
+    // A new task starts the list again.
+    if (session.refusals.length < this.announced) {
+      this.announced = 0;
+    }
+    while (this.announced < session.refusals.length) {
+      const refusal = session.refusals[this.announced];
+      await notifier.postRefusal(refusalView(refusal.valueKind, refusal.app), this.announced);
+      this.announced += 1;
     }
     const view: StatusView = statusView({ on: session.blindfold, hidden: session.hiddenCount(), saved: this.saved });
     const key = `${view.title}\n${view.body}`;

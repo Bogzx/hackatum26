@@ -30,3 +30,13 @@ export function statusView(facts: HouseFacts): StatusView {
     switchLabel: facts.on ? 'Turn off' : 'Turn on'
   };
 }
+
+// One blocked value, as the shade shows it: the kind of value and the app it was going into, never the value.
+export interface RefusalView {
+  title: string;
+  body: string;
+}
+
+export function refusalView(valueKind: string, app: string): RefusalView {
+  return { title: 'House Rules blocked a value', body: `${valueKind} going into ${app}` };
+}
