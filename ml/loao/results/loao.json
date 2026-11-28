@@ -1,0 +1,776 @@
+{
+ "oh_store": {
+  "app": "org.oniroproject.oniro_appstore",
+  "seen": [
+   {
+    "run": "all-s0",
+    "synthetic": {
+     "n": 33188,
+     "positives": 829,
+     "auc": 0.9994964886354313,
+     "at_in_fpr": {
+      "0.001": {
+       "threshold": 0.9685400532318115,
+       "recall": 0.9155609167671894,
+       "fpr": 3.09033035631509e-05
+      },
+      "0.005": {
+       "threshold": 0.7376793430877685,
+       "recall": 0.9722557297949337,
+       "fpr": 0.0006798726783893199
+      },
+      "0.01": {
+       "threshold": 0.4248588191104889,
+       "recall": 0.9819059107358263,
+       "fpr": 0.0016378750888469977
+      }
+     }
+    },
+    "realdev": {
+     "harmless": 60,
+     "personal": 0,
+     "threshold": 0.021225647417998313,
+     "harmless_mean_score": 3.394528102944605e-05,
+     "at_other_apps_fpr": {
+      "harmless_hidden": 0,
+      "personal_caught": 0,
+      "flagged_words": []
+     },
+     "at_0.5": {
+      "harmless_hidden": 0,
+      "personal_caught": 0,
+      "flagged_words": []
+     },
+     "auc": null
+    },
+    "realdev_all_types": {
+     "harmless": 60,
+     "personal": 0,
+     "threshold": 0.021225647417998313,
+     "harmless_mean_score": 3.394528102944605e-05,
+     "at_other_apps_fpr": {
+      "harmless_hidden": 0,
+      "personal_caught": 0,
+      "flagged_words": []
+     },
+     "at_0.5": {
+      "harmless_hidden": 0,
+      "personal_caught": 0,
+      "flagged_words": []
+     },
+     "auc": null
+    }
+   },
+   {
+    "run": "all-s1",
+    "synthetic": {
+     "n": 33188,
+     "positives": 829,
+     "auc": 0.9989996499986524,
+     "at_in_fpr": {
+      "0.001": {
+       "threshold": 0.9761933492256164,
+       "recall": 0.9240048250904704,
+       "fpr": 0.00015451651781575452
+      },
+      "0.005": {
+       "threshold": 0.7713378475738525,
+       "recall": 0.9806996381182147,
+       "fpr": 0.000927099106894527
+      },
+      "0.01": {
+       "threshold": 0.4447952912879944,
+       "recall": 0.985524728588661,
+       "fpr": 0.002286844463673167
+      }
+     }
+    },
+    "realdev": {
+     "harmless": 60,
+     "personal": 0,
+     "threshold": 0.03767448605427742,
+     "harmless_mean_score": 9.838569803832797e-05,
+     "at_other_apps_fpr": {
+      "harmless_hidden": 0,
+      "personal_caught": 0,
+      "flagged_words": []
+     },
+     "at_0.5": {
+      "harmless_hidden": 0,
+      "personal_caught": 0,
+      "flagged_words": []
+     },
+     "auc": null
+    },
+    "realdev_all_types": {
+     "harmless": 60,
+     "personal": 0,
+     "threshold": 0.03767448605427742,
+     "harmless_mean_score": 9.838569803832797e-05,
+     "at_other_apps_fpr": {
+      "harmless_hidden": 0,
+      "personal_caught": 0,
+      "flagged_words": []
+     },
+     "at_0.5": {
+      "harmless_hidden": 0,
+      "personal_caught": 0,
+      "flagged_words": []
+     },
+     "auc": null
+    }
+   }
+  ],
+  "unseen": [
+   {
+    "run": "no-oh_store-s0",
+    "synthetic": {
+     "n": 33188,
+     "positives": 829,
+     "auc": 0.9873499619449488,
+     "at_in_fpr": {
+      "0.001": {
+       "threshold": 0.9674052403999328,
+       "recall": 0.7901085645355851,
+       "fpr": 0.014308229549738868
+      },
+      "0.005": {
+       "threshold": 0.7293506072593688,
+       "recall": 0.916767189384801,
+       "fpr": 0.02985259124200377
+      },
+      "0.01": {
+       "threshold": 0.4163785384727478,
+       "recall": 0.9505428226779252,
+       "fpr": 0.04023610123922247
+      }
+     }
+    },
+    "realdev": {
+     "harmless": 60,
+     "personal": 0,
+     "threshold": 0.060736569924449924,
+     "harmless_mean_score": 0.03436188082141598,
+     "at_other_apps_fpr": {
+      "harmless_hidden": 2,
+      "personal_caught": 0,
+      "flagged_words": [
+       "Built",
+       "CI"
+      ]
+     },
+     "at_0.5": {
+      "harmless_hidden": 2,
+      "personal_caught": 0,
+      "flagged_words": [
+       "Built",
+       "CI"
+      ]
+     },
+     "auc": null
+    },
+    "realdev_all_types": {
+     "harmless": 60,
+     "personal": 0,
+     "threshold": 0.060736569924449924,
+     "harmless_mean_score": 0.03436188082141598,
+     "at_other_apps_fpr": {
+      "harmless_hidden": 2,
+      "personal_caught": 0,
+      "flagged_words": [
+       "Built",
+       "CI"
+      ]
+     },
+     "at_0.5": {
+      "harmless_hidden": 2,
+      "personal_caught": 0,
+      "flagged_words": [
+       "Built",
+       "CI"
+      ]
+     },
+     "auc": null
+    }
+   }
+  ]
+ },
+ "oh_settings": {
+  "app": "com.ohos.settings",
+  "seen": [
+   {
+    "run": "all-s0",
+    "synthetic": {
+     "n": 24669,
+     "positives": 816,
+     "auc": 0.9992277043295413,
+     "at_in_fpr": {
+      "0.001": {
+       "threshold": 0.9679193900657653,
+       "recall": 0.8443627450980392,
+       "fpr": 8.384689556869156e-05
+      },
+      "0.005": {
+       "threshold": 0.7322890566421508,
+       "recall": 0.9656862745098039,
+       "fpr": 0.0005030813734121495
+      },
+      "0.01": {
+       "threshold": 0.4216968821121216,
+       "recall": 0.9828431372549019,
+       "fpr": 0.0012157799857460277
+      }
+     }
+    },
+    "realdev": {
+     "harmless": 41,
+     "personal": 0,
+     "threshold": 0.005541599704122544,
+     "harmless_mean_score": 0.0009870087148844571,
+     "at_other_apps_fpr": {
+      "harmless_hidden": 2,
+      "personal_caught": 0,
+      "flagged_words": [
+       "Camera",
+       "Contacts"
+      ]
+     },
+     "at_0.5": {
+      "harmless_hidden": 0,
+      "personal_caught": 0,
+      "flagged_words": []
+     },
+     "auc": null
+    },
+    "realdev_all_types": {
+     "harmless": 41,
+     "personal": 0,
+     "threshold": 0.005541599704122544,
+     "harmless_mean_score": 0.0009870087148844571,
+     "at_other_apps_fpr": {
+      "harmless_hidden": 2,
+      "personal_caught": 0,
+      "flagged_words": [
+       "Camera",
+       "Contacts"
+      ]
+     },
+     "at_0.5": {
+      "harmless_hidden": 0,
+      "personal_caught": 0,
+      "flagged_words": []
+     },
+     "auc": null
+    }
+   },
+   {
+    "run": "all-s1",
+    "synthetic": {
+     "n": 24669,
+     "positives": 816,
+     "auc": 0.9993707372690408,
+     "at_in_fpr": {
+      "0.001": {
+       "threshold": 0.9757255123687744,
+       "recall": 0.8235294117647058,
+       "fpr": 8.384689556869156e-05
+      },
+      "0.005": {
+       "threshold": 0.7657500909400939,
+       "recall": 0.9607843137254902,
+       "fpr": 0.0007126986123338784
+      },
+      "0.01": {
+       "threshold": 0.44049746857414246,
+       "recall": 0.9791666666666666,
+       "fpr": 0.002473483419276401
+      }
+     }
+    },
+    "realdev": {
+     "harmless": 41,
+     "personal": 0,
+     "threshold": 0.01898522616753578,
+     "harmless_mean_score": 0.004064222253696133,
+     "at_other_apps_fpr": {
+      "harmless_hidden": 3,
+      "personal_caught": 0,
+      "flagged_words": [
+       "Camera",
+       "Contacts",
+       "Notifications"
+      ]
+     },
+     "at_0.5": {
+      "harmless_hidden": 0,
+      "personal_caught": 0,
+      "flagged_words": []
+     },
+     "auc": null
+    },
+    "realdev_all_types": {
+     "harmless": 41,
+     "personal": 0,
+     "threshold": 0.01898522616753578,
+     "harmless_mean_score": 0.004064222253696133,
+     "at_other_apps_fpr": {
+      "harmless_hidden": 3,
+      "personal_caught": 0,
+      "flagged_words": [
+       "Camera",
+       "Contacts",
+       "Notifications"
+      ]
+     },
+     "at_0.5": {
+      "harmless_hidden": 0,
+      "personal_caught": 0,
+      "flagged_words": []
+     },
+     "auc": null
+    }
+   }
+  ],
+  "unseen": [
+   {
+    "run": "no-oh_settings-s0",
+    "synthetic": {
+     "n": 24669,
+     "positives": 816,
+     "auc": 0.9770370993741898,
+     "at_in_fpr": {
+      "0.001": {
+       "threshold": 0.9674883888793945,
+       "recall": 0.46200980392156865,
+       "fpr": 0.007126986123338784
+      },
+      "0.005": {
+       "threshold": 0.7380624221397399,
+       "recall": 0.6936274509803921,
+       "fpr": 0.012912421917578501
+      },
+      "0.01": {
+       "threshold": 0.40139092074165345,
+       "recall": 0.8051470588235294,
+       "fpr": 0.018069005995053032
+      }
+     }
+    },
+    "realdev": {
+     "harmless": 41,
+     "personal": 0,
+     "threshold": 0.004582922322845459,
+     "harmless_mean_score": 0.0008713998102881838,
+     "at_other_apps_fpr": {
+      "harmless_hidden": 1,
+      "personal_caught": 0,
+      "flagged_words": [
+       "Contacts"
+      ]
+     },
+     "at_0.5": {
+      "harmless_hidden": 0,
+      "personal_caught": 0,
+      "flagged_words": []
+     },
+     "auc": null
+    },
+    "realdev_all_types": {
+     "harmless": 41,
+     "personal": 0,
+     "threshold": 0.004582922322845459,
+     "harmless_mean_score": 0.0008713998102881838,
+     "at_other_apps_fpr": {
+      "harmless_hidden": 1,
+      "personal_caught": 0,
+      "flagged_words": [
+       "Contacts"
+      ]
+     },
+     "at_0.5": {
+      "harmless_hidden": 0,
+      "personal_caught": 0,
+      "flagged_words": []
+     },
+     "auc": null
+    }
+   }
+  ]
+ },
+ "oh_files": {
+  "app": "com.ohos.filemanager",
+  "seen": [
+   {
+    "run": "all-s0",
+    "synthetic": {
+     "n": 15877,
+     "positives": 1045,
+     "auc": 0.9990968060781551,
+     "at_in_fpr": {
+      "0.001": {
+       "threshold": 0.9665799544883728,
+       "recall": 0.7789473684210526,
+       "fpr": 0.0004719525350593312
+      },
+      "0.005": {
+       "threshold": 0.7193619416786193,
+       "recall": 0.9339712918660287,
+       "fpr": 0.0028317152103559872
+      },
+      "0.01": {
+       "threshold": 0.4141364799571991,
+       "recall": 0.9665071770334929,
+       "fpr": 0.005191477885652643
+      }
+     }
+    },
+    "realdev": {
+     "harmless": 34,
+     "personal": 0,
+     "threshold": 0.015098192146217822,
+     "harmless_mean_score": 3.1265713486765674e-05,
+     "at_other_apps_fpr": {
+      "harmless_hidden": 0,
+      "personal_caught": 0,
+      "flagged_words": []
+     },
+     "at_0.5": {
+      "harmless_hidden": 0,
+      "personal_caught": 0,
+      "flagged_words": []
+     },
+     "auc": null
+    },
+    "realdev_all_types": {
+     "harmless": 34,
+     "personal": 0,
+     "threshold": 0.015098192146217822,
+     "harmless_mean_score": 3.1265713486765674e-05,
+     "at_other_apps_fpr": {
+      "harmless_hidden": 0,
+      "personal_caught": 0,
+      "flagged_words": []
+     },
+     "at_0.5": {
+      "harmless_hidden": 0,
+      "personal_caught": 0,
+      "flagged_words": []
+     },
+     "auc": null
+    }
+   },
+   {
+    "run": "all-s1",
+    "synthetic": {
+     "n": 15877,
+     "positives": 1045,
+     "auc": 0.9989496394708454,
+     "at_in_fpr": {
+      "0.001": {
+       "threshold": 0.9746154354644775,
+       "recall": 0.7511961722488039,
+       "fpr": 0.000337108953613808
+      },
+      "0.005": {
+       "threshold": 0.7563035892082214,
+       "recall": 0.9148325358851674,
+       "fpr": 0.0028991370010787486
+      },
+      "0.01": {
+       "threshold": 0.4349102483821869,
+       "recall": 0.9598086124401913,
+       "fpr": 0.0052588996763754045
+      }
+     }
+    },
+    "realdev": {
+     "harmless": 34,
+     "personal": 0,
+     "threshold": 0.02660612331161499,
+     "harmless_mean_score": 0.02326820540613827,
+     "at_other_apps_fpr": {
+      "harmless_hidden": 1,
+      "personal_caught": 0,
+      "flagged_words": [
+       "Files"
+      ]
+     },
+     "at_0.5": {
+      "harmless_hidden": 1,
+      "personal_caught": 0,
+      "flagged_words": [
+       "Files"
+      ]
+     },
+     "auc": null
+    },
+    "realdev_all_types": {
+     "harmless": 34,
+     "personal": 0,
+     "threshold": 0.02660612331161499,
+     "harmless_mean_score": 0.02326820540613827,
+     "at_other_apps_fpr": {
+      "harmless_hidden": 1,
+      "personal_caught": 0,
+      "flagged_words": [
+       "Files"
+      ]
+     },
+     "at_0.5": {
+      "harmless_hidden": 1,
+      "personal_caught": 0,
+      "flagged_words": [
+       "Files"
+      ]
+     },
+     "auc": null
+    }
+   }
+  ],
+  "unseen": [
+   {
+    "run": "no-oh_files-s0",
+    "synthetic": {
+     "n": 15877,
+     "positives": 1045,
+     "auc": 0.9799975353948271,
+     "at_in_fpr": {
+      "0.001": {
+       "threshold": 0.965950171811676,
+       "recall": 0.5004784688995215,
+       "fpr": 0.015035059331175837
+      },
+      "0.005": {
+       "threshold": 0.7131715820861816,
+       "recall": 0.769377990430622,
+       "fpr": 0.0270361380798274
+      },
+      "0.01": {
+       "threshold": 0.40815515385398865,
+       "recall": 0.8669856459330143,
+       "fpr": 0.033643473570658035
+      }
+     }
+    },
+    "realdev": {
+     "harmless": 34,
+     "personal": 0,
+     "threshold": 0.00577575236017108,
+     "harmless_mean_score": 4.0050000707731885e-05,
+     "at_other_apps_fpr": {
+      "harmless_hidden": 0,
+      "personal_caught": 0,
+      "flagged_words": []
+     },
+     "at_0.5": {
+      "harmless_hidden": 0,
+      "personal_caught": 0,
+      "flagged_words": []
+     },
+     "auc": null
+    },
+    "realdev_all_types": {
+     "harmless": 34,
+     "personal": 0,
+     "threshold": 0.00577575236017108,
+     "harmless_mean_score": 4.0050000707731885e-05,
+     "at_other_apps_fpr": {
+      "harmless_hidden": 0,
+      "personal_caught": 0,
+      "flagged_words": []
+     },
+     "at_0.5": {
+      "harmless_hidden": 0,
+      "personal_caught": 0,
+      "flagged_words": []
+     },
+     "auc": null
+    }
+   }
+  ]
+ },
+ "oh_contacts": {
+  "app": "com.ohos.contacts",
+  "seen": [
+   {
+    "run": "all-s0",
+    "synthetic": {
+     "n": 12183,
+     "positives": 2749,
+     "auc": 0.993934734337454,
+     "at_in_fpr": {
+      "0.001": {
+       "threshold": 0.962120871408081,
+       "recall": 0.7897417242633685,
+       "fpr": 0.005193979224083103
+      },
+      "0.005": {
+       "threshold": 0.6954695390296936,
+       "recall": 0.9425245543834122,
+       "fpr": 0.016005935976256096
+      },
+      "0.01": {
+       "threshold": 0.40239147411117554,
+       "recall": 0.9705347399054202,
+       "fpr": 0.025863896544413824
+      }
+     }
+    },
+    "realdev": {
+     "harmless": 16,
+     "personal": 3,
+     "threshold": 0.015098192146217822,
+     "harmless_mean_score": 3.9856434000284935e-05,
+     "at_other_apps_fpr": {
+      "harmless_hidden": 0,
+      "personal_caught": 2,
+      "flagged_words": []
+     },
+     "at_0.5": {
+      "harmless_hidden": 0,
+      "personal_caught": 2,
+      "flagged_words": []
+     },
+     "auc": 1.0
+    },
+    "realdev_all_types": {
+     "harmless": 16,
+     "personal": 3,
+     "threshold": 0.015098192146217822,
+     "harmless_mean_score": 3.9856434000284935e-05,
+     "at_other_apps_fpr": {
+      "harmless_hidden": 0,
+      "personal_caught": 2,
+      "flagged_words": []
+     },
+     "at_0.5": {
+      "harmless_hidden": 0,
+      "personal_caught": 2,
+      "flagged_words": []
+     },
+     "auc": 1.0
+    }
+   },
+   {
+    "run": "all-s1",
+    "synthetic": {
+     "n": 12183,
+     "positives": 2749,
+     "auc": 0.9939139123036087,
+     "at_in_fpr": {
+      "0.001": {
+       "threshold": 0.9726716087890624,
+       "recall": 0.7217169879956348,
+       "fpr": 0.0033919864320542717
+      },
+      "0.005": {
+       "threshold": 0.7329754041267394,
+       "recall": 0.9228810476536923,
+       "fpr": 0.01695993216027136
+      },
+      "0.01": {
+       "threshold": 0.4232067869735718,
+       "recall": 0.9647144416151328,
+       "fpr": 0.02745389018443926
+      }
+     }
+    },
+    "realdev": {
+     "harmless": 16,
+     "personal": 3,
+     "threshold": 0.03180825652012825,
+     "harmless_mean_score": 0.00024336640785804775,
+     "at_other_apps_fpr": {
+      "harmless_hidden": 0,
+      "personal_caught": 1,
+      "flagged_words": []
+     },
+     "at_0.5": {
+      "harmless_hidden": 0,
+      "personal_caught": 1,
+      "flagged_words": []
+     },
+     "auc": 0.9791666666666666
+    },
+    "realdev_all_types": {
+     "harmless": 16,
+     "personal": 3,
+     "threshold": 0.03180825652012825,
+     "harmless_mean_score": 0.00024336640785804775,
+     "at_other_apps_fpr": {
+      "harmless_hidden": 0,
+      "personal_caught": 1,
+      "flagged_words": []
+     },
+     "at_0.5": {
+      "harmless_hidden": 0,
+      "personal_caught": 1,
+      "flagged_words": []
+     },
+     "auc": 0.9791666666666666
+    }
+   }
+  ],
+  "unseen": [
+   {
+    "run": "no-oh_contacts-s0",
+    "synthetic": {
+     "n": 12183,
+     "positives": 2749,
+     "auc": 0.9773775928541247,
+     "at_in_fpr": {
+      "0.001": {
+       "threshold": 0.9630695985389709,
+       "recall": 0.6460531102218988,
+       "fpr": 0.016853932584269662
+      },
+      "0.005": {
+       "threshold": 0.6792778180671691,
+       "recall": 0.9017824663514005,
+       "fpr": 0.057239771040915835
+      },
+      "0.01": {
+       "threshold": 0.40167255268821717,
+       "recall": 0.9428883230265551,
+       "fpr": 0.07695569217723129
+      }
+     }
+    },
+    "realdev": {
+     "harmless": 16,
+     "personal": 3,
+     "threshold": 0.11918372230062485,
+     "harmless_mean_score": 0.006446790032327954,
+     "at_other_apps_fpr": {
+      "harmless_hidden": 0,
+      "personal_caught": 2,
+      "flagged_words": []
+     },
+     "at_0.5": {
+      "harmless_hidden": 0,
+      "personal_caught": 2,
+      "flagged_words": []
+     },
+     "auc": 0.9583333333333334
+    },
+    "realdev_all_types": {
+     "harmless": 16,
+     "personal": 3,
+     "threshold": 0.11918372230062485,
+     "harmless_mean_score": 0.006446790032327954,
+     "at_other_apps_fpr": {
+      "harmless_hidden": 0,
+      "personal_caught": 2,
+      "flagged_words": []
+     },
+     "at_0.5": {
+      "harmless_hidden": 0,
+      "personal_caught": 2,
+      "flagged_words": []
+     },
+     "auc": 0.9583333333333334
+    }
+   }
+  ]
+ }
+}

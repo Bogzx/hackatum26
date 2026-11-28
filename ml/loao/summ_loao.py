@@ -1,6 +1,6 @@
 """Leave-one-app-out table: for each fold (an oh_* family and its stock app), the model trained with every app ("seen")
 against the model trained without the family and without the app's train-real screens ("unseen"), seed mean and
-spread, on two dev sets:
+[min, max], on two dev sets:
 
 - synthetic: the family's own generated dev rows (AUC; recall and FPR at the other families' FPR-0.1% threshold);
 - realdev: the app's real screens (harmless words hidden and personal words caught, at a threshold set on the other
@@ -65,7 +65,7 @@ def ms(xs: list[float], d: int = 3) -> str:
     xs = [x for x in xs if x is not None]
     if not xs:
         return "-"
-    return f"{np.mean(xs):.{d}f} ± {np.std(xs):.{d}f}" if len(xs) > 1 else f"{xs[0]:.{d}f}"
+    return f"{np.mean(xs):.{d}f} [{min(xs):.{d}f}, {max(xs):.{d}f}]" if len(xs) > 1 else f"{xs[0]:.{d}f}"
 
 
 def main() -> None:
@@ -104,7 +104,7 @@ def main() -> None:
             res[fam][side] = per
     json.dump(res, open(a.out + ".json", "w"), indent=1)
 
-    lines = [f"Realdev threshold: the other apps' realdev harmless words at FPR {a.rd_fpr}. Mean ± sd over seeds.",
+    lines = [f"Realdev threshold: the other apps' realdev harmless words at FPR {a.rd_fpr}. Mean [min, max] over seeds.",
              f"Realdev columns are the PRIMARY view (clock-time-only DATE spans left out: {sum(drop)} candidates); "
              "the all-types view is in the JSON" + (" and identical." if not any(drop) else "."), ""]
     lines.append("| family (app) | model | seeds | synth AUC | synth recall | synth FPR | realdev harmless hidden "
