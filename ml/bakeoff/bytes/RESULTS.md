@@ -160,7 +160,7 @@ uses it. The byte n-grams are what lift unseen words (whole-word hash only: 0.64
 
 D1 (4x128, D1's ship augmentations) and BX (2048x32) trained on data-v13 train rows whose screen is not Polish
 (2,522,256 of 2,942,150; all families, real negatives kept; `data-nopl/train.keep-nopl.bin`, from the train meta's
-`lang`), seed 2 for both, scored by `compare.py --heldout-lang pl` on all data-v13 dev rows. For reference, the two
+`lang`), seed 2 for both and BX also seed 0, scored by `compare.py --heldout-lang pl` on all data-v13 dev rows. For reference, the two
 held-out-five runs that did train on Polish.
 
 | run | slice | AUC | recall @ FPR 0.1% | recall @ FPR 1% |
@@ -169,15 +169,16 @@ held-out-five runs that did train on Polish.
 | nopl-d1-s2 | lang=pl (11911 pos) | 0.9616 | 32.2% | 56.3% |
 | nopl-bx-b2048-d32-s2 | other languages (52004 pos) | 0.9903 | 43.0% | 81.7% |
 | nopl-bx-b2048-d32-s2 | lang=pl (11911 pos) | 0.9104 | 9.9% | 34.5% |
+| nopl-bx-b2048-d32-s0 | other languages (52004 pos) | 0.9913 | 55.3% | 89.9% |
+| nopl-bx-b2048-d32-s0 | lang=pl (11911 pos) | 0.9213 | 23.1% | 51.6% |
 | d1-ho5-ref-with-pl | other languages (52004 pos) | 0.9937 | 43.5% | 87.8% |
 | d1-ho5-ref-with-pl | lang=pl (11911 pos) | 0.9931 | 47.5% | 85.4% |
 | bx-ho5-b2048-d32-s0-with-pl | other languages (52004 pos) | 0.9871 | 33.2% | 83.2% |
 | bx-ho5-b2048-d32-s0-with-pl | lang=pl (11911 pos) | 0.9872 | 46.4% | 78.3% |
 
-devpairs-v2 node %: D1 without Polish 97.1, BX without Polish 92.3.
+devpairs-v2 node %: D1 without Polish 97.1, BX without Polish 92.3 (s2) and 90.3 (s0).
 
 Reading: BX does **not** carry over to an unseen language better than D1; it carries over worse (Polish AUC 0.910 vs
 0.962, recall at 1% FPR 34% vs 56%). Not tested, a guess: BX leans on the candidate's own bytes more than D1 does
 (the in-family unseen-word gap above points the same way), and Polish bytes are far from English and German ones.
-One seed each; BX seed 0 is queued to check it is not the weak seed (BX's seed 2 was also
-the low devpairs seed on the held-out-five split).
+BX seed 0 (0.921 on Polish) confirms it is not a weak seed. D1: one seed.

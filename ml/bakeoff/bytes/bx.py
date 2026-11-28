@@ -524,6 +524,52 @@ def packed_state(path: Path) -> dict:
     return out
 
 
+def ship(a: argparse.Namespace) -> None:
+    """A model dir masker can run with bx_predict.py (numpy + onnxruntime, no torch): bx.packed.npz (the shipped
+    weights), bx.onnx made from exactly those weights (dequantized), config.json, SHA256SUMS."""
+    import hashlib
+    import shutil
+
+    import torch
+
+    run, out = Path(a.run), Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    cfg = read_json(run / "config.json")
+    model = build_model(
+        len(cfg["prefixes"]),
+        cfg["buckets"],
+        cfg["dim"],
+        cfg["layers"],
+        cfg["heads"],
+        cfg["ff"] or 2 * cfg["dim"],
+    )
+    model.load_state_dict(packed_state(run / "bx.packed.npz"))
+    model.eval()
+    g = torch.zeros((2, SEQ, GMAX), dtype=torch.int64)
+    pre = torch.zeros((2, SEQ), dtype=torch.int64)
+    torch.onnx.export(
+        model,
+        (g, pre),
+        str(out / "bx.onnx"),
+        input_names=["grams", "prefix"],
+        output_names=["p"],
+        dynamic_axes={"grams": {0: "n"}, "prefix": {0: "n"}, "p": {0: "n"}},
+        opset_version=17,
+        dynamo=False,
+    )
+    shutil.copy(run / "bx.packed.npz", out / "bx.packed.npz")
+    keep = {k: cfg[k] for k in ["buckets", "dim", "layers", "heads", "ff", "nmax", "gmax", "seq", "prefixes"]}
+    keep["grams"] = cfg.get("grams", "all")
+    keep.update({"run": run.name, "encoder": "pii-encode-v3 keys (keys-cli.ts)", "seed": cfg["seed"]})
+    write_json(out / "config.json", keep)
+    with open(out / "SHA256SUMS", "w", encoding="utf-8") as fh:
+        fh.writelines(
+            f"{hashlib.sha256((out / f).read_bytes()).hexdigest()}  {f}\n"
+            for f in ["bx.packed.npz", "bx.onnx", "config.json"]
+        )
+    print((out / "SHA256SUMS").read_text(), end="")
+
+
 def export(a: argparse.Namespace) -> None:
     """ONNX of the on-device form (inputs: gram buckets and prefix ids of the 64 keys, computed from the key bytes),
     its agreement with torch on realdev, bytes on disk (fp32, and int8 weights via onnxruntime's dynamic
@@ -694,6 +740,10 @@ def main() -> None:
     q.add_argument("--out", required=True)
     q.add_argument("--nodes", default="")
     q.set_defaults(func=predict_keys)
+    sh = sub.add_parser("ship")
+    sh.add_argument("--run", required=True)
+    sh.add_argument("--out", required=True)
+    sh.set_defaults(func=ship)
     e = sub.add_parser("export")
     e.add_argument("--prep", required=True)
     e.add_argument("--run", required=True)
