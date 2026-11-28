@@ -956,7 +956,7 @@ text, the word's shape and its position.
     [2], [3], [0.836], [0.878], [59.1], [46.5], [14.9], [7.7], [12.1], [7.8],
     [4], [3], [0.910], [0.932], [74.2], [58.1], [10.7], [6.0], [4.7], [5.3],
     [8], [3], [0.947], [0.952], [81.8], [67.8], [8.8], [5.3], [2.9], [3.0],
-    [12], [2], [0.953], [0.956], [76.5], [62.4], [5.9], [4.1], [1.2], [2.5],
+    [12], [3], [0.953], [0.956], [77.1], [63.6], [5.9], [4.1], [1.8], [2.2],
     [12 and the grammar], [3], [0.958], [0.960], [74.0], [63.5], [5.1], [3.6], [1.4], [1.6],
     table.hline(stroke: 0.7pt),
   ),
@@ -964,7 +964,7 @@ text, the word's shape and its position.
     structural tokens ("with") and without them ("off"), trained on 300,000 rows from the first $k$ of 12
     families. AUC on the generated screens of five families never trained on; recall, false-positive rate (FPR)
     and the share of the development set's 407 harmless candidates hidden, all in percent and all at the
-    threshold that gives 1% false positives on the trained families. Means over the seeds listed.],
+    threshold that gives 1% false positives on the trained families. Means over three seeds.],
 ) <tab-variety>
 
 With the amount of data fixed, the AUC on the five unseen families rises with every doubling of the number of
@@ -996,14 +996,20 @@ without its real screens, and compared it with a model trained on everything (@t
     table.header([*App left out*], [*Model*], [*Seeds*], [*AUC*], [*Recall*], [*FPR*], [*Hidden, real*],
       [*Caught, real*]),
     table.hline(stroke: 0.4pt),
-    [App Store], [seen], [2], [0.999], [92.0], [0.0], [0 of 60], [],
-    [], [unseen], [1], [0.987], [79.0], [1.4], [2 of 60], [],
-    [Settings], [seen], [2], [0.999], [83.4], [0.0], [2.5 of 41], [],
-    [], [unseen], [1], [0.977], [46.2], [0.7], [1 of 41], [],
-    [Files], [seen], [2], [0.999], [76.5], [0.0], [0.5 of 34], [],
-    [], [unseen], [1], [0.980], [50.0], [1.5], [0 of 34], [],
-    [Contacts], [seen], [2], [0.994], [75.6], [0.4], [0 of 16], [1.5 of 3],
-    [], [unseen], [1], [0.977], [64.6], [1.7], [0 of 16], [2 of 3],
+    [App Store], [seen], [3], [0.999], [92.4], [0.0], [0 of 60], [],
+    [], [unseen], [3], [0.986], [74.9], [1.2], [2.3 of 60], [],
+    [Settings], [seen], [3], [0.999], [82.5], [0.0], [2.3 of 41], [],
+    [], [unseen], [3], [0.975], [45.2], [0.8], [1.7 of 41], [],
+    [Files], [seen], [3], [0.999], [75.6], [0.0], [0.3 of 34], [],
+    [], [unseen], [3], [0.977], [49.5], [1.7], [0.7 of 34], [],
+    [Contacts], [seen], [3], [0.994], [75.3], [0.4], [0 of 16], [1.7 of 3],
+    [], [unseen], [3], [0.977], [64.0], [1.9], [0 of 16], [1.7 of 3],
+    table.hline(stroke: 0.4pt),
+    table.cell(colspan: 8)[_second set of folds, one seed_],
+    [Permission dialogs and Notes], [seen], [1], [0.996], [75.9], [0.6], [4 of 33], [],
+    [], [unseen], [1], [0.989], [73.4], [1.7], [4 of 33], [],
+    [Messaging], [seen], [1], [0.998], [83.4], [0.1], [0 of 3], [],
+    [], [unseen], [1], [0.972], [57.6], [1.1], [0 of 3], [],
     table.hline(stroke: 0.7pt),
   ),
   caption: [Leave one stock app out, development data only. "Unseen" is trained without the app's template
@@ -1011,15 +1017,16 @@ without its real screens, and compared it with a model trained on everything (@t
     the app's generated screens, at the threshold that gives 0.1% false positives on the other families. The
     last two columns count harmless words hidden and personal words caught on the development set's real
     screens of the app, at a threshold set on the other apps' harmless words (2% of them). Means over the seeds
-    listed; three of the apps have no personal candidate in the development set.],
+    listed; only Contacts has personal candidates in the development set. The second set of folds was trained
+    later on eight stock-app families, and its seen model has all eight.],
 ) <tab-loao>
 
-On the app's own generated screens, the model that never saw the app loses between 0.012 and 0.022 AUC and
+On the app's own generated screens, the model that never saw the app loses between 0.013 and 0.024 AUC and
 between a seventh and a half of its recall at a threshold fixed beforehand, and its false-positive rate goes
-from at most 0.5% in any seed to between 0.7% and 1.7%. On the development set's real screens of the app the two models
-are one or two words apart, in either direction: the unseen model hides "Built" and "CI" in the App Store,
-where the seen one hides nothing, and in Settings the seen model hides one or two words more than the unseen
-one. The stock apps' harmless words score near zero for both. So the advantage that the stock-app families
+from at most 0.5% in any seed to a mean between 0.8% and 1.9%. On the development set's real screens of the
+app the two models are at most three words apart, in either direction: the unseen model hides two or three
+words in the App Store ("Built" and "CI" in the first seed), where the seen one hides nothing, and in
+Settings the seen model hides 2.3 words on average to the unseen one's 1.7. The stock apps' harmless words score near zero for both. So the advantage that the stock-app families
 give on our real-screen sets is small at this size, and the development set cannot resolve it: it has 16 to 60
 harmless words per app, and personal candidates in one of the four apps only, 3 in Contacts.
 
@@ -1028,7 +1035,11 @@ same team with the same generator, from dumps of the same platform, so an unseen
 and not an unseen design language. The development set is small, as the counts above say. And the two
 experiments were run on different states of the generator and of the word lists, so their numbers do not line
 up row for row. Calendar and browser have no real screens in the development set and are not covered.
-#tbd[the second set of folds: Notes, the permission dialogs and Messaging]
+
+A second set of folds, for stock-app families that merged later, was trained once: the permission dialogs
+with Notes, and Messaging (@tab-loao, lower block). The pattern is the same. On generated screens the unseen
+model's false-positive rate is 1.7% against 0.6% and 1.1% against 0.1%, and on the real screens both models
+hide the same 4 of 33 harmless words in the first fold and none of 3 in the second. That is one seed.
 
 #slot("loao", [More template families at equal data raise the AUC on families never trained on, and a model
   that never saw a stock app loses one to two hundredths of AUC on that app's generated screens. (a) AUC on
