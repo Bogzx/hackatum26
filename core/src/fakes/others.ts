@@ -1,0 +1,145 @@
+// Fakes for the other core ports: app catalog, planner, user channel, clock.
+
+import { AppCatalog, ApprovalRequest, Clock, Planner, ProgressEvent, RefusalNotice, UserChannel } from '../ports';
+import {
+  ActionOutcome,
+  AppListOk,
+  AppListResult,
+  Approval,
+  ApprovalDenied,
+  ApprovalGranted,
+  OutcomeNotFound,
+  OutcomeOk,
+  PlannerUnavailable,
+  PlanResult,
+  UserAnswer,
+  UserAnswered,
+  UserCancelled,
+} from '../result';
+import { AppEntry, PlanRequest } from '../wire';
+import { FakeScreenReader } from './screen';
+
+export class FakeAppCatalog implements AppCatalog {
+  readonly opened: string[] = [];
+  private apps: AppEntry[];
+  private starts: Map<string, string>;
+  private reader: FakeScreenReader;
+
+  // starts: bundle name -> the screen state the app opens on.
+  constructor(apps: AppEntry[], starts: Map<string, string>, reader: FakeScreenReader) {
+    this.apps = apps;
+    this.starts = starts;
+    this.reader = reader;
+  }
+
+  async list(): Promise<AppListResult> {
+    const r: AppListOk = { kind: 'ok', apps: this.apps.slice() };
+    return r;
+  }
+
+  async open(app: string): Promise<ActionOutcome> {
+    this.opened.push(app);
+    const start = this.starts.get(app);
+    if (start === undefined || !this.reader.goTo(start)) {
+      const r: OutcomeNotFound = { kind: 'not_found', message: 'no app ' + app };
+      return r;
+    }
+    const r: OutcomeOk = { kind: 'ok' };
+    return r;
+  }
+}
+
+// One scripted planner turn: looks at the request (as a model would) and answers.
+export type PlannerTurn = (request: PlanRequest) => PlanResult;
+
+// FakePlanner answers with its turns in order; after the last turn it is unavailable.
+// Every request is kept as the exact JSON the device would send.
+export class FakePlanner implements Planner {
+  readonly sent: string[] = [];
+  private turns: PlannerTurn[];
+  private next: number = 0;
+
+  constructor(turns: PlannerTurn[]) {
+    this.turns = turns;
+  }
+
+  async plan(request: PlanRequest): Promise<PlanResult> {
+    this.sent.push(JSON.stringify(request));
+    if (this.next >= this.turns.length) {
+      const r: PlannerUnavailable = { kind: 'unavailable', message: 'script finished' };
+      return r;
+    }
+    const turn = this.turns[this.next];
+    this.next++;
+    // The planner sees only what crossed the wire.
+    const copy = JSON.parse(this.sent[this.sent.length - 1]) as PlanRequest;
+    return turn(copy);
+  }
+}
+
+export class FakeUserChannel implements UserChannel {
+  readonly questions: string[] = [];
+  readonly approvals: ApprovalRequest[] = [];
+  readonly refusals: RefusalNotice[] = [];
+  readonly events: ProgressEvent[] = [];
+  private answers: string[];
+  private approve_: boolean;
+  private cancelAfterEvents: number;
+
+  // answers: replies to ask_user in order (none left = cancelled). approve: the answer to every approval.
+  // cancelAfterEvents: request a cancel once this many progress events arrived (-1 = never).
+  constructor(answers: string[], approve: boolean, cancelAfterEvents: number) {
+    this.answers = answers.slice();
+    this.approve_ = approve;
+    this.cancelAfterEvents = cancelAfterEvents;
+  }
+
+  async ask(question: string): Promise<UserAnswer> {
+    this.questions.push(question);
+    const text = this.answers.shift();
+    if (text === undefined) {
+      const r: UserCancelled = { kind: 'cancelled' };
+      return r;
+    }
+    const r: UserAnswered = { kind: 'answer', text: text };
+    return r;
+  }
+
+  async approve(request: ApprovalRequest): Promise<Approval> {
+    this.approvals.push(request);
+    if (this.approve_) {
+      const yes: ApprovalGranted = { kind: 'approved' };
+      return yes;
+    }
+    const no: ApprovalDenied = { kind: 'denied' };
+    return no;
+  }
+
+  showRefusal(notice: RefusalNotice): void {
+    this.refusals.push(notice);
+  }
+
+  progress(event: ProgressEvent): void {
+    this.events.push(event);
+  }
+
+  cancelRequested(): boolean {
+    return this.cancelAfterEvents >= 0 && this.events.length >= this.cancelAfterEvents;
+  }
+}
+
+export class FakeClock implements Clock {
+  private now: number;
+
+  constructor(startMs: number) {
+    this.now = startMs;
+  }
+
+  nowMs(): number {
+    return this.now;
+  }
+
+  async sleep(ms: number): Promise<void> {
+    this.now += ms;
+  }
+}

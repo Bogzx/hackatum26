@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest';
+import { PlanRequest } from '../src/wire';
+import { act, BANK, byHint, byText, CHAT, err, invoiceHandles, world } from './support/world';
+
+const done = () => act({ type: 'done', summary: 'ok' });
+
+describe('runTask stops for the right reason', () => {
+  it('finishes when the planner says done', async () => {
+    const w = world([() => act({ type: 'open_app', app: CHAT }), done]);
+    const r = await w.run('open the chat');
+    expect(r.kind).toBe('done');
+    expect(r.history.map((h) => h.action.type + ':' + h.outcome)).toEqual(['open_app:ok', 'done:ok']);
+  });
+
+  it('a planner that gives up ends the task as failed, not done', async () => {
+    const w = world([() => act({ type: 'fail', reason: 'no bank app' })]);
+    const r = await w.run('x');
+    expect(r.kind === 'failed' && r.cause).toBe('agent_gave_up');
+  });
+
+  it('stops at the step limit when the planner never finishes', async () => {
+    const turns = Array.from({ length: 10 }, () => () => act({ type: 'wait', ms: 100 }));
+    const w = world(turns);
+    const r = await w.run('x', 4);
+    expect(r.kind).toBe('step_limit');
+    expect(r.history.length).toBe(4);
+  });
+
+  it('three invalid actions in a row fail the task; nothing invalid reaches the phone', async () => {
+    const w = world([
+      () => act({ type: 'tap', target: 999 }),
+      () => act({ type: 'type', target: 1, text: '<IBAN_7>' }),
+      () => act({ type: 'open_app', app: 'com.evil' }),
+      done,
+    ]);
+    const r = await w.run('x');
+    expect(r.kind === 'failed' && r.cause).toBe('invalid_actions');
+    expect(r.history.map((h) => h.outcome)).toEqual(['invalid', 'invalid', 'invalid']);
+    expect(w.reader.performed).toEqual([]);
+  });
+
+  it('a valid action resets the invalid count', async () => {
+    const w = world([
+      () => act({ type: 'tap', target: 999 }),
+      () => act({ type: 'tap', target: 999 }),
+      () => act({ type: 'open_app', app: CHAT }),
+      () => act({ type: 'tap', target: 999 }),
+      done,
+    ]);
+    const r = await w.run('x');
+    expect(r.kind).toBe('done');
+  });
+
+  it('a planner error code ends the task with that code', async () => {
+    const w = world([() => err('spend_cap')]);
+    const r = await w.run('x');
+    expect(r.kind === 'planner_error' && r.code).toBe('spend_cap');
+  });
+
+  it('an unreachable gateway ends the task as planner_error unavailable', async () => {
+    const w = world([]);
+    const r = await w.run('x');
+    expect(r.kind === 'planner_error' && r.code).toBe('unavailable');
+  });
+
+  it('one failed screen read is retried; two in a row fail the task', async () => {
+    const once = world([done]);
+    once.reader.failNextObserves(1);
+    expect((await once.run('x')).kind).toBe('done');
+    const twice = world([done]);
+    twice.reader.failNextObserves(2);
+    const r = await twice.run('x');
+    expect(r.kind === 'failed' && r.cause).toBe('observe_failed');
+    expect(twice.planner.sent.length).toBe(0);
+  });
+
+  it('a user cancel stops the loop before the next step', async () => {
+    const w = world([() => act({ type: 'wait', ms: 10 }), () => act({ type: 'wait', ms: 10 }), done], { cancelAfter: 4 });
+    const r = await w.run('x');
+    expect(r.kind).toBe('cancelled');
+  });
+
+  it('ask_user passes the answer to the planner masked; no answer cancels', async () => {
+    let seen: PlanRequest | undefined;
+    const w = world(
+      [
+        () => act({ type: 'ask_user', question: 'Which landlord?' }),
+        (req) => {
+          seen = req;
+          return done();
+        },
+      ],
+      { answers: ['the one called Maria Nowak'] },
+    );
+    await w.run('x');
+    expect(seen!.history[0].note).toMatch(/<TEXT_\d+>/);
+    expect(JSON.stringify(seen)).not.toContain('Nowak');
+    const w2 = world([() => act({ type: 'ask_user', question: 'Which?' }), done]);
+    expect((await w2.run('x')).kind).toBe('cancelled');
+  });
+
+  it('a refused type is recorded as refused and the next request shows it to the planner', async () => {
+    let iban = '';
+    let next: PlanRequest | undefined;
+    const w = world([
+      () => act({ type: 'open_app', app: CHAT }),
+      (req) => act({ type: 'tap', target: byText(req, 'Landlord').parent }),
+      (req) => {
+        iban = invoiceHandles(req).iban;
+        return act({ type: 'open_app', app: BANK });
+      },
+      (req) => act({ type: 'type', target: byHint(req, 'Search transactions').id, text: iban }),
+      (req) => {
+        next = req;
+        return done();
+      },
+    ]);
+    const r = await w.run('find the payment');
+    const refused = r.history.filter((h) => h.outcome === 'refused');
+    expect(refused.length).toBe(1);
+    expect(next!.history[next!.history.length - 1].outcome).toBe('refused');
+    expect(w.user.refusals.length).toBe(1);
+  });
+});

@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest';
+import { defaultWords, maskScreen, maskText, unmaskedScreen } from '../src/masker';
+import { RawScreen } from '../src/result';
+import { Origin, Vault } from '../src/vault';
+import bankForm from './fixtures/bank-form.json';
+import bankReview from './fixtures/bank-review.json';
+import chatThread from './fixtures/chat-thread.json';
+import { Dump, loadDump } from './support/dump';
+
+const origin: Origin = { app: 'org.example.chat', node: 3, fieldKind: 'unknown' };
+
+function mask(text: string, vault: Vault = new Vault()): string {
+  return maskText(text, vault, defaultWords(), origin);
+}
+
+describe('masker: default-deny, so private values never reach the cloud', () => {
+  it('a chat message with a name, an IBAN, a phone and an amount keeps only common words', () => {
+    const vault = new Vault();
+    const out = mask(
+      'Hi, the rent is due. Please transfer 850.00 EUR to Maria Nowak, IBAN DE89 3704 0044 0532 0130 00, or call +48 600 123 456.',
+      vault,
+    );
+    expect(out).toBe(
+      'Hi, the rent is due. Please transfer <AMOUNT_1> to <TEXT_1>, IBAN <IBAN_1>, or call <PHONE_1>.',
+    );
+    expect(vault.values()).toEqual(['850.00 EUR', 'Maria Nowak', 'DE89 3704 0044 0532 0130 00', '+48 600 123 456']);
+  });
+
+  it('a button label is filtered like any text: "Pay Anna Kowalska" leaks nothing', () => {
+    const out = mask('Pay Anna Kowalska');
+    expect(out).toBe('Pay <TEXT_1>');
+  });
+
+  it('a first name that is also a frequent word is still masked', () => {
+    expect(mask('Anna')).toBe('<TEXT_1>');
+    expect(mask('John')).toBe('<TEXT_1>');
+    expect(mask('Piotr')).toBe('<TEXT_1>');
+  });
+
+  it('sensitive terms are masked even though they are common words', () => {
+    expect(mask('my cancer therapy')).toBe('my <TEXT_1>');
+    expect(mask('Ich bin schwanger')).toBe('Ich bin <TEXT_1>');
+  });
+
+  it('the same IBAN on two screens, spaced differently, gets the same handle', () => {
+    const vault = new Vault();
+    const a = mask('IBAN DE89 3704 0044 0532 0130 00', vault);
+    const b = mask('to DE89370400440532013000', vault);
+    expect(a).toBe('IBAN <IBAN_1>');
+    expect(b).toBe('to <IBAN_1>');
+  });
+
+  it('text that looks like a handle cannot impersonate one', () => {
+    const out = mask('send <IBAN_1> now');
+    expect(out).not.toContain('<IBAN_1>');
+  });
+
+  it('non-Latin scripts and emoji are masked', () => {
+    expect(mask('Привет Анна')).toBe('<TEXT_1>');
+  });
+
+  it('a password field never sends its text, even when the password is a common word', () => {
+    const raw: RawScreen = {
+      kind: 'ok',
+      app: 'org.example.login',
+      nodes: [{ id: 1, role: 'TextInput', text: 'summer house', hint: 'Password', bounds: [0, 0, 9, 9], flags: ['editable', 'password'], parent: -1 }],
+    };
+    expect(maskScreen(raw, new Vault(), defaultWords()).nodes[0].text).toBe('<TEXT_1>');
+    expect(unmaskedScreen(raw).nodes[0].text).toBe('');
+  });
+
+  it('the bank form chrome survives, so the planner can tell the fields apart', () => {
+    const vault = new Vault();
+    const screen = maskScreen(loadDump(bankForm as Dump).screen, vault, defaultWords());
+    const texts = screen.nodes.map((n) => n.text + '|' + n.hint).join(' ');
+    for (const label of ['New transfer', 'Recipient name', 'IBAN', 'Amount (EUR)', 'Review']) {
+      expect(texts).toContain(label);
+    }
+  });
+
+  it('the same person on the chat and on the bank review screen gets the same handle', () => {
+    const vault = new Vault();
+    const chat = maskScreen(loadDump(chatThread as Dump).screen, vault, defaultWords());
+    const review = maskScreen(loadDump(bankReview as Dump).screen, vault, defaultWords());
+    const chatText = chat.nodes.map((n) => n.text).join('\n');
+    const reviewText = review.nodes.map((n) => n.text).join('\n');
+    const iban = vault.handleInfos().filter((h) => h.type === 'IBAN')[0].handle;
+    expect(chatText).toContain(iban);
+    expect(reviewText).toContain(iban);
+    const raw = JSON.stringify(chat) + JSON.stringify(review);
+    expect(raw).not.toContain('Maria Nowak');
+    expect(raw).not.toContain('0532');
+  });
+});

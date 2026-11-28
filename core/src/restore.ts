@@ -1,0 +1,112 @@
+// Restore: turn a planner `type` action (literal words + handles) into the literal text the device types,
+// handle by handle under the sink policy. Literal text from the planner is typed as is.
+
+import { classifyField, FieldKind, nearestLabel } from './fieldkind';
+import { ApprovalRequest, RefusalNotice, SetTextAction, UserChannel } from './ports';
+import { RawNode, RawScreen } from './result';
+import { sinkVerdict } from './sink';
+import { handleEndAt } from './validate';
+import { Vault, VaultEntry } from './vault';
+import { TypeAction } from './wire';
+
+export interface Restored {
+  kind: 'ok';
+  action: SetTextAction;
+  restoredHandles: string[];
+}
+
+export type RefusalCode = 'unknown_handle' | 'wrong_field' | 'denied' | 'unknown_target';
+
+export interface RestoreRefused {
+  kind: 'refused';
+  code: RefusalCode;
+  handle: string;
+  fieldKind: string;
+  note: string; // for the planner: handles and kinds only, never values
+}
+
+export type RestoreResult = Restored | RestoreRefused;
+
+export async function restoreType(
+  action: TypeAction,
+  screen: RawScreen,
+  vault: Vault,
+  user: UserChannel,
+): Promise<RestoreResult> {
+  const node = findNode(screen, action.target);
+  if (node === undefined) {
+    return refused('unknown_target', '', 'unknown', 'target ' + action.target + ' is not on the screen');
+  }
+  const field: FieldKind = classifyField(node, screen);
+  const text = action.text;
+  let out = '';
+  const restored: string[] = [];
+  let i = 0;
+  while (i < text.length) {
+    const end = handleEndAt(text, i);
+    if (end === i) {
+      out += text.charAt(i);
+      i++;
+      continue;
+    }
+    const handle = text.substring(i, end);
+    const hit = vault.lookup(handle);
+    if (hit.kind === 'not_found') {
+      return refused('unknown_handle', handle, field, handle + ' is not in the vault');
+    }
+    const entry = hit.entry;
+    const verdict = sinkVerdict(entry.type, field);
+    if (verdict === 'refuse') {
+      return refuseAndShow(user, entry, field, screen.app, 'wrong_field');
+    }
+    if (verdict === 'ask') {
+      const request: ApprovalRequest = {
+        handle: handle,
+        valueType: entry.type,
+        value: entry.value,
+        fieldKind: field,
+        app: screen.app,
+        fieldLabel: fieldLabel(node, screen),
+      };
+      const approval = await user.approve(request);
+      if (approval.kind === 'denied') {
+        return refuseAndShow(user, entry, field, screen.app, 'denied');
+      }
+    }
+    out += entry.value;
+    restored.push(handle);
+    i = end;
+  }
+  const set: SetTextAction = { type: 'set_text', target: action.target, value: out };
+  const ok: Restored = { kind: 'ok', action: set, restoredHandles: restored };
+  return ok;
+}
+
+function refuseAndShow(user: UserChannel, entry: VaultEntry, field: FieldKind, app: string, code: RefusalCode): RestoreRefused {
+  const reason =
+    code === 'denied'
+      ? 'the user did not approve typing ' + entry.handle + ' into a ' + field + ' field'
+      : entry.handle + ' is a ' + entry.type + ' value and this is a ' + field + ' field';
+  const notice: RefusalNotice = { handle: entry.handle, valueType: entry.type, fieldKind: field, app: app, reason: reason };
+  user.showRefusal(notice);
+  return refused(code, entry.handle, field, reason);
+}
+
+function refused(code: RefusalCode, handle: string, field: string, note: string): RestoreRefused {
+  const r: RestoreRefused = { kind: 'refused', code: code, handle: handle, fieldKind: field, note: note };
+  return r;
+}
+
+function findNode(screen: RawScreen, id: number): RawNode | undefined {
+  for (const n of screen.nodes) {
+    if (n.id === id) {
+      return n;
+    }
+  }
+  return undefined;
+}
+
+function fieldLabel(node: RawNode, screen: RawScreen): string {
+  const label = nearestLabel(node, screen);
+  return label.length > 0 ? label : node.hint;
+}

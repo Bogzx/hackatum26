@@ -1,0 +1,94 @@
+// Pattern rules: email, URL, phone, date, money amount, digit runs. Patterns are strings for new RegExp
+// (ArkTS has no RegExp literals).
+
+import { digitsOf, matchAll, Span, span, ValueType } from './span';
+
+const EMAIL = '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}';
+
+const URL_SCHEME = '\\b(?:https?://|www\\.)[^\\s<>"]+';
+const URL_BARE = '\\b[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.(?:com|org|net|eu|de|pl|uk|fr|io|info|app|dev)(?:/[^\\s<>"]*)?\\b';
+
+// International (+CC or 00CC) or national (leading 0, or a 9-digit PL mobile in 3-3-3 groups).
+const PHONE_INTL = '(?:\\+|\\b00)[1-9][0-9]{0,2}(?:[ ./-]?\\(?[0-9]{1,4}\\)?){2,6}';
+const PHONE_NATIONAL = '(?:\\(0[0-9]{1,4}\\)|\\b0[0-9]{1,4})(?:[ ./-]?[0-9]{2,8}){1,4}\\b';
+const PHONE_PL_MOBILE = '\\b[4-8][0-9]{2}[ -][0-9]{3}[ -][0-9]{3}\\b';
+
+const MONTHS =
+  'jan|january|januar|feb|february|februar|mar|march|märz|maerz|apr|april|may|mai|jun|june|juni|jul|july|juli|' +
+  'aug|august|sep|sept|september|oct|october|okt|oktober|nov|november|dec|december|dez|dezember|' +
+  'stycznia|lutego|marca|kwietnia|maja|czerwca|lipca|sierpnia|września|wrzesnia|października|pazdziernika|' +
+  'listopada|grudnia';
+const DATE_ISO = '\\b[12][0-9]{3}-[01]?[0-9]-[0-3]?[0-9]\\b';
+const DATE_NUMERIC = '\\b[0-3]?[0-9][./-][01]?[0-9][./-](?:[12][0-9]{3}|[0-9]{2})\\b';
+const DATE_WORDS = '\\b[0-3]?[0-9]\\.? (?:' + MONTHS + ')\\.?(?: [12][0-9]{3})?(?![A-Za-zÀ-ž])';
+
+const CURRENCY = '(?:€|EUR|PLN|zł|zl|£|GBP|\\$|USD|CHF)';
+const NUMBER = '[0-9]{1,3}(?:[ .,\u00a0\']?[0-9]{3})*(?:[.,][0-9]{1,2})?';
+const MONEY_PREFIX = CURRENCY + ' ?' + '-?' + NUMBER;
+const MONEY_SUFFIX = '-?\\b' + NUMBER + ' ?' + CURRENCY + '(?![A-Za-z])';
+
+const DIGITS = '[0-9]+';
+
+function collect(source: string, flags: string, text: string, type: ValueType, out: Span[]): void {
+  const m = matchAll(source, flags, text);
+  for (let k = 0; k < m.length; k += 2) {
+    out.push(span(m[k], m[k + 1], type, text));
+  }
+}
+
+export function findEmails(text: string): Span[] {
+  const out: Span[] = [];
+  collect(EMAIL, 'g', text, 'EMAIL', out);
+  return out;
+}
+
+export function findUrls(text: string): Span[] {
+  const raw: Span[] = [];
+  collect(URL_SCHEME, 'gi', text, 'URL', raw);
+  collect(URL_BARE, 'gi', text, 'URL', raw);
+  const out: Span[] = [];
+  for (const s of raw) {
+    let end = s.end;
+    while (end > s.start && '.,;:!?)\''.indexOf(text.charAt(end - 1)) >= 0) {
+      end--;
+    }
+    out.push(span(s.start, end, 'URL', text));
+  }
+  return out;
+}
+
+export function findPhones(text: string): Span[] {
+  const raw: Span[] = [];
+  collect(PHONE_INTL, 'g', text, 'PHONE', raw);
+  collect(PHONE_NATIONAL, 'g', text, 'PHONE', raw);
+  collect(PHONE_PL_MOBILE, 'g', text, 'PHONE', raw);
+  const out: Span[] = [];
+  for (const s of raw) {
+    const n = digitsOf(s.value).length;
+    if (n >= 7 && n <= 15) {
+      out.push(s);
+    }
+  }
+  return out;
+}
+
+export function findDates(text: string): Span[] {
+  const out: Span[] = [];
+  collect(DATE_ISO, 'g', text, 'DATE', out);
+  collect(DATE_NUMERIC, 'g', text, 'DATE', out);
+  collect(DATE_WORDS, 'gi', text, 'DATE', out);
+  return out;
+}
+
+export function findAmounts(text: string): Span[] {
+  const out: Span[] = [];
+  collect(MONEY_PREFIX, 'gi', text, 'AMOUNT', out);
+  collect(MONEY_SUFFIX, 'gi', text, 'AMOUNT', out);
+  return out;
+}
+
+export function findDigitRuns(text: string): Span[] {
+  const out: Span[] = [];
+  collect(DIGITS, 'g', text, 'NUM', out);
+  return out;
+}
