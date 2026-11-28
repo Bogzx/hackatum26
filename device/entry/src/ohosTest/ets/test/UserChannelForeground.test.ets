@@ -135,9 +135,11 @@ export default function userChannelForegroundTest() {
       expect(approval.kind).assertEqual('denied');
     })
 
-    // Dropped, the owner's yes would again switch to the agent's screen and back: two app switches per question.
+    // Dropped, the owner's yes would again switch to the agent's screen and back (two app switches per question), or
+    // a Back meant for the shade would land in the app's form.
     it('with_banners_on_an_approval_switches_no_app_and_its_yes_releases_the_value', 0, async () => {
       const rig = new Rig(true);
+      const app = rig.ctx.root;
       const pending = rig.channel.approve(ibanRequest());
       await drain();
       const msg = rig.sent.events[0] as ApprovalMessage;
@@ -146,6 +148,7 @@ export default function userChannelForegroundTest() {
       rig.channel.onApprove(yes);
       const approval = await pending;
       expect(rig.launcher.launched.join(',')).assertEqual('');
+      expect(app.actions.join(',')).assertEqual('');
       expect(approval.kind).assertEqual('approved');
     })
 
