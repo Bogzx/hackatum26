@@ -1,10 +1,27 @@
-// "What the cloud saw": a live view of every request the gateway recorded. Recorded text comes from app
-// screens and is untrusted, so it is only ever inserted as text nodes, never as HTML.
+// "What the cloud saw": a live view of every request the gateway recorded. Each step's screen is drawn as a
+// wireframe from the node bounds the phone sent; the exact bytes stay one click away as the evidence.
+// Recorded text comes from app screens and is untrusted, so it is only ever inserted as text nodes, never as HTML.
 'use strict';
 
 const POLL_MS = 1000;
 const SCRIPTED = 'Scripted planner, no model';
 const HANDLE = /<[A-Z]+_\d+>/g;
+const REJECTED = '_rejected';
+// Device units; used only when no step of the session sent a node with bounds.
+const DEFAULT_FRAME = { x: 0, y: 0, w: 360, h: 720 };
+// Wireframe font sizes, in device units. Below MIN_FONT a label overflows its box instead of shrinking.
+const MIN_FONT = 9;
+const MAX_TEXT_FONT = 20;
+const MAX_CONTROL_FONT = 15;
+const LINE_HEIGHT = 18;
+// Room between the outermost nodes and the phone's edge, in device units.
+const FRAME_PAD = 6;
+const OUTCOME = {
+  refused: 'Refused on the phone',
+  not_found: 'Target not found on the phone',
+  invalid: 'Rejected by the phone as invalid',
+  failed: 'Failed on the phone',
+};
 
 const state = {
   sessions: [],
@@ -15,7 +32,7 @@ const state = {
   search: null,
   health: null,
   down: false,
-  open: new Set(),
+  tabs: new Map(),
 };
 
 function el(tag, props, ...children) {
@@ -23,10 +40,11 @@ function el(tag, props, ...children) {
   for (const [key, value] of Object.entries(props ?? {})) {
     if (value === undefined || value === null || value === false) continue;
     if (key === 'class') node.className = value;
+    else if (key === 'vars') for (const [name, v] of Object.entries(value)) node.style.setProperty(name, String(v));
     else if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
     else node.setAttribute(key, value === true ? '' : String(value));
   }
-  for (const child of children.flat()) {
+  for (const child of children.flat(Infinity)) {
     if (child === undefined || child === null || child === false) continue;
     node.append(child instanceof Node ? child : document.createTextNode(String(child)));
   }
@@ -34,13 +52,17 @@ function el(tag, props, ...children) {
 }
 
 function fill(container, ...children) {
-  container.replaceChildren(...children.flat().filter((c) => c !== undefined && c !== null && c !== false));
+  container.replaceChildren(...children.flat(Infinity).filter((c) => c !== undefined && c !== null && c !== false));
 }
 
 async function getJson(url) {
   const response = await fetch(url, { cache: 'no-store' });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return response.json();
+}
+
+function plural(n, word, suffix = 's') {
+  return `${n} ${word}${n === 1 ? '' : suffix}`;
 }
 
 // Matches the query ignoring case and whitespace, like the server-side search.
@@ -95,8 +117,17 @@ function parse(text) {
   }
 }
 
+function str(value) {
+  return typeof value === 'string' ? value : '';
+}
+
 function time(iso) {
   return iso ? new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }) : '';
+}
+
+function size(text) {
+  const bytes = new TextEncoder().encode(text).length;
+  return bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} KB`;
 }
 
 function describeAction(action) {
@@ -108,145 +139,368 @@ function describeAction(action) {
   return [type, ...args].join(' ');
 }
 
-// One step = a request record and the provider and response records that follow it.
-function groupSteps(records) {
+// One step = a request record and the provider and response records that follow it. The outcome of a
+// step's action comes back in the history of the phone's next request.
+function buildSteps(records) {
   const steps = [];
   for (const record of records) {
     if (record.kind === 'request' || record.kind === 'rejected' || steps.length === 0) {
-      steps.push({ request: record, providers: [], response: undefined });
+      steps.push({ request: record, providers: [], response: undefined, body: undefined, outcome: undefined });
     } else if (record.kind === 'provider') steps.at(-1).providers.push(record);
     else if (record.kind === 'response') steps.at(-1).response = record;
   }
+  const outcomes = new Map();
+  for (const step of steps) {
+    if (step.request.kind !== 'request') continue;
+    const body = parse(step.request.received ?? '');
+    step.body = body !== null && typeof body === 'object' ? body : {};
+    for (const entry of Array.isArray(step.body.history) ? step.body.history : []) {
+      if (entry && typeof entry.step === 'number') outcomes.set(entry.step, entry);
+    }
+  }
+  for (const step of steps) if (step.body) step.outcome = outcomes.get(step.request.step);
   return steps;
 }
 
-function providerTexts(provider) {
-  if (provider.cached || provider.scripted) return { prompt: '', reply: provider.content ?? provider.message ?? '' };
-  const exchange = (provider.exchanges ?? []).at(-1);
-  if (!exchange) return { prompt: '', reply: provider.message ?? '' };
-  const request = parse(exchange.requestText);
-  const messages = Array.isArray(request?.messages) ? request.messages : [];
-  const prompt = messages.filter((m) => m.role !== 'system').map((m) => `[${m.role}]\n${m.content}`).join('\n\n');
-  const response = parse(exchange.responseText);
-  const reply = response?.choices?.[0]?.message?.content ?? response?.content ?? exchange.responseText;
-  return { prompt, reply: typeof reply === 'string' ? reply : JSON.stringify(reply) };
+function nodesOf(body) {
+  const nodes = body?.screen?.nodes;
+  return Array.isArray(nodes) ? nodes.filter((n) => n !== null && typeof n === 'object') : [];
 }
 
-function detailsBlock(key, title, text) {
-  const hits = countHits([text]);
-  const details = el(
-    'details',
-    { open: state.open.has(key) || hits > 0, ontoggle: (e) => toggleOpen(key, e.currentTarget.open) },
-    el('summary', {}, hits > 0 ? `${title} · ${hits} match${hits === 1 ? '' : 'es'}` : title),
-    el('pre', {}, rich(text)),
-  );
-  return details;
+function hasBounds(node) {
+  const b = node.bounds;
+  return Array.isArray(b) && b.length === 4 && b.every(Number.isFinite) && b[2] > b[0] && b[3] > b[1];
 }
 
-function modelBlock(key, title, prompt, reply) {
-  const hits = countHits([prompt, reply]);
+function flag(node, name) {
+  return Array.isArray(node.flags) && node.flags.includes(name);
+}
+
+/** One frame for the whole session (the box around every node), so every step's phone has the same size. */
+function frameOf(steps) {
+  let [x1, y1, x2, y2] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const step of steps) {
+    for (const node of nodesOf(step.body)) {
+      if (!hasBounds(node)) continue;
+      x1 = Math.min(x1, node.bounds[0]);
+      y1 = Math.min(y1, node.bounds[1]);
+      x2 = Math.max(x2, node.bounds[2]);
+      y2 = Math.max(y2, node.bounds[3]);
+    }
+  }
+  if (!(x2 > x1 && y2 > y1)) return DEFAULT_FRAME;
+  return { x: x1 - FRAME_PAD, y: y1 - FRAME_PAD, w: x2 - x1 + 2 * FRAME_PAD, h: y2 - y1 + 2 * FRAME_PAD };
+}
+
+function targetId(action) {
+  return action && Number.isInteger(action.target) && action.target >= 0 ? action.target : undefined;
+}
+
+/** What a person would call a node: its text, its hint, or the first text inside it. */
+function nodeLabel(nodes, node) {
+  if (str(node.text)) return str(node.text);
+  if (str(node.hint)) return str(node.hint);
+  const queue = [node.id];
+  const seen = new Set(queue);
+  while (queue.length > 0) {
+    const id = queue.shift();
+    for (const child of nodes) {
+      if (child.parent !== id || seen.has(child.id)) continue;
+      if (str(child.text)) return str(child.text);
+      seen.add(child.id);
+      queue.push(child.id);
+    }
+  }
+  return str(node.role);
+}
+
+/** A first guess at the label's font size from its box; fitText shrinks it where it overflows. */
+function startFont(text, height, control) {
+  const lines = text.length <= 16 ? 1 : Math.max(1, Math.round(height / LINE_HEIGHT));
+  const cap = control ? MAX_CONTROL_FONT : MAX_TEXT_FONT;
+  return Math.max(MIN_FONT, Math.min(cap, (height / lines) * 0.75));
+}
+
+function wireNode(node, frame, isTarget) {
+  const [x1, y1, x2, y2] = node.bounds;
+  const x = x1 - frame.x;
+  const y = y1 - frame.y;
+  const editable = flag(node, 'editable');
+  const control = editable || flag(node, 'clickable');
+  const text = str(node.text);
+  const hint = text ? '' : str(node.hint);
+  const classes = ['wf-node', editable ? 'field' : control ? 'press' : 'plain', isTarget ? 'target' : ''];
+  let content = null;
+  if (text || hint) {
+    const fs = startFont(text || hint, y2 - y1, control);
+    content = el(
+      'span',
+      { class: 'wf-text', 'data-fs': fs.toFixed(2), vars: { '--fs': fs.toFixed(2) } },
+      el('span', { class: hint ? 'wf-line wf-hint' : 'wf-line' }, rich(text || hint)),
+    );
+  }
   return el(
-    'details',
-    { open: state.open.has(key) || hits > 0, ontoggle: (e) => toggleOpen(key, e.currentTarget.open) },
-    el('summary', {}, hits > 0 ? `${title} · ${hits} match${hits === 1 ? '' : 'es'}` : title),
-    prompt ? [el('span', { class: 'label' }, 'Prompt'), el('pre', {}, rich(prompt))] : null,
-    el('span', { class: 'label' }, 'Reply'),
-    el('pre', {}, rich(reply)),
+    'div',
+    {
+      class: classes.filter(Boolean).join(' '),
+      vars: {
+        '--x': ((x / frame.w) * 100).toFixed(3),
+        '--y': ((y / frame.h) * 100).toFixed(3),
+        '--w': (((x2 - x1) / frame.w) * 100).toFixed(3),
+        '--h': (((y2 - y1) / frame.h) * 100).toFixed(3),
+      },
+    },
+    content,
+    isTarget ? el('span', { class: 'wf-badge' }, `#${node.id}`) : null,
   );
 }
 
-function toggleOpen(key, open) {
-  if (open) state.open.add(key);
-  else state.open.delete(key);
+function wireframe(step, frame, off) {
+  const nodes = nodesOf(step.body);
+  const target = targetId(step.response?.response?.action);
+  const drawn = [];
+  const unplaced = [];
+  for (const node of nodes) {
+    const words = str(node.text) || str(node.hint);
+    if (!words && !flag(node, 'editable') && !flag(node, 'clickable') && node.id !== target) continue;
+    if (hasBounds(node)) drawn.push(node);
+    else if (words) unplaced.push(node);
+  }
+  // Bigger boxes first, so rows and lists sit under the labels inside them.
+  const area = (n) => (n.bounds[2] - n.bounds[0]) * (n.bounds[3] - n.bounds[1]);
+  drawn.sort((a, b) => area(b) - area(a));
+  return el(
+    'figure',
+    { class: `phone${off ? ' off' : ''}` },
+    el(
+      'div',
+      {
+        class: 'screen',
+        role: 'group',
+        'aria-label': `Screen of step ${step.request.step} as the cloud received it`,
+        vars: { '--W': frame.w, '--H': frame.h },
+      },
+      drawn.map((node) => wireNode(node, frame, node.id === target)),
+      nodes.length === 0 ? el('p', { class: 'screen-empty' }, 'No screen content sent') : null,
+    ),
+    unplaced.length > 0
+      ? el(
+          'figcaption',
+          { class: 'unplaced' },
+          el('span', { class: 'label' }, 'Also received, no position'),
+          unplaced.map((n) => el('span', { class: 'unplaced-text' }, rich(str(n.text) || str(n.hint)))),
+        )
+      : null,
+  );
 }
 
-function screenList(body) {
-  const nodes = Array.isArray(body?.screen?.nodes) ? body.screen.nodes : [];
-  const shown = nodes.filter((n) => n.text || n.hint);
-  if (shown.length === 0) return el('p', { class: 'thought' }, 'No text on this screen.');
+/** Shrinks each wireframe label until it fits its box, all boxes at once per round. */
+function fitText(root) {
+  let pending = [...root.querySelectorAll('.wf-text')];
+  for (const t of pending) {
+    t.classList.remove('spill');
+    t.style.setProperty('--fs', t.dataset.fs);
+  }
+  for (let round = 0; round < 16 && pending.length > 0; round++) {
+    const over = pending.filter((t) => t.scrollHeight > t.clientHeight + 1 || t.scrollWidth > t.clientWidth + 1);
+    pending = [];
+    for (const t of over) {
+      const fs = Number(t.style.getPropertyValue('--fs')) * 0.88;
+      if (fs < MIN_FONT) {
+        t.classList.add('spill');
+        continue;
+      }
+      t.style.setProperty('--fs', fs.toFixed(2));
+      pending.push(t);
+    }
+  }
+}
+
+function appLabel(body, app) {
+  const entry = Array.isArray(body?.apps) ? body.apps.find((a) => a && a.app === app) : undefined;
+  return str(entry?.label) || str(app);
+}
+
+function targetRef(nodes, id) {
+  if (id === undefined) return [];
+  const node = nodes.find((n) => n.id === id);
+  const badge = el('span', { class: 'ref' }, `#${id}`);
+  if (!node) return [badge, el('span', { class: 'ref-label' }, ' not on this screen')];
+  return [badge, ' ', el('span', { class: 'ref-label' }, rich(nodeLabel(nodes, node)))];
+}
+
+function actionLine(action, body) {
+  const nodes = nodesOf(body);
+  const ref = targetRef(nodes, targetId(action));
+  switch (action?.type) {
+    case 'tap':
+      return ['Tap ', ...ref];
+    case 'long_press':
+      return ['Long-press ', ...ref];
+    case 'type':
+      return ['Type ', el('q', { class: 'typed' }, rich(str(action.text))), ' into ', ...ref];
+    case 'scroll':
+      return [`Scroll ${str(action.direction)}`, ...(ref.length > 0 ? [' in ', ...ref] : [])];
+    case 'back':
+      return ['Back'];
+    case 'home':
+      return ['Home'];
+    case 'open_app':
+      return ['Open ', el('span', { class: 'ref-label' }, appLabel(body, action.app))];
+    case 'wait':
+      return [`Wait ${Number(action.ms) || 0} ms`];
+    case 'ask_user':
+      return ['Ask the user: ', rich(str(action.question))];
+    case 'done':
+      return ['Done: ', rich(str(action.summary))];
+    case 'fail':
+      return ['Give up: ', rich(str(action.reason))];
+    default:
+      return [describeAction(action)];
+  }
+}
+
+function decision(step) {
+  const response = step.response?.response;
+  if (response?.kind === 'action') {
+    return [
+      el('p', { class: 'caption' }, actionLine(response.action, step.body)),
+      outcomeLine(step.outcome),
+      response.thought ? el('p', { class: 'thought' }, rich(response.thought)) : null,
+    ];
+  }
+  if (response?.kind === 'error') {
+    return [
+      el('p', { class: 'caption' }, el('span', { class: 'tag err' }, str(response.code))),
+      el('p', { class: 'error-message' }, str(response.message)),
+    ];
+  }
+  return el('p', { class: 'caption waiting' }, 'Waiting for the model…');
+}
+
+function outcomeLine(outcome) {
+  if (!outcome || outcome.outcome === 'ok') return null;
+  const refused = outcome.outcome === 'refused';
   return el(
-    'ul',
-    { class: 'screen-text' },
-    shown.map((n) =>
+    'p',
+    { class: `outcome ${refused ? 'refused' : 'problem'}` },
+    el('strong', {}, OUTCOME[outcome.outcome] ?? str(outcome.outcome)),
+    str(outcome.note) ? [' · ', rich(str(outcome.note))] : null,
+  );
+}
+
+/** The exact texts behind a step: what the phone sent, and what went to and came back from the model. */
+function evidenceItems(step) {
+  const items = [];
+  const received = step.request.received ?? step.request.receivedPrefix ?? step.request.receivedBase64 ?? '';
+  items.push({ id: 'request', label: 'Request from the phone', note: size(received), text: received });
+  step.providers.forEach((p, i) => {
+    const repair = p.attempt === 2 || i > 0 ? ' (repair)' : '';
+    if (p.scripted) {
+      items.push({ id: `p${i}`, label: `Scripted reply${repair}`, note: 'no model', text: str(p.content) || str(p.message) });
+    } else if (p.cached) {
+      items.push({ id: `p${i}`, label: `Model reply${repair}`, note: 'from cache, nothing sent', text: str(p.content) });
+    } else {
+      const exchange = Array.isArray(p.exchanges) ? p.exchanges.at(-1) : undefined;
+      if (exchange) {
+        const sent = str(exchange.requestText);
+        items.push({ id: `p${i}s`, label: `Sent to the model${repair}`, note: size(sent), text: sent });
+        items.push({ id: `p${i}r`, label: `Model reply${repair}`, note: '', text: str(exchange.responseText) });
+      } else {
+        items.push({ id: `p${i}r`, label: `Model call${repair}`, note: str(p.result), text: str(p.message) || str(p.result) });
+      }
+    }
+  });
+  return items;
+}
+
+function evidence(step, key) {
+  const items = evidenceItems(step);
+  const panel = el('div', { class: 'evidence-text' });
+  const buttons = [];
+  const show = (id) => {
+    if (id === undefined) state.tabs.delete(key);
+    else state.tabs.set(key, id);
+    for (const b of buttons) b.setAttribute('aria-expanded', String(b.dataset.id === id));
+    const item = items.find((i) => i.id === id);
+    fill(panel, item ? el('pre', {}, rich(item.text)) : null);
+    panel.hidden = !item;
+  };
+  for (const item of items) {
+    const hits = countHits([item.text]);
+    buttons.push(
       el(
-        'li',
-        {},
-        el('span', { class: 'role' }, n.role),
-        rich(n.text),
-        n.hint ? el('span', { class: 'thought' }, ' hint: ', rich(n.hint)) : null,
+        'button',
+        {
+          type: 'button',
+          class: 'evidence-tab',
+          'data-id': item.id,
+          'aria-expanded': 'false',
+          onclick: (e) => show(e.currentTarget.dataset.id === state.tabs.get(key) ? undefined : e.currentTarget.dataset.id),
+        },
+        item.label,
+        item.note ? el('span', { class: 'evidence-note' }, item.note) : null,
+        hits > 0 ? el('span', { class: 'tag hit' }, plural(hits, 'match', 'es')) : null,
       ),
+    );
+  }
+  const block = el('div', { class: 'evidence' }, el('div', { class: 'evidence-tabs' }, buttons), panel);
+  show(state.tabs.get(key));
+  return block;
+}
+
+function stepTexts(step) {
+  return [step.request.received ?? '', ...evidenceItems(step).slice(1).map((i) => i.text)];
+}
+
+function rejectedCard(step, key) {
+  const request = step.request;
+  return el(
+    'article',
+    { class: 'step rejected' },
+    el(
+      'div',
+      { class: 'step-body' },
+      el('div', { class: 'step-head' }, el('span', { class: 'tag err' }, 'Rejected'), el('span', {}, str(request.reason)),
+        el('time', { class: 'step-time' }, time(request.at))),
+      evidence(step, key),
     ),
   );
 }
 
-function stepCard(step) {
+function stepCard(step, frame) {
   const request = step.request;
   const key = `${state.selected}:${request.seq}`;
-  if (request.kind === 'rejected') {
-    const raw = request.received ?? request.receivedPrefix ?? request.receivedBase64 ?? '';
-    return el(
-      'article',
-      { class: 'step' },
-      el('div', { class: 'step-head' }, el('span', { class: 'tag err' }, 'Rejected'), el('span', {}, request.reason),
-        el('time', { class: 'step-time' }, time(request.at))),
-      detailsBlock(`${key}:raw`, 'Exact body received', raw),
-    );
-  }
-  const body = parse(request.received ?? '') ?? {};
+  if (request.kind !== 'request') return rejectedCard(step, key);
   const off = request.blindfold === 'off';
-  const response = step.response?.response;
-  const texts = [request.received ?? ''];
-  const blocks = [];
-  step.providers.forEach((provider, i) => {
-    const { prompt, reply } = providerTexts(provider);
-    texts.push(prompt, reply);
-    const title = provider.scripted
-      ? `Scripted reply${i > 0 ? ' 2' : ''} · no model`
-      : `Model call${i > 0 ? ' 2 (repair)' : ''}${provider.cached ? ' · from cache, nothing sent' : ''}`;
-    blocks.push(modelBlock(`${key}:call${i}`, title, prompt, reply));
-  });
-  const hits = countHits(texts);
+  const hits = countHits(stepTexts(step));
   const cached = step.providers.length > 0 && step.providers.every((p) => p.cached);
-  const scripted = step.providers.some((p) => p.scripted);
-
-  let decision;
-  if (response?.kind === 'action') {
-    decision = el('div', { class: 'decision' }, el('span', { class: 'action' }, rich(describeAction(response.action))),
-      response.thought ? el('p', { class: 'thought' }, rich(response.thought)) : null);
-  } else if (response?.kind === 'error') {
-    decision = el('div', { class: 'decision' }, el('span', {}, el('span', { class: 'tag err' }, response.code)),
-      el('p', { class: 'error-message' }, response.message));
-  } else {
-    decision = el('p', { class: 'thought' }, 'Waiting for the model…');
-  }
-
   return el(
     'article',
     { class: `step${off ? ' off' : ''}` },
+    wireframe(step, frame, off),
     el(
       'div',
-      { class: 'step-head' },
-      el('span', { class: 'step-no' }, `Step ${request.step}`),
-      el('span', { class: 'step-app' }, body.screen?.app ?? ''),
-      off ? el('span', { class: 'tag off' }, 'Blindfold off · raw text') : null,
-      hits > 0 ? el('span', { class: 'tag hit' }, `${hits} match${hits === 1 ? '' : 'es'}`) : null,
-      cached ? el('span', { class: 'tag cached' }, 'cached') : null,
-      scripted ? el('span', { class: 'tag cached' }, SCRIPTED) : null,
-      el('time', { class: 'step-time', datetime: request.at }, time(request.at)),
+      { class: 'step-body' },
+      el(
+        'div',
+        { class: 'step-head' },
+        el('span', { class: 'step-no' }, `Step ${request.step}`),
+        el('span', { class: 'step-app' }, appLabel(step.body, step.body?.screen?.app)),
+        off ? el('span', { class: 'tag off' }, 'Raw text sent') : null,
+        hits > 0 ? el('span', { class: 'tag hit' }, plural(hits, 'match', 'es')) : null,
+        cached ? el('span', { class: 'tag quiet' }, 'cached') : null,
+        el('time', { class: 'step-time', datetime: request.at }, time(request.at)),
+      ),
+      decision(step),
+      evidence(step, key),
     ),
-    decision,
-    el('span', { class: 'label' }, 'Screen text received'),
-    screenList(body),
-    detailsBlock(`${key}:raw`, 'Exact request body received', request.received ?? ''),
-    blocks,
   );
 }
 
-const REJECTED = '_rejected';
-
 function count(session) {
-  if (session.id === REJECTED) return `${session.records} request${session.records === 1 ? '' : 's'}`;
-  return `${session.steps} step${session.steps === 1 ? '' : 's'}`;
+  if (session.id === REJECTED) return plural(session.records, 'request');
+  return plural(session.steps, 'step');
 }
 
 // Newest first; rejected bodies last, and never followed automatically.
@@ -261,7 +515,7 @@ function tags(session) {
     'span',
     { class: 'session-tags' },
     session.blindfoldOff ? el('span', { class: 'tag off' }, 'Blindfold off') : null,
-    hits > 0 ? el('span', { class: 'tag hit' }, `${hits} match${hits === 1 ? '' : 'es'}`) : null,
+    hits > 0 ? el('span', { class: 'tag hit' }, plural(hits, 'match', 'es')) : null,
   );
 }
 
@@ -300,21 +554,25 @@ function renderSteps() {
     return;
   }
   const summary = state.sessions.find((s) => s.id === state.selected);
-  const steps = groupSteps(state.records).reverse();
-  const first = parse(state.records.find((r) => r.kind === 'request')?.received ?? '');
+  const steps = buildSteps(state.records);
+  const frame = frameOf(steps);
+  const first = steps.find((s) => s.body)?.body;
+  const scripted = steps.some((s) => s.providers.some((p) => p.scripted));
   fill(
     container,
     summary?.blindfoldOff
-      ? el('div', { class: 'banner', role: 'alert' }, 'Blindfold was off: the cloud received raw screen text in this session.')
+      ? el('div', { class: 'banner', role: 'alert' }, el('strong', {}, 'Blindfold was off.'), ' The cloud received the raw screen text in this session.')
       : null,
     el(
       'div',
       { class: 'session-head' },
       el('h2', {}, state.selected === REJECTED ? 'Rejected requests' : `Session ${state.selected}`),
-      first?.task ? el('p', { class: 'task' }, el('b', {}, 'Task: '), rich(first.task)) : null,
+      scripted ? el('span', { class: 'tag scripted' }, SCRIPTED) : null,
+      first?.task ? el('p', { class: 'task' }, el('b', {}, 'Task '), rich(str(first.task))) : null,
     ),
-    steps.map(stepCard),
+    [...steps].reverse().map((step) => stepCard(step, frame)),
   );
+  fitText(container);
 }
 
 function renderStatus() {
@@ -342,16 +600,24 @@ function renderSearch() {
     line.className = 'search-result';
     return;
   }
-  const scope = `in ${result.searchedRecords} records across ${result.searchedSessions} session${result.searchedSessions === 1 ? '' : 's'}`;
+  line.className = 'search-result';
   if (result.total === 0) {
-    line.className = 'search-result none';
-    line.replaceChildren('✓ ', el('strong', {}, '0 matches'), ` for “${result.query}” ${scope}`);
-  } else {
-    const steps = result.sessions.reduce((n, s) => n + new Set(s.records.map((r) => r.step)).size, 0);
-    line.className = 'search-result found';
-    line.replaceChildren('✗ ', el('strong', {}, `${result.total} match${result.total === 1 ? '' : 'es'}`),
-      ` for “${result.query}” in ${steps} step${steps === 1 ? '' : 's'} (${result.sessions.map((s) => s.id).join(', ')})`);
+    const scope = `in ${plural(result.searchedRequests, 'request')} across ${plural(result.searchedSessions, 'session')}`;
+    line.replaceChildren(el('span', { class: 'none' }, el('strong', {}, '0 matches'), ` for “${result.query}” ${scope}`));
+    return;
   }
+  const where = result.sessions.map((s) => {
+    const off = state.sessions.find((x) => x.id === s.id)?.blindfoldOff;
+    if (s.id === REJECTED) return 'rejected requests';
+    return `${s.id}${off ? ', Blindfold off' : ''}`;
+  });
+  const steps = result.sessions.reduce((n, s) => n + new Set(s.records.map((r) => r.step)).size, 0);
+  const clean = result.searchedRequests - result.sessions.reduce((n, s) => n + s.requests, 0);
+  line.replaceChildren(
+    el('span', { class: 'found' }, el('strong', {}, plural(result.total, 'match', 'es')),
+      ` for “${result.query}” in ${plural(steps, 'step')} (${where.join('; ')})`),
+    clean > 0 ? el('span', { class: 'none' }, el('strong', {}, '0'), ` in the other ${plural(clean, 'request')}`) : null,
+  );
 }
 
 async function selectSession(id, pinned) {
@@ -412,5 +678,11 @@ document.getElementById('q').addEventListener('input', (e) => {
   }, 200);
 });
 document.getElementById('search-form').addEventListener('submit', (e) => e.preventDefault());
+
+let resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => fitText(document.getElementById('steps')), 150);
+});
 
 void poll();
