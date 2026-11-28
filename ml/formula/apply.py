@@ -1,14 +1,18 @@
-"""Apply the House Rules rule with frozen constants to a detector's per-candidate scores (no labels read).
+"""Apply the House Rules rule with frozen constants to E6's per-candidate scores, and build E6's control from the same
+input (no labels read).
 
-    z = beta_kappa * (logit - g) + alpha * g + b - log(1 + eta * r_kappa)
+    s* = beta_kappa * (logit - g) + alpha * g + b - log(1 + eta * r_kappa)      (the rule)
+    control: logit                                                              (E6 as trained)
 
-where logit and g are E6's per-candidate outputs (logit = E6's beta * pi(w) + g(c)), kappa comes from
-`extract.ts --nodes` (it depends on the node only), and the constants come from constants.json (written by fit.py).
-Term 2 needs the phone's history and is off here. Writes the scorers' prediction format with score = sigmoid(z); the
-global threshold is then chosen by the scorer (matched over-masking).
+Both are written as the scorers' prediction files with score = sigmoid(.). The scorer hides a span iff its score >=
+its threshold t, so the rule hides iff sigmoid(s*) >= t, i.e. s* >= logit(t).
 
-  python ml/formula/apply.py --constants ml/formula/constants.json --scores <e6.jsonl> --kappa <kappa.jsonl>
-      --out <dir>/formula.jsonl
+`--candidates` is extract.ts's output at the scoring checkout (one line per candidate of a scored node, with its slot
+kind kappa). The scores file must hold exactly those candidates: a missing or an extra one stops the run (exit 2), so
+a truncated or foreign file cannot produce a plausible prediction file.
+
+  python ml/formula/apply.py --constants ml/formula/constants.json --scores <e6.jsonl> --candidates <cands.jsonl>
+      --out <formula.jsonl> --control-out <e6.jsonl> --encoding-core <commit>
 """
 
 from __future__ import annotations
@@ -16,6 +20,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import sys
 from collections import defaultdict
 
 
@@ -29,28 +34,59 @@ def rule_logit(c: dict, kappa: str, logit: float, g: float) -> float:
     return c["beta"][kappa] * prior + c["alpha"] * g + c["b"] - math.log1p(c["eta"] * c["r"][kappa])
 
 
-def main() -> None:
+def sigmoid(z: float) -> float:
+    return 1.0 / (1.0 + math.exp(-z))
+
+
+def write_pred(path: str, pred: dict[str, list[dict]], meta: dict) -> None:
+    with open(path, "w", encoding="utf-8") as fh:
+        for k in sorted(pred):
+            fh.write(json.dumps({"id": k, "spans": pred[k]}) + "\n")
+    with open(path.removesuffix(".jsonl") + ".meta.json", "w", encoding="utf-8") as fh:
+        json.dump(meta, fh, sort_keys=True)
+        fh.write("\n")
+
+
+def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--constants", required=True)
     ap.add_argument("--scores", required=True)
-    ap.add_argument("--kappa", required=True)
+    ap.add_argument("--candidates", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--control-out", required=True)
+    ap.add_argument("--encoding-core", required=True)
     a = ap.parse_args()
     c = json.load(open(a.constants, encoding="utf-8"))
-    kappa = {r["id"]: r["kappa"] for r in read_jsonl(a.kappa)}
-    pred: dict[str, list[dict]] = defaultdict(list)
-    n = 0
+    kappa = {(r["id"], r["start"], r["end"]): r["kappa"] for r in read_jsonl(a.candidates)}
+    scores = {}
     for r in read_jsonl(a.scores):
-        if r["id"] not in kappa:
-            raise SystemExit(f"candidate in a node that is not scored: {r['id']}")
-        z = rule_logit(c, kappa[r["id"]], float(r["logit"]), float(r["g"]))
-        pred[r["id"]].append({"start": r["start"], "end": r["end"], "score": 1.0 / (1.0 + math.exp(-z))})
-        n += 1
-    with open(a.out, "w", encoding="utf-8") as fh:
-        for k in sorted(pred):
-            fh.write(json.dumps({"id": k, "spans": pred[k]}) + "\n")
-    print(f"apply: {n} candidates in {len(pred)} nodes -> {a.out}")
+        key = (r["id"], r["start"], r["end"])
+        if key in scores:
+            print(f"apply: candidate twice in the scores file: {key}", file=sys.stderr)
+            return 2
+        scores[key] = (float(r["logit"]), float(r["g"]))
+    missing = sorted(set(kappa) - set(scores))
+    extra = sorted(set(scores) - set(kappa))
+    if missing or extra:
+        print(
+            f"apply: the scores file does not hold exactly the registered candidates: {len(missing)} missing "
+            f"(first {missing[:1]}), {len(extra)} extra (first {extra[:1]})",
+            file=sys.stderr,
+        )
+        return 2
+    rule: dict[str, list[dict]] = defaultdict(list)
+    control: dict[str, list[dict]] = defaultdict(list)
+    for key in sorted(scores):
+        logit, g = scores[key]
+        span = {"start": key[1], "end": key[2]}
+        rule[key[0]].append({**span, "score": sigmoid(rule_logit(c, kappa[key], logit, g))})
+        control[key[0]].append({**span, "score": sigmoid(logit)})
+    meta = {"encoding_core": a.encoding_core, "candidates": len(scores)}
+    write_pred(a.out, rule, {**meta, "system": "the House Rules rule (ml/formula)"})
+    write_pred(a.control_out, control, {**meta, "system": "E6 as trained: sigmoid(logit)"})
+    print(f"apply: {len(scores)} candidates in {len(rule)} nodes -> {a.out}, {a.control_out}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
