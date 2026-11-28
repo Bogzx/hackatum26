@@ -68,7 +68,6 @@ export class DetailsModel {
       return;
     }
     this.kind = kind;
-    this.draft = '';
     this.notice = 'none';
   }
 

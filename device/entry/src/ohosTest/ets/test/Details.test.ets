@@ -1,8 +1,9 @@
 import { describe, it, expect } from '@ohos/hypium';
+import { OwnerSecretsResult } from 'blindfold_core';
 import { DetailsModel, HIDDEN_VALUE } from '../../../main/ets/ui/details/DetailsModel';
 import { FakeOwnerSecrets } from '../../../main/ets/vault/FakeOwnerSecrets';
 import {
-  OwnerSecretStore, secretFailed, SecretKind, SecretListResult, SecretRemoveResult, SecretSaveResult
+  loadResultOf, OwnerSecretStore, secretFailed, SecretKind, SecretListResult, SecretRemoveResult, SecretSaveResult
 } from '../../../main/ets/vault/OwnerSecrets';
 
 // Synthetic values.
@@ -11,6 +12,10 @@ const IBAN: string = 'DE02 1203 0000 0000 2020 51';
 
 // A locked phone: the store refuses everything.
 class LockedSecrets implements OwnerSecretStore {
+  load(): Promise<OwnerSecretsResult> {
+    return Promise.resolve(loadResultOf(secretFailed('locked', 'locked')));
+  }
+
   save(kind: SecretKind, value: string): Promise<SecretSaveResult> {
     return Promise.resolve(secretFailed('locked', 'locked'));
   }
@@ -80,6 +85,15 @@ export default function detailsTest() {
       model.connect(new LockedSecrets());
       await model.show();
       expect(model.list).assertEqual('failed');
+    });
+
+    // A mis-tap on a kind must not make the owner type a long value again.
+    it('keeps_the_typed_value_when_the_kind_is_switched', 0, () => {
+      const model = new DetailsModel();
+      model.edit(IBAN);
+      model.select('iban');
+      expect(model.kind).assertEqual('iban');
+      expect(model.draft).assertEqual(IBAN);
     });
 
     // One stray tap must not take a value out of the vault.
