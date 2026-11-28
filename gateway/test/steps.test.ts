@@ -58,6 +58,14 @@ describe('nodeLabel', () => {
     expect(nodeLabel(form, node(form, 17))).toBe('Review');
   });
 
+  it('does not name the save icon of the Contacts "New contact" sheet by the sheet title beside it', () => {
+    // Golden path 7 on the emulator, the step that saves the contact: the title bar row holds the back icon, the
+    // title "New contact" and the save icon. Only an app tile's label sits under its icon.
+    const sheet = sample('contacts-new-sheet.json');
+    expect(nodeLabel(sheet, node(sheet, 18))).not.toBe('New contact');
+    expect(nodeLabel(sheet, node(sheet, 22))).not.toBe('New contact');
+  });
+
   it('does not borrow a label from a parent that holds many texts', () => {
     const launcher = sample('launcher-screen.json');
     expect(nodeLabel(launcher, node(launcher, 4))).toBe('Column');
