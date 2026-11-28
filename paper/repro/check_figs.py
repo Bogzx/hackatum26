@@ -25,6 +25,7 @@ FORBIDDEN = ('eval/testset', 'eval/pairs', '.agents', 'private',
              'ml/baselines/preds/frozen', 'ml/baselines/preds/frozen-cpu1t', 'ml/baselines/preds/pairs')
 # Only plotted numeric columns, not score thresholds, ordering keys or provenance.
 COLUMNS = {
+    'attack': ('threshold', 'recovered', 'total_values', 'harmless_hidden', 'harmless_total'),
     'frontier1': ('size_mb', 'accuracy', 'low', 'high'),
     'overmask': ('harmless_hidden', 'leaked', 'harmless_total', 'values_total'),
     'whereword': ('auc', 'low', 'high', 'harmless_words', 'value_words'),
@@ -34,7 +35,7 @@ COLUMNS = {
     'prior': ('a', 'b', 'c'),
     'system': (), 'pairs': (), 'sink': (),  # Schematic text or categorical verdicts, no numeric marks.
 }
-METADATA = {'commit', 'source', 'sha256', 'dataset_sha256', 'order', 'threshold', 'matched'}
+METADATA = {'commit', 'source', 'sha256', 'dataset_sha256', 'order', 'matched'}
 # Intermediate samples need successful regeneration, not hundreds of literal ledger entries.
 # Floor/matched points and prior annotations/totals remain literal claims.
 CURVE_COLUMNS = {'overmask': ('harmless_hidden', 'leaked'), 'prior': ('a', 'b', 'c')}
@@ -299,17 +300,28 @@ class Runner:
         git = shutil.which('git')
         if not git:
             raise Skip('git is required for committed sources')
-        self.gitdir = subprocess.check_output([git, 'rev-parse', '--absolute-git-dir'], cwd=self.root, text=True).strip()
-        self.gitcommon = Path(subprocess.check_output([git, 'rev-parse', '--git-common-dir'],
-                                                     cwd=self.root, text=True).strip())
+
+        def local_git(*args):
+            # A partial clone must not lazily fetch objects during source export.
+            command = [self.bwrap, '--unshare-net', '--ro-bind', '/', '/', '--dev', '/dev', git, *args]
+            try:
+                return subprocess.check_output(command, cwd=self.root, stderr=subprocess.PIPE,
+                                               timeout=max(.1, min(15, self.deadline - time.monotonic())))
+            except subprocess.CalledProcessError as exc:
+                raise Skip('needs local committed Git objects: ' + exc.stderr.decode(errors='replace')[-500:]) from None
+            except subprocess.TimeoutExpired:
+                raise Skip('local source export exceeded remaining/15s budget') from None
+
+        self.gitdir = local_git('rev-parse', '--absolute-git-dir').decode().strip()
+        self.gitcommon = Path(local_git('rev-parse', '--git-common-dir').decode().strip())
         if not self.gitcommon.is_absolute():
             self.gitcommon = (self.root / self.gitcommon).resolve()
-        files = subprocess.check_output([git, 'ls-tree', '-rz', '--name-only', 'HEAD'], cwd=self.root).decode().split('\0')
+        files = local_git('ls-tree', '-rz', '--name-only', 'HEAD').decode().split('\0')
         files = [p for p in files if p and not forbidden(p)]
         if not files:
             raise Skip('no allowed committed source files')
         self.base.mkdir()
-        archive = subprocess.check_output([git, 'archive', 'HEAD', *files], cwd=self.root)
+        archive = local_git('archive', 'HEAD', *files)
         with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
             for member in tar:
                 destination = self.base / member.name

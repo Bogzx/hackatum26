@@ -31,7 +31,7 @@ for panel in (ax, unknown):
     panel.axhline(identity, color=style.C['string'], linestyle='--', linewidth=1.2)
 
 labels = {
-    'newmean-nano-screen': ('newmean nano', (10, 8)),
+    'newmean-nano-screen': ('newmean nano', (18, -12)),
     'newmean-large-screen': ('newmean large', (8, -17)),
     'privacyguard-screen': ('PrivacyGuard', (-8, 12)),
     'presidio-screen': ('Presidio', (-7, 13)),
