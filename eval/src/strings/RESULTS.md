@@ -133,7 +133,8 @@ From the repository root, with Node 24, the eval dependencies, and the cached wo
 
 ```sh
 uvx --offline --from wordfreq==3.1.1 python -m unittest discover -s eval/src/strings -p 'test_*.py'
-eval/node_modules/.bin/tsx --test eval/src/strings/measure.test.ts
+cd eval && npm run ci
+cd ..
 eval/node_modules/.bin/tsx eval/src/strings/measure.ts eval/src/strings/inventory.json eval/src/strings/results.json
 ```
 
@@ -146,19 +147,16 @@ uvx --offline --from wordfreq==3.1.1 python eval/src/strings/extract.py --haps e
 The provenance manifest can be omitted for new exploratory input, but a report intended for comparison
 should retain source information. The extraction tool does **not** contact a device itself.
 
-Checks run: **3 Python integration tests passed**, **8 Node/TypeScript measurement tests passed**;
-TypeScript checking of the two new TS files and their imports passed with strict mode. Tests assert
-transform relations and source-fixture labels, not today's floor counts. They live within the authorized
-`eval/src/strings/` scope and are run explicitly: the existing eval Vitest configuration includes only
-`test/**/*.test.ts`. No full-suite invocation or frozen-dataset read was performed by this worker.
+The eight measurement tests live in `eval/test/strings.test.ts`, use Vitest, and run in eval CI. They assert
+transform relations and source-fixture labels, not today's floor counts. **The Python extractor tests
+(`test_extract.py`) run by hand, not in CI**: run
+`uvx --offline --from wordfreq==3.1.1 python -m unittest discover -s eval/src/strings -p 'test_*.py'`
+from the repository root (3 passed). The measurement itself reads only realdev. The full eval CI suite was
+run for the review fix at orch2's explicit request; its result is recorded below.
 
-The local commands used the already installed dependency binaries in
-`/home/bogdan/Repo/hackatum26/eval/node_modules/.bin/`, with Node from
-`/home/bogdan/.local/share/fnm/node-versions/v24.20.0/installation/bin` added to PATH. The typecheck was:
-
-```sh
-tsc --ignoreConfig --noEmit --target ES2023 --module ESNext --moduleResolution Bundler --types node --typeRoots /home/bogdan/Repo/hackatum26/eval/node_modules/@types --strict --skipLibCheck eval/src/strings/measure.ts eval/src/strings/measure.test.ts
-```
+Review-fix validation (2026-11-28): `cd eval && npm run ci` passed typechecking and **64 tests in 9 files**,
+including all 8 strings tests. Node 24 was added to PATH; this worktree's ignored `eval/node_modules`
+links to the main clone's installed eval dependencies.
 
 Data fingerprints:
 
