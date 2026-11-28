@@ -84,7 +84,9 @@ const GOLDENS = {
 // element): the owner allows the bank on paths 1 and 6. Path 3's injection prompts (search box, chat) stay blocked.
 // A path with `approvals: 0` (path 5: the shop's name, phone and address fields all have a field kind) fails if any
 // dialog appears.
-const APPROVAL_PROBE_MS = 3000;
+// House Rules' banner folds into the shade about 5 s after it drops down, and a dump plus a tap take about 1.5 s, so
+// the probe starts after 1 s; it only reads the screen.
+const APPROVAL_PROBE_MS = 1000;
 // How long the screen stays on after the driver unlocks it (scripts/install-demo.sh keeps the same value).
 const SCREEN_ON_MS = 86_400_000;
 // The agent reads the text in a photo from a screen capture. In the demo the owner grants it with the My details
@@ -446,10 +448,58 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * tapped ('allow' | 'block'), or '' when no dialog was answered.
  */
 function answerApproval() {
-  const nodes = frontNodesOf(AGENT);
-  if (!nodes.some((n) => n.id === 'approval_dialog')) return '';
+  const run = oniro(['dump', 'layout']);
+  if (!run.ok) return '';
+  const nodes = frontNodes(run.out, AGENT);
+  if (!nodes.some((n) => n.id === 'approval_dialog')) return answerBanner(run.out);
   const firstApp = nodes.some((n) => n.id === 'approval_reason_first_app');
   return tap(firstApp ? 'approval_allow' : 'approval_block') ? (firstApp ? 'allow' : 'block') : '';
+}
+
+// House Rules' banner (device ui/house/ApprovalBanner.ets): when the system shows its banners, the phone asks over
+// the app in front instead of bringing its dialog forward. Its title, question and buttons are SceneBoard nodes.
+const BANNER = { title: 'House Rules', allow: 'Allow once', block: 'Block', firstApp: 'Type your ' };
+
+/** Nodes of every SceneBoard window (the banner and the shade live there), with their centres. */
+export function sceneBoardNodes(text) {
+  let tree;
+  try {
+    tree = JSON.parse(text.slice(text.indexOf('{'))).tree;
+  } catch {
+    return [];
+  }
+  const windows = tree?.bundle !== undefined ? [tree] : (tree?.children ?? []);
+  const nodes = [];
+  const walk = (n) => {
+    nodes.push({ text: n.text ?? '', c: n.c ?? [] });
+    for (const child of n.children ?? []) walk(child);
+  };
+  for (const w of windows.filter((w) => w.bundle === 'com.ohos.sceneboard')) walk(w);
+  return nodes;
+}
+
+/** The banner's question and buttons in a layout dump, or undefined when no House Rules banner shows its buttons. */
+export function bannerIn(text) {
+  const nodes = sceneBoardNodes(text);
+  const at = nodes.findIndex((n) => n.text === BANNER.title);
+  if (at === -1) return undefined;
+  const after = nodes.slice(at);
+  const allow = after.find((n) => n.text === BANNER.allow);
+  const block = after.find((n) => n.text === BANNER.block);
+  if (allow === undefined || block === undefined) return undefined;
+  return { firstApp: after.some((n) => n.text.startsWith(BANNER.firstApp)), allow, block };
+}
+
+/**
+ * Answers House Rules' banner as the owner would (Allow for an IBAN's or card number's first app, Block otherwise)
+ * while it is down over the app (`layout`: an `oniro-app dump layout`). Returns 'allow' | 'block', or '' when no banner shows its buttons.
+ */
+function answerBanner(layout) {
+  const banner = bannerIn(layout);
+  if (banner === undefined) return '';
+  const button = banner.firstApp ? banner.allow : banner.block;
+  const ok = oniro(['input', '--type', 'click', '--fx', String(button.c[0]), '--fy', String(button.c[1])]).ok;
+  return ok ? (banner.firstApp ? 'allow' : 'block') : '';
 }
 
 /** The runner's log as written so far ('' before it exists). */

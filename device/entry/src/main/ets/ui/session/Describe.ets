@@ -145,6 +145,11 @@ export function firstAppTitle(valueType: string, appName: string): string {
   return `${Strings.title}: type your ${valueName(valueType)} into ${appName}?`;
 }
 
+// The same question in House Rules' banner, under the House Rules title.
+export function firstAppQuestion(valueType: string, appName: string): string {
+  return `Type your ${valueName(valueType)} into ${appName}?`;
+}
+
 // A refusal's reason as a sentence.
 export function sentence(words: string): string {
   return words.length === 0 ? '' : words.charAt(0).toUpperCase() + words.slice(1);

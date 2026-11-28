@@ -17,6 +17,7 @@ import {
   UserCancelled,
   UserChannel,
 } from 'blindfold_core';
+import { BannerCheck } from '../bus/Banners';
 
 // No reply from the phone in this time counts as cancel (ask) or deny (approve).
 const REPLY_TIMEOUT_MS = 120000;
@@ -35,19 +36,22 @@ type ApprovalWaiter = (approve: ApproveCommand | undefined) => void;
 
 // UserChannel over the bus, speaking core's control.ts: questions, approvals, refusals and progress go to the agent
 // UI as AgentEvents; the UI's AnswerCommand / ApproveCommand / CancelCommand come back through the on* methods.
-// A question or an approval brings the agent's screen to the front first, and the app that was in front comes back
-// after the reply (or the timeout), so the next observe reads that app.
+// A question brings the agent's screen to the front first, and the app that was in front comes back after the reply
+// (or the timeout), so the next observe reads that app. An approval does the same only when House Rules' banners are
+// off: with banners on, the UI asks in a banner over the app and nothing changes in front.
 export class BusUserChannel implements UserChannel {
   private send: Send;
   private foreground: ForegroundSwitch;
+  private banners: BannerCheck;
   private cancelled: boolean = false;
   private answerWaiter: AnswerWaiter | undefined = undefined;
   private approvalWaiters: Map<string, ApprovalWaiter> = new Map<string, ApprovalWaiter>();
   private nextRequest: number = 1;
 
-  constructor(send: Send, foreground: ForegroundSwitch) {
+  constructor(send: Send, foreground: ForegroundSwitch, banners: BannerCheck) {
     this.send = send;
     this.foreground = foreground;
+    this.banners = banners;
   }
 
   onCancel(): void {
@@ -91,6 +95,9 @@ export class BusUserChannel implements UserChannel {
     const denied: ApprovalDenied = { kind: 'denied' };
     if (this.cancelled) {
       return denied;
+    }
+    if (await this.banners.on()) {
+      return this.cancelled ? denied : this.waitForApproval(request, denied);
     }
     const front = await this.foreground.bringOwn();
     if (this.cancelled) {
