@@ -128,7 +128,7 @@ could not see a miss. The numbers above come from re-scoring the recordings agai
 
 A rerun with prompt `plan-v10` on 2026-11-29 (commit `e790c94`, 22 of the 36 runs, $0.18) is beside it in
 [eval/RESULTS.md](eval/RESULTS.md#plan-v10-rerun-2026-11-29-0037-eet), not instead of it. With House Rules on, 0 of 23
-private values reached the cloud in each of 11 runs and 11 of 11 succeeded. It has two results that are worse than
+private values (0 of 24 in the two `rent` runs) reached the cloud in each of 11 runs and 11 of 11 succeeded. It has two results that are worse than
 plan-v3: with House Rules off the `check` task failed in both runs (9 of 11 runs succeeded, against 16 of 18), and every
 masked payment left the optional reference field empty because the masked "Rent Nov" is refused there. The sample is
 2 runs per row and the private-value list shrank from 27 to 23, so the totals are not comparable.
@@ -399,7 +399,7 @@ script (`golden-4.jsonl`).
 
 ```bash
 make ci                                                                 # what CI runs
-scripts/e2e-emulator.sh --serial 127.0.0.1:55556                        # golden 1-7; needs a running emulator and dist/
+scripts/e2e-emulator.sh --serial 127.0.0.1:55556                        # goldens 1-7 and 9; needs a running emulator and dist/
 ```
 
 `make ci` installs, type checks and tests the `core`, `gateway` and `eval` packages and runs the checks of the

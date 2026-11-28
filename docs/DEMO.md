@@ -57,6 +57,57 @@ emulator gets this from install-demo.
 Emulator fallback: `scripts/demo.sh`, then type the same task in the phone app. With no key, run
 `scripts/e2e-emulator.sh --golden 7 --serial 127.0.0.1:55556` and say that a script chooses the actions.
 
+## The ID scan on the emulator (golden 9)
+
+The stage version: the judge's own made-up ID card goes in through "Add from photo", and the agent fills the hotel
+check-in form from it while the panel shows only tags. Rehearsed end to end on 2026-11-29 on an emulator instance at
+3072M with a judge's data (`.agents/reports/device-a11y-stage.md`): Ctrl+F on the panel found 0 hits for all 13 typed
+and generated values. The whole flow takes about 1.5 to 2 minutes. The emulator has no photo of a real card: the card is
+generated, not taken with a camera.
+
+Before the demo:
+
+1. Restart the stage emulator shortly before the demo and run it at 3072M (`oniro-app emulator start --instance N
+   --memory 3072M --wait-ready 240`, then `scripts/install-demo.sh`). A 2048M emulator that has been up for hours runs
+   out of guest memory, and the system UI (sceneboard) is killed during the photo import
+   (`.agents/reports/device-a11y-idbreak.md`). The file picker opened in about 2 s in 18 of 18 cold tries at 2048M and
+   3072M. Keep at least 3.2 GB of RAM free on the laptop for a 3072M emulator, besides the browser and the panel.
+2. Run `scripts/demo.sh --reset` before handing the phone over: the Agent Assistant task box keeps the last task.
+3. Clear old cards from the emulator's Download folder, so the picker shows only the new card (make-id clears its old
+   cards; it lands with #523).
+
+On stage:
+
+1. The judge runs make-id with their own made-up data. It draws the card and pushes `my-id.png` to Download in about 0.2 s
+   (lands with #523):
+
+   ```bash
+   node fixtures/checkin/tools/make-id.mjs --surname "Grünberg-Okafor" --given "Jana Sophie" --birth 21.06.1991 \
+     --address "Lindenallee 7b, 80469 Musterstadt" --serial 127.0.0.1:55556
+   ```
+
+   With no flags it asks four questions in the terminal; type through them once by hand on the stage laptop before the demo.
+2. The presenter, not the judge, does the picker: House Rules app, My details, Add from photo, "My phone", Download. Tap
+   the round selector on the file's row, then Done (it stays grey and reads "0 selected" until then). The newest file is
+   on top. The phone reads the card on the device (6 to 8 s), and the judge checks the list of fields before tapping Save
+   (7 of 7 were exact in the rehearsal).
+3. Open Agent Assistant, type "check me in at the hotel" and press Start. Watch the phone about 13 s after Start: House
+   Rules asks once, in a banner, before the saved details go into Demo Check-in. If the banner folds into the shade,
+   answer from the shade (#482). The task finishes in about 40 s with the review screen showing the judge's real values;
+   nothing is confirmed on the phone.
+4. The judge presses Ctrl+F on the panel for their surname, given names, date of birth and address. Expected: no matches.
+   The panel header says that the saved details went to the cloud only as tags.
+
+If a judge asks what "Hotel TEXT 2 (demo)" is: free text the layer could not tell apart from a name, so it masked it.
+That is over-masking of the demo hotel's own data and a known limit.
+
+What does not work, and so is not shown:
+
+- A photo of a printed card lying on a table at an angle (12 degrees in our test) fails: the fields come out wrong
+  (letters misread as other words), so import the generated card file straight. Bad photos can give wrong fields,
+  which is why the judge checks the list before Save.
+- Add from photo reads only upright photos: see [KNOWN.md](KNOWN.md).
+
 ## Screen, labels and the bank run
 
 ### Screen layout

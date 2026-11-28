@@ -128,6 +128,18 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
   and Find (Ctrl+F) still finds every placeholder.
 - The twin draws the screen data the cloud gets, which has no colours, images or status bar, so it shows layout and text
   only and does not look like the real screen.
+- Add from photo reads only upright photos. A card turned 180 degrees gives garbage fields, and one turned 90 or 270 degrees
+  finds none (`.agents/reports/vision-v2.md`, orientation table). A photo of a printed card at about 12 degrees on a table
+  also gives wrong fields (`.agents/reports/device-a11y-idbreak.md`, d4). The stage imports the generated card straight,
+  and the list should be checked before Save.
+- On the emulator, a long-running 2048M instance can run out of guest memory and have its system UI (sceneboard) killed
+  during the photo import. At 3072M it did not (see [DEMO.md](DEMO.md#the-id-scan-on-the-emulator-golden-9)).
+- A placeholder cannot be entered with on-screen keys, so "dial X" in the dial pad and sums typed as keys in the Calculator fail.
+- Notepad's note body has no field kind, so private values are refused there and "write X into a note" fails. Whether that
+  should change is a product decision that is still open.
+- Prompt `plan-v11` (#524) tells the model never to tap call, send, pay, buy or delete unless the task asked for it. This
+  fixed a run where the model started a call on "dial ... but don't call yet" (the emulator has no SIM). It is a prompt rule,
+  not a code guard: the model can still be wrong.
 - Saved details, such as a name read from an ID photo (on the emulator the photo is a generated specimen card put in
   Downloads, not taken with a camera), get one question per app. The first question in an app names
   every saved detail not yet decided for that app, whatever document or import it came from (saved details carry no
