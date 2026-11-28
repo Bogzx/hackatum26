@@ -9,6 +9,7 @@ import {
 import { ApprovalMessage } from '../control/Protocol';
 import { AgentSession } from '../session/AgentSession';
 import { approvalTitle, firstAppQuestion } from '../session/Describe';
+import { houseIcon } from './HouseIcon';
 import { Strings } from '../strings';
 
 const DOMAIN = 0xB1F0;
@@ -66,13 +67,18 @@ export class ApprovalBanner {
     try {
       const block = await this.button(EVENT_APPROVAL_BLOCK, msg.requestId, 12);
       const allow = await this.button(EVENT_APPROVAL_ALLOW, msg.requestId, 11);
+      const icon = await houseIcon.get();
+      // Long text: the question names the owner's details, and the shade cuts a basic text at one line.
       await notificationManager.publish({
         id: BANNER_ID,
         notificationSlotType: APPROVAL_SLOT,
         tapDismissed: false,
+        smallIcon: icon,
+        largeIcon: icon,
         content: {
-          notificationContentType: notificationManager.ContentType.NOTIFICATION_CONTENT_BASIC_TEXT,
-          normal: { title: Strings.houseTitle, text: text }
+          notificationContentType: notificationManager.ContentType.NOTIFICATION_CONTENT_LONG_TEXT,
+          longText: { title: Strings.houseTitle, text: text, longText: text, briefText: Strings.houseTitle,
+            expandedTitle: Strings.houseTitle }
         },
         actionButtons: [{ title: Strings.block, wantAgent: block }, { title: Strings.allowOnce, wantAgent: allow }]
       });

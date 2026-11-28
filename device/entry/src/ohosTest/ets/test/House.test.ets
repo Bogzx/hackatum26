@@ -2,7 +2,7 @@ import { describe, expect, it } from '@ohos/hypium';
 import { StartCommand } from 'blindfold_core';
 import { HiddenValue, RefusalNotice } from '../../../main/ets/ui/control/Protocol';
 import {
-  PhoneFinishedMessage, PhoneProgressMessage, ProgressMessage, RefusalMessage
+  ApprovalMessage, PhoneFinishedMessage, PhoneProgressMessage, ProgressMessage, RefusalMessage
 } from '../../../main/ets/ui/control/Protocol';
 import { FakeGatewayProbe } from '../../../main/ets/ui/control/FakeAgentControl';
 import { AgentControl, AgentListener, GatewayListener, Unsubscribe } from '../../../main/ets/ui/control/AgentControl';
@@ -10,7 +10,7 @@ import { AgentCommand } from '../../../main/ets/ui/control/Protocol';
 import { HouseModel } from '../../../main/ets/ui/house/HouseModel';
 import { RefusalView, statusView, StatusView } from '../../../main/ets/ui/house/HouseStatus';
 import { PostOutcome, StatusNotifier } from '../../../main/ets/ui/house/StatusNotifier';
-import { orderedHidden, refusalReason } from '../../../main/ets/ui/session/Describe';
+import { approvalTitle, firstAppQuestion, orderedHidden, refusalReason } from '../../../main/ets/ui/session/Describe';
 import { AgentSession } from '../../../main/ets/ui/session/AgentSession';
 import { FakeOwnerSecrets } from '../../../main/ets/vault/FakeOwnerSecrets';
 
@@ -214,6 +214,67 @@ export default function houseTest() {
       expect(refusalReason(misread).indexOf('checksum') >= 0).assertTrue();
     });
 
+    // A task waiting on the owner is not "no task yet": the shade said so while the first-app question was open.
+    it('the_status_says_it_waits_for_the_owner_while_a_question_is_open', 0, () => {
+      const waiting = statusView({ on: true, next: true, hidden: -1, saved: 3, waiting: true }).body;
+      const idle = statusView({ on: true, next: true, hidden: -1, saved: 3, waiting: false }).body;
+      expect(waiting.indexOf('No task yet')).assertEqual(-1);
+      expect(waiting.length > 0 && waiting !== idle).assertTrue();
+      expect(waiting.length <= 34).assertTrue();
+    });
+
+    it('an_open_approval_makes_the_posted_status_wait_for_the_owner_and_answering_it_lifts_that', 0, async () => {
+      const rig = new Rig();
+      rig.session.task = 'pay';
+      rig.session.gateway = 'reachable';
+      rig.session.start();
+      const approval: ApprovalMessage = {
+        kind: 'approval', requestId: '1',
+        request: {
+          reason: 'first_app', handle: '<IBAN_1>', values: [{ type: 'IBAN', count: 1 }], labels: [], value: 'x',
+          fieldKind: 'account', app: 'bank', fieldLabel: ''
+        }
+      };
+      rig.session.handle(approval);
+      await rig.house.post();
+      const waiting = rig.notifier.last().body;
+      expect(waiting.indexOf('No task yet')).assertEqual(-1);
+      rig.session.decide(true);
+      await rig.house.post();
+      expect(rig.notifier.last().body !== waiting).assertTrue();
+    });
+
+    // The shade keeps saying "Waiting for you" if the watcher is not told that cancelling dropped the approval.
+    it('cancelling_a_task_with_an_open_approval_tells_the_watcher_nothing_waits_any_more', 0, () => {
+      const session = new AgentSession();
+      session.connect(new Sink(), new FakeGatewayProbe(true));
+      session.task = 'pay';
+      session.gateway = 'reachable';
+      session.start();
+      const approval: ApprovalMessage = {
+        kind: 'approval', requestId: '1',
+        request: {
+          reason: 'first_app', handle: '<IBAN_1>', values: [{ type: 'IBAN', count: 1 }], labels: [], value: 'x',
+          fieldKind: 'account', app: 'bank', fieldLabel: ''
+        }
+      };
+      let waiting = false;
+      session.watch(() => {
+        waiting = session.approval !== undefined || session.question !== undefined;
+      });
+      session.handle(approval);
+      expect(waiting).assertTrue();
+      session.cancel();
+      expect(waiting).assertFalse();
+    });
+
+    it('the_first_app_question_calls_owner_details_saved_details_not_private_texts', 0, () => {
+      const q = firstAppQuestion([{ type: 'DETAIL', count: 7 }], 'Demo Check-in', ['Passport number']);
+      expect(q.indexOf('private text')).assertEqual(-1);
+      expect(q.indexOf('7 saved details') >= 0).assertTrue();
+      expect(approvalTitle([{ type: 'DETAIL', count: 1 }], 'free-text').indexOf('private text')).assertEqual(-1);
+    });
+
     it('a_finished_task_puts_its_hidden_count_in_the_notification', 0, async () => {
       const rig = new Rig();
       await rig.house.refresh();
@@ -226,7 +287,7 @@ export default function houseTest() {
 
     // A longer body wraps in the shade of a 360 px phone, and the system breaks it in the middle of a word.
     it('the_notification_body_stays_on_one_line_with_large_counts', 0, () => {
-      const body = statusView({ on: true, next: true, hidden: 999, saved: 999 }).body;
+      const body = statusView({ on: true, next: true, hidden: 999, saved: 999, waiting: false }).body;
       expect(body.length <= 34).assertTrue();
     });
 

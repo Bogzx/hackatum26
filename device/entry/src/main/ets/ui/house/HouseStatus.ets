@@ -4,6 +4,7 @@ export interface HouseFacts {
   next: boolean; // the switch: differs from `on` while a task runs, and then applies from the next task
   hidden: number; // values hidden in the last finished task; -1 when none has finished since the app started
   saved: number; // values the owner saved; -1 when they could not be read
+  waiting: boolean; // a question or an approval waits for the owner
 }
 
 export interface StatusView {
@@ -21,6 +22,7 @@ export function valueCount(n: number): string {
 export function statusView(facts: HouseFacts): StatusView {
   const parts: string[] = [
     facts.on !== facts.next ? `Next task: ${facts.next ? 'on' : 'off'}`
+      : facts.waiting ? 'Waiting for you'
       : facts.hidden < 0 ? 'No task yet' : `${facts.hidden} hidden this task`
   ];
   if (facts.saved >= 0) {

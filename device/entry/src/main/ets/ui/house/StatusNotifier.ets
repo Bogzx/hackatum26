@@ -3,6 +3,7 @@ import { notificationManager } from '@kit.NotificationKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { AGENT_BUNDLE } from '../../bus/Bus';
+import { houseIcon } from './HouseIcon';
 import { RefusalView, StatusView } from './HouseStatus';
 
 const DOMAIN = 0xB1F0;
@@ -46,8 +47,11 @@ export class ShadeNotifier implements StatusNotifier {
         requestCode: view.next ? 2 : 3,
         actionFlags: [wantAgent.WantAgentFlags.UPDATE_PRESENT_FLAG]
       });
+      const icon = await houseIcon.get();
       await notificationManager.publish({
         id: NOTIFICATION_ID,
+        smallIcon: icon,
+        largeIcon: icon,
         notificationSlotType: notificationManager.SlotType.OTHER_TYPES,
         tapDismissed: false,
         wantAgent: open,
@@ -69,8 +73,11 @@ export class ShadeNotifier implements StatusNotifier {
       if (!(await notificationManager.isNotificationEnabled())) {
         return 'disabled';
       }
+      const icon = await houseIcon.get();
       await notificationManager.publish({
         id: REFUSAL_FIRST_ID + slot,
+        smallIcon: icon,
+        largeIcon: icon,
         notificationSlotType: notificationManager.SlotType.OTHER_TYPES,
         content: {
           notificationContentType: notificationManager.ContentType.NOTIFICATION_CONTENT_BASIC_TEXT,

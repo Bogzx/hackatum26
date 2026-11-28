@@ -70,7 +70,8 @@ export class HouseModel {
       this.announced += 1;
     }
     const view: StatusView = statusView({
-      on: session.activeBlindfold(), next: session.blindfold, hidden: session.hiddenCount(), saved: this.saved
+      on: session.activeBlindfold(), next: session.blindfold, hidden: session.hiddenCount(), saved: this.saved,
+      waiting: session.approval !== undefined || session.question !== undefined
     });
     const key = `${view.title}\n${view.body}`;
     if (key === this.shown) {

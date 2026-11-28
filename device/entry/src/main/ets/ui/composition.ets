@@ -10,6 +10,7 @@ import { BusAgentControl } from './control/BusAgentControl';
 import { HttpGatewayProbe } from './control/HttpGatewayProbe';
 import { detailsModel } from './details/DetailsModel';
 import { ApprovalBanner } from './house/ApprovalBanner';
+import { houseIcon } from './house/HouseIcon';
 import { houseModel } from './house/HouseModel';
 import { EVENT_SWITCH_OFF, EVENT_SWITCH_ON, ShadeNotifier } from './house/StatusNotifier';
 import { pictureText } from './pictures/PictureText';
@@ -35,6 +36,7 @@ function listen(event: string, on: boolean): void {
 // run in one process and share these models; the first one to start connects them.
 export function connectUi(context: common.UIAbilityContext): void {
   pictureText.connect(new SystemCaptureAccess(context));
+  houseIcon.connect(context);
   // Like screen capture, with the context of the screen that starts now: the picker is opened from it.
   photoImport.connect(new PickedPhotoSource(context), new StoreDetailSaver(new AssetOwnerSecrets(OWNER_SPACE)));
   if (connected) {
