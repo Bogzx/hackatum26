@@ -26,9 +26,11 @@ three runs per task and mode, with the planner prompt `plan-v3`:
 | Private values that reached the cloud | 0 of 426 | 395 of 426 |
 
 The sample is small, and the dark-mode runs were repeated after a fix to the simulated phone. The conditions and every
-failed run are in [eval/RESULTS.md](eval/RESULTS.md). The prompt is now `plan-v4`. A check with one run per task and
-mode succeeded in 5 of 6 runs with Blindfold on and 6 of 6 off, and no private value reached the cloud with it on. One
-run each is a regression check, not a measurement.
+failed run are in [eval/RESULTS.md](eval/RESULTS.md). The prompt is now `plan-v5`. With the
+version before it, `plan-v4`, a check with one run per task and mode succeeded in 5 of 6 runs with Blindfold on and 6
+of 6 off. With `plan-v5`, a smaller check with Blindfold on succeeded in 2 of 3 runs of the task "send Maria the rent"
+and 1 of 1 of the invoice task, for $0.0337. No private value reached the cloud with Blindfold on in either check.
+Checks this small catch regressions; they are not measurements.
 
 On the emulator, one rehearsal as a judge used the live model and a made-up name, amount and IBAN typed into the chat.
 The agent filled the bank form with them and stopped at the review screen, and neither the panel search nor the raw

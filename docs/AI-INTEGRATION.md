@@ -13,7 +13,7 @@ include), this document describes the build.
 
 The planner is DeepSeek `deepseek-flash`, called through DeepSeek's OpenAI-compatible chat completions API. We chose
 it because it is cheap and fast, and the loop calls it at every step. Thinking is disabled, temperature is 0, a reply
-is capped at 512 tokens, and the prompt version is `plan-v4`. Only the gateway calls the model; the API key is in the
+is capped at 512 tokens, and the prompt version is `plan-v5`. Only the gateway calls the model; the API key is in the
 gateway's environment and never on the phone.
 
 The model sits behind the gateway's `LlmClient` interface, so another model can replace it without changing the
@@ -151,6 +151,10 @@ runs succeeded, 5 of 6 with Blindfold on and 6 of 6 off, for $0.0773. No private
 Blindfold on. The failed run, `rent` with Blindfold on, typed only the first part of a name. One run per task is a
 regression check, not a measurement. Three more `rent` runs with Blindfold on all ended at their $0.01 run cap before
 the review screen, so they give no success rate; one of the three had typed only the first name.
+
+`plan-v5` tells the model that the name in the task can be only the first part of the name on the screen. In its check
+(07:21 EET), `rent` with Blindfold on succeeded 2 of 3 times, both with the full name typed; the third run never opened
+the bank. `gp1` with Blindfold on succeeded 1 of 1. No private value was sent in these 4 runs, which cost $0.0337.
 
 History:
 

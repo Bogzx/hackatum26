@@ -17,20 +17,20 @@ Replace this file, don't append to it. Keep it under 150 lines. History lives in
 
 ## State
 
-- On main (5016266, PRs #81 and #82): core, gateway and panel, phone app, extension and helper, demo chat and bank, build,
-  install, demo (`demo.sh --reset`) and e2e scripts, live eval, `docs/ARCHITECTURE.md`. Prompt `plan-v4`.
+- On main (7559ab7, up to PRs #83 and #84): core, gateway and panel, phone app, extension and helper, demo chat and bank, build,
+  install, demo (`demo.sh --reset`) and e2e scripts, live eval, `docs/ARCHITECTURE.md`. Prompt `plan-v5`.
 - Emulator e2e with scripted plans: golden paths 1, 2 and 4 passed (#46), path 3 passed with #65. A rerun on final
   main is in progress (device-b); its result goes into the README, DEMO.md and AI-INTEGRATION.md ("re-run on final
   main: pending").
 - Live eval ([results](../eval/RESULTS.md)): `plan-v3` payment tasks 14/15 on, 13/15 off; 0 of 426 private values
   sent with Blindfold on. `plan-v4` check: 5/6 on, 6/6 off.
+  `plan-v5` check, Blindfold on: `rent` 2/3, `gp1` 1/1, 0 values sent, $0.0337.
 - The README docs PR expects #73 first (no bring-forward at task end).
 
 ## Next
 
 1. Merge #73, then the final README PR.
-2. Open at 07:22: #77 screenshots, #83 prompt `plan-v5` (if merged, update the prompt version in AI-INTEGRATION.md
-   and the README), #84 settled screen reads.
+2. Open at 07:25: #77 screenshots.
 3. Rerun golden paths 1-4 on final main and fill in the result.
 4. Rehearse [DEMO.md](DEMO.md) (`demo.sh --reset` between runs) and record the video.
 5. [KNOWN.md](KNOWN.md) lists what stays open.
