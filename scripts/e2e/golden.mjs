@@ -196,12 +196,15 @@ async function waitForTask(args, before) {
   let records = [];
   let lastCount = -1;
   let lastChange = Date.now();
+  let printed = 0;
   for (;;) {
     records = (await getJson(`${args.gateway}/api/sessions/${encodeURIComponent(id)}`)).records;
     if (records.length !== lastCount) {
       lastCount = records.length;
       lastChange = Date.now();
     }
+    const responses = records.filter((r) => r.kind === 'response');
+    for (; printed < responses.length; printed++) console.log(`    ${stepLine(responses[printed])}`);
     const last = records.filter((r) => r.kind === 'response').at(-1)?.response;
     if (last?.kind === 'action' && (last.action?.type === 'done' || last.action?.type === 'fail')) {
       return { id, end: last.action.type, records };
@@ -211,6 +214,16 @@ async function waitForTask(args, before) {
     if (Date.now() - t0 > args.timeoutS * 1000) return { id, end: 'timeout', records };
     await pause(1000);
   }
+}
+
+/** One progress line per planner reply, e.g. "step 3: type target=12 <IBAN_1>". */
+function stepLine(record) {
+  const r = record.response ?? {};
+  if (r.kind !== 'action') return `step ${record.step}: error ${r.code ?? record.status}`;
+  const a = r.action ?? {};
+  const detail = ['target', 'app', 'direction', 'text', 'question', 'summary', 'reason']
+    .filter((k) => a[k] !== undefined).map((k) => (k === 'text' ? String(a[k]) : `${k}=${a[k]}`)).join(' ');
+  return `step ${record.step}: ${a.type}${detail ? ' ' + detail : ''}`.slice(0, 160);
 }
 
 /** The PlanRequests the gateway received, parsed from its `request` records. */
