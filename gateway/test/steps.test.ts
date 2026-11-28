@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { nodeLabel, shownText, splitNotes } from '../public/steps.js';
+import { layoutScreen, nodeLabel, screenBounds, shownText, splitNotes, switchState } from '../public/steps.js';
 
-// Screens cut from real emulator runs (Blindfold on): the home screen, the chat list and the bank's empty form.
+// Screens cut from real emulator runs (Blindfold on): the home screen, the chat list, the bank's empty form and
+// three Settings screens.
 function sample(name: string): Array<Record<string, unknown>> {
   return JSON.parse(readFileSync(resolve(import.meta.dirname, 'samples', name), 'utf8'));
 }
@@ -47,6 +48,91 @@ describe('shownText', () => {
     const form = sample('bank-form-empty.json');
     expect(shownText({ ...node(form, 11), text: '<IBAN_1>' })).toEqual({ kind: 'text', value: '<IBAN_1>' });
     expect(shownText(node(form, 10))).toEqual({ kind: 'text', value: 'IBAN' });
+  });
+});
+
+// What the wireframe draws as words, and what it lists beside the phone.
+function layout(name: string, target?: number) {
+  const nodes = sample(name);
+  const screen = screenBounds([nodes]);
+  if (!screen) throw new Error(`no bounds in ${name}`);
+  const { drawn, listed } = layoutScreen(nodes, screen, target);
+  const words = drawn.flatMap((d) => (d.words.kind === 'none' ? [] : [{ id: d.node.id, value: d.words.value }]));
+  return { nodes, screen, drawn, listed, words, values: words.map((w) => w.value) };
+}
+
+// Settings screens cut from a real run: a page sliding in over the list, an open menu, the dark mode page.
+describe('layoutScreen', () => {
+  it('keeps the phone its own size while a page slides in from beyond the edge', () => {
+    expect(layout('settings-page-sliding-in.json').screen).toEqual({ x1: 0, y1: 0, x2: 360, y2: 720 });
+  });
+
+  it('draws a page title once, not again across the Back button', () => {
+    const { words } = layout('settings-dark-mode.json');
+    expect(words.filter((w) => w.value === 'Dark mode').map((w) => w.id)).toEqual([8]);
+    expect(words.map((w) => w.value)).toContain('Back');
+  });
+
+  it('draws only the new page during a transition and lists the words under it', () => {
+    const { values, listed } = layout('settings-page-sliding-in.json');
+    expect(values).toEqual(expect.arrayContaining(['Display & brightness', 'Dark mode', 'Automatic']));
+    for (const under of ['WLAN', 'Bluetooth', 'Mobile network', 'Sounds & vibration']) {
+      expect(values).not.toContain(under);
+      expect(listed).toContain(under);
+    }
+  });
+
+  it('draws a menu item once and lists the page words the menu covers', () => {
+    const { words, values, listed } = layout('settings-timeout-menu.json');
+    expect(words.filter((w) => w.value.includes('<NUM_5>')).map((w) => w.value)).toEqual(['<NUM_5> seconds']);
+    expect(values).not.toContain('Text & display size');
+    expect(listed).toContain('Text & display size');
+    expect(values).toContain('Screen timeout');
+  });
+
+  it('shows every word the cloud received, on the screen or listed beside it', () => {
+    for (const name of ['settings-page-sliding-in.json', 'settings-timeout-menu.json', 'settings-dark-mode.json']) {
+      const { nodes, drawn, values, listed } = layout(name);
+      const shown = [...values, ...listed];
+      for (const n of nodes) {
+        const text = shownText(n);
+        if (text.kind === 'none') continue;
+        // A container's repeat of its children counts as shown through them.
+        const parts = shown.includes(text.value) ? [text.value] : text.value.split(', ');
+        for (const part of parts) expect(shown, `${name}: node ${String(n.id)}`).toContain(part);
+      }
+      expect(drawn.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('cuts a card scrolled up in its list at the list edge, so it is not drawn across the title bar', () => {
+    const { drawn } = layout('settings-timeout-menu.json');
+    expect(drawn.find((d) => d.node.id === 75)?.box).toEqual([20, 95, 180, 298]);
+  });
+
+  it('lists an icon description that cannot fit its icon', () => {
+    const { values, listed } = layout('settings-timeout-menu.json');
+    expect(values).not.toContain('Reduce brightness');
+    expect(listed).toContain('Reduce brightness');
+  });
+
+  it('still outlines a tapped node that is under another page, without writing over that page', () => {
+    const { drawn, listed } = layout('settings-page-sliding-in.json', 159);
+    expect(drawn.find((d) => d.node.id === 159)?.words).toEqual({ kind: 'none' });
+    expect(listed).toContain('Display & brightness');
+  });
+
+  it('shows which switch is on after the agent turns one on', () => {
+    const { drawn } = layout('settings-dark-mode.json');
+    expect(drawn.filter((d) => d.state).map((d) => [d.node.id, d.state])).toEqual(expect.arrayContaining([[28, 'off'], [30, 'on']]));
+  });
+});
+
+describe('switchState', () => {
+  it('gives a plain row and a text no switch', () => {
+    const nodes = sample('settings-dark-mode.json');
+    expect(switchState(node(nodes, 23))).toBeUndefined();
+    expect(switchState(node(nodes, 27))).toBeUndefined();
   });
 });
 

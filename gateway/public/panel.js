@@ -1,14 +1,14 @@
 // "What the cloud saw": a live view of every request the gateway recorded. Each step's screen is drawn as a
 // wireframe from the node bounds the phone sent; the exact bytes stay one click away as the evidence.
 // Recorded text comes from app screens and is untrusted, so it is only ever inserted as text nodes, never as HTML.
-import { hasFlag, nodeLabel, shownText, splitNotes } from './steps.js';
+import { hasFlag, layoutScreen, nodeLabel, screenBounds, splitNotes } from './steps.js';
 
 const POLL_MS = 1000;
 const SCRIPTED = 'Scripted planner, no model';
 const HANDLE = /<[A-Z]+_\d+>/g;
 const REJECTED = '_rejected';
 // Device units; used only when no step of the session sent a node with bounds.
-const DEFAULT_FRAME = { x: 0, y: 0, w: 360, h: 720 };
+const DEFAULT_FRAME = { x: 0, y: 0, w: 360, h: 720, screen: { x1: 0, y1: 0, x2: 360, y2: 720 } };
 // Wireframe font sizes, in device units. Below MIN_FONT a label overflows its box instead of shrinking.
 const MIN_FONT = 9;
 const MAX_TEXT_FONT = 20;
@@ -167,25 +167,11 @@ function nodesOf(body) {
   return Array.isArray(nodes) ? nodes.filter((n) => n !== null && typeof n === 'object') : [];
 }
 
-function hasBounds(node) {
-  const b = node.bounds;
-  return Array.isArray(b) && b.length === 4 && b.every(Number.isFinite) && b[2] > b[0] && b[3] > b[1];
-}
-
-/** One frame for the whole session (the box around every node), so every step's phone has the same size. */
+/** One frame for the whole session, so every step's phone has the same size. */
 function frameOf(steps) {
-  let [x1, y1, x2, y2] = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const step of steps) {
-    for (const node of nodesOf(step.body)) {
-      if (!hasBounds(node)) continue;
-      x1 = Math.min(x1, node.bounds[0]);
-      y1 = Math.min(y1, node.bounds[1]);
-      x2 = Math.max(x2, node.bounds[2]);
-      y2 = Math.max(y2, node.bounds[3]);
-    }
-  }
-  if (!(x2 > x1 && y2 > y1)) return DEFAULT_FRAME;
-  return { x: x1 - FRAME_PAD, y: y1 - FRAME_PAD, w: x2 - x1 + 2 * FRAME_PAD, h: y2 - y1 + 2 * FRAME_PAD };
+  const box = screenBounds(steps.map((step) => nodesOf(step.body)));
+  if (!box) return DEFAULT_FRAME;
+  return { x: box.x1 - FRAME_PAD, y: box.y1 - FRAME_PAD, w: box.x2 - box.x1 + 2 * FRAME_PAD, h: box.y2 - box.y1 + 2 * FRAME_PAD, screen: box };
 }
 
 function targetId(action) {
@@ -199,16 +185,16 @@ function startFont(text, height, control) {
   return Math.max(MIN_FONT, Math.min(cap, (height / lines) * 0.75));
 }
 
-function wireNode(node, frame, isTarget) {
-  const [x1, y1, x2, y2] = node.bounds;
+function wireNode({ node, box, words: shown, state: onOff, selected }, frame, isTarget) {
+  const [x1, y1, x2, y2] = box;
   const x = x1 - frame.x;
   const y = y1 - frame.y;
   const editable = hasFlag(node, 'editable');
   const control = editable || hasFlag(node, 'clickable');
-  const shown = shownText(node);
   // A label box too small for one letter (the home screen's hidden dock labels) gets one line under its centre.
   const tiny = shown.kind !== 'none' && (x2 - x1 < MIN_FONT || y2 - y1 < MIN_FONT);
-  const classes = ['wf-node', editable ? 'field' : control ? 'press' : 'plain', tiny ? 'tiny' : '', isTarget ? 'target' : ''];
+  const kind = onOff ? `switch ${onOff}` : editable ? 'field' : control ? 'press' : 'plain';
+  const classes = ['wf-node', kind, selected ? 'selected' : '', tiny ? 'tiny' : '', isTarget ? 'target' : ''];
   let content = null;
   if (shown.kind !== 'none') {
     const fs = startFont(shown.value, y2 - y1, control);
@@ -222,6 +208,8 @@ function wireNode(node, frame, isTarget) {
     'div',
     {
       class: classes.filter(Boolean).join(' '),
+      role: onOff ? 'img' : undefined,
+      'aria-label': onOff ? `Switch ${onOff}` : undefined,
       vars: {
         '--x': ((x / frame.w) * 100).toFixed(3),
         '--y': ((y / frame.h) * 100).toFixed(3),
@@ -230,6 +218,8 @@ function wireNode(node, frame, isTarget) {
       },
     },
     content,
+    onOff ? el('span', { class: 'wf-switch' }, onOff === 'on' ? 'On' : 'Off') : null,
+    selected ? el('span', { class: 'wf-selected', role: 'img', 'aria-label': 'Selected' }, '✓') : null,
     isTarget ? el('span', { class: 'wf-badge' }, `#${node.id}`) : null,
   );
 }
@@ -237,16 +227,9 @@ function wireNode(node, frame, isTarget) {
 function wireframe(step, frame, off) {
   const nodes = nodesOf(step.body);
   const target = targetId(step.response?.response?.action);
-  const drawn = [];
-  const unplaced = [];
-  for (const node of nodes) {
-    const words = str(node.text) || str(node.hint);
-    if (!words && !hasFlag(node, 'editable') && !hasFlag(node, 'clickable') && node.id !== target) continue;
-    if (hasBounds(node)) drawn.push(node);
-    else if (words) unplaced.push(node);
-  }
+  const { drawn, listed } = layoutScreen(nodes, frame.screen, target);
   // Bigger boxes first, so rows and lists sit under the labels inside them.
-  const area = (n) => (n.bounds[2] - n.bounds[0]) * (n.bounds[3] - n.bounds[1]);
+  const area = ({ box: b }) => (b[2] - b[0]) * (b[3] - b[1]);
   drawn.sort((a, b) => area(b) - area(a));
   return el(
     'figure',
@@ -259,15 +242,15 @@ function wireframe(step, frame, off) {
         'aria-label': `Screen of step ${step.request.step} as the cloud received it`,
         vars: { '--W': frame.w, '--H': frame.h },
       },
-      drawn.map((node) => wireNode(node, frame, node.id === target)),
+      drawn.map((item) => wireNode(item, frame, item.node.id === target)),
       nodes.length === 0 ? el('p', { class: 'screen-empty' }, 'No screen content sent') : null,
     ),
-    unplaced.length > 0
+    listed.length > 0
       ? el(
           'figcaption',
           { class: 'unplaced' },
-          el('span', { class: 'label' }, 'Also received, no position'),
-          unplaced.map((n) => el('span', { class: 'unplaced-text' }, rich(str(n.text) || str(n.hint)))),
+          el('span', { class: 'label' }, 'Also received: covered, off screen or an icon label'),
+          el('ul', {}, listed.map((text) => el('li', {}, rich(text)))),
         )
       : null,
   );
