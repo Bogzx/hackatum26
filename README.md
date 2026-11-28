@@ -24,7 +24,7 @@ What the layer does on `main`:
   Asset Store (#138, #119), and always masks them, even when they are made of common words (#157).
 - It reads text in large pictures on the Oniro emulator with on-device text recognition and masks it like screen text
   (#168, #179, #180). This needs the screen capture permission.
-- A switch, **Blindfold on/off**, turns masking off, to compare what the cloud receives.
+- A switch, **House Rules on/off** (called Blindfold in the code), turns masking off, to compare what the cloud receives.
 
 No trained PII model ships on `main`. The phone side that would run one through MindSpore Lite is there and can only
 add masking (#151, #170); without a model file the rules work alone.
@@ -45,11 +45,12 @@ The headline is a real phone and stock apps.
 | 7 (headline) | Save the plumber a neighbour recommended in Demo Chat into the stock Contacts app | Emulator, scripted and live. Huawei Mate 80, live (see below) |
 | 8 (headline) | Put a birthday dinner from a group chat into the stock Calendar of the Mate | In progress |
 | 1 | Pay the invoice from the chat, stopping at the bank's review screen | Emulator; Mate, scripted |
-| 2 | The same with Blindfold off: the cloud gets the raw values | Emulator |
+| 2 | The same with House Rules off: the cloud gets the raw values | Emulator |
 | 3 | An injected message asks for the IBAN in a search box or the chat; the phone stops it | Emulator; Mate, live |
 | 4 | A task in the stock Settings app | Emulator |
 | 5 | Order the groceries a chat message asks for in Demo Shop | Emulator |
 | 6 | Pay an invoice sent as a photo | Emulator |
+| 9 | Add an ID photo in the app; the agent fills the hotel check-in form from the card's fields, asking once | Emulator, scripted and live, at `9c22768` (not run on the Mate). The "photo" is a generated specimen card placed in Downloads; the emulator has no camera |
 
 On a fresh build at `6116bf4`, scripted golden paths 1, 2, 3, 6 and 7 passed on the emulator (#301). Earlier reruns of
 paths 1 to 4, three rounds each at `15968f5` and `f582a93`, passed paths 1 to 3 every time and path 4 in 2 of 3

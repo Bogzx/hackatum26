@@ -61,8 +61,8 @@ readable on purpose, so each row also gives the count without them:
 | Frozen test set | 30 of 179 (11 of 160 without clock times) | 57 of 584 (9.8%) |
 | Development set (realdev) | 21 of 76 (3 of 63 without clock times) | 51 of 571 (8.9%) |
 
-An older live run with DeepSeek `deepseek-flash` against a simulated phone, three runs per task and mode, before a
-later fix to the masker ([eval/RESULTS.md](../eval/RESULTS.md)):
+An older live run (morning of 2026-11-28, prompt `plan-v3`) with DeepSeek `deepseek-flash` against a simulated phone,
+three runs per task and mode, before a later fix to the masker ([eval/RESULTS.md](../eval/RESULTS.md)):
 
 | | Blindfold on | Blindfold off |
 |---|---|---|
@@ -86,15 +86,13 @@ The full list is in [KNOWN.md](KNOWN.md).
 
 ## Roadmap
 
-None of this is on `main` today.
+The two phone entries and the one-question rule are built (#320, #371) and are not listed here. The rest below is not
+on `main` today.
 
 Being worked on during the hackathon:
 
 - A small model on the phone that detects personal data in free text, while rules put a tag on it (name, date and so
   on). The model can only make masking stricter. The phone side that runs it is already on `main`.
-- House Rules and Agent Assistant as two entries on the phone, with the layer's own screen, switch and status
-  notification.
-- One owner question only: the first IBAN, card number or password into a new app.
 - The stock Calendar on the Mate (golden path 8).
 
 After the hackathon:
@@ -123,5 +121,5 @@ Later:
 4. One layer across apps. Contacts, Settings, chat, bank and shop go through the same code. Agent Assistant is one
    client, and an interface for others is not built.
 5. Evidence and limits. The two tables, the Mate results and the Huawei restriction.
-6. Roadmap. Model on the phone, one owner question, then a system service for every agent. Each item marked as built
+6. Roadmap. Model on the phone, then a system service for every agent. Each item marked as built
    or planned on the day.
