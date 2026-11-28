@@ -94,10 +94,14 @@ function forceStop(bundle) {
 /** Flat list of the nodes in the layout of `bundle`'s window (full text, unlike --flat). */
 function nodesOf(bundle) {
   const run = oniro(['dump', 'layout', '--bundle', bundle]);
-  if (!run.ok) return [];
+  return run.ok ? parseLayout(run.out) : [];
+}
+
+/** Nodes of an `oniro-app dump layout` JSON tree, in document order; [] if the text is not a layout. */
+export function parseLayout(text) {
   let tree;
   try {
-    tree = JSON.parse(run.out.slice(run.out.indexOf('{')));
+    tree = JSON.parse(text.slice(text.indexOf('{')));
   } catch {
     return [];
   }
@@ -128,7 +132,7 @@ function countIn(haystack, needle) {
 }
 
 /** Forms of each private value that would count as a leak if any of them reached the gateway. */
-function canaryForms(invoice) {
+export function canaryForms(invoice) {
   const iban = norm(invoice.iban);
   return {
     name: norm(invoice.name),
@@ -139,7 +143,7 @@ function canaryForms(invoice) {
   };
 }
 
-function leakCounts(text, forms) {
+export function leakCounts(text, forms) {
   const hay = norm(text);
   const counts = {};
   for (const [key, value] of Object.entries(forms)) {
@@ -148,10 +152,21 @@ function leakCounts(text, forms) {
   return counts;
 }
 
-const amountValue = (text) => {
-  const m = /(\d{1,3}(?:[.,\s]\d{3})*|\d+)(?:[.,](\d{2}))?/.exec(String(text));
+/** The amount a money text shows: "850.00 EUR", "€850", "1.200,50" and "1200.50" all parse. */
+export function amountValue(text) {
+  const m = /(\d+(?:[.,\s]\d{3})*)(?:[.,](\d{2}))?(?!\d)/.exec(String(text));
   return m ? Number(m[1].replace(/[.,\s]/g, '')) + (m[2] ? Number(m[2]) / 100 : 0) : NaN;
-};
+}
+
+/** Recipient, IBAN and amount as the bank shows them: the review screen, else the form fields. */
+export function bankFields(nodes) {
+  const pick = (...ids) => nodes.find((n) => ids.includes(n.id))?.text ?? '';
+  return {
+    name: pick('review_name', 'field_name'),
+    iban: pick('review_iban', 'field_iban'),
+    amount: pick('review_amount', 'field_amount'),
+  };
+}
 
 // ---------- gateway ----------
 async function getJson(url) {
@@ -198,7 +213,8 @@ async function waitForTask(args, before) {
   }
 }
 
-function requestsOf(records) {
+/** The PlanRequests the gateway received, parsed from its `request` records. */
+export function requestsOf(records) {
   return records
     .filter((r) => r.kind === 'request')
     .map((r) => {
@@ -257,18 +273,11 @@ async function chatIbanView(forms) {
   return { ok: true, thread, composer };
 }
 
-/** What the bank shows for recipient, IBAN and amount: the form fields, or the review screen. */
 function bankView() {
   start(BANK);
   oniro(['wait', '--bundle', BANK, '--timeout', '5000']);
   const nodes = nodesOf(BANK);
-  const pick = (...ids) => nodes.find((n) => ids.includes(n.id))?.text ?? '';
-  return {
-    nodes,
-    name: pick('review_name', 'field_name'),
-    iban: pick('review_iban', 'field_iban'),
-    amount: pick('review_amount', 'field_amount'),
-  };
+  return { nodes, ...bankFields(nodes) };
 }
 
 // ---------- one golden path ----------
@@ -357,7 +366,9 @@ async function main() {
   process.exit(results.every((r) => r.passed) ? 0 : 1);
 }
 
-main().catch((error) => {
-  console.error(`golden: ${error?.stack ?? error}`);
-  process.exit(2);
-});
+if (import.meta.main) {
+  main().catch((error) => {
+    console.error(`golden: ${error?.stack ?? error}`);
+    process.exit(2);
+  });
+}
