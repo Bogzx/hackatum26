@@ -410,7 +410,12 @@ and no bake-off input bundle is committed. The per-point rows of the sweep are i
 | Sweep: size ratio of `s32-nokd.q4` to `d1.fp32` | 80 (7,405,740 / 92,632 = 79.9) | arithmetic on the two rows above | `small` |
 | Sweep, `s32-nokd.q4`: held-out AUC; realdev leaked without clock times, all types, word names | 0.945 (0.9449); 0/63, 0/76, 0/7; 0.010 below D1's 0.9552 | `pareto.csv` row `s32-nokd.q4`, columns `ho_auc`, `rd_leaked`, `rd_leaked_all`, `rd_word_names` | `small`, `tab-small` |
 | Sweep, the distilled twin `s32.q4`: held-out AUC; realdev leaked without clock times, all types, word names | 0.947 (0.9471); 1/63, 1/76, 0/7 | `pareto.csv` row `s32.q4`, columns `ho_auc`, `rd_leaked`, `rd_leaked_all`, `rd_word_names` | `small`, `tab-small` |
-| Sweep: seeds | one per student | `ml/model/py/size/RESULTS.md` "Limits" | `small`, `fig-sizefront` |
+| Sweep: seeds | one per point, except the `s32` and `s32-nokd` students: seeds 0, 1, 2 | `ml/model/py/size/results/seeds.csv` (on main since `bf3987c`, pull request #488); `pareto.csv` for the rest | `small` |
+| Student without the teacher, `s32-nokd.q4`, seeds 0 / 1 / 2: held-out AUC; realdev leaked without clock times, all types, word names | 0.9449 / 0.9434 / 0.9363 (mean 0.9415); 0, 2, 3 of 63; 0, 2, 3 of 76; 0, 1, 2 of 7 | `seeds.csv`, point `s32-nokd.q4`, columns `ho_auc`, `rd_leaked`, `rd_leaked_all`, `rd_word_names`; the mean in `ml/model/py/size/PREREG.md` "Candidate" | `small`, `tab-small` |
+| Distilled student, `s32.q4`, seeds 0 / 1 / 2: the same columns | 0.9471 / 0.9410 / 0.9455 (mean 0.9445); 1, 2, 2 of 63; 1, 2, 2 of 76; 0, 2, 1 of 7 | `seeds.csv`, point `s32.q4`; the mean in `PREREG.md` "Candidate" | `small`, `tab-small` |
+| Derived: the students against their teacher | held-out AUC 0.008 to 0.019 below 0.9552 (0.9552 - 0.9471 = 0.0081; 0.9552 - 0.9363 = 0.0189); leaks 0 to 3 of 63 against 1; only `s32-nokd` seed 0 leaks 0; the other five runs leak 1 to 3 | arithmetic on the two rows above and the D1 row | `small`, introduction, conclusion |
+| Selection rule and candidate for the frozen sets | written 2026-11-28 21:46 EET, before any seed 1 or 2 run had finished: recipe with the higher mean held-out AUC over seeds 0 to 2, then the seed with the median AUC; realdev does not choose. Candidate `s32-s2.q4` (distilled, seed 2), 92,632 bytes, sha256 `b1c17fcd...c6e2` | `ml/model/py/size/PREREG.md` "Selection rule" and "Candidate" | `small` |
+| Candidate on realdev at the freeze commit `5fd5a84` | floor + 0 (51 harmless hidden): 21/76, 3/63, the same as the floor alone; floor + 17 (68): 20/76, 2/63 | `PREREG.md` "Candidate", thresholds | `small` |
 | Plain-code runner against PyTorch | 22 weight files, 200 or 1,000 devpairs candidates each; largest difference in P(personal) 1.7e-06; the committed test allows 1e-5 | `ml/model/py/size/RESULTS.md` "Plain-code runner"; `results/runner.csv` column `max_abs_diff` (largest: `s64.fp16`) | `small` |
 | Plain-code runner in Node v24.20.0 on dev1, one thread: ms per candidate, median ms per realdev screen, ms for 48 candidates | small shape (v4096-e32-d32-l2) 1.027, 15.27, 49.29; D1 shape (v8192-e128-d128-l4) 26.263, 393.82, 1,260.64. The paper rounds to 1.0, 15, 49 and 26, 1.26 s | `results/runner.csv`, columns `ms_per_candidate`, `ms_per_screen_median`, `ms_per_48_candidates`; 30 realdev screens with candidates | `small` |
 | Runner: what it is not | not run on a phone, not compiled as ArkTS; weights quantised, arithmetic in floats; the file is BFW1, not `.ms` | `ml/model/py/size/RESULTS.md` "Plain-code runner", "How to read the columns", "Limits" | `small`, `phone`, limits |
@@ -431,6 +436,9 @@ and no bake-off input bundle is committed. The per-point rows of the sweep are i
 | Unfactorized model on the frozen sets, repeated in `tab-small-frozen` | 12 of 179 and 7 of 26 at the floor's budget (rules at `a765ea7`); 55.3 on node pairs; run `v8-d1-4x128-sd-s2` | the R1b gate rows above; `eval/gates/r1b.md` | `tab-small-frozen`, `small` |
 | Size ratios in the closing sentence | 75 (7.46 MB / 99.9 KB = 74.7) and 80 | arithmetic on the rows above | `small` |
 | Small student `base-xs`, labels only (bake-off leaderboard) | 172,978 parameters, 712,552 bytes (712.6 KB); realdev 1/63, 1/76, 0/7 at 105/571; devhard 76.0 (957/1260); held-out AUC 0.9497 (same recipe and seed trained without the five families); realdev over three seeds 1, 2, 1 of 63; the judge's pair preferences did not help | `ml/bakeoff/LEADERBOARD.md` row "distill base-xs" and its note; `ml/bakeoff/distill/RESULTS.md` "Answer" and "Results", row `base xs` | `small`, `tab-small` |
+| Trees `s100pc`, seeds 0 / 1 / 2 at the pin `f1b50e2`, budget 105: realdev leaked without clock times, all types; held-out AUC; devhard recall | 0/63, 0/63, 0/63; 0/76 each; 0.9685 / 0.9652 / 0.9680; 87.2 / 92.1 / 91.5. Seed 0 is the registered one | `ml/bakeoff/trees/RESULTS.md` "Seeds of s100pc" (on main since pull request #491) | `small`, `tab-small`, introduction, conclusion |
+| D1 control: the reference's recipe trained on exactly the trees' rows (seed 2, one run) | held-out AUC 0.9604; recall at 0.1% / 0.5% / 1% FPR 5.3 / 23.7 / 35.5; devhard 72.5; realdev 1/63. Reference: 0.9571, 73.0, 2/63. Trees seed 0: 0.9685, 87.2, 0/63 | `ml/bakeoff/trees/RESULTS.md` "Trees or data?" | `small`, `tab-small`, introduction |
+| Trees' frozen candidate on realdev at the freeze commit `5fd5a84` | rebuilt at the freeze (seed 0, 402 trees, 99,806 bytes); at the floor's budget (51/571): 2/63 without clock times, 20/76, 1/7 word names, where the floor alone leaks 3/63; at floor + 17 (68/571): 0/63, 18/76, 0/7 | `ml/bakeoff/trees/PREREG.md` "Filled in at the freeze" | `small` |
 | Trees: pre-registration candidate | `s100pc`, seed 0, `model.bfgb` sha256 `5d7ca2a4...d6fb`; to be rebuilt at the floor freeze | `ml/bakeoff/trees/RESULTS.md` "Pre-registration candidate (not yet frozen)" | `small` |
 ## Factorized model on the frozen sets (E6, `e6`)
 
@@ -489,12 +497,7 @@ wallet (ho-train) and is not the pre-registered run. **Not from a clone**: the r
 - The factorized model (E6): further seeds of it and of its ablations, a score at the floor's own budget, and any run on the
   emulator or a phone.
 - The small reviewers (`small`) on the frozen sets, and on a phone or the emulator: not measured.
-- E9 on devhard and at a fixed false-positive rate; the byte-level model; D1 trained on the trees' rows: not
-  measured or not on main.
-- E9's two small students over three seeds (leaks of 63, held-out AUC) and the candidate its selection rule picks
-  for the frozen sets: not on main. The text carries seed 0 only, marked as one seed, and a TBD for the rest.
-- The trees' seeds 1 and 2 on the development set's 63 values, and their dry run at the freeze commit: not on
-  main. The text carries seed 0 (the row of `ml/bakeoff/trees/RESULTS.md`) and a TBD for the other two.
+- E9 on devhard and at a fixed false-positive rate; the byte-level model: not measured or not on main.
 - Any run on a physical device.
 - Any second annotator or user study.
 
