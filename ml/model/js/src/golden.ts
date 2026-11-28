@@ -50,3 +50,12 @@ export function goldenScreens(): RawScreen[] {
   };
   return [chat, bank, settings];
 }
+
+// The v3 golden screens: the same screens, with a title node on the settings screen (the screen gist's title).
+// goldenScreens() stays as it was, because core's v2 test reads it against pii-encode-v2.json.
+export function goldenScreensV3(): RawScreen[] {
+  const screens = goldenScreens();
+  const settings = screens[2];
+  settings.nodes.push(node(settings.nodes.length, 'Text', 'Settings', 0, [], [16, 40, 344, 90]));
+  return screens;
+}

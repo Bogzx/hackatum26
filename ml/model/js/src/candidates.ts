@@ -4,17 +4,80 @@
 import { classifyField, fieldLabel, isInputNode } from '../../../../core/src/fieldkind';
 import { CommonWords } from '../../../../core/src/masker';
 import { RawNode, RawScreen } from '../../../../core/src/result';
-import { PiiCandidateV2, tokenize } from './encode';
+import { findSpans } from '../../../../core/src/rules/index';
+import { PiiCandidateV2, ScreenGist, tokenize } from './encode';
 
 const NEIGHBOURS_EACH_SIDE = 2;
+// Rule types for the screen gist, most telling first; the encoder keeps the first two present.
+export const GIST_ORDER: string[] = ['IBAN', 'CARD', 'AMOUNT', 'PHONE', 'EMAIL', 'DATE', 'URL', 'NUM'];
+
+// The screen's title and the rule types on it. Title: the topmost text node (by bounds y1, then x1; tree order
+// when any node has no bounds) that is not clickable, editable or a button and has no clickable ancestor.
+export function screenGist(raw: RawScreen): ScreenGist {
+  const byId = new Map<number, RawNode>();
+  for (const n of raw.nodes) {
+    byId.set(n.id, n);
+  }
+  const titles: RawNode[] = raw.nodes.filter((n: RawNode) => n.text.trim().length > 0 &&
+    n.flags.indexOf('clickable') < 0 && n.flags.indexOf('editable') < 0 && n.flags.indexOf('password') < 0 &&
+    n.role.toLowerCase() !== 'button' && !clickableAncestor(n, byId));
+  const positioned = raw.nodes.every((n: RawNode) => n.bounds.length >= 4);
+  let title = '';
+  let best: RawNode | undefined = undefined;
+  for (const n of titles) {
+    if (best === undefined) {
+      best = n;
+    } else if (positioned && (n.bounds[1] < best.bounds[1] ||
+      (n.bounds[1] === best.bounds[1] && n.bounds[0] < best.bounds[0]))) {
+      best = n;
+    }
+  }
+  if (best !== undefined) {
+    title = best.text;
+  }
+  const present = new Set<string>();
+  for (const n of raw.nodes) {
+    if (n.flags.indexOf('password') < 0) {
+      for (const s of findSpans(n.text)) {
+        present.add(s.type);
+      }
+    }
+  }
+  return { title: title, types: GIST_ORDER.filter((t: string) => present.has(t)) };
+}
+
+function clickableAncestor(n: RawNode, byId: Map<number, RawNode>): boolean {
+  let p = n.parent;
+  for (let hops = 0; hops < byId.size && p >= 0; hops++) {
+    const node = byId.get(p);
+    if (node === undefined) {
+      return false;
+    }
+    if (node.flags.indexOf('clickable') >= 0) {
+      return true;
+    }
+    p = node.parent;
+  }
+  return false;
+}
+
+export interface NodeCandidate {
+  node: number; // the RawNode id the word is in
+  candidate: PiiCandidateV2;
+}
 
 export function screenCandidates(raw: RawScreen, words: CommonWords): PiiCandidateV2[] {
+  return nodeCandidates(raw, words).map((x: NodeCandidate) => x.candidate);
+}
+
+export function nodeCandidates(raw: RawScreen, words: CommonWords): NodeCandidate[] {
   const byId = new Map<number, RawNode>();
   for (const n of raw.nodes) {
     byId.set(n.id, n);
   }
   const texts: RawNode[] = raw.nodes.filter((n: RawNode) => n.text.trim().length > 0);
-  const out: PiiCandidateV2[] = [];
+  const out: NodeCandidate[] = [];
+  const gist = screenGist(raw);
   let id = 0;
   for (const n of raw.nodes) {
     if (n.text.trim().length === 0 || n.flags.indexOf('password') >= 0) {
@@ -29,7 +92,7 @@ export function screenCandidates(raw: RawScreen, words: CommonWords): PiiCandida
       if (t.kind !== 'w') {
         continue;
       }
-      out.push({
+      out.push({ node: n.id, candidate: {
         id: id,
         text: n.text.substring(t.start, t.end),
         nodeText: n.text,
@@ -41,7 +104,8 @@ export function screenCandidates(raw: RawScreen, words: CommonWords): PiiCandida
         parentRole: parent === undefined ? '' : parent.role,
         parentFlags: parent === undefined ? [] : parent.flags.slice(),
         fieldKind: kind,
-      });
+        gist: gist,
+      } });
       id++;
     }
   }
