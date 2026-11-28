@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "Demo Bank: demo app with synthetic data"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "Demo Bank"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "Demo Bank"
+    }
+  ]
+}

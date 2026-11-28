@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "Demo Chat: demo app with synthetic data"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "Demo Chat"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "Demo Chat"
+    }
+  ]
+}
