@@ -158,10 +158,12 @@ remote() {
     [ "$a" = --host ] && { skip=1; continue; }
     args+=("$a")
   done
-  local envs=${PHONE_HOST_ENV:-/data/oniro/env.sh /data/oniro/phone-env.sh}
+  local envs=${PHONE_HOST_ENV:-/data/oniro/env.sh /data/oniro/phone-env.sh} quoted=""
+  # printf with no arguments still prints one '' word, so quote only when there are arguments.
+  [ ${#args[@]} = 0 ] || quoted=$(printf '%q ' "${args[@]}")
   # shellcheck disable=SC2029  # expanded here on purpose: the remote side gets quoted words
   ssh "$HOST" "for f in $envs; do [ -f \"\$f\" ] && . \"\$f\"; done; cd ~/$REMOTE_DIR && \
-    bash scripts/phone-demo.sh $action $(printf '%q ' "${args[@]}")"
+    bash scripts/phone-demo.sh $action $quoted"
 }
 
 if [ -n "$HOST" ] && [ "$ACTION" != up ]; then
