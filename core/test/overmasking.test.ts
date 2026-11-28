@@ -287,8 +287,9 @@ describe('stock app chrome', () => {
       'and vibrations. You can change this in Settings.');
   });
 
-  it('stock screen words outside the frequency lists stay readable: a calculator key, a web view, camera help', () => {
-    for (const t of ['MC', 'resource:/RAWFILE/editor.html', 'Allow location access so Camera can geotag your photos']) {
+  it('stock screen words outside the frequency lists stay readable: a calculator key, a web view, camera help, About', () => {
+    for (const t of ['MC', 'resource:/RAWFILE/editor.html', 'Allow location access so Camera can geotag your photos',
+      'Model number: ohos', 'Eclipse', 'HW', 'Simplified']) {
       expect(maskText(t, new Vault(), words, origin)).toBe(t);
     }
   });
