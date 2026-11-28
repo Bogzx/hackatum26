@@ -415,3 +415,38 @@ export function alignSteps(onRecords, offRecords) {
   }
   return pairs;
 }
+
+/**
+ * How many steps the phone refused in a session (the sink policy or the user blocked the action). The outcome of a
+ * step comes back in the history of the phone's later requests.
+ * @param {unknown[]} records a session's records as `/api/sessions/<id>` returns them
+ */
+export function refusedSteps(records) {
+  const refused = new Set();
+  for (const record of records) {
+    const { kind, received } = /** @type {{ kind?: unknown, received?: unknown }} */ (record ?? {});
+    if (kind !== 'request') continue;
+    let history;
+    try {
+      history = JSON.parse(str(received))?.history;
+    } catch {
+      continue;
+    }
+    for (const entry of Array.isArray(history) ? history : []) {
+      if (entry?.outcome === 'refused' && typeof entry.step === 'number') refused.add(entry.step);
+    }
+  }
+  return refused.size;
+}
+
+/**
+ * The phone's note on a step's outcome without the model's thought it repeats at the end ("denied: ... | <thought>"),
+ * since the thought is shown under it anyway.
+ * @param {string} note
+ * @param {string} thought
+ */
+export function outcomeNote(note, thought) {
+  const at = note.lastIndexOf(' | ');
+  if (at < 0 || !thought.trim()) return note;
+  return note.slice(at + 3).trim() === thought.trim() ? note.slice(0, at) : note;
+}

@@ -1,7 +1,7 @@
 // "What the cloud saw": a live view of every request the gateway recorded. Each step's screen is drawn as a
 // wireframe from the node bounds the phone sent; the exact bytes stay one click away as the evidence.
 // Recorded text comes from app screens and is untrusted, so it is only ever inserted as text nodes, never as HTML.
-import { alignSteps, comparePair, hasFlag, layoutScreen, matchedIn, nodeLabel, screenBounds, sessionName, sessionStart, splitNotes } from './steps.js';
+import { alignSteps, comparePair, hasFlag, outcomeNote, refusedSteps, layoutScreen, matchedIn, nodeLabel, screenBounds, sessionName, sessionStart, splitNotes } from './steps.js';
 
 const POLL_MS = 1000;
 const SCRIPTED = 'Scripted planner, no model';
@@ -35,6 +35,8 @@ const state = {
   tabs: new Map(),
   // Session id → its task and start time. A session's first request never changes, so each is read once.
   starts: new Map(),
+  // Session id → steps the phone refused, and the record count it was counted at.
+  refused: new Map(),
   // The newest Blindfold-on and Blindfold-off runs of one task, and the compare view while it is open.
   pair: { kind: 'none' },
   compare: null,
@@ -332,7 +334,7 @@ function decision(step) {
   if (response?.kind === 'action') {
     return [
       el('p', { class: 'caption' }, actionLine(response.action, step.body)),
-      outcomeLine(step.outcome),
+      outcomeLine(step.outcome, str(response.thought)),
       response.thought ? thoughtBlock(str(response.thought)) : null,
     ];
   }
@@ -360,14 +362,15 @@ function thoughtBlock(thought) {
   ];
 }
 
-function outcomeLine(outcome) {
+function outcomeLine(outcome, thought) {
   if (!outcome || outcome.outcome === 'ok') return null;
   const refused = outcome.outcome === 'refused';
+  const note = outcomeNote(str(outcome.note), thought);
   return el(
     'p',
     { class: `outcome ${refused ? 'refused' : 'problem'}` },
     el('strong', {}, OUTCOME[outcome.outcome] ?? str(outcome.outcome)),
-    str(outcome.note) ? [' · ', rich(str(outcome.note))] : null,
+    note ? [' · ', rich(note)] : null,
   );
 }
 
@@ -460,7 +463,7 @@ function stepCard(step, frame) {
   return el(
     'article',
     { class: `step${off ? ' off' : ''}` },
-    wireframe(step, frame, off),
+    wireframe(step, croppedFrame(frame, [step]), off),
     el(
       'div',
       { class: 'step-body' },
@@ -490,6 +493,10 @@ function ordered(sessions) {
   return [...sessions.filter((s) => s.id !== REJECTED), ...sessions.filter((s) => s.id === REJECTED)];
 }
 
+function refusedTag(n) {
+  return n > 0 ? el('span', { class: 'tag refused' }, `${n} refused on the phone`) : null;
+}
+
 function tags(session) {
   const hits = state.search?.sessions.find((h) => h.id === session.id)?.hits ?? 0;
   const rejected = session.id === REJECTED;
@@ -498,6 +505,7 @@ function tags(session) {
     'span',
     { class: 'session-tags' },
     rejected ? null : el('span', { class: `tag ${session.blindfoldOff ? 'off' : 'on'}` }, `Blindfold ${session.blindfoldOff ? 'off' : 'on'}`),
+    refusedTag(state.refused.get(session.id)?.count ?? 0),
     hits > 0 ? el('span', { class: 'tag hit' }, plural(hits, 'match', 'es')) : null,
   );
 }
@@ -526,13 +534,15 @@ function sessionButton(session) {
   );
 }
 
-/** Reads the task of every session not read yet. */
+/** Reads the task and the refused steps of every session that is new or has grown since it was last read. */
 async function readStarts(sessions) {
-  const unread = sessions.filter((s) => s.id !== REJECTED && !state.starts.has(s.id));
+  const unread = sessions.filter((s) => s.id !== REJECTED && state.refused.get(s.id)?.records !== s.records);
   await Promise.all(
     unread.map(async (s) => {
-      const start = sessionStart((await getJson(`/api/sessions/${encodeURIComponent(s.id)}`)).records);
+      const records = (await getJson(`/api/sessions/${encodeURIComponent(s.id)}`)).records;
+      const start = sessionStart(records);
       if (start.kind === 'ok') state.starts.set(s.id, start);
+      state.refused.set(s.id, { records: s.records, count: refusedSteps(records) });
     }),
   );
 }
@@ -575,6 +585,7 @@ function renderSteps() {
         { title: state.selected === REJECTED ? undefined : state.selected },
         state.selected === REJECTED ? 'Rejected requests' : first?.task ? rich(str(first.task)) : 'Task not received',
       ),
+      refusedTag(refusedSteps(state.records)),
       scripted ? el('span', { class: 'tag scripted' }, SCRIPTED) : null,
     ),
     [...steps].reverse().map((step) => stepCard(step, frame)),
@@ -589,13 +600,13 @@ function stepOf(run, number) {
 /** The session's frame cut just below the lowest thing drawn on either screen, so a half-empty screen is drawn
  * bigger. Both sides get the same cut, so the two phones stay the same size. */
 function croppedFrame(frame, steps) {
-  let bottom = frame.screen.y1;
+  let bottom = -Infinity;
   for (const step of steps) {
     const target = targetId(step.response?.response?.action);
     for (const { box } of layoutScreen(nodesOf(step.body), frame.screen, target).drawn) bottom = Math.max(bottom, box[3]);
   }
-  const h = Math.min(frame.h, bottom - frame.y + FRAME_PAD * 4);
-  return h > 0 ? { ...frame, h } : frame;
+  if (!Number.isFinite(bottom)) return frame;
+  return { ...frame, h: Math.min(frame.h, bottom - frame.y + FRAME_PAD * 4) };
 }
 
 function compareSide(run, number, off, frame) {
@@ -771,7 +782,7 @@ async function poll() {
       renderSteps();
       if (state.query.trim()) await runSearch();
     }
-    const listSignature = JSON.stringify([state.selected, state.sessions, state.starts.size]);
+    const listSignature = JSON.stringify([state.selected, state.sessions, state.starts.size, [...state.refused]]);
     if (listSignature !== lastListSignature) {
       lastListSignature = listSignature;
       renderSessions();
