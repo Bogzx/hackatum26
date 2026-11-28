@@ -92,3 +92,22 @@ def test_a_cut_preview_never_keeps_part_of_a_value():
         for a, b, _typ in t.spans:
             assert t.s[a:b] == "Northwind Harbour Labs"
         assert "Northwind" not in t.s or t.spans
+
+
+def test_a_billing_month_and_the_word_iban_in_a_payment_message_stay_harmless():
+    # On the phone the model hid "IBAN" and "November" in a landlord's payment message, which broke the plan.
+    from gen import MONTHS
+
+    seen = 0
+    for lang in ("en", "de", "pl"):
+        g = Gen(11, POOLS)
+        g.lang = lang
+        for _ in range(3000):
+            t = g.message()
+            if "IBAN" not in t.s or not any(m in t.s for m in MONTHS[lang]):
+                continue
+            seen += 1
+            labelled = [t.s[a:b] for a, b, _ in t.spans]
+            assert any(typ == "IBAN" for _, _, typ in t.spans), t.s
+            assert not any("IBAN" in p or any(m in p for m in MONTHS[lang]) for p in labelled), (t.s, labelled)
+    assert seen > 30

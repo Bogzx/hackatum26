@@ -3,6 +3,7 @@
 
 import { classifyField, fieldLabel, isInputNode } from '../../../../core/src/fieldkind';
 import { CommonWords } from '../../../../core/src/masker';
+import { controlLabels } from '../../../../core/src/pii-encode';
 import { RawNode, RawScreen } from '../../../../core/src/result';
 import { findSpans } from '../../../../core/src/rules/index';
 import { PiiCandidateV2, ScreenGist, tokenize } from './encode';
@@ -68,6 +69,12 @@ export interface NodeCandidate {
 
 export function screenCandidates(raw: RawScreen, words: CommonWords): PiiCandidateV2[] {
   return nodeCandidates(raw, words).map((x: NodeCandidate) => x.candidate);
+}
+
+// The candidates the phone asks the detector about: control labels (core's controlLabels) are never sent.
+export function askedCandidates(raw: RawScreen, words: CommonWords): NodeCandidate[] {
+  const labels = controlLabels(raw);
+  return nodeCandidates(raw, words).filter((x: NodeCandidate) => !labels.has(x.node));
 }
 
 export function nodeCandidates(raw: RawScreen, words: CommonWords): NodeCandidate[] {

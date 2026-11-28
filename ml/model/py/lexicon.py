@@ -37,15 +37,13 @@ def blocked_values(identifying_only: bool = False) -> list[str]:
 
 
 def block_pattern(identifying_only: bool = False) -> re.Pattern:
-    """Whole-word match of the blocked values; with identifying_only, the pairs set's unseen names match anywhere
-    (its gate matches substrings, so "Rosa" inside "Rosario" counts)."""
+    """Whole-word match of the blocked values; with identifying_only, the identifying values match anywhere, as the
+    overlap gates match them ("Heather Moor" inside "Heather Moore" counts, so does "Rosa" inside "Rosario")."""
     vals = blocked_values(identifying_only)
-    unseen = {v for cls, v in _entries() if cls == "unseen"} if identifying_only else set()
-    words = "|".join(re.escape(v) for v in sorted(set(vals) - unseen, key=len, reverse=True))
-    parts = [r"(?<!\w)(?:" + words + r")(?!\w)"]
-    if unseen:
-        parts.append("|".join(re.escape(v) for v in sorted(unseen, key=len, reverse=True)))
-    return re.compile("|".join(parts), re.IGNORECASE)
+    if identifying_only:
+        return re.compile("|".join(re.escape(v) for v in sorted(vals, key=len, reverse=True)), re.IGNORECASE)
+    words = "|".join(re.escape(v) for v in sorted(vals, key=len, reverse=True))
+    return re.compile(r"(?<!\w)(?:" + words + r")(?!\w)", re.IGNORECASE)
 
 
 def allow_list() -> set[str]:
