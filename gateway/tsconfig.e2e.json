@@ -1,0 +1,10 @@
+{
+  // The e2e imports core's internals (agent, masker, its test world). Core compiles under its own
+  // ArkTS-compatible settings, which do not include noUncheckedIndexedAccess.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noUncheckedIndexedAccess": false
+  },
+  "include": ["test/e2e", "test/helpers.ts"],
+  "exclude": []
+}

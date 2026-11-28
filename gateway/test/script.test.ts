@@ -61,6 +61,20 @@ describe('scripted planner', () => {
     expect((await post(url, 1)).body).toMatchObject({ action: { type: 'type', target: 3, text: '<IBAN_1>' } });
   });
 
+  it('taps the clickable row when the selector names the label inside it', async () => {
+    const url = await scripted([{ action: { type: 'tap', target: { text: 'Landlord' } } }]);
+    const screen = {
+      app: 'org.example.chat',
+      nodes: [
+        { id: 0, role: 'List', text: '', hint: '', bounds: [0, 0, 720, 1280], flags: ['scrollable'], parent: -1 },
+        { id: 1, role: 'Row', text: '', hint: '', bounds: [0, 100, 720, 200], flags: ['clickable'], parent: 0 },
+        { id: 2, role: 'Text', text: 'Landlord', hint: '', bounds: [24, 110, 400, 150], flags: [], parent: 1 },
+      ],
+    };
+    const response = await fetch(`${url}/api/plan`, { method: 'POST', body: JSON.stringify(request({ step: 1, screen })) });
+    expect(await response.json()).toMatchObject({ kind: 'action', action: { type: 'tap', target: 1 } });
+  });
+
   it('gives invalid_plan when no node matches instead of guessing a target', async () => {
     const url = await scripted([{ action: { type: 'tap', target: { text: 'Send money' } } }]);
     expect((await post(url, 1)).body).toMatchObject({ kind: 'error', code: 'invalid_plan' });

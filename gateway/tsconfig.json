@@ -11,7 +11,9 @@
     "noFallthroughCasesInSwitch": true,
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true,
+    "resolveJsonModule": true,
     "noEmit": true
   },
-  "include": ["src", "test", "vitest.config.ts", "vitest.live.config.ts"]
+  "include": ["src", "test", "vitest.config.ts", "vitest.live.config.ts"],
+  "exclude": ["test/e2e"]
 }
