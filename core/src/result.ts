@@ -127,3 +127,64 @@ export interface TaskPlannerError {
 }
 
 export type TaskResult = TaskDone | TaskFailed | TaskCancelled | TaskStepLimit | TaskPlannerError;
+
+// A detector that could not run (no model loaded, out of memory, error inside the runtime).
+export interface DetectorUnavailable {
+  kind: 'unavailable';
+  message: string;
+}
+
+export interface DetectorFailed {
+  kind: 'failed';
+  message: string;
+}
+
+// One verdict per PiiCandidate, matched by `id`. `score` is the detector's confidence in [0, 1] that the span
+// is personal; `personal` is its decision at its own threshold.
+export interface PiiVerdict {
+  id: number;
+  personal: boolean;
+  score: number;
+}
+
+export interface PiiDetected {
+  kind: 'ok';
+  verdicts: PiiVerdict[];
+}
+
+export type PiiResult = PiiDetected | DetectorUnavailable | DetectorFailed;
+
+// One line of text read from an image node, with its box in screen coordinates (x1, y1, x2, y2).
+export interface ImageTextLine {
+  text: string;
+  bounds: number[];
+}
+
+export interface ImageTextRead {
+  kind: 'ok';
+  lines: ImageTextLine[];
+}
+
+// denied: the user or the system refused the screen capture.
+export interface ImageTextDenied {
+  kind: 'denied';
+  message: string;
+}
+
+export type ImageTextResult = ImageTextRead | DetectorUnavailable | ImageTextDenied | DetectorFailed;
+
+export type OwnerSecretKind = 'name' | 'iban' | 'address' | 'phone' | 'email';
+
+// A value the owner saved on the phone. Never leaves the device.
+export interface OwnerSecret {
+  kind: OwnerSecretKind;
+  value: string;
+}
+
+// `secrets` is empty when the owner saved nothing.
+export interface OwnerSecretsLoaded {
+  kind: 'ok';
+  secrets: OwnerSecret[];
+}
+
+export type OwnerSecretsResult = OwnerSecretsLoaded | DetectorUnavailable | DetectorFailed;

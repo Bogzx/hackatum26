@@ -77,6 +77,19 @@ async function firstText(el: AccessibilityElement): Promise<string> {
   return '';
 }
 
+async function firstImage(el: AccessibilityElement): Promise<AccessibilityElement | undefined> {
+  for (const c of await readChildren(el)) {
+    if ((await readString(c.attributeValue('componentType'))) === 'Image') {
+      return c;
+    }
+    const d = await firstImage(c);
+    if (d !== undefined) {
+      return d;
+    }
+  }
+  return undefined;
+}
+
 export class LauncherAppCatalog implements AppCatalog {
   private ctx: AccessibilityExtensionContext;
   private ownBundle: string;
@@ -198,7 +211,10 @@ export class LauncherAppCatalog implements AppCatalog {
       const key = await readString(el.attributeValue('inspectorKey'));
       const app = bundleFromGridKey(key);
       if (app !== '') {
-        page.icons.push(new Icon(app, await firstText(el), await readBounds(el)));
+        // The icon image, not the cell: at 720x1440 the cell's centre is on the label, which does not open the app.
+        const img = await firstImage(el);
+        const bounds = img !== undefined ? await readBounds(img) : await readBounds(el);
+        page.icons.push(new Icon(app, await firstText(el), bounds));
         continue;
       }
       if (page.pager.length === 0 && (await readString(el.attributeValue('componentType'))) === 'Swiper') {

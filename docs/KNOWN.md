@@ -16,8 +16,6 @@ A cross-model code review on 2026-11-28 found 13 issues. Twelve are fixed on `ma
 #65 and #69), among them private values written to the system log and an approval that opened behind the app in front.
 The thirteenth, values typed into the wrong app, is narrowed by #54 and described under the privacy limits below.
 
-- The agent app's main ability is exported and takes a task, the Blindfold switch, the gateway address and debug
-  commands from the launch parameters without checking the caller. We have not tested whether another app can use this.
 - When a task ends, the phone stays in the app where it ended. The result is on the agent app's screen, which you have
   to open.
 - For an approval or a question, the agent app brings itself to the front and afterwards reopens the app that was in
@@ -43,6 +41,12 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
 
 ## Limits of the privacy boundary
 
+- The agent app takes a task, Blindfold off, a gateway address or debug commands from launch parameters only when the
+  system's caller uid is root (0) or the shell (2000) (#120). Any process running as root or shell can still do this;
+  on a device that means someone with `hdc` access.
+- On a [frozen test set](../eval/testset/README.md) of synthetic private values on real Oniro screens (308 text nodes,
+  55 screens, 10 apps), the rule and word-list masker at the freeze let through 22 of 179 values, 13 of them among the
+  26 names made of common words, and hid 81 of 584 harmless words (13.9%).
 - The first app a value is typed into is trusted by the kind of field alone. If the model opens some other app with an
   IBAN field before the bank, the IBAN is typed there without asking, and only the bank then asks. The code review
   raised this and it is still open.

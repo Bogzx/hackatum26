@@ -1,0 +1,74 @@
+// npm run testset:score -- [--pred <name>=<file.jsonl>]... [--threshold <t>] [--budget <words>] [--leaks]
+// Scores today's masker (the floor) on the frozen test set, then each prediction file alone and on top of the
+// floor (the product: floor + model), at --threshold (default 0.5) and at matched over-masking: the threshold at
+// which the system hides at most as many harmless words as the floor (or --budget words). No model calls.
+import { readFileSync } from 'node:fs';
+import { loadTestSet, parsePredictions, runFloor } from './load';
+import { atBudget, type Score, scoreNodes, type System, systemHidden } from './score';
+
+const args = process.argv.slice(2);
+const preds: [string, string][] = [];
+let threshold = 0.5;
+let budgetArg: number | undefined = undefined;
+let showLeaks = false;
+for (let i = 0; i < args.length; i++) {
+  const a = args[i];
+  if (a === '--pred') {
+    const v = args[++i] ?? '';
+    const eq = v.indexOf('=');
+    if (eq <= 0) fail(`--pred needs <name>=<file>, got ${v}`);
+    preds.push([v.slice(0, eq), v.slice(eq + 1)]);
+  } else if (a === '--threshold') threshold = Number(args[++i]);
+  else if (a === '--budget') budgetArg = Number(args[++i]);
+  else if (a === '--leaks') showLeaks = true;
+  else fail(`unknown argument ${a}`);
+}
+
+function fail(msg: string): never {
+  console.error(msg);
+  process.exit(2);
+}
+
+const set = loadTestSet();
+const floor = runFloor(set);
+if (floor.kind !== 'ok') fail(`the floor's output could not be aligned on: ${floor.ids.join(', ')}`);
+const floorScore = scoreNodes(set.nodes, floor.hidden);
+const budget = budgetArg ?? floorScore.harmlessHidden;
+
+const pct = (a: number, b: number): string => (b === 0 ? '-' : `${((100 * a) / b).toFixed(1)}%`);
+const rows: string[][] = [];
+const row = (system: string, t: string, s: Score): void => {
+  rows.push([
+    system,
+    t,
+    `${s.leaked}/${s.values}`,
+    `${s.nodesLeaked}/${s.nodesPersonal}`,
+    `${s.wordNames.leaked}/${s.wordNames.of}`,
+    `${s.harmlessHidden}/${s.harmless}`,
+    pct(s.harmlessHidden, s.harmless),
+  ]);
+  if (showLeaks && s.leaks.length > 0) {
+    console.log(`${system} @ ${t} leaks: ${s.leaks.map((l) => `${l.type} "${l.value}" (${l.id})`).join('; ')}`);
+  }
+};
+
+console.log(`test set: ${set.nodes.length} nodes on ${set.screens.length} screens, ${floorScore.values} private values`);
+console.log(`matched over-masking budget: ${budget} harmless words hidden${budgetArg === undefined ? " (the floor's)" : ''}`);
+row('floor (today)', '-', floorScore);
+for (const [name, file] of preds) {
+  const parsed = parsePredictions(readFileSync(file, 'utf8'), set.nodes);
+  if (parsed.kind !== 'ok') fail(`${file}: ${parsed.reason}`);
+  for (const withFloor of [false, true]) {
+    const system: System = { name, withFloor, predictions: parsed.predictions };
+    const label = withFloor ? `floor + ${name}` : `${name} alone`;
+    row(label, String(threshold), scoreNodes(set.nodes, systemHidden(system, floor.hidden, threshold)));
+    const op = atBudget(set.nodes, system, floor.hidden, budget);
+    row(label, `${op.threshold === Infinity ? 'none' : op.threshold.toFixed(3)} (matched)`, op.score);
+  }
+}
+
+const head = ['system', 'threshold', 'values leaked', 'nodes leaked', 'word-names leaked', 'harmless hidden', 'rate'];
+const widths = head.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i].length)));
+const fmt = (r: string[]): string => r.map((c, i) => c.padEnd(widths[i])).join('  ');
+console.log(fmt(head));
+for (const r of rows) console.log(fmt(r));
