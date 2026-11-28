@@ -1,6 +1,6 @@
 import { AccessibilityExtensionContext } from '@kit.AccessibilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { ActionOutcome, OutcomeNotFound, OutcomeOk } from 'blindfold_core';
+import { ActionOutcome, OutcomeFailed, OutcomeNotFound, OutcomeOk } from 'blindfold_core';
 import { activeRoot, errorText, readString } from './A11yRead';
 import { ForegroundSwitch } from './BusUserChannel';
 import { LauncherAppCatalog } from './LauncherAppCatalog';
@@ -58,6 +58,7 @@ export class Foreground implements ForegroundSwitch {
   }
 
   private report(what: string, outcome: ActionOutcome): void {
-    hilog.info(DOMAIN, TAG, '%{public}s: %{public}s', what, outcome.kind);
+    hilog.info(DOMAIN, TAG, '%{public}s: %{public}s %{public}s', what, outcome.kind,
+      outcome.kind === 'ok' ? '' : (outcome as OutcomeFailed).message);
   }
 }
