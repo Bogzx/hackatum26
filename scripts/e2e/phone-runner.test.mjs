@@ -91,3 +91,11 @@ test('a forward of the gateway port left by an earlier runner is reused, so the 
   assert.equal(r.status, 0, r.stderr);
   assert.ok(calls().some((l) => l.includes('shell aa test')), 'aa test was not started');
 });
+
+test('a runner started with a gateway port runs every task against http://127.0.0.1:P, so tasks typed in the app reach the gateway', () => {
+  const { run, calls } = sandbox([clients()]);
+  const r = run('--gateway-port', '8115');
+  assert.equal(r.status, 0, r.stderr);
+  const start = calls().find((l) => l.includes('shell aa test')) ?? '';
+  assert.match(start, /-s runner_gateway http:\/\/127\.0\.0\.1:8115 /);
+});

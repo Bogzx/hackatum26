@@ -1,4 +1,4 @@
-import { AgentControl, AgentListener, GatewayProbe, Unsubscribe } from './AgentControl';
+import { AgentControl, AgentListener, GatewayListener, GatewayProbe, Unsubscribe } from './AgentControl';
 import {
   Action, AgentCommand, AgentEvent, ApprovalMessage, ApproveCommand, AskMessage, FinishedMessage, OpenAppAction,
   ProgressMessage, RefusalMessage, StepOutcome, TapAction, TaskCancelled, TaskDone, TaskPlannerError, TaskResult,
@@ -31,6 +31,11 @@ export class FakeAgentControl implements AgentControl {
     this.listeners.push(listener);
     return () => {
       this.listeners = this.listeners.filter((l: AgentListener) => l !== listener);
+    };
+  }
+
+  onGateway(listener: GatewayListener): Unsubscribe {
+    return () => {
     };
   }
 
