@@ -8,7 +8,7 @@ import { alignMasked, floorHidden } from '../src/testset/floor';
 import { loadTestSet, parsePredictions, runFloor } from '../src/testset/load';
 import { parseMarkup } from '../src/testset/markup';
 import { identifying, overlapping } from '../src/testset/overlap';
-import { atBudget, type Hidden, scoreNodes, type System, systemHidden } from '../src/testset/score';
+import { atBudget, type Hidden, scoreNodes, type System, systemHidden, thresholdText } from '../src/testset/score';
 import type { TestNode } from '../src/testset/types';
 import { frozenWordList } from '../src/testset/wordlist';
 
@@ -144,10 +144,28 @@ describe('systems and thresholds', () => {
 
   it('at matched over-masking takes the most hiding that stays within the harmless-word budget', () => {
     const op = atBudget(nodes, model, floor, 0);
-    expect(op.threshold).toBe(0.6);
-    expect(op.score.leaked).toBe(0);
-    expect(op.score.harmlessHidden).toBe(0);
-    expect(atBudget(nodes, model, floor, 1).threshold).toBe(0.4);
+    expect(op).toMatchObject({ kind: 'ok', threshold: 0.6, score: { leaked: 0, harmlessHidden: 0 } });
+    expect(atBudget(nodes, model, floor, 1)).toMatchObject({ kind: 'ok', threshold: 0.4 });
+  });
+
+  it('at matched over-masking says there is no point when even its least hiding is over the budget', () => {
+    const floorAll: Hidden = (x) => new Array<boolean>(x.text.length).fill(true);
+    const op = atBudget(nodes, model, floorAll, 0);
+    expect(op.kind).toBe('over_budget');
+  });
+
+  it('prints a matched threshold that, fed back as --threshold, gives the same score', () => {
+    const close: System = {
+      name: 'c',
+      withFloor: false,
+      predictions: new Map([
+        ['s:0', { id: 's:0', spans: [{ start: 5, end: 14, score: 0.99990390 }, { start: 22, end: 26, score: 0.9996 }] }],
+      ]),
+    };
+    const op = atBudget(nodes, close, floor, 0);
+    if (op.kind !== 'ok') throw new Error('expected a matched point');
+    const again = scoreNodes(nodes, systemHidden(close, floor, Number(thresholdText(op.threshold))));
+    expect(again).toEqual(op.score);
   });
 
   it('reads prediction offsets as code points, as Python writes them', () => {

@@ -1,5 +1,5 @@
 import {
-  Action, HiddenCounts, OpenAppAction, RefusalNotice, LongPressAction, ScrollAction, StepOutcome, TapAction, TaskDone,
+  Action, ApprovalValue, HiddenCounts, OpenAppAction, RefusalNotice, LongPressAction, ScrollAction, StepOutcome, TapAction, TaskDone,
   TaskFailCause, TaskFailed, TaskPlannerError, TaskResult, TypeAction, WaitAction
 } from '../control/Protocol';
 import { Strings } from '../strings';
@@ -37,8 +37,6 @@ export function describeAction(action: Action, appName: AppNames, targetLabel?: 
       return `Open ${appLabel === undefined || appLabel.length === 0 ? appName((action as OpenAppAction).app) : appLabel}`;
     case 'wait':
       return `Wait ${(action as WaitAction).ms / 1000} s`;
-    case 'ask_user':
-      return 'Ask you a question';
     case 'done':
       return 'Finish the task';
     case 'fail':
@@ -73,7 +71,7 @@ export function outcomeLabel(outcome: StepOutcome): string {
   }
 }
 
-function valueName(type: string): string {
+export function valueName(type: string): string {
   switch (type) {
     case 'IBAN':
       return 'IBAN';
@@ -135,14 +133,42 @@ export function intoField(label: string, fieldKind: string): string {
   return kind === 'this field' ? `"${label}"` : `"${label}", ${kind}`;
 }
 
-// The approval dialog's question: which value, into what.
-export function approvalTitle(valueType: string, fieldKind: string): string {
-  return `Type this ${valueName(valueType)} into ${fieldName(fieldKind)}?`;
+// Every type the approval releases, with its count when more than one: "IBAN", "2 IBANs and card number".
+export function valuesName(values: ApprovalValue[]): string {
+  const parts: string[] = values.map((v: ApprovalValue): string => {
+    const name = valueName(v.type);
+    return v.count === 1 ? name : `${v.count} ${name}${name.endsWith('s') ? 'es' : 's'}`;
+  });
+  if (parts.length <= 1) {
+    return parts.join('');
+  }
+  return `${parts.slice(0, parts.length - 1).join(', ')} and ${parts[parts.length - 1]}`;
+}
+
+function totalCount(values: ApprovalValue[]): number {
+  let n = 0;
+  for (const v of values) {
+    n += v.count;
+  }
+  return n;
+}
+
+// The approval dialog's question: which values, into what.
+export function approvalTitle(values: ApprovalValue[], fieldKind: string): string {
+  const these = totalCount(values) === 1 ? 'this ' : '';
+  return `Type ${these}${valuesName(values)} into ${fieldName(fieldKind)}?`;
 }
 
 // The question when an IBAN or card number would go into an app for the first time in the task: which app.
-export function firstAppTitle(valueType: string, appName: string): string {
-  return `${Strings.title}: type your ${valueName(valueType)} into ${appName}?`;
+export function firstAppTitle(values: ApprovalValue[], appName: string): string {
+  return `${Strings.title}: type your ${valuesName(values)} into ${appName}?`;
+}
+
+// The same question in House Rules' banner, under the House Rules title, with the labels of the owner details a yes
+// lets in (the dialog's Details line), since the banner has no other place for them.
+export function firstAppQuestion(values: ApprovalValue[], appName: string, labels: string[]): string {
+  const question = `Type your ${valuesName(values)} into ${appName}?`;
+  return labels.length === 0 ? question : `${question} Details: ${labels.join(', ')}`;
 }
 
 // A refusal's reason as a sentence.

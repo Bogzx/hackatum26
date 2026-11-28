@@ -1,0 +1,3 @@
+{"thought": "open Settings", "action": {"type": "open_app", "app": "com.ohos.settings"}}
+{"thought": "open Sounds & vibration", "action": {"type": "tap", "target": {"text": "Sounds & vibration", "role": "Text"}}}
+{"thought": "the Sounds page shows the phone ringtone", "action": {"type": "done", "summary": "The phone ringtone is on the Sounds page."}}

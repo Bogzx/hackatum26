@@ -1,0 +1,10 @@
+{"thought": "open Contacts", "action": {"type": "open_app", "app": "com.ohos.contacts"}}
+{"thought": "go to the contacts tab", "action": {"type": "tap", "target": {"text": "Contacts"}}}
+{"thought": "the first contact row is the masked name from the task", "action": {"type": "tap", "target": {"text": "<TEXT_", "role": "Text"}}}
+{"thought": "edit the contact", "action": {"type": "tap", "target": {"hint": "edit menu"}}}
+{"thought": "the email field is under More", "action": {"type": "tap", "target": {"text": "More"}}}
+{"thought": "the Email button is below the fold", "action": {"type": "scroll", "target": {"role": "List", "flag": "scrollable"}, "direction": "down"}}
+{"thought": "add an email field", "action": {"type": "tap", "target": {"text": "Email", "role": "Button"}}}
+{"thought": "type the email from the task", "action": {"type": "type", "target": {"hint": "Email", "flag": "editable"}, "text": {"capture": "(<EMAIL_[0-9]+>)"}}}
+{"thought": "save the contact", "action": {"type": "tap", "target": {"hint": "save"}}}
+{"thought": "the contact page shows the email", "action": {"type": "done", "summary": "The email is saved."}}

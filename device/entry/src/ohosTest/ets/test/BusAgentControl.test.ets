@@ -10,20 +10,21 @@ import { BusAgentControl } from '../../../main/ets/ui/control/BusAgentControl';
 import { AgentControl, AgentListener, GatewayListener, Unsubscribe } from '../../../main/ets/ui/control/AgentControl';
 import { FakeGatewayProbe } from '../../../main/ets/ui/control/FakeAgentControl';
 import { AgentSession } from '../../../main/ets/ui/session/AgentSession';
-import { approvalTitle, hiddenLine, intoField } from '../../../main/ets/ui/session/Describe';
+import { approvalTitle, firstAppQuestion, firstAppTitle, hiddenLine, intoField } from '../../../main/ets/ui/session/Describe';
 import { Strings } from '../../../main/ets/ui/strings';
 import { commonEventManager } from '@kit.BasicServicesKit';
 
 // The screen's side of the bus. Every message below is a `BFHOST: to ui [1/1]` hilog line of a real run on the
 // emulator (golden path 3, a scripted ask_user run and a debug command), copied unchanged.
 const REPLY_MS = 4000;
+const REPUBLISH_MS = 250;
 
 const PLAN: string =
   '{"kind":"progress","step":4,"stage":"plan","note":""}';
 const ACT_TYPE: string =
   '{"kind":"progress","step":4,"stage":"act","note":"type"}';
 const APPROVAL: string =
-  '{"kind":"approval","requestId":"1","request":{"handle":"<IBAN_1>","valueType":"IBAN","value":"DE89 3704 0044 0532 0130 00","fieldKind":"search","app":"org.blindfold.fixture.bank","fieldLabel":"New transfer"}}';
+  '{"kind":"approval","requestId":"1","request":{"reason":"first_app","handle":"<IBAN_1>","values":[{"type":"IBAN","count":1}],"value":"DE89 3704 0044 0532 0130 00","fieldKind":"search","app":"org.blindfold.fixture.bank","fieldLabel":"New transfer"}}';
 const REFUSAL: string =
   '{"kind":"refusal","notice":{"handle":"<IBAN_1>","valueType":"IBAN","fieldKind":"search","app":"org.blindfold.fixture.bank","reason":"the user did not approve typing <IBAN_1> into a search field"}}';
 const RECORD_REFUSED: string =
@@ -67,9 +68,13 @@ class QuietControl implements AgentControl {
   }
 }
 
-// Publishes one message as the extension does and resolves once a plain subscriber on the bus has it.
+// Publishes one message as the extension does and resolves once a plain subscriber on the bus has it. The system
+// registers a subscriber after `subscribe` has returned and says nothing when it is done (a cold system, as on the
+// first run after an install, takes longest), so an event published right away can be missed: publish again until it
+// arrives. The control under test ignores a repeated debug reply.
 async function deliver(data: string): Promise<boolean> {
   let sub: commonEventManager.CommonEventSubscriber | undefined = undefined;
+  let again: number = -1;
   try {
     return await new Promise<boolean>((resolve) => {
       const timer = setTimeout(() => resolve(false), REPLY_MS);
@@ -80,10 +85,14 @@ async function deliver(data: string): Promise<boolean> {
         }
       }).then((s: commonEventManager.CommonEventSubscriber) => {
         sub = s;
+        again = setInterval(() => {
+          publish(EVENT_TO_UI, data).catch(() => resolve(false));
+        }, REPUBLISH_MS);
         return publish(EVENT_TO_UI, data);
       }).catch(() => resolve(false));
     });
   } finally {
+    clearInterval(again);
     if (sub !== undefined) {
       unsubscribe(sub);
     }
@@ -199,9 +208,26 @@ export default function busAgentControlTest() {
     // Asked without the value's kind and the field's, the owner cannot tell what Allow would do.
     it('asks_about_the_kind_of_value_and_the_kind_of_field_of_an_approval', 0, () => {
       const request = (event(APPROVAL) as ApprovalMessage).request;
-      const title = approvalTitle(request.valueType, request.fieldKind);
+      const title = approvalTitle(request.values, request.fieldKind);
       expect(title).assertContain('IBAN');
       expect(title).assertContain('search');
+    });
+
+    // One Allow releases every value the dialog names: a count left out would release values the owner never saw.
+    it('names_each_kind_of_value_an_approval_releases_with_its_count', 0, () => {
+      const title = firstAppTitle([{ type: 'IBAN', count: 2 }, { type: 'CARD', count: 1 }], 'Chat');
+      expect(title).assertContain('2 IBANs');
+      expect(title).assertContain('card number');
+    });
+
+    // The banner is the only question the owner sees over another app: without the labels a yes would let in owner
+    // details it never named.
+    it('names_every_owner_detail_a_banner_yes_lets_into_the_app', 0, () => {
+      const question = firstAppQuestion([{ type: 'DETAIL', count: 2 }], 'Check-in', ['Given names', 'Home address']);
+      expect(question).assertContain('Given names');
+      expect(question).assertContain('Home address');
+      expect(question).assertContain('Check-in');
+      expect(firstAppQuestion([{ type: 'IBAN', count: 1 }], 'Bank', []).indexOf('Details')).assertEqual(-1);
     });
 
     // Error codes and parser messages tell the owner nothing they can act on.
@@ -231,7 +257,7 @@ export default function busAgentControlTest() {
 
     // "unknown field" is the app's internal word: the owner cannot decide anything from it.
     it('names_a_field_of_unknown_kind_in_plain_words', 0, () => {
-      expect(approvalTitle('IBAN', 'unknown').includes('unknown')).assertFalse();
+      expect(approvalTitle([{ type: 'IBAN', count: 1 }], 'unknown').includes('unknown')).assertFalse();
       expect(intoField('Reference', 'unknown')).assertContain('Reference');
       expect(intoField('Reference', 'unknown').includes('unknown')).assertFalse();
       expect(intoField('', 'unknown').includes('unknown')).assertFalse();

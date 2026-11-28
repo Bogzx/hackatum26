@@ -58,17 +58,6 @@ export interface AppListError {
 
 export type AppListResult = AppListOk | AppListError;
 
-export interface UserAnswered {
-  kind: 'answer';
-  text: string;
-}
-
-export interface UserCancelled {
-  kind: 'cancelled';
-}
-
-export type UserAnswer = UserAnswered | UserCancelled;
-
 export interface ApprovalGranted {
   kind: 'approved';
 }
@@ -190,3 +179,21 @@ export interface OwnerSecretsLoaded {
 }
 
 export type OwnerSecretsResult = OwnerSecretsLoaded | DetectorUnavailable | DetectorFailed;
+
+// The names the phone remembers (NameMemory), oldest first.
+export interface NamesRemembered {
+  kind: 'ok';
+  names: string[];
+}
+
+export interface NamesStored {
+  kind: 'ok';
+}
+
+export interface NameMemoryFailed {
+  kind: 'failed';
+  message: string;
+}
+
+export type NameMemoryResult = NamesRemembered | NameMemoryFailed;
+export type NameMemoryWriteResult = NamesStored | NameMemoryFailed;

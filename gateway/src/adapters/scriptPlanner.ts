@@ -2,7 +2,8 @@
 // (blank lines skipped) is the reply for step N:
 //   {"thought": "open the chat", "action": {"type": "tap", "target": {"text": "Landlord"}}}
 // `target` is a node id or a selector resolved against the current masked screen: `text` and `hint`
-// match by substring (an exact text match wins), `role` and `flag` must be equal. A tap or long press on a
+// match by substring (an exact text match wins, then an exact hint match), `role` and `flag` must be equal, and
+// `parent` is the role of the node's parent (a picker's item: {"text": "29", "parent": "DatePicker"}). A tap or long press on a
 // node that is not clickable goes to its nearest clickable ancestor (a label inside a row). Script files live with
 // the tests that use them, never in product code. Every reply is labelled as scripted.
 // A handle the device numbers at run time is not written literally: `"text": {"capture": "<regex>"}` types the
@@ -19,6 +20,7 @@ export interface Selector {
   hint?: string;
   role?: string;
   flag?: string;
+  parent?: string;
 }
 
 export interface ScriptLine {
@@ -28,7 +30,7 @@ export interface ScriptLine {
 
 export type ScriptLoad = { kind: 'ok'; script: FileScript } | { kind: 'invalid'; message: string };
 
-const SELECTOR_KEYS = ['text', 'hint', 'role', 'flag'];
+const SELECTOR_KEYS = ['text', 'hint', 'role', 'flag', 'parent'];
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -58,7 +60,7 @@ function checkLine(value: unknown): string | ScriptLine {
   const target = action.target;
   if (isObject(target)) {
     const keys = Object.keys(target);
-    if (keys.length === 0) return 'a target selector needs text, hint, role or flag';
+    if (keys.length === 0) return 'a target selector needs text, hint, role, flag or parent';
     for (const key of keys) {
       if (!SELECTOR_KEYS.includes(key) || typeof target[key] !== 'string') {
         return `target selector field "${key}" must be one of ${SELECTOR_KEYS.join(', ')} with a string value`;
@@ -88,21 +90,28 @@ export function loadScript(text: string): ScriptLoad {
   return { kind: 'ok', script: new FileScript(lines) };
 }
 
-function matches(node: WireNode, selector: Selector): boolean {
+function matches(node: WireNode, selector: Selector, nodes: WireNode[]): boolean {
   const has = (value: string, part: string | undefined): boolean =>
     part === undefined || value.toLowerCase().includes(part.toLowerCase());
+  const parent = nodes.find((n) => n.id === node.parent);
   return (
     has(node.text, selector.text) &&
     has(node.hint, selector.hint) &&
     (selector.role === undefined || node.role.toLowerCase() === selector.role.toLowerCase()) &&
-    (selector.flag === undefined || node.flags.includes(selector.flag))
+    (selector.flag === undefined || node.flags.includes(selector.flag)) &&
+    (selector.parent === undefined || parent?.role.toLowerCase() === selector.parent.toLowerCase())
   );
 }
 
 export function resolveSelector(nodes: WireNode[], selector: Selector): WireNode | undefined {
-  const candidates = nodes.filter((node) => matches(node, selector));
-  const exact = selector.text?.toLowerCase();
-  return candidates.find((node) => node.text.toLowerCase() === exact) ?? candidates[0];
+  const candidates = nodes.filter((node) => matches(node, selector, nodes));
+  const exactText = selector.text?.toLowerCase();
+  const exactHint = selector.hint?.toLowerCase();
+  return (
+    candidates.find((node) => node.text.toLowerCase() === exactText) ??
+    candidates.find((node) => node.hint.toLowerCase() === exactHint) ??
+    candidates[0]
+  );
 }
 
 /** Where a finger on `node` lands: the node itself if clickable, else its nearest clickable ancestor. */
@@ -117,11 +126,14 @@ function clickTarget(nodes: WireNode[], node: WireNode): WireNode {
   return node;
 }
 
-/** The first capture group of the first match in a node's text, newest screen first, then in the task. */
-function capture(screens: Screen[], task: string, pattern: string): string | undefined {
+/**
+ * The first capture group of the first match in a node's text, newest screen first, then in the task, then in the
+ * owner details the phone offered, one `<handle> <label>` line each.
+ */
+function capture(screens: Screen[], task: string, details: string[], pattern: string): string | undefined {
   const regex = new RegExp(pattern);
   const texts = [...screens].reverse().flatMap((screen) => screen.nodes.map((node) => node.text));
-  for (const text of [...texts, task]) {
+  for (const text of [...texts, task, ...details]) {
     const match = regex.exec(text);
     if (match?.[1] !== undefined) return match[1];
   }
@@ -148,7 +160,8 @@ export class FileScript implements PlanScript {
     let action = line.action;
     if (isObject(action.text)) {
       const pattern = String(action.text.capture);
-      const text = capture(seen, request.task, pattern);
+      const details = request.handles.filter((h) => h.label !== undefined).map((h) => `${h.handle} ${h.label}`);
+      const text = capture(seen, request.task, details, pattern);
       if (text === undefined) {
         return {
           kind: 'no_match',

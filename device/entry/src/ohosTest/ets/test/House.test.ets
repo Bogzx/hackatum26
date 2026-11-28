@@ -1,21 +1,29 @@
 import { describe, expect, it } from '@ohos/hypium';
 import { StartCommand } from 'blindfold_core';
-import { PhoneFinishedMessage, PhoneProgressMessage, ProgressMessage } from '../../../main/ets/ui/control/Protocol';
+import {
+  PhoneFinishedMessage, PhoneProgressMessage, ProgressMessage, RefusalMessage
+} from '../../../main/ets/ui/control/Protocol';
 import { FakeGatewayProbe } from '../../../main/ets/ui/control/FakeAgentControl';
 import { AgentControl, AgentListener, GatewayListener, Unsubscribe } from '../../../main/ets/ui/control/AgentControl';
 import { AgentCommand } from '../../../main/ets/ui/control/Protocol';
 import { HouseModel } from '../../../main/ets/ui/house/HouseModel';
-import { statusView, StatusView } from '../../../main/ets/ui/house/HouseStatus';
+import { RefusalView, statusView, StatusView } from '../../../main/ets/ui/house/HouseStatus';
 import { PostOutcome, StatusNotifier } from '../../../main/ets/ui/house/StatusNotifier';
 import { AgentSession } from '../../../main/ets/ui/session/AgentSession';
 import { FakeOwnerSecrets } from '../../../main/ets/vault/FakeOwnerSecrets';
 
 class RecordingNotifier implements StatusNotifier {
   posted: StatusView[] = [];
+  refusals: RefusalView[] = [];
   outcome: PostOutcome = 'posted';
 
   post(view: StatusView): Promise<PostOutcome> {
     this.posted.push(view);
+    return Promise.resolve(this.outcome);
+  }
+
+  postRefusal(view: RefusalView, slot: number): Promise<PostOutcome> {
+    this.refusals.push(view);
     return Promise.resolve(this.outcome);
   }
 
@@ -106,6 +114,70 @@ export default function houseTest() {
       expect(rig.notifier.last().body.indexOf('3920017')).assertEqual(-1);
     });
 
+    // golden 3 on camera: the refusal must be visible without the app coming forward, and a notification can
+    // be read by anyone holding the phone, so it names the kind and the app, never the value.
+    it('a_refusal_is_posted_as_a_notification_with_the_kind_and_app_and_no_value', 0, async () => {
+      const rig = new Rig();
+      rig.session.task = 'pay';
+      rig.session.gateway = 'reachable';
+      rig.session.start();
+      const refusal: RefusalMessage = {
+        kind: 'refusal',
+        notice: {
+          handle: '<IBAN_1>', valueType: 'IBAN', fieldKind: 'search', app: 'com.example.search',
+          reason: '<IBAN_1> does not belong in a search box',
+          displayReason: 'DE89 3704 0044 0532 0130 00 does not belong in a search box'
+        }
+      };
+      rig.session.handle(refusal);
+      await rig.house.post();
+      expect(rig.notifier.refusals.length).assertEqual(1);
+      const text = rig.notifier.refusals[0].title + ' ' + rig.notifier.refusals[0].body;
+      expect(text.indexOf('IBAN') >= 0).assertTrue();
+      expect(text.indexOf('com.example.search') >= 0).assertTrue();
+      expect(text.indexOf('3704')).assertEqual(-1);
+      expect(text.indexOf('<IBAN_1>')).assertEqual(-1);
+      await rig.house.post();
+      expect(rig.notifier.refusals.length).assertEqual(1);
+    });
+
+    // The list of one task must not hide the first refusal of the next: a task with one refusal followed by one with
+    // one is the case a length comparison cannot tell from "nothing new".
+    it('the_first_refusal_of_the_next_task_is_posted_after_a_task_with_one_refusal', 0, async () => {
+      const rig = new Rig();
+      for (let i = 0; i < 2; i++) {
+        rig.session.task = 'pay';
+        rig.session.gateway = 'reachable';
+        rig.session.start();
+        const refusal: RefusalMessage = {
+          kind: 'refusal',
+          notice: {
+            handle: '<IBAN_1>', valueType: 'IBAN', fieldKind: 'search', app: 'com.example.search', reason: 'blocked'
+          }
+        };
+        rig.session.handle(refusal);
+        rig.session.handle(finished(1));
+        await rig.house.post();
+      }
+      expect(rig.notifier.refusals.length).assertEqual(2);
+    });
+
+    // The shade must not say a running task changed mode when the switch only applies from the next one.
+    it('a_switch_flipped_during_a_task_leaves_the_task_s_mode_and_says_it_applies_next_time', 0, async () => {
+      const rig = new Rig();
+      rig.session.task = 'open settings';
+      rig.session.gateway = 'reachable';
+      rig.session.start();
+      rig.session.setBlindfold(false);
+      expect(rig.session.activeBlindfold()).assertTrue();
+      await rig.house.refresh();
+      const view = rig.notifier.last();
+      expect(view.on).assertTrue();
+      expect(view.next).assertFalse();
+      expect(view.body.indexOf('off') >= 0).assertTrue();
+      expect(view.switchLabel).assertEqual('Turn on');
+    });
+
     it('a_finished_task_puts_its_hidden_count_in_the_notification', 0, async () => {
       const rig = new Rig();
       await rig.house.refresh();
@@ -118,7 +190,7 @@ export default function houseTest() {
 
     // A longer body wraps in the shade of a 360 px phone, and the system breaks it in the middle of a word.
     it('the_notification_body_stays_on_one_line_with_large_counts', 0, () => {
-      const body = statusView({ on: true, hidden: 999, saved: 999 }).body;
+      const body = statusView({ on: true, next: true, hidden: 999, saved: 999 }).body;
       expect(body.length <= 34).assertTrue();
     });
 

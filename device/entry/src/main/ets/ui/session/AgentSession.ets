@@ -6,7 +6,7 @@ import {
 } from '../control/Protocol';
 import { HttpGatewayProbe } from '../control/HttpGatewayProbe';
 import { Strings } from '../strings';
-import { cloudSaw, describeAction, describeResult, refusalTitle, ResultView, sentence } from './Describe';
+import { cloudSaw, describeAction, describeResult, refusalTitle, ResultView, sentence, valueName } from './Describe';
 
 export type Phase = 'idle' | 'starting' | 'running' | 'cancelling' | 'finished';
 export type GatewayState = 'checking' | 'reachable' | 'unreachable';
@@ -47,6 +47,17 @@ export class LogEntry {
   }
 }
 
+// A blocked value as the shade may show it: kind and app only.
+export class RefusalNote {
+  readonly valueKind: string;
+  readonly app: string;
+
+  constructor(valueKind: string, app: string) {
+    this.valueKind = valueKind;
+    this.app = app;
+  }
+}
+
 // A value the phone typed where the cloud only had placeholders. Shown on the phone only.
 export class TypedBack {
   readonly key: string;
@@ -66,6 +77,7 @@ export class AgentSession {
   @Trace phase: Phase = 'idle';
   @Trace task: string = '';
   @Trace blindfold: boolean = true;
+  private taskBlindfold: boolean = true; // the mode the running task started with
   @Trace gatewayUrl: string = DEFAULT_GATEWAY;
   @Trace gateway: GatewayState = 'checking';
   @Trace activity: string = '';
@@ -78,6 +90,7 @@ export class AgentSession {
   @Trace hidden: HiddenCounts | undefined = undefined; // of the last finished task
   @Trace typedBack: TypedBack[] = []; // of this task
   @Trace hiddenValues: HiddenValue[] = []; // of the last finished task; real values, shown only on the House Rules screen
+  refusals: RefusalNote[] = []; // of this task: a new array at every launch, which is how a watcher tells tasks apart
   private watcher: () => void = () => {
   };
   private control: AgentControl | undefined = undefined;
@@ -130,6 +143,11 @@ export class AgentSession {
     this.watcher();
   }
 
+  // The mode in force: the running task's, which the switch cannot change, or the switch between tasks.
+  activeBlindfold(): boolean {
+    return this.busy() ? this.taskBlindfold : this.blindfold;
+  }
+
   hiddenCount(): number {
     return this.hidden === undefined ? -1 : this.hidden.total;
   }
@@ -174,6 +192,7 @@ export class AgentSession {
     this.hidden = undefined;
     this.typedBack = [];
     this.hiddenValues = [];
+    this.refusals = [];
     this.blocked = 0;
     this.byYou = 0;
     this.ownBlocks = [];
@@ -182,6 +201,7 @@ export class AgentSession {
     this.question = undefined;
     this.approval = undefined;
     this.phase = 'starting';
+    this.taskBlindfold = this.blindfold;
     this.activity = Strings.starting;
     const command: StartCommand = {
       kind: 'start', task: this.task.trim(), blindfold: this.blindfold ? 'on' : 'off', gateway: this.gatewayUrl
@@ -331,6 +351,8 @@ export class AgentSession {
     this.blocked += 1;
     const title = refusalTitle(notice);
     const app = this.appName(notice.app);
+    this.refusals.push(new RefusalNote(valueName(notice.valueType), app));
+    this.watcher();
     const own = this.ownBlocks.indexOf(blockKey(notice.handle, notice.app, notice.fieldKind));
     if (own >= 0) {
       this.ownBlocks.splice(own, 1);

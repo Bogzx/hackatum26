@@ -46,6 +46,27 @@ class SetTextArgs {
   setText: string = '';
 }
 
+class SelectionArgs {
+  selectTextBegin: string = '0';
+  selectTextEnd: string = '0';
+  selectTextInForWard: string = 'true';
+}
+
+// A field's setText inserts at the cursor: what the field shows is selected first, so the value replaces it. A
+// field that refuses the selection is typed into anyway; the caller's read-back tells whether it took the value.
+async function replaceText(el: AccessibilityElement, shown: string, args: SetTextArgs): Promise<void> {
+  if (shown !== '') {
+    const all = new SelectionArgs();
+    all.selectTextEnd = String(shown.length);
+    try {
+      await el.performAction('setSelection', all);
+    } catch (e) {
+      // typed without a selection
+    }
+  }
+  await el.performAction('setText', args);
+}
+
 function ok(): OutcomeOk {
   const o: OutcomeOk = { kind: 'ok' };
   return o;
@@ -339,7 +360,7 @@ export class A11yActionPerformer implements ActionPerformer {
     const before = await this.shownText(id);
     const args = new SetTextArgs();
     args.setText = value;
-    await t.el.performAction('setText', args);
+    await replaceText(t.el, before, args);
     await sleep(READ_BACK_MS);
     const after = await this.shownText(id);
     if (comparable(after) === comparable(value)) {
@@ -359,7 +380,7 @@ export class A11yActionPerformer implements ActionPerformer {
     await sleep(CLICK_FOCUS_MS);
     const clicked = await findLive(await activeRoot(this.ctx), this.cache.componentId(id), FIND_LIMIT);
     if (clicked !== undefined) {
-      await clicked.performAction('setText', args);
+      await replaceText(clicked, before, args);
     }
     await sleep(READ_BACK_MS);
     const taken = comparable(await this.shownText(id)) === comparable(value);

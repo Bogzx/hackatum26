@@ -11,12 +11,12 @@ import { WORDS_NAMES } from './data/words_names';
 import { WORDS_PL } from './data/words_pl';
 import { WORDS_PLATFORM } from './data/words_platform';
 import { WORDS_UI } from './data/words_ui';
-import { classifyField, freeTextTag, FreeTextTag, isInputNode } from './fieldkind';
+import { classifyField, FieldKind, freeTextTag, FreeTextTag, isInputNode } from './fieldkind';
 import { RawNode, RawScreen } from './result';
 import { ownerSpans } from './owner';
 import { IMAGE_ORIGIN } from './restore';
 import { findSpans } from './rules/index';
-import { isInvisible, isLetter, span, Span, ValueType } from './rules/span';
+import { isFreeText, isInvisible, isLetter, span, Span, ValueType } from './rules/span';
 import { Origin, Vault } from './vault';
 import { HandleSource, Screen, WireNode } from './wire';
 
@@ -24,6 +24,7 @@ export class CommonWords {
   private words: Set<string> = new Set<string>();
   private names: Set<string> = new Set<string>();
   private labels: string[] = [];
+  private known: string[] = [];
 
   constructor(lists: string[]) {
     for (const list of lists) {
@@ -46,9 +47,7 @@ export class CommonWords {
   // `names` (space-separated, lower case): words many people carry as a name; an app label made only of them, or
   // of them and unknown capitalised words, could be a person's ("Anna Weber") and is not used.
   withNames(names: string): CommonWords {
-    const out = new CommonWords([]);
-    out.words = this.words;
-    out.labels = this.labels;
+    const out = this.copy();
     for (const n of names.split(' ')) {
       if (n.length > 0) {
         out.names.add(n);
@@ -61,9 +60,7 @@ export class CommonWords {
   // goes to the planner anyway). A name of one capitalised word is left out: it can be a person's ("Mark"), and so
   // is a label that reads like a person's name.
   withLabels(labels: string[]): CommonWords {
-    const out = new CommonWords([]);
-    out.words = this.words;
-    out.names = this.names;
+    const out = this.copy();
     out.labels = labels.filter((l: string) => l.length >= 2 && l === l.trim() && (l.indexOf(' ') >= 0 || !isTitleCase(l)) &&
       !this.isPersonLike(l)).sort((a: string, b: string) => b.length - a.length);
     return out;
@@ -77,6 +74,27 @@ export class CommonWords {
 
   appLabels(): string[] {
     return this.labels;
+  }
+
+  // The same words plus the names the phone remembers (memory.ts): each is masked wherever it shows as whole words,
+  // in any letter case, except in a control's label.
+  withRemembered(names: string[]): CommonWords {
+    const out = this.copy();
+    out.known = names.filter((n: string) => n.trim().length > 0).sort((a: string, b: string) => b.length - a.length);
+    return out;
+  }
+
+  rememberedNames(): string[] {
+    return this.known;
+  }
+
+  private copy(): CommonWords {
+    const out = new CommonWords([]);
+    out.words = this.words;
+    out.names = this.names;
+    out.labels = this.labels;
+    out.known = this.known;
+    return out;
   }
 }
 
@@ -94,27 +112,30 @@ export function defaultWords(): CommonWords {
 const RUN_JOINERS = " -'’ ";
 
 export function maskText(text: string, vault: Vault, words: CommonWords, origin: Origin): string {
-  return maskSpans(text, vault, words, origin, false, 'TEXT', false, []);
+  return maskSpans(text, vault, words, origin, false, 'TEXT', false, [], true);
 }
 
 // The task text, masked before any screen of the session.
 export function maskTask(text: string, vault: Vault, words: CommonWords): string {
   const origin: Origin = { app: '', node: -1, fieldKind: 'task' };
-  return maskSpans(text, vault, words, origin, true, 'TEXT', false, []);
+  return maskSpans(text, vault, words, origin, true, 'TEXT', false, [], true);
 }
 
 // `tag` is the type every run of unknown words gets (TEXT, or NAME/ADDRESS from the node's field or label).
 // `prose`: the text is running text (not a control's label), so runs of capitalised common words are names.
 // `personal`: [start, end) pairs, flattened, of words the PII detector judged personal; they only add masking.
+// `memory`: remembered names are masked here (not in a control's label).
 function maskSpans(text: string, vault: Vault, words: CommonWords, origin: Origin, isTask: boolean,
-  tag: FreeTextTag, prose: boolean, personal: number[]): string {
+  tag: FreeTextTag, prose: boolean, personal: number[], memory: boolean): string {
   const found: Span[] = findSpans(text);
-  const kept: Span[] = withSpans(quantities(text, found), labelSpans(text, found, words));
+  const recalled: Span[] = memory ? rememberedSpans(text, found, words) : [];
+  const kept: Span[] = withSpans(quantities(text, found), labelSpans(text, found, words))
+    .filter((k: Span) => recalled.filter((r: Span) => k.start < r.end && r.start < k.end).length === 0);
   const ruled: Span[] = found.filter((s: Span) => !(isTask ? isSmallNumber(s, text) : isCount(s, text, words)) &&
     kept.filter((k: Span) => s.start < k.end && k.start < s.end).length === 0);
   const owned: Span[] = ownerSpans(text, vault.ownerSecrets());
-  const rules: Span[] = withSpans(owned, ruled);
-  const known: Span[] = isTask ? rules : withSpans(rules, stickySpans(text, vault, words, tag));
+  const rules: Span[] = withSpans(withSpans(owned, ruled), recalled);
+  const known: Span[] = isTask ? rules : withSpans(rules, stickySpans(text, rules, vault, words, tag));
   const runs: Span[] = prose ? nameRuns(text, words, tag) : [];
   const named: Span[] = withSpans(known, runs);
   const judged: Span[] = personalRuns(text, personal, tag);
@@ -134,6 +155,27 @@ function maskSpans(text: string, vault: Vault, words: CommonWords, origin: Origi
     pos = s.end;
   }
   out += maskWords(text.substring(pos), vault, words, origin, isTask, tag);
+  return out;
+}
+
+// Where a remembered name shows as whole words, in any letter case, outside every rule span (a typed value is
+// masked already). Longest names first, so "Anna Weber" wins over "Anna".
+function rememberedSpans(text: string, found: Span[], words: CommonWords): Span[] {
+  const out: Span[] = [];
+  const lower = text.toLowerCase();
+  for (const name of words.rememberedNames()) {
+    const needle = name.toLowerCase();
+    let from = lower.indexOf(needle);
+    while (from >= 0) {
+      const end = from + needle.length;
+      const whole = (from === 0 || !isLetter(text.charCodeAt(from - 1))) && (end >= text.length || !isLetter(text.charCodeAt(end)));
+      const taken = out.concat(found).filter((s: Span) => from < s.end && s.start < end).length > 0;
+      if (whole && !taken) {
+        out.push(span(from, end, 'NAME', text));
+      }
+      from = lower.indexOf(needle, from + 1);
+    }
+  }
   return out;
 }
 
@@ -192,8 +234,10 @@ function onlyJoiners(text: string, from: number, to: number): boolean {
 
 // Sticky masking: a free-text value the session already masked is masked again wherever it shows up as whole
 // words, in any letter case, so a decision made on one screen (a name in a sentence) holds on the next (the same
-// name on a button). Only values with a common word need it; the word filter masks the others anyway.
-function stickySpans(text: string, vault: Vault, words: CommonWords, tag: FreeTextTag): Span[] {
+// name on a button). Only values with a common word need it; the word filter masks the others anyway. A value
+// that overlaps a rule span is passed over, so a shorter one still masks the words outside it ("Trattoria Sole"
+// in "Trattoria Sole, Landsberger Str. 12" when the address is the rules').
+function stickySpans(text: string, found: Span[], vault: Vault, words: CommonWords, tag: FreeTextTag): Span[] {
   const out: Span[] = [];
   const lower = text.toLowerCase();
   const values = vault.freeTextValues().filter((v: string) => hasCommonWord(v, words))
@@ -205,7 +249,7 @@ function stickySpans(text: string, vault: Vault, words: CommonWords, tag: FreeTe
       const end = from + needle.length;
       const whole = (from === 0 || !isLetter(text.charCodeAt(from - 1))) &&
         (end >= text.length || !isLetter(text.charCodeAt(end)));
-      if (whole && out.filter((s: Span) => from < s.end && s.start < end).length === 0) {
+      if (whole && out.concat(found).filter((s: Span) => from < s.end && s.start < end).length === 0) {
         out.push(span(from, end, tag, text));
       }
       from = lower.indexOf(needle, from + 1);
@@ -438,12 +482,15 @@ export function visible(word: string): string {
 }
 
 export function maskScreen(raw: RawScreen, vault: Vault, words: CommonWords): Screen {
-  return maskScreenWith(raw, vault, words, new Map<number, number[]>());
+  return maskScreenWith(raw, vault, words, new Map<number, number[]>(), new Set<number>());
 }
 
 // maskScreen plus the PII detector's verdicts: node id -> [start, end) pairs, flattened, of words in its text
 // judged personal. They are masked on top of what the rules mask, and as vault values they stay masked (sticky).
-export function maskScreenWith(raw: RawScreen, vault: Vault, words: CommonWords, personal: Map<number, number[]>): Screen {
+// `controls`: the nodes whose text is a control's label (pii-encode.ts controlLabels); remembered names are not
+// masked there.
+export function maskScreenWith(raw: RawScreen, vault: Vault, words: CommonWords, personal: Map<number, number[]>,
+  controls: Set<number>): Screen {
   const nodes: WireNode[] = [];
   const values = vault.values();
   let sums = false; // the screen shows an arithmetic expression: its plain numbers are results
@@ -454,14 +501,16 @@ export function maskScreenWith(raw: RawScreen, vault: Vault, words: CommonWords,
     const kind = isInputNode(n) ? classifyField(n, raw) : 'unknown';
     const origin: Origin = { app: raw.app, node: n.id, fieldKind: kind };
     const secret = n.flags.indexOf('password') >= 0 && n.text.length > 0;
-    const key = isArithmetic(n.text, values) || isSliderValue(n) ||
+    const key = isArithmetic(n.text, values) || isSliderValue(n) || isVersionValue(n, raw) ||
       (!isInputNode(n) && (isLoneNumber(n.text) || (sums && isResult(n.text, values))));
     const tag = freeTextTag(n, raw);
+    const typed = typedFieldType(n, kind);
     const node: WireNode = {
       id: n.id,
       role: n.role,
-      text: key ? n.text : secret ? vault.handleFor('TEXT', n.text, origin, 'rule') : maskSpans(n.text, vault, words, origin, false, tag,
-        !isControl(n), personal.get(n.id) ?? []),
+      text: key ? n.text : secret ? vault.handleFor('TEXT', n.text, origin, 'rule') :
+        typed !== '' ? wholeField(n.text.trim(), typed, vault, origin) :
+        maskSpans(n.text, vault, words, origin, false, tag, !isControl(n), personal.get(n.id) ?? [], !controls.has(n.id)),
       hint: maskText(n.hint, vault, words, origin),
       bounds: n.bounds.slice(),
       flags: n.flags.slice(),
@@ -471,6 +520,65 @@ export function maskScreenWith(raw: RawScreen, vault: Vault, words: CommonWords,
   }
   const screen: Screen = { app: raw.app, nodes: nodes };
   return screen;
+}
+
+// A value typed into a field whose kind is personal (a name, phone, address, email or IBAN field) is the user's
+// data whatever its words are, so the whole text is one value of that kind ('' when the rule does not apply: another
+// kind, an empty field, or a field showing its own placeholder). A phone, email or IBAN field takes its own type only
+// when the rules read the whole text as one such value; anything else in it is free text, since those types share a
+// handle by their digits or compact form.
+function typedFieldType(n: RawNode, kind: FieldKind): ValueType | '' {
+  const text = n.text.trim();
+  if (text.length === 0 || text === n.hint.trim()) {
+    return '';
+  }
+  switch (kind) {
+    case 'name':
+      return 'NAME';
+    case 'address':
+      return 'ADDRESS';
+    case 'phone':
+      return wholeSpanType(text, 'PHONE');
+    case 'email':
+      return wholeSpanType(text, 'EMAIL');
+    case 'iban':
+      return wholeSpanType(text, 'IBAN');
+    default:
+      return '';
+  }
+}
+
+// The field's text as one value. Free-text values the session already masked inside it (a name the chat showed word
+// by word) take the field's tag too, as they would if the field were masked word by word, so the sink policy keeps
+// them out of fields of another kind.
+function wholeField(value: string, type: ValueType, vault: Vault, origin: Origin): string {
+  if (isFreeText(type)) {
+    const lower = value.toLowerCase();
+    for (const v of vault.freeTextValues()) {
+      if (hasWholeWords(lower, v.toLowerCase())) {
+        vault.handleFor(type, v, origin, 'rule');
+      }
+    }
+  }
+  return vault.handleFor(type, value, origin, 'rule');
+}
+
+function hasWholeWords(text: string, needle: string): boolean {
+  let from = text.indexOf(needle);
+  while (from >= 0) {
+    const end = from + needle.length;
+    if ((from === 0 || !isLetter(text.charCodeAt(from - 1))) && (end >= text.length || !isLetter(text.charCodeAt(end)))) {
+      return true;
+    }
+    from = text.indexOf(needle, from + 1);
+  }
+  return false;
+}
+
+function wholeSpanType(text: string, type: ValueType): ValueType {
+  const found = findSpans(text);
+  return found.length === 1 && found[0].type === type && found[0].start === 0 && found[0].end === text.length ?
+    type : 'TEXT';
 }
 
 // A number of one or two digits standing alone in the task ("what is 12 times 7", "brightness to 80"): the
@@ -551,13 +659,23 @@ function quantities(text: string, found: Span[]): Span[] {
   const out: Span[] = [];
   let i = 0;
   while (i < text.length) {
-    if (!isDigitAt(text, i) || (i > 0 && (isLetter(text.charCodeAt(i - 1)) || isDigitAt(text, i - 1) ||
-      NUMBER_JOINERS.indexOf(text.charAt(i - 1)) >= 0))) {
+    if (!numberStartsAt(text, i)) {
       i++;
       continue;
     }
     let j = digitsEnd(text, i);
-    const version = versionEnd(text, i, j);
+    const cued = VERSION_CUES.indexOf(wordBefore(text, i).toLowerCase()) >= 0 ? versionShapeEnd(text, i) :
+      buildTaggedEnd(text, i);
+    if (cued > 0) {
+      if (found.filter((s: Span) => s.start < cued && i < s.end &&
+        (s.type !== 'NUM' && s.type !== 'DATE' || s.start <= i && s.type === 'DATE' || s.start < i || s.end > cued))
+        .length === 0) {
+        out.push(span(i, cued, 'NUM', text));
+      }
+      i = cued;
+      continue;
+    }
+    const version = Math.max(versionEnd(text, i, j), clockEnd(text, i, j));
     if (version > j) {
       if (found.filter((s: Span) => s.start < version && i < s.end &&
         (s.type !== 'NUM' || s.start < i || s.end > version)).length === 0) {
@@ -584,6 +702,61 @@ function quantities(text: string, found: Span[]): Span[] {
 // masked: sort codes and other two-digit groups ("12.34.56"), thousands ("1.234.567"), phone numbers and IP
 // addresses in dotted groups (more parts), and a date (the caller keeps a version only where the rules found
 // plain numbers).
+// Words that name a version: the number right after one is a version, whatever its shape ("API 23",
+// "OpenHarmony 6.1", "Version 7.0.0.39"), and so is a lone version-shaped value whose label has one.
+const VERSION_CUES: string[] = ['version', 'build', 'api', 'sdk', 'openharmony', 'harmonyos', 'android', 'ios',
+  'wersja'];
+
+// The end of a version at i, else -1: a number of at most 3 digits ("API 23"), or 2 to 4 dot-separated numbers
+// of at most 3 digits, the first of at most 2 and one of a single digit ("6.1", "7.0.0.39"), then an optional
+// "(build)" number. A date ("28.11.2026"), a dotted phone, a sort code ("12.34.56") or an IP address
+// ("192.168.4.20") has another shape.
+function versionShapeEnd(text: string, i: number): number {
+  const parts: string[] = [];
+  let k = i;
+  while (true) {
+    const e = digitsEnd(text, k);
+    parts.push(text.substring(k, e));
+    k = e;
+    if (text.charAt(k) !== '.' || !isDigitAt(text, k + 1)) {
+      break;
+    }
+    k++;
+  }
+  if (parts.length > 4 || parts.filter((p: string) => p.length > 3).length > 0 ||
+    (parts.length > 1 && (parts[0].length > 2 || parts.filter((p: string) => p.length === 1).length === 0))) {
+    return -1;
+  }
+  if (text.charAt(k) === '(' && isDigitAt(text, k + 1)) {
+    const e = digitsEnd(text, k + 1);
+    if (text.charAt(e) === ')') {
+      k = e + 1;
+    }
+  }
+  return isWordCharAt(text, k) ? -1 : k;
+}
+
+// A version that says so itself: four or more dotted numbers and a "(build)" number ("7.0.0.39(26)"); -1 otherwise.
+function buildTaggedEnd(text: string, i: number): number {
+  const end = versionShapeEnd(text, i);
+  if (end < 0 || text.charAt(end - 1) !== ')') {
+    return -1;
+  }
+  const dots = text.substring(i, text.indexOf('(', i)).split('.').length - 1;
+  return dots >= 3 ? end : -1;
+}
+
+// A screen value that is only a version ("7.0.0.39") in a row whose label names one ("Software version": a text
+// of the same parent, left of the value).
+function isVersionValue(n: RawNode, raw: RawScreen): boolean {
+  if (isInputNode(n) || !isDigitAt(n.text, 0) || versionShapeEnd(n.text, 0) !== n.text.length) {
+    return false;
+  }
+  return raw.nodes.filter((o: RawNode) => o.id !== n.id && o.parent === n.parent && o.text.length <= 40 &&
+    o.bounds[2] <= n.bounds[0] && o.text.toLowerCase().split(' ').filter((w: string) => VERSION_CUES.indexOf(w) >= 0)
+    .length > 0).length > 0;
+}
+
 function versionEnd(text: string, i: number, j: number): number {
   const parts: string[] = [text.substring(i, j)];
   let k = j;
@@ -598,6 +771,51 @@ function versionEnd(text: string, i: number, j: number): number {
   }
   const grouped = parts[1].length === 3 && parts[2].length === 3;
   return grouped ? j : k;
+}
+
+// The end of a clock time starting at i (digits up to j): an hour of at most 23, a colon and two-digit minutes, and
+// optionally seconds ("19:30", "5:30", "07:05:30"), else j. A time of day says little about a person, and the agent
+// must read it to set a time picker (owner, 2026-11-28); a date next to it stays masked.
+function clockEnd(text: string, i: number, j: number): number {
+  if (j - i > 2 || Number(text.substring(i, j)) > 23) {
+    return j;
+  }
+  let k = j;
+  for (let part = 0; part < 2 && text.charAt(k) === ':' && isTwoDigits(text, k + 1, 59); part++) {
+    k += 3;
+  }
+  return k > j && !isWordCharAt(text, k) && text.charAt(k) !== ':' ? k : j;
+}
+
+// The [start, end) of every clock time in text, by the rule above: what the floor leaves readable as a time. The
+// eval reads it to report leaks of clock times apart from dates.
+export function clockTimes(text: string): [number, number][] {
+  const out: [number, number][] = [];
+  let i = 0;
+  while (i < text.length) {
+    if (!numberStartsAt(text, i)) {
+      i++;
+      continue;
+    }
+    const j = digitsEnd(text, i);
+    const k = clockEnd(text, i, j);
+    if (k > j) {
+      out.push([i, k]);
+    }
+    i = k;
+  }
+  return out;
+}
+
+// A number starts at i: a digit that touches no letter, digit or joiner before it.
+function numberStartsAt(text: string, i: number): boolean {
+  return isDigitAt(text, i) && !(i > 0 && (isLetter(text.charCodeAt(i - 1)) || isDigitAt(text, i - 1) ||
+    NUMBER_JOINERS.indexOf(text.charAt(i - 1)) >= 0));
+}
+
+function isTwoDigits(text: string, at: number, max: number): boolean {
+  return isDigitAt(text, at) && isDigitAt(text, at + 1) && !isDigitAt(text, at + 2) &&
+    Number(text.substring(at, at + 2)) <= max;
 }
 
 // The end of the unit right after a number at j ("x" touching it, or a size unit after at most one space), else j.

@@ -34,7 +34,7 @@ const floor = runFloor(set);
 if (floor.kind !== 'ok') fail(`the floor's output could not be aligned on: ${floor.ids.join(', ')}`);
 const entries: PairEntry[] = [];
 for (const [name, file] of files) {
-  const r = loadEntry(name, file, set.nodes, thresholds.get(name));
+  const r = loadEntry(name, file, set, thresholds.get(name));
   if (r.kind !== 'ok') fail(r.reason);
   entries.push(r.entry);
 }

@@ -108,7 +108,7 @@ could not see a miss. The numbers above come from re-scoring the recordings agai
 ([correction](eval/RESULTS.md)).
 
 The sample is small, and the dark-mode runs were repeated after a fix to the simulated phone. The conditions and every
-failed run are in [eval/RESULTS.md](eval/RESULTS.md). The prompt is now `plan-v8`. With
+failed run are in [eval/RESULTS.md](eval/RESULTS.md). The prompt is now `plan-v9`. With
 an earlier version, `plan-v4`, a check with one run per task and mode succeeded in 5 of 6 runs with Blindfold on and 6
 of 6 off. With `plan-v5`, a smaller check with Blindfold on succeeded in 2 of 3 runs of the task "send Maria the rent"
 and 1 of 1 of the invoice task, for $0.0337. With Blindfold on, neither check sent an invoice value, but the same
@@ -271,7 +271,7 @@ make ci                             # install, type check and test; needs no emu
 
 ### Run the demo
 
-One script starts an emulator, builds and signs the six HAPs into `dist/` (under a minute), installs them, turns on
+One script starts an emulator, builds and signs the seven HAPs into `dist/` (under a minute), installs them, turns on
 the accessibility extension, resets the demo chat, starts the gateway with its panel and opens the phone app:
 
 ```bash
@@ -341,13 +341,14 @@ after `demo.sh`, which has already installed the packages.
 
 ```bash
 oniro-app emulator start --instance 1 --wait-ready 300
-scripts/build-haps.sh                                       # dist/agent.hap, assistant.hap, helper.hap, chat.hap, bank.hap, shop.hap
+scripts/build-haps.sh                                       # dist/agent.hap, assistant.hap, helper.hap, chat.hap, bank.hap, shop.hap, checkin.hap
 scripts/install-demo.sh --serial 127.0.0.1:55556            # instance N is port 55555+N
 ```
 
 `build-haps.sh` copies `core/src` into the device project (`scripts/sync-core.sh`) and signs with the SDK's
-development certificate without changing tracked files. `install-demo.sh` installs the six apps, runs the helper
-that turns the extension on and checks that it is connected. Run it again after an emulator restart.
+development certificate without changing tracked files. `install-demo.sh` installs the seven apps, runs the helper
+that turns the extension on and checks that it is connected. It needs `dist/checkin.hap`, so run
+`build-haps.sh` first, also on dev2. Run it again after an emulator restart.
 
 There is no published release with prebuilt HAPs. `scripts/package-release.sh` builds them and packs them with
 checksums and signing details into `dist/release/`.
@@ -466,7 +467,12 @@ On the toolchain:
 
 ## License
 
-Not chosen yet.
+The code is MIT ([LICENSE](LICENSE)). The exceptions are the generated word lists
+`core/src/data/words_en.ts`, `words_de.ts`, `words_pl.ts` and `words_names.ts`, and the tables `core/data/name_counts.tsv` and `place_pops.tsv` (their word column is wordfreq's;
+the counts are Wikidata, CC0): they derive from
+[wordfreq](https://github.com/rspeer/wordfreq) 3.1.1 (Robyn Speer; CC BY-SA 4.0) and are shared under CC BY-SA 4.0.
+`words_ui.ts` is our own list (MIT) and `words_platform.ts` comes from OpenHarmony stock app strings (Apache-2.0); neither
+copies wordfreq's word data. Per file: [NOTICE](NOTICE).
 
 Third-party material:
 

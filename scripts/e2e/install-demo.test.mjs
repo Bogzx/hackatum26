@@ -21,10 +21,10 @@ function sandbox({ hilogAnswer = 'Set global log level to I successfully' } = {}
   mkdirSync(join(root, 'scripts'));
   copyFileSync(new URL('../install-demo.sh', import.meta.url), join(root, 'scripts/install-demo.sh'));
   mkdirSync(join(root, 'dist'));
-  for (const h of ['agent', 'assistant', 'helper', 'chat', 'bank', 'shop']) writeFileSync(join(root, 'dist', `${h}.hap`), '');
+  for (const h of ['agent', 'assistant', 'helper', 'chat', 'bank', 'shop', 'checkin']) writeFileSync(join(root, 'dist', `${h}.hap`), '');
   const bin = join(root, 'bin');
   mkdirSync(bin);
-  for (const tool of ['dirname', 'sed', 'awk', 'tr', 'grep', 'tail', 'sleep']) symlinkSync(which(tool), join(bin, tool));
+  for (const tool of ['dirname', 'sed', 'awk', 'tr', 'grep', 'tail', 'sleep', 'seq']) symlinkSync(which(tool), join(bin, tool));
   const stub = (name, body) => {
     writeFileSync(join(bin, name), `#!${BASH}\necho "${name} $*" >> "${root}/calls.log"\n${body}\nexit 0\n`);
     chmodSync(join(bin, name), 0o755);
@@ -35,6 +35,9 @@ function sandbox({ hilogAnswer = 'Set global log level to I successfully' } = {}
     `  "hilog -b I") echo "${hilogAnswer}" ;;`,
     '  "hidumper -s ScreenlockService -a -all") echo " * screenLocked false" ;;',
     '  "aa start"*) echo "start ability successfully." ;;',
+    // bm dump is long, as on the emulator: a reader that stops at the first uid must not end install-demo.
+    '  "bm dump -n org.blindfold.agent") echo \'    "uid": 20010047,\'; seq 1 200000 ;;',
+    '  "anm setting"*) echo "set notification enabled success" ;;',
     '  "hidumper -s AccessibilityManagerService -a -c") printf "bundleName: org.blindfold.agent\\n' +
       'capabilities: retrieve/gesture/\\n" ;;',
     'esac',
@@ -73,4 +76,26 @@ test('install-demo installs the Agent Assistant app, so the emulator has both la
   const r = run();
   assert.equal(r.status, 0, r.stderr);
   assert.match(calls(), /oniro-app app install \S+\/assistant\.hap/);
+});
+
+test('install-demo switches House Rules notifications on for the agent, so its question can come as a banner', () => {
+  const { run, calls } = sandbox();
+  const r = run();
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(calls(), /shell anm setting -e org\.blindfold\.agent:20010047:1/);
+});
+
+test('a Settings walk that cannot tick Banners leaves install-demo ready, since the agent then asks on its own screen', () => {
+  const { run } = sandbox();
+  const r = run();
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /warning: could not tick House Rules' Banners/);
+  assert.match(r.stdout, /ready: org\.blindfold\.agent/);
+});
+
+test('install-demo installs Demo Check-in, so golden path 9 has its hotel form', () => {
+  const { run, calls } = sandbox();
+  const r = run();
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(calls(), /oniro-app app install \S+\/checkin\.hap/);
 });
