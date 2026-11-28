@@ -86,7 +86,7 @@ Run in a worktree of `origin/main` at `9c821a1b38f85465b758e5317b0573d69436fb09`
 `paper/NUMBERS.md` on 2026-11-28. `paper/NUMBERS.md` SHA-256:
 
 ```text
-38965f41b227eb6b036ed89841d7e5163886656cff1a5a7e3c2dce06f8395d54
+c47554808e3af1217a52de32bc1eb5dd54e7b4840dd534ec495d5515e8b6c1a7
 ```
 
 ```sh
