@@ -503,7 +503,8 @@ function quantities(text: string, found: Span[]): Span[] {
       buildTaggedEnd(text, i);
     if (cued > 0) {
       if (found.filter((s: Span) => s.start < cued && i < s.end &&
-        (s.type !== 'NUM' && s.type !== 'DATE' || s.start < i || s.end > cued)).length === 0) {
+        (s.type !== 'NUM' && s.type !== 'DATE' || s.start <= i && s.type === 'DATE' || s.start < i || s.end > cued))
+        .length === 0) {
         out.push(span(i, cued, 'NUM', text));
       }
       i = cued;
@@ -541,12 +542,25 @@ function quantities(text: string, found: Span[]): Span[] {
 const VERSION_CUES: string[] = ['version', 'build', 'api', 'sdk', 'openharmony', 'harmonyos', 'android', 'ios',
   'wersja'];
 
-// The end of a version at i: up to five dot-separated numbers, then an optional "(build)" number; -1 when the
-// shape does not end at a word boundary.
+// The end of a version at i, else -1: a number of at most 3 digits ("API 23"), or 2 to 4 dot-separated numbers
+// of at most 3 digits, the first of at most 2 and one of a single digit ("6.1", "7.0.0.39"), then an optional
+// "(build)" number. A date ("28.11.2026"), a dotted phone, a sort code ("12.34.56") or an IP address
+// ("192.168.4.20") has another shape.
 function versionShapeEnd(text: string, i: number): number {
-  let k = digitsEnd(text, i);
-  for (let parts = 1; parts < 5 && text.charAt(k) === '.' && isDigitAt(text, k + 1); parts++) {
-    k = digitsEnd(text, k + 1);
+  const parts: string[] = [];
+  let k = i;
+  while (true) {
+    const e = digitsEnd(text, k);
+    parts.push(text.substring(k, e));
+    k = e;
+    if (text.charAt(k) !== '.' || !isDigitAt(text, k + 1)) {
+      break;
+    }
+    k++;
+  }
+  if (parts.length > 4 || parts.filter((p: string) => p.length > 3).length > 0 ||
+    (parts.length > 1 && (parts[0].length > 2 || parts.filter((p: string) => p.length === 1).length === 0))) {
+    return -1;
   }
   if (text.charAt(k) === '(' && isDigitAt(text, k + 1)) {
     const e = digitsEnd(text, k + 1);
@@ -554,7 +568,7 @@ function versionShapeEnd(text: string, i: number): number {
       k = e + 1;
     }
   }
-  return isWordCharAt(text, k) || (text.charAt(k) === '.' && isDigitAt(text, k + 1)) ? -1 : k;
+  return isWordCharAt(text, k) ? -1 : k;
 }
 
 // A version that says so itself: four or more dotted numbers and a "(build)" number ("7.0.0.39(26)"); -1 otherwise.
