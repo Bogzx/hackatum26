@@ -4,6 +4,7 @@ MLP). Evaluates on the generated dev split and the generated dev pairs; never on
 
 Usage: python train.py --data <dir with train/dev/devpairs .ids.bin/.labels.bin/.meta.jsonl> --run <out dir>
        [--arch d1|d3] [--layers 4] [--width 128] [--epochs 3] [--seed 0] [--ablate structure]
+       [--holdout-family <family>]  (needs lofo.py's families.json and .family.bin in --data)
 Writes <run>/model.pt, config.json, metrics.json, dev-scores.npy, devpairs-pred.jsonl.
 """
 
@@ -16,11 +17,11 @@ import time
 from collections import defaultdict
 from pathlib import Path
 
+import lofo
 import numpy as np
+import pairs_score
 import torch
 from torch import nn
-
-import pairs_score
 from train_view import structure_off
 
 SEQ, VOCAB, PAD, CLS, SEP = 64, 8192, 0, 1, 2
@@ -141,6 +142,7 @@ def main() -> None:
     ap.add_argument("--seg-drop", type=float, default=0.0,
                     help="per row, chance to blank the header (role, flags, gist) and, separately, label+neighbours")
     ap.add_argument("--pairs", default="/workspace/shared/devpairs-v2/pairs.jsonl")
+    ap.add_argument("--holdout-family", default="", help="train without this family, report on its dev rows")
     a = ap.parse_args()
     torch.manual_seed(a.seed)
     np.random.seed(a.seed)
@@ -151,6 +153,14 @@ def main() -> None:
     tr_ids, tr_y, _ = load(data / "train", with_meta=False)
     dv_ids, dv_y, dv_meta = load(data / "dev")
     dp_ids, _, dp_meta = load(data / "devpairs")
+    dv_held = None
+    if a.holdout_family:
+        names = json.load(open(data / "families.json"))
+        fid = names.index(a.holdout_family)
+        tr_fam = np.fromfile(data / "train.family.bin", dtype=np.uint8)
+        dv_held = np.fromfile(data / "dev.family.bin", dtype=np.uint8) == fid
+        assert len(tr_fam) == len(tr_ids) and len(dv_held) == len(dv_ids), "family index does not match the data"
+        tr_ids, tr_y = tr_ids[tr_fam != fid], tr_y[tr_fam != fid]
     if a.ablate == "structure":
         tr_ids, dv_ids, dp_ids = structure_off(tr_ids), structure_off(dv_ids), structure_off(dp_ids)
     with open(a.pairs, encoding="utf-8") as fh:
@@ -234,8 +244,10 @@ def main() -> None:
                         for thr, op in ops.items()}
     metrics = {"params": params, "dev_auc": auc(dv_s, dv_y), "operating_points": ops,
                "recall_by_slice_at_fpr": slices, "pairs": pair_metrics(pairs, pred), "history": history}
+    if dv_held is not None:
+        metrics["holdout"] = {"family": a.holdout_family, **lofo.holdout_report(dv_s, dv_y, dv_held)}
     cfg = {"arch": a.arch, "layers": a.layers, "width": a.width, "heads": 4, "vocab": VOCAB, "seq": SEQ,
-           "epochs": a.epochs, "bs": a.bs, "lr": lr, "seed": a.seed, "ablate": a.ablate, "struct_drop": a.struct_drop, "seg_drop": a.seg_drop, "encoder": "pii-encode-v3",
+           "epochs": a.epochs, "bs": a.bs, "lr": lr, "seed": a.seed, "ablate": a.ablate, "struct_drop": a.struct_drop, "seg_drop": a.seg_drop, "holdout_family": a.holdout_family, "encoder": "pii-encode-v3",
            "data": str(data)}
     torch.save(model.state_dict(), run / "model.pt")
     json.dump(cfg, open(run / "config.json", "w"), indent=1)
