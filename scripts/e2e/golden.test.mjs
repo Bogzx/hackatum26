@@ -9,7 +9,7 @@ import { test } from 'node:test';
 import {
   amountValue, bankFields, errorText, bankScreenOf, canaryForms, captureGrantOf, confirmTaps, contactCanaryForms, contactDetail,
   bannerIn, shadeQuestionIn, contactListOf, contactShown, contactStepOf, darkModeOf, deliveryCanaryForms, frontNodes, heldTaskOf, contactCleanupStepOf, contactDeleteStepOf, wipesContacts, pathEndOf, sceneboardPidOf,
-  leakCounts, lockStateOf, parseLayout, placeOrderTaps, requestsOf, runnerTaskEnds, screenOffOverrideOf, shopOrder,
+  leakCounts, lockStateOf, parseLayout, unlockStepOf, placeOrderTaps, requestsOf, runnerTaskEnds, screenOffOverrideOf, shopOrder,
   shopScreenOf, taskEndOf,
 } from './golden.mjs';
 
@@ -123,6 +123,21 @@ test('the lock screen after a boot or the power key is read as locked, so the ru
   assert.equal(lockStateOf(data('screenlock-locked.txt')), 'locked');
   assert.equal(lockStateOf(data('screenlock-unlocked.txt')), 'unlocked');
   assert.equal(lockStateOf('[Fail][E001005] Device not found or connected'), 'unknown');
+});
+
+// hdc's answer when the phone is not reachable (exit 0), as the driver gets it: the lock state can't be read.
+test('an unreadable lock state stops the path as lock_state_unknown instead of swiping (each swipe goes Home on the Mate)', () => {
+  const unreadable = lockStateOf(data('screenlock-no-target.txt'));
+  assert.equal(unreadable, 'unknown');
+  assert.equal(unlockStepOf(unreadable, 0), 'lock_state_unknown');
+  assert.equal(unlockStepOf(unreadable, 3), 'lock_state_unknown');
+});
+
+test('a locked phone is swiped until the lock service says unlocked, and a lock that stays is named still_locked', () => {
+  assert.equal(unlockStepOf(lockStateOf(data('screenlock-locked.txt')), 0), 'swipe');
+  assert.equal(unlockStepOf(lockStateOf(data('screenlock-unlocked.txt')), 0), 'unlocked');
+  assert.equal(unlockStepOf(lockStateOf(data('screenlock-unlocked.txt')), 4), 'unlocked');
+  assert.equal(unlockStepOf(lockStateOf(data('screenlock-locked.txt')), 10), 'still_locked');
 });
 
 test('the task end the phone logged is taken from this session, not from an earlier run', () => {
