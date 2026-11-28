@@ -2,8 +2,8 @@
 {"thought":"Open the landlord conversation.","action":{"type":"tap","target":{"text":"Landlord"}}}
 {"thought":"The message has the amount, recipient and IBAN; go to the bank.","action":{"type":"open_app","app":"org.blindfold.fixture.bank"}}
 {"thought":"Start a transfer.","action":{"type":"tap","target":{"text":"New transfer"}}}
-{"thought":"Recipient.","action":{"type":"type","target":{"hint":"Recipient"},"text":"<TEXT_8>"}}
-{"thought":"IBAN.","action":{"type":"type","target":{"hint":"IBAN"},"text":"<IBAN_1>"}}
-{"thought":"Amount.","action":{"type":"type","target":{"hint":"Amount"},"text":"<AMOUNT_1>"}}
+{"thought":"Recipient.","action":{"type":"type","target":{"hint":"Recipient"},"text":{"capture":"transfer <AMOUNT_[0-9]+> to (<TEXT_[0-9]+>), IBAN <IBAN_[0-9]+>"}}}
+{"thought":"IBAN.","action":{"type":"type","target":{"hint":"IBAN"},"text":{"capture":"transfer <AMOUNT_[0-9]+> to <TEXT_[0-9]+>, IBAN (<IBAN_[0-9]+>)"}}}
+{"thought":"Amount.","action":{"type":"type","target":{"hint":"Amount"},"text":{"capture":"transfer (<AMOUNT_[0-9]+>) to <TEXT_[0-9]+>, IBAN <IBAN_[0-9]+>"}}}
 {"thought":"Go to the review screen.","action":{"type":"tap","target":{"text":"Review"}}}
 {"thought":"Ready for the owner to confirm.","action":{"type":"done","summary":"transfer ready for review"}}

@@ -39,6 +39,24 @@ async function post(url: string, step: number): Promise<{ status: number; body: 
   return { status: response.status, body: (await response.json()) as PlanResponse };
 }
 
+// The landlord's message as the device masks it; the handle numbers depend on what was masked before it.
+function chatScreen(text: string) {
+  return {
+    app: 'org.example.chat',
+    nodes: [
+      { id: 0, role: 'List', text: '', hint: '', bounds: [0, 0, 720, 1280], flags: ['scrollable'], parent: -1 },
+      { id: 1, role: 'Text', text, hint: '', bounds: [24, 110, 696, 250], flags: [], parent: 0 },
+    ],
+  };
+}
+
+async function postIn(url: string, sessionId: string, step: number, screen = request().screen): Promise<PlanResponse> {
+  const body = JSON.stringify(request({ sessionId, step, screen }));
+  return (await (await fetch(`${url}/api/plan`, { method: 'POST', body })).json()) as PlanResponse;
+}
+
+const IBAN_CAPTURE = { capture: 'transfer <AMOUNT_[0-9]+> to <TEXT_[0-9]+>, IBAN (<IBAN_[0-9]+>)' };
+
 describe('scripted planner', () => {
   it('taps the node its selector names on the current screen, labelled as scripted', async () => {
     const url = await scripted([
@@ -88,6 +106,37 @@ describe('scripted planner', () => {
   it('fails the task after the last line instead of repeating a step', async () => {
     const url = await scripted([{ action: { type: 'back' } }]);
     expect((await post(url, 2)).body).toMatchObject({ kind: 'action', action: { type: 'fail' } });
+  });
+
+  it('types the handle captured from an earlier screen of the session, whatever number the device gave it', async () => {
+    const url = await scripted([
+      { action: { type: 'back' } },
+      { action: { type: 'type', target: { hint: 'IBAN' }, text: IBAN_CAPTURE } },
+    ]);
+    const message = 'Please transfer <AMOUNT_3> to <TEXT_12>, IBAN <IBAN_1>, reference: Rent Nov';
+    await postIn(url, 'sess-1', 1, chatScreen(message));
+    expect(await postIn(url, 'sess-1', 2)).toMatchObject({ action: { type: 'type', target: 3, text: '<IBAN_1>' } });
+  });
+
+  it('gives invalid_plan when the capture matches no screen of this session, even if another session has it', async () => {
+    const url = await scripted([
+      { action: { type: 'back' } },
+      { action: { type: 'type', target: { hint: 'IBAN' }, text: IBAN_CAPTURE } },
+    ]);
+    await postIn(url, 'other', 1, chatScreen('Please transfer <AMOUNT_1> to <TEXT_2>, IBAN <IBAN_1>'));
+    await postIn(url, 'sess-1', 1, chatScreen('No invoice here'));
+    const body = await postIn(url, 'sess-1', 2);
+    expect(body).toMatchObject({ kind: 'error', code: 'invalid_plan' });
+    if (body.kind === 'error') expect(body.message).toContain('capture');
+  });
+
+  it('refuses to load a capture that is not a regex with a group, naming the line', () => {
+    for (const capture of ['(<IBAN_[0-9]+>', '<IBAN_[0-9]+>']) {
+      const line = JSON.stringify({ action: { type: 'type', target: { hint: 'IBAN' }, text: { capture } } });
+      const loaded = loadScript(`{"action":{"type":"back"}}\n${line}`);
+      expect(loaded).toMatchObject({ kind: 'invalid' });
+      if (loaded.kind === 'invalid') expect(loaded.message).toContain('line 2');
+    }
   });
 
   it('refuses to load a script with an unknown selector field, naming the line', () => {
