@@ -338,10 +338,12 @@ class Gen:
         t = self.message()
         if len(t.s) > 40 and self.r.random() < 0.5:  # a cut preview, as list rows show
             cut = 40
+            for a, b, _ in t.spans:  # never inside a value: cut before it, so every label is a whole value
+                if a < cut < b:
+                    cut = a
             t2 = Text()
-            t2.s = t.s[:cut] + "…"
-            t2.spans = [(a, a + len(t.s[a:min(b, cut)].rstrip()), ty) for a, b, ty in t.spans
-                        if a < cut and t.s[a:min(b, cut)].strip()]
+            t2.s = t.s[:cut].rstrip() + "…"
+            t2.spans = [(a, b, ty) for a, b, ty in t.spans if b <= cut]
             return t2
         return t
 
