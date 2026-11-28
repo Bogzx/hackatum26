@@ -1,10 +1,13 @@
 // Checks the parts of the e2e driver that decide pass or fail, on real formats: `oniro-app dump layout` JSON
-// cut from the fixture apps, and session files written by the gateway's recorder.
-//   node --test scripts/e2e/
+// cut from the fixture apps and Settings, session files written by the gateway's recorder, the screenlock
+// service's hidumper output and the agent's hilog lines.
+//   node --test scripts/e2e/*.test.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { amountValue, bankFields, canaryForms, leakCounts, parseLayout, requestsOf } from './golden.mjs';
+import {
+  amountValue, bankFields, canaryForms, darkModeOf, leakCounts, lockStateOf, parseLayout, requestsOf, taskEndOf,
+} from './golden.mjs';
 
 const data = (name) => readFileSync(new URL(`./testdata/${name}`, import.meta.url), 'utf8');
 const records = (name) => data(name).trim().split('\n').map((line) => JSON.parse(line));
@@ -54,4 +57,31 @@ test('recorded requests give back the history with its refused step', () => {
   assert.equal(requests.length, 1);
   assert.equal(requests[0].blindfold, 'on');
   assert.deepEqual(requests[0].history.map((h) => h.outcome), ['refused']);
+});
+
+test('Settings with the Dark tile selected counts as dark mode on', () => {
+  assert.equal(darkModeOf(parseLayout(data('settings-dark.json'))), 'on');
+});
+
+test('Settings with the Light tile selected counts as dark mode off, so a run cannot pass on the default theme', () => {
+  assert.equal(darkModeOf(parseLayout(data('settings-light.json'))), 'off');
+});
+
+test('a Settings page without the theme tiles is neither on nor off, even with an "Off" row on it', () => {
+  assert.equal(darkModeOf(parseLayout(data('settings-home.json'))), 'unknown');
+});
+
+test('the lock screen after a boot or the power key is read as locked, so the run stops before the agent starts', () => {
+  assert.equal(lockStateOf(data('screenlock-locked.txt')), 'locked');
+  assert.equal(lockStateOf(data('screenlock-unlocked.txt')), 'unlocked');
+  assert.equal(lockStateOf('[Fail][E001005] Device not found or connected'), 'unknown');
+});
+
+test('the task end the phone logged is taken from this session, not from an earlier run', () => {
+  const log = data('hilog-task-end.txt');
+  const [older, newer] = [...log.matchAll(/session=(\S+)/g)].map((m) => m[1]);
+  assert.notEqual(older, newer);
+  assert.equal(taskEndOf(log, newer), 'done');
+  assert.equal(taskEndOf(log, older), 'failed');
+  assert.equal(taskEndOf(log, 'dev-not-in-the-log'), '');
 });
