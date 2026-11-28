@@ -4,7 +4,7 @@ import { NoImageText, NoOwnerSecrets, NoPiiDetector } from '../../src/defaults';
 import { FakeAppCatalog, FakeClock, FakePlanner, FakeUserChannel, PlannerTurn } from '../../src/fakes/others';
 import { FakeEcho, FakeScreenReader, FakeTransition } from '../../src/fakes/screen';
 import { defaultWords } from '../../src/masker';
-import { Planner } from '../../src/ports';
+import { OwnerSecrets, Planner } from '../../src/ports';
 import { Action, AppEntry, Blindfold, PlanErrorResponse, PlanRequest, PlanResponse, WireNode } from '../../src/wire';
 import { RawScreen, TaskResult } from '../../src/result';
 import bankForm from '../fixtures/bank-form.json';
@@ -40,6 +40,7 @@ export interface PhoneOptions {
   approve?: boolean;
   answers?: string[];
   cancelAfter?: number;
+  secrets?: OwnerSecrets;
 }
 
 const launcher: RawScreen = { kind: 'ok', app: 'com.ohos.launcher', nodes: [] };
@@ -163,7 +164,7 @@ function boot(
     words: defaultWords(),
     detector: new NoPiiDetector(),
     imageText: new NoImageText(),
-    secrets: new NoOwnerSecrets(),
+    secrets: opts.secrets ?? new NoOwnerSecrets(),
   };
   return {
     reader,
