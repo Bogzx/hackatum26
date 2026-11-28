@@ -48,7 +48,13 @@ export interface Planner {
 // The phone asks before vault values go into a field the sink policy does not accept by itself, once per type
 // action: `handle` lists the values asked about (space-separated), `valueType` is their type (TEXT when they
 // differ), and `value` is the whole text that would be typed, real values included: shown on the phone only.
+// Why the owner is asked: the field takes any text (search, message, unknown); the first time an IBAN or card number
+// goes into an app (approving binds it there for the task); the value is bound to another app; it was read from a
+// password field; it is an IBAN read from a picture that fails its checksum.
+export type ApprovalReason = 'free_field' | 'first_app' | 'other_app' | 'secret_origin' | 'misread';
+
 export interface ApprovalRequest {
+  reason: ApprovalReason;
   handle: string;
   valueType: string;
   value: string;

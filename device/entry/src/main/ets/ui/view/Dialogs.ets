@@ -1,5 +1,5 @@
 import { ApprovalMessage, AskMessage } from '../control/Protocol';
-import { approvalTitle, intoField } from '../session/Describe';
+import { approvalTitle, firstAppTitle, intoField } from '../session/Describe';
 import { agentSession, AgentSession } from '../session/AgentSession';
 import { Strings } from '../strings';
 import { Theme } from './Theme';
@@ -85,7 +85,14 @@ export struct ApprovalDialog {
       return '';
     }
     const request = (this.session.approval as ApprovalMessage).request;
-    return approvalTitle(request.valueType, request.fieldKind);
+    return request.reason === 'first_app' ? firstAppTitle(request.valueType, this.app()) :
+    approvalTitle(request.valueType, request.fieldKind);
+  }
+
+  // The request's reason as an element id, so a test driver tells the questions apart without reading text.
+  private reasonKey(): string {
+    return this.session.approval === undefined ? 'approval_reason' :
+      'approval_reason_' + (this.session.approval as ApprovalMessage).request.reason;
   }
 
   private handle(): string {
@@ -103,6 +110,7 @@ export struct ApprovalDialog {
   build() {
     Column({ space: 12 }) {
       Text(this.title()).id('approval_title').fontSize(18).fontWeight(FontWeight.Bold).fontColor(Theme.text)
+      Column().id(this.reasonKey()).width(0).height(0)
       Column({ space: 4 }) {
         Text(this.value())
           .id('approval_value')

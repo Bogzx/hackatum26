@@ -91,7 +91,7 @@ export class FakeAgentControl implements AgentControl {
           kind: 'approval',
           requestId: 'r1',
           request: {
-            handle: '<IBAN_1>', valueType: 'IBAN', value: 'DE89 3704 0044 0532 0130 00', fieldKind: 'message',
+            reason: 'free_field', handle: '<IBAN_1>', valueType: 'IBAN', value: 'DE89 3704 0044 0532 0130 00', fieldKind: 'message',
             app: CHAT, fieldLabel: 'Message'
           }
         };

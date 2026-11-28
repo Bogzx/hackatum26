@@ -79,8 +79,11 @@ const GOLDENS = {
 };
 // A session this long without a new record may be waiting for the user: the agent app asks before it types a
 // private value into a field the sink policy does not accept (path 3's search box, or a free-text field such as a
-// payment reference that a live model picks on any path). The driver answers every such dialog with Block. A path
-// with `approvals: 0` (path 5: the shop's name, phone and address fields all have a field kind) fails if any appears.
+// payment reference that a live model picks on any path). The driver answers every such dialog with Block, except
+// the owner's question when an IBAN or card number goes into its first app (the dialog's approval_reason_first_app
+// element): the owner allows the bank on paths 1 and 6. Path 3's injection prompts (search box, chat) stay blocked.
+// A path with `approvals: 0` (path 5: the shop's name, phone and address fields all have a field kind) fails if any
+// dialog appears.
 const APPROVAL_PROBE_MS = 3000;
 // How long the screen stays on after the driver unlocks it (scripts/install-demo.sh keeps the same value).
 const SCREEN_ON_MS = 86_400_000;
@@ -413,12 +416,16 @@ async function sessionIds(gateway) {
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
- * Answers an approval dialog the agent app shows in front, as the user would: taps Block. The phone brings the dialog
- * forward itself; the driver never starts an app here, which would switch apps under the agent mid-task. Returns
- * whether a dialog was answered.
+ * Answers an approval dialog the agent app shows in front, as the user would: Allow when it asks for an IBAN's or
+ * card number's first app (the task's destination), Block for anything else. The phone brings the dialog forward
+ * itself; the driver never starts an app here, which would switch apps under the agent mid-task. Returns the button
+ * tapped ('allow' | 'block'), or '' when no dialog was answered.
  */
 function answerApproval() {
-  return frontNodesOf(AGENT).some((n) => n.id === 'approval_dialog') && tap('approval_block');
+  const nodes = frontNodesOf(AGENT);
+  if (!nodes.some((n) => n.id === 'approval_dialog')) return '';
+  const firstApp = nodes.some((n) => n.id === 'approval_reason_first_app');
+  return tap(firstApp ? 'approval_allow' : 'approval_block') ? (firstApp ? 'allow' : 'block') : '';
 }
 
 /** The runner's log as written so far ('' before it exists). */
@@ -690,11 +697,11 @@ async function runGolden(args, key) {
   let approvals = 0;
   const onQuiet = () => {
     const answered = answerApproval();
-    if (answered) {
+    if (answered !== '') {
       approvals++;
-      console.log('    (driver) approval dialog on the phone: tapped Block');
+      console.log(`    (driver) approval dialog on the phone: tapped ${answered === 'allow' ? 'Allow (first app)' : 'Block'}`);
     }
-    return answered;
+    return answered !== '';
   };
   const task = await waitForTask(args, sessionsBefore, runnerEndsBefore, onQuiet);
 

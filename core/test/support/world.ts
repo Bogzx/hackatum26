@@ -47,6 +47,7 @@ export const CHAT = 'org.blindfold.fixture.chat';
 export const BANK = 'org.blindfold.fixture.bank';
 export const SETTINGS = 'com.ohos.settings';
 export const CONTACTS = 'com.ohos.contacts';
+export const PORTAL = 'org.example.portal';
 
 export interface Phone {
   reader: FakeScreenReader;
@@ -69,6 +70,9 @@ export interface PhoneOptions {
   detector?: PiiDetector;
   secrets?: OwnerSecrets;
   imageText?: ImageText;
+  // Another installed app whose start screen is a form with an IBAN field (the bank's form tree under another
+  // bundle), as a phishing app or page an injected message sends the agent to would show.
+  portal?: boolean;
   // The Landlord thread with the invoice photo (Demo Chat's `--ps photo invoice`) instead of the text messages.
   photo?: boolean;
 }
@@ -109,6 +113,11 @@ export function phone(planner: Planner, opts: PhoneOptions = {}): Phone {
     [{ app: CHAT, label: 'Chat' }, 'chat-list'],
     [{ app: BANK, label: 'Bank' }, 'bank-home'],
   ];
+  if (opts.portal) {
+    const form = screens.get('bank-form')!;
+    screens.set('portal', { ...form, screen: { ...form.screen, app: PORTAL } });
+    apps.push([{ app: PORTAL, label: 'Rent Portal' }, 'portal']);
+  }
   // The review screen prints what was typed into the form, as the bank does (the dump shows one filled form).
   const echo = (review: string, field: string, render: (typed: string) => string): FakeEcho => ({
     state: 'bank-review',

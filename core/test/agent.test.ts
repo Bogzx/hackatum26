@@ -182,7 +182,7 @@ describe('runTask stops for the right reason', () => {
           thought: 'search first',
         }),
         (req) => act({ type: 'tap', target: byText(req, 'New transfer').id }),
-        (req) => act({ type: 'type', target: byHint(req, 'IBAN').id, text: iban }),
+        (req) => act({ type: 'type', target: byHint(req, 'Amount (EUR)').id, text: '850' }),
         done,
       ],
       { approve: true },

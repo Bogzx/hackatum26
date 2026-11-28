@@ -12,7 +12,7 @@ import { NoImageText, NoOwnerSecrets, NoPiiDetector } from '../../../core/src/de
 import type { RawNode } from '../../../core/src/result';
 import type { Blindfold, PlanRequest } from '../../../core/src/wire';
 import type { LookupOptions } from '../../../core/test/support/lookup';
-import { flatWorld, type PhoneOptions } from '../../../core/test/support/world';
+import { BANK, flatWorld, type PhoneOptions } from '../../../core/test/support/world';
 import { FakeClock } from '../../src/adapters/clock';
 import { MemoryCostLedger } from '../../src/adapters/costLedger';
 import { JsonlRecorder, parseJsonl } from '../../src/adapters/recorder';
@@ -79,13 +79,13 @@ async function run(golden: number, task: string, read: LookupOptions, blindfold:
 
 describe('golden paths on the flat screens of the phone\'s UiTest reader', () => {
   it('golden 1: the bank form gets the real values from the chat while the gateway records only handles', async () => {
-    const r = await run(1, "pay the landlord's invoice from the chat", MATE);
+    const r = await run(1, "pay the landlord's invoice from the chat", MATE, 'on', { approve: true });
     expect(r.result.kind).toBe('done');
     expect(r.w.reader.current()).toBe('bank-review');
     expect(r.typed('bank-form', (n) => n.hint === 'Recipient name')).toBe('Maria Nowak');
     expect(r.typed('bank-form', (n) => n.hint === 'IBAN')).toBe('DE89 3704 0044 0532 0130 00');
     expect(r.typed('bank-form', (n) => n.hint === 'Amount (EUR)')).toBe('850.00 EUR');
-    expect(r.w.user.approvals).toEqual([]);
+    expect(r.w.user.approvals.map((a) => [a.reason, a.valueType, a.app])).toEqual([['first_app', 'IBAN', BANK]]);
     expect(canaryReport(parseJsonl(r.recorded), INVOICE).leaked).toBe(0);
   });
 
