@@ -1,13 +1,16 @@
 // Masked views of every realdev screen, one per system and operating point: what the cloud would receive.
 //   tsx ml/attack/views.ts --preds <dir> --r1 <r1.jsonl> --out <views.json>
+//        [--set eval/devhard] [--sample <ids.json>] [--only gliner2-screen,gliner-large-span]
 // Run from the repo root. Our floor (and floor + R1) is core's own masker output; a detector-only baseline
 // replaces what it hides with its typed tag. For each private value the view records whether it is still
 // readable (any of its word characters visible, the scorer's "leaked") and the screen with the value marked.
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { defaultWords, maskScreenWith } from '../../core/src/masker';
+import { controlLabels } from '../../core/src/pii-encode';
 import type { RawScreen } from '../../core/src/result';
 import { Vault } from '../../core/src/vault';
+import { clockFree } from '../../eval/src/testset/clock';
 import { alignMasked } from '../../eval/src/testset/floor';
 import { loadTestSet, parsePredictions, runFloor } from '../../eval/src/testset/load';
 import { atBudget, scoreNodes, type System, systemHidden, utf16Offsets } from '../../eval/src/testset/score';
@@ -17,11 +20,20 @@ import { markValue, tagText } from './render';
 const R1_THRESHOLD = 0.5158; // R1's pre-registered threshold (ml-model-v2.md section 9)
 
 const { values: opt } = parseArgs({
-  options: { preds: { type: 'string' }, r1: { type: 'string' }, out: { type: 'string' } },
+  options: {
+    preds: { type: 'string' },
+    r1: { type: 'string' },
+    out: { type: 'string' },
+    set: { type: 'string', default: 'eval/realdev' },
+    sample: { type: 'string' }, // JSON list of value ids: only those get questions (the budget is still the whole set's)
+    only: { type: 'string' }, // comma list of <baseline>-<context> runs to include, e.g. gliner2-screen
+  },
 });
 if (!opt.preds || !opt.r1 || !opt.out) throw new Error('usage: --preds <dir> --r1 <file> --out <file>');
 
-const set = loadTestSet('eval/realdev');
+const set = loadTestSet(opt.set);
+const sampled = opt.sample === undefined ? null : new Set<string>(JSON.parse(readFileSync(opt.sample, 'utf8')).ids);
+const only = opt.only === undefined ? null : new Set(opt.only.split(','));
 const floorRun = runFloor(set);
 if (floorRun.kind !== 'ok') throw new Error(`floor not aligned: ${floorRun.ids.join(', ')}`);
 const floor = floorRun.hidden;
@@ -50,7 +62,7 @@ type ScreenView = Map<number, NodeView>;
 // Core's masked output cut into visible and hidden segments of the raw text.
 function coreView(raw: RawScreen, personal: Map<number, number[]>): ScreenView {
   const vault = new Vault();
-  const masked = maskScreenWith(raw, vault, defaultWords(), personal);
+  const masked = maskScreenWith(raw, vault, defaultWords(), personal, controlLabels(raw));
   const value = (h: string): string => {
     const hit = vault.lookup(h);
     return hit.kind === 'ok' ? hit.entry.value : '';
@@ -141,8 +153,10 @@ for (const f of files) {
   byBase.set(m[1], [...(byBase.get(m[1]) ?? []), { context: m[2], preds: predictions(`${opt.preds}/${f}`) }]);
 }
 for (const [base, runs] of byBase) {
+  const kept = only === null ? runs : runs.filter((r) => only.has(`${base}-${r.context}`));
+  if (kept.length === 0) continue;
   for (const operating of ['fixed', 'matched']) {
-    const scored = runs.map((r) => {
+    const scored = kept.map((r) => {
       const sys: System = { name: base, withFloor: false, predictions: r.preds };
       if (operating === 'fixed') return { ...r, t: 0.5, score: scoreNodes(set.nodes, systemHidden(sys, floor, 0.5)) };
       const op = atBudget(set.nodes, sys, floor, budget);
@@ -160,7 +174,6 @@ for (const [base, runs] of byBase) {
 
 const out = systems.map((s) => {
   const hiddenById = new Map<string, boolean[]>();
-  const screens: Record<string, { app: string; lines: string[] }> = {};
   const values: unknown[] = [];
   for (const screen of set.screens) {
     const nodes = set.nodes.filter((n) => n.screen === screen.screen);
@@ -171,18 +184,24 @@ const out = systems.map((s) => {
       return `${r.role}: ${text}${hint ? ` (hint: ${hint})` : ''}`.replace(/\n/g, ' ');
     };
     const shown = screen.raw.nodes.filter((r) => view.get(r.id)!.text || view.get(r.id)!.hint);
-    screens[screen.screen] = { app: screen.raw.app, lines: shown.map((r) => line(r.id, view.get(r.id)!.text)) };
     for (const n of nodes) {
       const nv = view.get(n.node)!;
       const hidden = new Array<boolean>(n.text.length).fill(false);
       for (const seg of nv.segments) if (seg.hidden) hidden.fill(true, seg.start, seg.end);
       hiddenById.set(n.id, hidden);
       n.spans.forEach((g, i) => {
+        if (sampled !== null && !sampled.has(`${n.id}#${i}`)) return;
         const one = scoreNodes([{ ...n, spans: [g] }], () => hidden);
         const marked = shown.map((r) => line(r.id, r.id === n.node ? markValue(nv.segments, g.start, g.end) : view.get(r.id)!.text));
+        // A DATE value that is a clock time only (clock.ts, core's clockTimes) is readable by design.
+        const parts = g.type === 'DATE' ? clockFree(n.text, g.start, g.end) : [[g.start, g.end]];
         values.push({
           id: `${n.id}#${i}`, screen: screen.screen, app: screen.raw.app, type: g.type, value: g.value,
-          leaked: one.leaked > 0, lines: marked,
+          leaked: one.leaked > 0, clockOnly: parts.length === 0,
+          // readable once the clock time is not counted (a clock-only value never is)
+          leakedExClock: parts.some(([a, b]) => scoreNodes([{ ...n, spans: [{ ...g, start: a, end: b }] }], () => hidden).leaked > 0),
+          lines: marked,
+          wordName: g.wordName === true,
         });
       });
     }
@@ -191,7 +210,7 @@ const out = systems.map((s) => {
   return {
     system: s.system, operating: s.operating, context: s.context, threshold: s.threshold,
     leaked: score.leaked, total: score.values, harmlessHidden: score.harmlessHidden, harmless: score.harmless,
-    screens, values,
+    values,
   };
 });
 
