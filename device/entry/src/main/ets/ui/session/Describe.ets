@@ -123,6 +123,11 @@ export function fieldName(kind: string): string {
   }
 }
 
+// The approval dialog's question: which value, into what.
+export function approvalTitle(valueType: string, fieldKind: string): string {
+  return `Type this ${valueName(valueType)} into ${fieldName(fieldKind)}?`;
+}
+
 export function refusalTitle(notice: RefusalNotice): string {
   const value = valueName(notice.valueType);
   return `Blocked: ${value} into ${fieldName(notice.fieldKind)}`;
@@ -183,22 +188,25 @@ function agentSays(words: string): string {
   return words.length === 0 ? '' : `The agent says: ${words}`;
 }
 
-function blockedLine(blocked: number): string {
-  return `${blocked} ${blocked === 1 ? 'value' : 'values'} blocked`;
+// What the phone did about the refused values: `byYou` of the `blocked` refusals were the owner's own Block.
+function blockedTitle(blocked: number, byYou: number): string {
+  const who = byYou === blocked ? 'You' : 'Blindfold';
+  return `${who} blocked ${blocked} ${blocked === 1 ? 'attempt' : 'attempts'}. Nothing was typed there.`;
 }
 
-// `blocked` counts this task's refusals: values Blindfold's policy or the owner kept from being typed. With any,
-// the card never reads as a success.
-export function describeResult(result: TaskResult, blocked: number): ResultView {
+// `blocked` counts this task's refusals: values Blindfold's policy or the owner (`byYou`) kept from being typed.
+// With any, the card leads with that, the planner's words come second, and it never reads as a success.
+export function describeResult(result: TaskResult, blocked: number, byYou: number): ResultView {
   const view = describeEnd(result);
   if (blocked === 0) {
     return view;
   }
+  const title = blockedTitle(blocked, byYou);
   if (result.kind === 'done') {
-    return new ResultView(view.kind, 'danger', `Task ended, ${blockedLine(blocked)}`, view.detail);
+    return new ResultView(view.kind, 'danger', title, view.detail);
   }
-  const detail = view.detail.length === 0 ? blockedLine(blocked) : `${blockedLine(blocked)}. ${view.detail}`;
-  return new ResultView(view.kind, view.tone, view.title, detail);
+  const detail = view.detail.length === 0 ? view.title : `${view.title}. ${view.detail}`;
+  return new ResultView(view.kind, view.tone, title, detail);
 }
 
 function describeEnd(result: TaskResult): ResultView {

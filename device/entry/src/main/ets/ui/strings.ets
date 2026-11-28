@@ -28,7 +28,6 @@ export class Strings {
   static readonly answerPlaceholder: string = 'Your answer';
   static readonly send: string = 'Send answer';
   static readonly stopTask: string = 'Stop task';
-  static readonly approvalTitle: string = 'Type this value?';
   static readonly shownOnPhone: string = 'Shown only on this phone';
   static readonly allowOnce: string = 'Allow once';
   static readonly block: string = 'Block';
