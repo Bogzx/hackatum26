@@ -4,8 +4,9 @@ Replace this file, don't append to it. Keep it under 150 lines. History lives in
 
 ## NOW (2026-11-28 15:10 EET, main `59f3862`)
 
-- Goal: House Rules (switch: "Blindfold on/off") for the Huawei challenge at hackaTUM 2026. Rules, golden paths and
-  the $5.00 spend cap in [CLAUDE.md](../CLAUDE.md); set `SPEND_CAP_USD=5`, the gateway's default is 2.
+- Goal: House Rules (switch: "Blindfold on/off") for the Huawei challenge at hackaTUM 2026. Rules and golden paths in
+  [CLAUDE.md](../CLAUDE.md). Spend: $5.00 in total across all runs. `SPEND_CAP_USD` counts per gateway `DATA_DIR`, so
+  each gateway keeps the default of $2 or less, and the orchestrator checks the total spend.
 - Schedule (EET unless marked): 22:00 go/no-go on the trained model, about 23:00 model swap, Sun 02:00 Gate 2 (only
   green work merges), Sun 05:00 feature freeze, submit Sun 10:00 CET. Fallback: draft release v0.1.0-hackatum
   (`1e927ab`).
