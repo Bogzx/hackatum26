@@ -618,7 +618,7 @@ function quantities(text: string, found: Span[]): Span[] {
       continue;
     }
     let j = digitsEnd(text, i);
-    const version = versionEnd(text, i, j);
+    const version = Math.max(versionEnd(text, i, j), clockEnd(text, i, j));
     if (version > j) {
       if (found.filter((s: Span) => s.start < version && i < s.end &&
         (s.type !== 'NUM' || s.start < i || s.end > version)).length === 0) {
@@ -659,6 +659,25 @@ function versionEnd(text: string, i: number, j: number): number {
   }
   const grouped = parts[1].length === 3 && parts[2].length === 3;
   return grouped ? j : k;
+}
+
+// The end of a clock time starting at i (digits up to j): an hour of at most 23, a colon and two-digit minutes, and
+// optionally seconds ("19:30", "5:30", "07:05:30"), else j. A time of day says little about a person, and the agent
+// must read it to set a time picker (owner, 2026-11-28); a date next to it stays masked.
+function clockEnd(text: string, i: number, j: number): number {
+  if (j - i > 2 || Number(text.substring(i, j)) > 23) {
+    return j;
+  }
+  let k = j;
+  for (let part = 0; part < 2 && text.charAt(k) === ':' && isTwoDigits(text, k + 1, 59); part++) {
+    k += 3;
+  }
+  return k > j && !isWordCharAt(text, k) && text.charAt(k) !== ':' ? k : j;
+}
+
+function isTwoDigits(text: string, at: number, max: number): boolean {
+  return isDigitAt(text, at) && isDigitAt(text, at + 1) && !isDigitAt(text, at + 2) &&
+    Number(text.substring(at, at + 2)) <= max;
 }
 
 // The end of the unit right after a number at j ("x" touching it, or a size unit after at most one space), else j.
