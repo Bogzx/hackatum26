@@ -10,6 +10,7 @@ export type FieldKind =
   | 'email'
   | 'phone'
   | 'date'
+  | 'address'
   | 'message'
   | 'search'
   | 'password'
@@ -19,6 +20,11 @@ interface KindWords {
   kind: FieldKind;
   words: string[];
 }
+
+// A postal address or a part of one (street, house number, post code, city).
+const ADDRESS_WORDS: string[] = ['address', 'adresse', 'adres', 'anschrift', 'street', 'straße', 'strasse', 'ulica',
+  'house number', 'hausnummer', 'numer domu', 'post code', 'postcode', 'postal code', 'zip', 'plz', 'postleitzahl',
+  'kod pocztowy', 'city', 'town', 'stadt', 'wohnort', 'miasto', 'miejscowość'];
 
 // Checked in order; a keyword matches at the start of a word of the label.
 const KEYWORDS: KindWords[] = [
@@ -33,6 +39,7 @@ const KEYWORDS: KindWords[] = [
   { kind: 'phone', words: ['phone', 'telefon', 'tel', 'mobile', 'handy', 'komórk'] },
   { kind: 'amount', words: ['amount', 'betrag', 'kwota', 'sum', 'summe', 'price', 'preis', 'cena'] },
   { kind: 'date', words: ['date', 'datum', 'data', 'termin'] },
+  { kind: 'address', words: ADDRESS_WORDS },
   {
     kind: 'name',
     words: ['recipient', 'payee', 'beneficiary', 'name', 'full name', 'empfänger', 'odbiorca', 'nazwa', 'imię',
@@ -223,9 +230,6 @@ function isWordChar(c: number): boolean {
 // as a label is: a chat message above a value names nothing.
 export type FreeTextTag = 'TEXT' | 'NAME' | 'ADDRESS';
 
-const ADDRESS_WORDS: string[] = ['address', 'adresse', 'adres', 'anschrift', 'street', 'straße', 'strasse', 'ulica',
-  'city', 'stadt', 'miasto', 'miejscowość'];
-
 const MAX_LABEL_CHARS = 32;
 const MAX_LABEL_WORDS = 4;
 
@@ -233,32 +237,17 @@ export function freeTextTag(node: RawNode, screen: RawScreen): FreeTextTag {
   if (node.flags.indexOf('password') >= 0) {
     return 'TEXT';
   }
-  let label = '';
+  let kind: FieldKind = 'unknown';
   if (isInputNode(node)) {
-    const kind = classifyField(node, screen);
-    if (kind === 'name') {
-      return 'NAME';
-    }
-    if (kind !== 'unknown') {
-      return 'TEXT';
-    }
-    label = node.hint + ' ' + nearestLabel(node, screen);
+    kind = classifyField(node, screen);
   } else {
-    label = nearestLabel(node, screen);
-    if (!isShortLabel(label)) {
-      return 'TEXT';
-    }
-    if (kindOf(label) === 'name') {
-      return 'NAME';
-    }
+    const label = nearestLabel(node, screen);
+    kind = isShortLabel(label) ? kindOf(label) : 'unknown';
   }
-  const text = ' ' + label.toLowerCase() + ' ';
-  for (const w of ADDRESS_WORDS) {
-    if (startsWord(text, w)) {
-      return 'ADDRESS';
-    }
+  if (kind === 'name') {
+    return 'NAME';
   }
-  return 'TEXT';
+  return kind === 'address' ? 'ADDRESS' : 'TEXT';
 }
 
 function isShortLabel(label: string): boolean {

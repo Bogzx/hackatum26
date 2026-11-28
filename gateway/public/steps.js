@@ -46,17 +46,67 @@ function textsUnder(nodes, id) {
   return order.map((o) => str(o.n.text));
 }
 
+const HANDLES = /<[A-Z]+_\d+>/g;
+const A_HANDLE = /<[A-Z]+_\d+>/;
+const LABEL_CHARS = 60;
+
 /**
- * What a person would call a node: its text, its hint, the first text read inside it (past a one-letter mark
- * such as an avatar's initial), or, for an icon with no text of its own (a home-screen app), the one label
- * its parent holds.
+ * Whether a text is nothing but placeholders ("<TEXT_7>", "<TEXT_1> <TEXT_11>"), so a reader learns nothing.
+ * @param {string} text
+ */
+function onlyHandles(text) {
+  return A_HANDLE.test(text) && text.replace(HANDLES, '').replace(/[\s,.:;·-]/g, '') === '';
+}
+
+/**
+ * A long text cut at a word boundary to LABEL_CHARS characters, with an ellipsis.
+ * @param {string} text
+ */
+function clip(text) {
+  const chars = [...text];
+  if (chars.length <= LABEL_CHARS) return text;
+  const cut = chars.slice(0, LABEL_CHARS - 1).join('');
+  const space = cut.lastIndexOf(' ');
+  return `${(space > LABEL_CHARS / 2 ? cut.slice(0, space) : cut).trimEnd()}…`;
+}
+
+/**
+ * The first readable text in the nearest ancestor (up to three levels) that holds one, or ''.
+ * @param {WireNode[]} nodes
+ * @param {WireNode} node
+ */
+function readableNear(nodes, node) {
+  let current = node;
+  for (let level = 0; level < 3; level++) {
+    const parent = nodes.find((/** @type {WireNode} */ n) => n.id === current.parent);
+    if (!parent) return '';
+    const found = textsUnder(nodes, parent.id).find((t) => !onlyHandles(t) && [...t].length > 1);
+    if (found) return found;
+    current = parent;
+  }
+  return '';
+}
+
+/**
+ * What a person would call a node: its text, its hint, the first readable text inside it (past a one-letter mark
+ * such as an avatar's initial, and past texts that are only placeholders, cut short), or, for an icon with no text
+ * of its own (a home-screen app), the one label its parent holds. A node whose own text is only placeholders is
+ * named with the readable text beside it ("<TEXT_7> next to “Hi! Could you…”").
  * @param {WireNode[]} nodes
  * @param {WireNode} node
  */
 export function nodeLabel(nodes, node) {
-  if (str(node.text)) return str(node.text);
+  const own = str(node.text);
+  if (own && !onlyHandles(own)) return own;
+  if (own) {
+    // A placeholder alone (masked initials, a masked name) says nothing: name it by the readable text beside it.
+    const context = readableNear(nodes, node);
+    return context ? `${own} next to “${clip(context)}”` : own;
+  }
   if (str(node.hint)) return str(node.hint);
   const texts = textsUnder(nodes, node.id);
+  const readable = texts.find((t) => !onlyHandles(t) && [...t].length > 1);
+  if (readable) return clip(readable);
   const inside = texts.find((t) => [...t].length > 1) ?? texts[0];
   if (inside) return inside;
   const parent = nodes.find((n) => n.id === node.parent);
@@ -414,6 +464,24 @@ export function alignSteps(onRecords, offRecords) {
     else j++;
   }
   return pairs;
+}
+
+// The OS home screen: Oniro's sceneboard, and the launcher bundle core's simulated phone reports. Neither is in the
+// phone's app list, so without this a caption would show the bundle name.
+const HOME_SCREENS = ['com.ohos.sceneboard', 'com.ohos.launcher'];
+
+/**
+ * The name to show for an app in a step: "Home screen" for the OS launcher, else the label the phone sent for it in
+ * the request's app list, else its bundle name.
+ * @param {unknown} body a request body from the phone
+ * @param {unknown} app a bundle name
+ */
+export function appName(body, app) {
+  const bundle = str(app);
+  if (HOME_SCREENS.includes(bundle)) return 'Home screen';
+  const apps = /** @type {{ apps?: unknown }} */ (body ?? {}).apps;
+  const entry = Array.isArray(apps) ? apps.find((a) => a && a.app === bundle) : undefined;
+  return str(entry?.label) || bundle;
 }
 
 /**

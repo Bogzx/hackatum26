@@ -2,9 +2,10 @@
 // (README.md); after it, the files stay as committed.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { liveWordList } from '../testset/wordlist';
 import { buildPairs, PAIRS_DIR, serializePairs } from './build';
 
-const result = buildPairs();
+const result = buildPairs(liveWordList());
 if (result.kind !== 'ok') {
   for (const err of result.errors) console.error(err);
   process.exit(1);

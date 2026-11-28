@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { alignSteps, comparePair, handleTypes, outcomeNote, refusedSteps, layoutScreen, matchedIn, nodeLabel, screenBounds, sessionName, sessionStart, shownText, splitNotes, switchState } from '../public/steps.js';
+import { alignSteps, appName, comparePair, handleTypes, outcomeNote, refusedSteps, layoutScreen, matchedIn, nodeLabel, screenBounds, sessionName, sessionStart, shownText, splitNotes, switchState } from '../public/steps.js';
 
 // Screens cut from real emulator runs (Blindfold on): the home screen, the chat list, the bank's empty form and
 // three Settings screens, and the first records of a recorded session.
@@ -14,6 +14,32 @@ function node(nodes: Array<Record<string, unknown>>, id: number): Record<string,
   if (!found) throw new Error(`no node ${id}`);
   return found;
 }
+
+describe('nodeLabel with masked text', () => {
+  // Golden path 5's chat list as the cloud got it: Jonas's row holds his masked initials, his masked name, a date
+  // and the message preview, which keeps its ordinary words.
+  const chats = (JSON.parse(
+    readFileSync(resolve(import.meta.dirname, 'samples', 'shop-order-on.jsonl'), 'utf8')
+      .trim().split('\n').map((line) => JSON.parse(line))
+      .find((r) => r.kind === 'request' && r.step === 2).received,
+  ).screen.nodes) as Array<Record<string, unknown>>;
+
+  it('names a row whose first texts are only placeholders by the first text a judge can read, cut short', () => {
+    const label = nodeLabel(chats, node(chats, 9));
+    expect(label.startsWith('Hi! Could you order the party food')).toBe(true);
+    expect(label.endsWith('…')).toBe(true);
+    expect([...label].length).toBeLessThanOrEqual(61);
+  });
+
+  it('describes a tapped placeholder by the readable text next to it instead of the placeholder alone', () => {
+    const label = nodeLabel(chats, node(chats, 10));
+    expect(label.startsWith('<TEXT_4> next to “Hi! Could you order')).toBe(true);
+  });
+
+  it('keeps a placeholder inside readable words as the label', () => {
+    expect(nodeLabel(chats, node(chats, 18))).toBe('Yes, see you at the <TEXT_10> at <NUM_3>.');
+  });
+});
 
 describe('nodeLabel', () => {
   it('names a tapped home-screen icon by the app label beside it, not "Image"', () => {
@@ -228,6 +254,27 @@ describe('splitNotes', () => {
 function session(name: string): unknown[] {
   return readFileSync(resolve(import.meta.dirname, 'samples', name), 'utf8').trim().split('\n').map((line) => JSON.parse(line));
 }
+
+describe('appName', () => {
+  // The request bodies of a recorded run: the first step's screen is the Oniro home screen.
+  const bodies = session('pay-invoice-on.jsonl')
+    .filter((r) => (r as { kind?: string }).kind === 'request')
+    .map((r) => JSON.parse((r as { received: string }).received));
+
+  it('calls the Oniro home screen "Home screen" instead of its bundle name', () => {
+    const home = bodies.find((b) => b.screen.app === 'com.ohos.sceneboard');
+    expect(appName(home, home.screen.app)).toBe('Home screen');
+  });
+
+  it('names an app by the label the phone sent for it', () => {
+    const bank = bodies.find((b) => b.screen.app === 'org.blindfold.fixture.bank');
+    expect(appName(bank, bank.screen.app)).toBe(bank.apps.find((a: { app: string }) => a.app === bank.screen.app).label);
+  });
+
+  it('falls back to the bundle name for an app the phone listed no label for', () => {
+    expect(appName(bodies[0], 'com.example.unlisted')).toBe('com.example.unlisted');
+  });
+});
 
 describe('handleTypes', () => {
   it('lists the kinds of placeholder a session used, with names and addresses told apart from other text', () => {

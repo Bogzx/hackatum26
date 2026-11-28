@@ -11,6 +11,7 @@ import { estimate, instanceScore, outcomes, pairsOf, sliceScores } from '../src/
 import { runFloor } from '../src/testset/load';
 import type { System } from '../src/testset/score';
 import type { Prediction } from '../src/testset/types';
+import { frozenWordList } from '../src/testset/wordlist';
 
 // The sha256 of pairs/nodes.jsonl at the freeze (README.md). Changing the set after it means changing this.
 const FROZEN_PAIRS_SHA256 = 'da2d13f518874b3488a89f8fabafcc893eed27fd07ad5f1c3689605da6ebf912';
@@ -37,7 +38,7 @@ const oracle = (n: PairNode): number => (n.member === 'private' ? 0.9 : 0);
 
 describe('the frozen pairs set', () => {
   it('is exactly what the builder makes, so the pairs cannot drift from their slots', () => {
-    const r = buildPairs();
+    const r = buildPairs(frozenWordList(readFileSync(join(PAIRS_DIR, 'nodes.jsonl'), 'utf8')));
     if (r.kind !== 'ok') throw new Error(r.errors.join('\n'));
     const files = serializePairs(r.built);
     for (const f of ['nodes', 'screens', 'values'] as const) {

@@ -51,7 +51,12 @@ export class MsLitePiiDetector implements PiiDetector {
 
   async detect(candidates: PiiCandidate[]): Promise<PiiResult> {
     if (this.loading === undefined) {
-      this.loading = this.load();
+      this.loading = this.load().then((r: LoadResult) => {
+        if (r.kind !== 'ok') {
+          hilog.warn(DOMAIN, TAG, 'pii model unavailable, rules only: %{public}s', (r as DetectorUnavailable).message);
+        }
+        return r;
+      });
     }
     const loaded = await this.loading;
     if (loaded.kind !== 'ok') {
@@ -64,6 +69,8 @@ export class MsLitePiiDetector implements PiiDetector {
     const start = Date.now();
     const verdicts: PiiVerdict[] = [];
     let noWord = 0;
+    let personal = 0;
+    let encodeMs = 0;
     try {
       for (let i = 0; i < candidates.length; i++) {
         const c = candidates[i];
@@ -71,7 +78,9 @@ export class MsLitePiiDetector implements PiiDetector {
           verdicts.push({ id: c.id, personal: false, score: 0 });
           continue;
         }
+        const t = Date.now();
         const enc = this.encoder.encode(c, m.manifest.vocab);
+        encodeMs += Date.now() - t;
         if (enc.kind !== 'ok' || enc.ids.length !== m.ids.length) {
           noWord++;
           verdicts.push({ id: c.id, personal: false, score: 0 });
@@ -79,14 +88,19 @@ export class MsLitePiiDetector implements PiiDetector {
         }
         m.ids.set(enc.ids);
         const score = await this.predict(m);
-        verdicts.push({ id: c.id, personal: score >= m.manifest.threshold, score: score });
+        const isPersonal = score >= m.manifest.threshold;
+        personal += isPersonal ? 1 : 0;
+        verdicts.push({ id: c.id, personal: isPersonal, score: score });
       }
     } catch (e) {
       const r: DetectorFailed = { kind: 'failed', message: `model run failed: ${JSON.stringify(e)}` };
       return r;
     }
-    hilog.info(DOMAIN, TAG, 'scored %{public}d of %{public}d candidates (%{public}d not encodable) in %{public}d ms',
-      Math.min(candidates.length, this.maxCandidates) - noWord, candidates.length, noWord, Date.now() - start);
+    hilog.info(DOMAIN, TAG,
+      'scored %{public}d of %{public}d candidates (%{public}d not encodable), %{public}d personal, ' +
+      'in %{public}d ms (encode %{public}d ms)',
+      Math.min(candidates.length, this.maxCandidates) - noWord, candidates.length, noWord, personal,
+      Date.now() - start, encodeMs);
     const r: PiiDetected = { kind: 'ok', verdicts: verdicts };
     return r;
   }

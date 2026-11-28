@@ -1,5 +1,6 @@
 // Sink policy: may a vault value of this type be typed into a field of this kind?
-// allow: the field takes exactly this kind of value. ask: free-text, search, password and unknown fields take
+// allow: the field takes exactly this kind of value (an address field: free text and the numbers of an address).
+// ask: free-text, search, password and unknown fields take
 // vault values only after the user approves on the phone. refuse: a typed field of another kind.
 
 import { FieldKind } from './fieldkind';
@@ -13,6 +14,8 @@ export function sinkVerdict(type: ValueType, field: FieldKind): SinkVerdict {
       return type === 'IBAN' ? 'allow' : 'refuse';
     case 'name':
       return type === 'TEXT' || type === 'NAME' ? 'allow' : 'refuse';
+    case 'address':
+      return type === 'TEXT' || type === 'ADDRESS' || type === 'NUM' ? 'allow' : 'refuse';
     case 'amount':
       return type === 'AMOUNT' || type === 'NUM' ? 'allow' : 'refuse';
     case 'email':
