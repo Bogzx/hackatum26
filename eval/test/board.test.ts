@@ -33,7 +33,7 @@ function dirWith(files: Record<string, string>): string {
 }
 
 describe('leaderboard', () => {
-  const loaded = loadEntries(dirWith({ 'names.jsonl': namesFile(), 'names.meta.json': '{"size": "3 MB"}' }), set.nodes);
+  const loaded = loadEntries(dirWith({ 'names.jsonl': namesFile(), 'names.meta.json': '{"size": "3 MB"}' }), set);
   if (loaded.kind !== 'ok') throw new Error(loaded.reason);
   const rows = leaderboard(set.nodes, floor, loaded.entries, 0.5, floorScore.harmlessHidden);
 
@@ -66,7 +66,7 @@ describe('leaderboard', () => {
 describe('chosen thresholds (--thresholds-json)', () => {
   it('gives the exact matched threshold, so another set can be scored at the same operating point', () => {
     const files = { 'names.jsonl': namesFile(0.987654321, 0.2), 'all.jsonl': namesFile(0.7, 0.7) };
-    const loaded = loadEntries(dirWith(files), set.nodes);
+    const loaded = loadEntries(dirWith(files), set);
     if (loaded.kind !== 'ok') throw new Error(loaded.reason);
     const rows = leaderboard(set.nodes, floor, loaded.entries, 0.5, floorScore.harmlessHidden);
     const file = boardThresholds(rows, floorScore.harmlessHidden);
@@ -106,12 +106,12 @@ describe('type subset (--types)', () => {
 
 describe('prediction directory', () => {
   it('names a system with no meta file size "?"', () => {
-    const r = loadEntries(dirWith({ 'a.jsonl': '' }), set.nodes);
+    const r = loadEntries(dirWith({ 'a.jsonl': '' }), set);
     expect(r.kind === 'ok' && r.entries[0].size).toBe('?');
   });
 
   it('refuses a directory with no prediction file, and a meta file without a size', () => {
-    expect(loadEntries(dirWith({}), set.nodes).kind).toBe('invalid');
-    expect(loadEntries(dirWith({ 'a.jsonl': '', 'a.meta.json': '{}' }), set.nodes).kind).toBe('invalid');
+    expect(loadEntries(dirWith({}), set).kind).toBe('invalid');
+    expect(loadEntries(dirWith({ 'a.jsonl': '', 'a.meta.json': '{}' }), set).kind).toBe('invalid');
   });
 });

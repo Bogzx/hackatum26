@@ -1,11 +1,12 @@
 // The pairs set's leaderboard: the floor, then each system alone and as floor + model, with pairwise accuracy
 // and accuracy at the system's own threshold, overall and per kind, range and the unseen split.
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { parsePredictions } from '../testset/load';
+import { loadPredictionFile, staleReason } from '../testset/load';
 import type { Hidden } from '../testset/score';
 import type { Prediction } from '../testset/types';
 import type { PairNode } from './build';
+import type { PairsSet } from './load';
 import { type Estimate, outcomes, SLICES, type SliceScores, sliceScores } from './score';
 
 export interface PairEntry {
@@ -27,22 +28,13 @@ export interface PairRow {
 export type EntryResult = { kind: 'ok'; entry: PairEntry } | { kind: 'invalid'; reason: string };
 
 // One prediction file, with an optional <file minus .jsonl>.meta.json {"size": "...", "threshold": t}.
-export function loadEntry(name: string, file: string, nodes: PairNode[], flagThreshold?: number): EntryResult {
-  const parsed = parsePredictions(readFileSync(file, 'utf8'), nodes);
-  if (parsed.kind !== 'ok') return { kind: 'invalid', reason: `${basename(file)}: ${parsed.reason}` };
-  let size = '?';
-  let metaThreshold: number | undefined = undefined;
-  const metaFile = file.replace(/\.jsonl$/, '') + '.meta.json';
-  if (existsSync(metaFile)) {
-    let meta: { size?: unknown; threshold?: unknown };
-    try {
-      meta = JSON.parse(readFileSync(metaFile, 'utf8')) as typeof meta;
-    } catch {
-      return { kind: 'invalid', reason: `${basename(metaFile)}: not JSON` };
-    }
-    if (typeof meta.size === 'string') size = meta.size;
-    if (typeof meta.threshold === 'number') metaThreshold = meta.threshold;
-  }
+export function loadEntry(name: string, file: string, set: PairsSet, flagThreshold?: number): EntryResult {
+  const parsed = loadPredictionFile(file, set);
+  if (parsed.kind === 'invalid') return { kind: 'invalid', reason: `${basename(file)}: ${parsed.reason}` };
+  if (parsed.kind === 'stale_candidates') return { kind: 'invalid', reason: `${basename(file)}: ${staleReason(parsed)}` };
+  const meta = parsed.meta;
+  const size = typeof meta.size === 'string' ? meta.size : '?';
+  const metaThreshold = typeof meta.threshold === 'number' ? meta.threshold : undefined;
   const threshold = flagThreshold ?? metaThreshold ?? 0.5;
   const thresholdFrom = flagThreshold !== undefined ? 'flag' : metaThreshold !== undefined ? 'meta' : 'default';
   return { kind: 'ok', entry: { name, size, threshold, thresholdFrom, predictions: parsed.predictions } };
