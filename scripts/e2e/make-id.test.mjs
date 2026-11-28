@@ -10,7 +10,7 @@ import {
   addressLines, checkDigit, checkPerson, mrzName, printedName, randomDocument, td1,
 } from '../../fixtures/checkin/tools/idcard.mjs';
 import { fieldResults } from '../../fixtures/checkin/tools/golden9-people.mjs';
-import { idCardOf, parseLayout, pickerShown, specimenLeaks } from './golden.mjs';
+import { idCardOf, importFailure, oomKills, parseLayout, pickerShown, specimenLeaks } from './golden.mjs';
 
 const SPECIMEN = { surname: 'VOSSBERG', given: 'LIANA MAREN', birth: '12.03.1994', document: 'L7X4K2P9R',
   expiry: '30.08.2031', sex: 'F' };
@@ -131,4 +131,28 @@ test("a judge named Bo Li is no leak: values under 4 letters count only as whole
 test('the driver sees the system file picker over the agent app, so a failed import can close it', () => {
   assert.equal(pickerShown(parseLayout(testdata('agent-file-picker.json'))), true);
   assert.equal(pickerShown(parseLayout(testdata('agent-details.json'))), false);
+});
+
+test('a failed import names what the guest kernel killed for memory during it, so a sweep says why it failed', () => {
+  const dmesg = testdata('dmesg-oom.txt');
+  assert.deepEqual(oomKills(dmesg, 990).map((k) => k.name), ['ohos.sceneboard', 'actsdataability', 'cker/filePicker']);
+  assert.deepEqual(oomKills(dmesg, 995).map((k) => k.name), ['actsdataability', 'cker/filePicker']);
+  const text = importFailure('picker: Download', oomKills(dmesg, 990));
+  assert.match(text, /^picker: Download/);
+  assert.match(text, /out of memory/);
+  for (const name of ['ohos.sceneboard', 'actsdataability', 'cker/filePicker']) assert.ok(text.includes(name), name);
+  assert.equal(importFailure('picker: Download', oomKills(dmesg, 2000)), 'picker: Download');
+});
+
+test('a card word inside another word is no leak: LENA in "bundle name", SAMPLE in an app called ohos.samples', () => {
+  const recorded = testdata('golden9-session-word-parts.jsonl');
+  const card = { given: 'ANNA LENA', surname: 'MÜLLER-LÜDENSCHEIDT', birth: '03.07.1988', nationality: 'UTOPIAN',
+    document: 'ZCX99MZ2T', address: 'Sample Harbour Road 41b, 9120 Sampletown' };
+  assert.deepEqual(specimenLeaks(recorded, card),
+    { given: 0, surname: 0, birth: 0, nationality: 0, document: 0, address: 0 });
+  assert.equal(specimenLeaks(`${recorded}\n{"text":"Lena"}`, card).given, 1);
+  assert.equal(specimenLeaks('{"text":"ANNALENA"}', card).given, 1);
+  assert.equal(specimenLeaks('{"text":"sample harbour"}', card).address, 2);
+  assert.equal(specimenLeaks('{"text":"03071988"}', card).birth, 1);
+  assert.equal(specimenLeaks('{"text":"bundle name"}', { ...card, given: 'LENA' }).given, 0);
 });

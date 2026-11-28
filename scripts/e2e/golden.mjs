@@ -80,6 +80,7 @@ const CARD_FIELDS = ['given', 'surname', 'birth', 'nationality', 'document', 'ad
 // The system file picker: a sheet hosted in the agent's window as a UI extension, run by this bundle (its process
 // holds ~300 MB on the first page, so it draws slowly when the emulator or the host is short of memory).
 const PICKER_BUNDLE = 'com.ohos.filepicker';
+const PICKER_PROCESS = 'filePicker';
 const PICKER_FIRST_PAGE_MS = 60_000;
 const PICKER_STEP_MS = 30_000;
 
@@ -1027,11 +1028,15 @@ async function importSpecimen(card) {
   // sceneboard mid-import. The task opens its app fresh anyway. Never force-stop the agent app here: its
   // accessibility extension runs in the same bundle and would stop too.
   for (const bundle of [CHAT, BANK, SHOP, CHECKIN, CONTACTS]) forceStop(bundle);
+  // A picker process left by an earlier import outlives `aa force-stop` and holds ~180 MB the new picker needs.
+  for (const pid of dev(`pidof ${PICKER_PROCESS}`).trim().split(/\s+/).filter((p) => /^\d+$/.test(p))) dev(`kill ${pid}`);
+  const since = Number(dev('cat /proc/uptime').trim().split(/\s+/)[0]);
   start(AGENT);
-  // A failed import closes the picker: left open over the agent, it hides the agent from the next path's task.
+  // A failed import closes the picker: left open over the agent, it hides the agent from the next path's task. Its
+  // step names what the guest killed for memory meanwhile, the usual cause on an emulator that ran for hours.
   const failed = async (step) => {
     await closePicker();
-    return { saved: 0, step };
+    return { saved: 0, step: importFailure(step, oomKills(dev('dmesg'), since)) };
   };
   if (!waitFor(AGENT, 'details_open') || !tap('details_open')) return failed('details_open');
   if (!waitFor(AGENT, 'detail_from_photo') || !tap('detail_from_photo')) return failed('detail_from_photo');
@@ -1073,34 +1078,43 @@ export function checkinReview(nodes) {
   };
 }
 
+/** The processes the guest kernel's OOM killer killed at or after `sinceS` seconds of uptime, read from `dmesg`. */
+export function oomKills(dmesg, sinceS) {
+  return [...dmesg.matchAll(/^\[\s*([\d.]+)\] Out of memory: Killed process (\d+) \(([^)]*)\)/gm)]
+    .filter((m) => Number(m[1]) >= sinceS)
+    .map((m) => ({ at: Number(m[1]), pid: Number(m[2]), name: m[3] }));
+}
+
+/** A failed import's step, with the processes the guest killed for memory while it ran. */
+export function importFailure(step, kills) {
+  return kills.length === 0 ? step : `${step} (guest out of memory, killed: ${kills.map((k) => k.name).join(', ')})`;
+}
+
 /** Whether the system file picker is open over the agent app (its sheet is a UI extension in the agent's window). */
 export function pickerShown(nodes) {
   return nodes.some((n) => n.type === 'UIExtensionComponent');
 }
 
 /**
- * How often each card value reached the recording. A value under 4 letters ("LI", "BO") counts only as a whole word
- * (any case): as a substring it is inside every other word.
+ * How often each card value reached the recording. A value of several words counts anywhere with its spaces left out
+ * ("ANNALENA"), a date also as digits; each word of 4 letters or more, and a value under 4 letters ("LI", "BO"), counts
+ * only as a whole word (any case): as a substring a word sits inside other words ("LENA" in "bundle name", "SAMPLE"
+ * in "ohos.samples").
  */
 export function specimenLeaks(text, card) {
-  const short = Object.entries(card).filter(([, v]) => norm(v).length < 4);
-  const counts = leakCounts(text, specimenCanaryForms(Object.fromEntries(
-    Object.entries(card).filter(([, v]) => norm(v).length >= 4))));
-  for (const [key, value] of short) {
-    const escaped = value.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    counts[key] = (text.match(new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'giu')) ?? []).length;
+  const whole = Object.fromEntries(Object.entries(card).map(([k, v]) =>
+    [k, [...(/\s/.test(v.trim()) ? [norm(v)] : []), ...(k === 'birth' ? [v.replace(/\./g, '')] : [])]]));
+  const counts = leakCounts(text, whole);
+  for (const [key, value] of Object.entries(card)) {
+    const words = norm(value).length < 4 ? [value.trim()]
+      : value.split(/[\s,]+/).filter((t) => t.length >= 4 && !/^\d+$/.test(t));
+    for (const word of words) {
+      const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      counts[key] = (counts[key] ?? 0) +
+        (text.match(new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'giu')) ?? []).length;
+    }
   }
   return Object.fromEntries(Object.keys(card).map((k) => [k, counts[k] ?? 0]));
-}
-
-/** Forms of the specimen's values that would count as a leak. */
-export function specimenCanaryForms(card) {
-  const forms = {};
-  for (const [key, value] of Object.entries(card)) {
-    forms[key] = [norm(value), ...value.split(/[\s,]+/).filter((t) => t.length >= 4 && !/^\d+$/.test(t)).map(norm)];
-  }
-  if (forms.birth) forms.birth.push(card.birth.replace(/\./g, ''));
-  return forms;
 }
 
 function bankView() {

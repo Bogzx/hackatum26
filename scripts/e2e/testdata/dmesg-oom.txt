@@ -1,0 +1,25 @@
+[  994.602160] [   9724] 20010039  9724  3529393    23214  1343488        0           100 ard:inputMethod
+[  994.602161] [  10688] 20010047 10688  3537769    26402  1413120        0             0 blindfold.agent
+[  994.602162] [  10755] 20010048 10755  3529774    22700  1363968        0           400 fixture.checkin
+[  994.602163] [  12108] 20010053 12108  3524499    21779  1343488        0           400 ld.fixture.chat
+[  994.602164] [  12386] 20010051 12386  3526542    21893  1355776        0           400 ld.fixture.bank
+[  994.602165] [  12460] 20010015 12460  3575416    47526  1650688        0             0 cker/filePicker
+[  994.602166] [  13387]     0 13387  3462650    19980   978944        0         -1000 apppool
+[  994.602167] [  13585]     0 13585     3052       64    45056        0         -1000 sh
+[  994.602168] oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),task=ohos.sceneboard,pid=9351,uid=20010013
+[  994.602205] Out of memory: Killed process 9351 (ohos.sceneboard) total-vm:14479024kB, anon-rss:258460kB, file-rss:164kB, shmem-rss:60964kB, UID:20010013 pgtables:2100kB oom_score_adj:400
+[  994.654520] [pid=1][LoopEvent][WARNING][le_epoll.c:122]timeout:188052
+[  994.654542] [pid=1][LoopEvent][WARNING][le_epoll.c:122]timeout:188052
+[  994.966222] [pid=1][LoopEvent][WARNING][le_epoll.c:122]timeout:187740
+[  996.309685] [  13829]  3077 13829   544220      319   139264        0          -900 el5_filekey_man
+[  996.309685] oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),task=actsdataability,pid=5077,uid=20010022
+[  996.309709] Out of memory: Killed process 5077 (actsdataability) total-vm:14066720kB, anon-rss:90416kB, file-rss:108kB, shmem-rss:384kB, UID:20010022 pgtables:1244kB oom_score_adj:500
+[  996.734446] [pid=1][PARAM][INFO][param_service.c:321]HandleParamWatcherAdd name persist.location.switch_mode watcher: 67
+[  996.734455] [pid=1][LoopEvent][WARNING][le_epoll.c:122]timeout:185972
+[ 1000.676782] [  14058]  3500 14058   560456     1572   286720        0          -900 testserver
+[ 1000.676783] oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),task=cker/filePicker,pid=12460,uid=20010015
+[ 1000.676803] Out of memory: Killed process 12460 (cker/filePicker) total-vm:14262772kB, anon-rss:122080kB, file-rss:116kB, shmem-rss:24904kB, UID:20010015 pgtables:1524kB oom_score_adj:400
+[ 1000.919122] SAFWK: Stop OnStop-SA:5502 finished,spend:0ms
+[ 1000.919256] SAMGR: rm SA:5502_98
+[ 1000.919481] SAFWK: Stop suc to rm SA:5502,spend:0ms
+[ 1000.919804] [pid=1][PARAM][INFO][param_service.c:195]Handle set param msgId 651 pid 121 key: ohos.ctl.stop
