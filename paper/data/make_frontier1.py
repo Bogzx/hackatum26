@@ -1,11 +1,13 @@
 """Regenerate: python3 paper/data/make_frontier1.py (stdlib only).
 
 Committed baseline report at 3d25ed3, frozen-pairs run at 0f7f713.
+E6 gate record at 0578aab, scored once at a8fa3d9.
 No frozen examples or prediction files are opened. Baseline sizes from parameter
 counts are deliberately left without an x coordinate: systems.py distinguishes
 stat().st_size / directory sizes from n_params * precision estimates.
 """
 import csv
+from decimal import Decimal
 import io
 from pathlib import Path
 import re
@@ -14,6 +16,8 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[2]
 PIN = '3d25ed3'
 SOURCE = 'ml/baselines/RESULTS.md'
+E6_PIN = '0578aabd04bd3e7827000100a686c4aa4bd5ddc3'
+E6_SOURCE = 'eval/gates/e6.md'
 # Actual file/directory measurements (rounded by _mb), not parameter estimates.
 FILE_RUNS = {'newmean-nano-screen', 'newmean-large-screen', 'privacyguard-screen', 'presidio-screen'}
 RUNS = ['newmean-nano-screen', 'newmean-large-screen', 'privacyguard-screen', 'presidio-screen',
@@ -33,7 +37,8 @@ def main():
     output = io.StringIO()
     output.write(f'# Command: python3 paper/data/make_frontier1.py\n# Source: {PIN}:{SOURCE} section 2; frozen scoring at 0f7f713\n')
     output.write('# Sizes: rounded file/directory measurements only; blank = unverified file size.\n')
-    output.write('# E6 is a design target from paper/NUMBERS.md, not a measured detector.\n')
+    output.write(f'# E6 source: {E6_PIN}:{E6_SOURCE}; scored at a8fa3d9; one candidate, one seed, scored once.\n')
+    output.write('# E6 x: g.ms network file only, decimal MB; prior table extra. Hollow target is pre-training, missed.\n')
     writer = csv.writer(output, lineterminator='\n')
     writer.writerow(['system', 'kind', 'size_mb', 'accuracy', 'low', 'high', 'size_basis'])
     for run in RUNS:
@@ -50,10 +55,22 @@ def main():
             size = size_match.group(1)
             basis = 'file bytes, rounded MB' if run.startswith('newmean') else 'directory bytes, rounded MB'
         writer.writerow([run, 'measured_accuracy', size, *match.groups(), basis])
+    gate = subprocess.check_output(['git', 'show', f'{E6_PIN}:{E6_SOURCE}'], cwd=ROOT, text=True)
+    pairs = gate.split('## Pairs set', 1)[1]
+    alone = next(line for line in pairs.splitlines() if line.startswith('| E6 logit | **alone** |'))
+    cells = [cell.strip() for cell in alone.strip('|').split('|')]
+    # Column 3 is node pairs, not the all-pairs interval in column 2.
+    accuracy = re.fullmatch(r'\*\*([\d.]+) \[([\d.]+), ([\d.]+)\]\*\*', cells[3])
+    size = re.search(r'`g.ms` is ([\d,]+) bytes', gate)
+    if accuracy is None or size is None:
+        raise ValueError('unexpected E6 gate accuracy or measured file size')
+    size_mb = Decimal(size.group(1).replace(',', '')) / 1_000_000
+    writer.writerow(['e6-logit-alone', 'measured_accuracy', size_mb, *accuracy.groups(),
+                     'g.ms network file bytes; prior table extra'])
     writer.writerow(['string-only identity', 'identity', '', 50, 50, 50, 'any size; mathematical identity'])
     writer.writerow(['E6 pre-training target', 'target', .26, 84, '', '', 'target only; no measured point'])
     (ROOT / 'paper/data/frontier1.csv').write_text(output.getvalue())
-    print(f'{len(RUNS)} reported accuracies; {len(FILE_RUNS)} measured storage sizes; target kept separate')
+    print(f'{len(RUNS) + 1} reported accuracies; {len(FILE_RUNS) + 1} measured storage sizes; target kept separate')
 
 
 if __name__ == '__main__':

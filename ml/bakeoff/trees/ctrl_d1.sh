@@ -66,7 +66,8 @@ PY
 fi
 cd "$ROOT/ml/model/py"
 for v in ho5 all; do
-  /workspace/gpuslot "$PY" train.py --data "$W/$v" --run "$RUNS/ctrl-d1-$v" --arch d1 --layers 4 --width 128 --seed 2 \
+  # SLOT: how a GPU slot is taken (default gpuslot; "flock /workspace/gpu.slot.N" to queue on one chosen slot)
+  ${SLOT:-/workspace/gpuslot} "$PY" train.py --data "$W/$v" --run "$RUNS/ctrl-d1-$v" --arch d1 --layers 4 --width 128 --seed 2 \
     --struct-drop 0.5 --seg-drop 0.3 --pairs "${PAIRS_DIR:-/workspace/shared/devpairs-v2}/pairs.jsonl" > "$RUNS/ctrl-d1-$v.log" 2>&1
   CUDA_VISIBLE_DEVICES= nice -n 10 "$PY" export.py --run "$RUNS/ctrl-d1-$v" --data "$W/$v" > "$RUNS/ctrl-d1-$v.export.log" 2>&1
 done

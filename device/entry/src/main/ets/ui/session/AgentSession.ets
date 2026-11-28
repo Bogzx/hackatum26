@@ -6,7 +6,9 @@ import {
 } from '../control/Protocol';
 import { HttpGatewayProbe } from '../control/HttpGatewayProbe';
 import { Strings } from '../strings';
-import { cloudSaw, describeAction, describeResult, refusalTitle, ResultView, sentence, valueName } from './Describe';
+import {
+  cloudSaw, describeAction, describeResult, refusalReason, refusalTitle, ResultView, sentence, valueName
+} from './Describe';
 
 export type Phase = 'idle' | 'starting' | 'running' | 'cancelling' | 'finished';
 export type GatewayState = 'checking' | 'reachable' | 'unreachable';
@@ -254,8 +256,7 @@ export class AgentSession {
     if (this.phase !== 'starting' && this.phase !== 'cancelling') {
       return;
     }
-    this.end(new ResultView('no_agent', 'danger', 'The agent did not answer',
-      'Run the House Rules setup app to switch the accessibility service on.'));
+    this.end(new ResultView('no_agent', 'danger', 'The agent did not answer', Strings.agentNotRunning));
   }
 
   handle(event: AgentEvent): void {
@@ -357,7 +358,7 @@ export class AgentSession {
     if (own >= 0) {
       this.ownBlocks.splice(own, 1);
     }
-    const reason = own >= 0 ? Strings.youBlocked : sentence(notice.displayReason ?? notice.reason);
+    const reason = own >= 0 ? Strings.youBlocked : refusalReason(notice);
     const last = this.entries.length - 1;
     if (last >= 0) {
       const row = this.entries[last];

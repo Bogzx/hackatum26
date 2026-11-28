@@ -42,6 +42,19 @@ async function withSaved(): Promise<DetailsModel> {
 export default function detailsTest() {
   describe('MyDetails', () => {
     // Anyone looking at the phone (or its screen reader) would see the owner's values just by opening the screen.
+    // An owner detail read from a photo is named by its label; without it a passport number is just "Detail".
+    it('shows_a_saved_detail_under_its_label_also_after_it_is_shown', 0, async () => {
+      const store = new FakeOwnerSecrets();
+      await store.save('detail', 'X1234567', 'Passport number');
+      const model = new DetailsModel();
+      model.connect(store);
+      await model.show();
+      expect(model.rows[0].label).assertEqual('Passport number');
+      model.toggle(model.rows[0].key);
+      expect(model.rows[0].label).assertEqual('Passport number');
+      expect(model.rows[0].shown).assertTrue();
+    });
+
     it('hides_every_saved_value_until_the_owner_shows_that_one', 0, async () => {
       const model = await withSaved();
       expect(model.rows.length).assertEqual(2);

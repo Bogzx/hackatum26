@@ -1,0 +1,300 @@
+{
+  "protocol": 1,
+  "sessionId": "mate-settings-tap-unchanged",
+  "step": 3,
+  "task": "make the text bigger",
+  "blindfold": "on",
+  "screen": {
+    "app": "com.huawei.hmos.settings",
+    "nodes": [
+      {
+        "id": 0,
+        "role": "root",
+        "text": "",
+        "hint": "",
+        "bounds": [
+          0,
+          0,
+          1280,
+          2832
+        ],
+        "flags": [],
+        "parent": -1
+      },
+      {
+        "id": 1,
+        "role": "Text",
+        "text": "Display & brightness",
+        "hint": "",
+        "bounds": [
+          252,
+          137,
+          787,
+          203
+        ],
+        "flags": [],
+        "parent": 0
+      },
+      {
+        "id": 2,
+        "role": "Button",
+        "text": "",
+        "hint": "",
+        "bounds": [
+          1084,
+          164,
+          1224,
+          304
+        ],
+        "flags": [
+          "clickable"
+        ],
+        "parent": 0
+      },
+      {
+        "id": 3,
+        "role": "Text",
+        "text": "Settings",
+        "hint": "",
+        "bounds": [
+          56,
+          180,
+          416,
+          287
+        ],
+        "flags": [],
+        "parent": 0
+      },
+      {
+        "id": 4,
+        "role": "Text",
+        "text": "Sounds & vibration",
+        "hint": "",
+        "bounds": [
+          252,
+          307,
+          745,
+          373
+        ],
+        "flags": [],
+        "parent": 0
+      },
+      {
+        "id": 5,
+        "role": "Text",
+        "text": "Notifications & status bar",
+        "hint": "",
+        "bounds": [
+          252,
+          477,
+          913,
+          543
+        ],
+        "flags": [],
+        "parent": 0
+      },
+      {
+        "id": 6,
+        "role": "Text",
+        "text": "Focus",
+        "hint": "",
+        "bounds": [
+          252,
+          647,
+          402,
+          713
+        ],
+        "flags": [],
+        "parent": 0
+      },
+      {
+        "id": 7,
+        "role": "Text",
+        "text": "System",
+        "hint": "",
+        "bounds": [
+          252,
+          885,
+          440,
+          951
+        ],
+        "flags": [],
+        "parent": 0
+      },
+      {
+        "id": 8,
+        "role": "Text",
+        "text": "Apps & services",
+        "hint": "",
+        "bounds": [
+          252,
+          1055,
+          662,
+          1121
+        ],
+        "flags": [],
+        "parent": 0
+      },
+      {
+        "id": 9,
+        "role": "Text",
+        "text": "Digital Balance",
+        "hint": "",
+        "bounds": [
+          252,
+          1225,
+          641,
+          1291
+        ],
+        "flags": [],
+        "parent": 0
+      },
+      {
+        "id": 10,
+        "role": "Text",
+        "text": "Accessibility",
+        "hint": "",
+        "bounds": [
+          252,
+          1395,
+          571,
+          1461
+        ],
+        "flags": [],
+        "parent": 0
+      },
+      {
+        "id": 11,
+        "role": "Text",
+        "text": "Storage",
+        "hint": "",
+        "bounds": [
+          252,
+          1565,
+          455,
+          1631
+        ],
+        "flags": [],
+        "parent": 0
+      },
+      {
+        "id": 12,
+        "role": "Text",
+        "text": "Battery",
+        "hint": "",
+        "bounds": [
+          252,
+          1735,
+          445,
+          1801
+        ],
+        "flags": [],
+        "parent": 0
+      },
+      {
+        "id": 13,
+        "role": "Text",
+        "text": "Biometrics & screen lock",
+        "hint": "",
+        "bounds": [
+          252,
+          1905,
+          886,
+          1971
+        ],
+        "flags": [],
+        "parent": 0
+      },
+      {
+        "id": 14,
+        "role": "Text",
+        "text": "Privacy & security",
+        "hint": "",
+        "bounds": [
+          252,
+          2075,
+          715,
+          2141
+        ],
+        "flags": [],
+        "parent": 0
+      },
+      {
+        "id": 15,
+        "role": "Text",
+        "text": "Sample",
+        "hint": "",
+        "bounds": [
+          252,
+          2313,
+          379,
+          2379
+        ],
+        "flags": [],
+        "parent": 0
+      },
+      {
+        "id": 16,
+        "role": "Text",
+        "text": "Wallet & Pay",
+        "hint": "",
+        "bounds": [
+          252,
+          2483,
+          578,
+          2549
+        ],
+        "flags": [],
+        "parent": 0
+      },
+      {
+        "id": 17,
+        "role": "Text",
+        "text": "<TEXT_1> Communications",
+        "hint": "",
+        "bounds": [
+          252,
+          2653,
+          932,
+          2719
+        ],
+        "flags": [],
+        "parent": 0
+      }
+    ]
+  },
+  "apps": [
+    {
+      "app": "com.huawei.hmos.settings",
+      "label": "Settings"
+    }
+  ],
+  "history": [
+    {
+      "step": 1,
+      "action": {
+        "type": "open_app",
+        "app": "com.huawei.hmos.settings"
+      },
+      "outcome": "ok",
+      "note": ""
+    },
+    {
+      "step": 2,
+      "action": {
+        "type": "tap",
+        "target": 1
+      },
+      "outcome": "unchanged",
+      "note": "Open Display & brightness to change the text size."
+    }
+  ],
+  "handles": [
+    {
+      "handle": "<TEXT_1>",
+      "type": "TEXT",
+      "originApp": "com.huawei.hmos.settings",
+      "source": "rule"
+    }
+  ]
+}

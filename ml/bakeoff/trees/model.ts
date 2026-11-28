@@ -23,6 +23,24 @@ export class Trees {
     }
   }
 
+  // The feature columns any split reads.
+  used(): Set<number> {
+    const v = this.view;
+    const out = new Set<number>();
+    const walk = (p: number): void => {
+      const head = v.getUint16(p, true);
+      if (head === LEAF) {
+        return;
+      }
+      out.add(head & 0x7fff);
+      const size = (head & CATEGORICAL) !== 0 ? 6 + 2 * v.getUint16(p + 4, true) : 6;
+      walk(p + size);
+      walk(p + v.getUint16(p + 2, true));
+    };
+    this.roots.forEach(walk);
+    return out;
+  }
+
   // The probability that the candidate with these features is personal.
   predict(row: number[]): number {
     const v = this.view;

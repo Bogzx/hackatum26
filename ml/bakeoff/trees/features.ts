@@ -24,7 +24,16 @@ const NEIGHBOURS = 4;
 
 export type Pi = Map<string, number>;
 
+// The columns whose value comes from the name prior.
+export function readsPi(name: string): boolean {
+  return /(^|_)pi($|_)/.test(name);
+}
+
+// '-' is no table, for a model that reads no prior column (predict.ts checks that).
 export function loadPi(path: string): Pi {
+  if (path === '-') {
+    return new Map();
+  }
   return new Map(Object.entries(JSON.parse(readFileSync(path, 'utf8')) as Record<string, number>));
 }
 

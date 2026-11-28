@@ -19,7 +19,7 @@ import { SESSION_ID } from '../adapters/recorder';
 
 export type RequestCheck = { kind: 'ok'; request: PlanRequest } | { kind: 'bad_request'; message: string };
 
-const OUTCOMES: StepOutcome[] = ['ok', 'refused', 'not_found', 'invalid', 'failed'];
+const OUTCOMES: StepOutcome[] = ['ok', 'refused', 'not_found', 'invalid', 'failed', 'unchanged'];
 
 class BadRequest extends Error {}
 
