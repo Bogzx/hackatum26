@@ -55,7 +55,7 @@ and names the row next to each.
 
 | Number | Value | Source | In the paper |
 |---|---|---|---|
-| Target for the factorized model | at most 0.26 MB (a tenth of the 2.6 MB of newmean-pii nano), 84% or more on node pairs (newmean-pii nano scores 84.2) | a design target fixed on 2026-11-28 before training, not a result; the two reference values are in `docs/EVAL.md` | abstract, model, `fig-model` (the hollow bar) |
+| Target for the factorized model | at most 0.26 MB (a tenth of the 2.6 MB of newmean-pii nano), 84% or more on node pairs (newmean-pii nano scores 84.2) | a design target fixed on 2026-11-28 before training, not a result; the two reference values are in `docs/EVAL.md` at `1ebd179` (measurements at core `a6ca133`) | abstract, model, `fig-model` (the hollow bar) |
 | Unfactorized model: parameters; embedding share | 1,850,114 = embedding 8192 x 128 (1,048,576) + positions 64 x 128 (8,192) + 4 layers x 198,272 + head 258 | counted from `ml/model/py/train.py` `class D1` with `--layers 4 --width 128`, vocab 8192 (`ml/model/ENCODING.md`), feed-forward 4 x width | model ("1.85 million", "1.05 million") |
 | Unfactorized model: file size | 7,439,536 bytes (1,850,114 x 4 = 7,400,456 bytes of weights) | `paper/data/e3-phone.md` row 1. **Not from a clone**: `pii.ms` is not committed and no release holds it; the audit found local copies of that size | model, `tab-model`, `tab-phone` |
 | Unfactorized model drawn in the model figure: file size | 7.44 MB (`.ms`), run D1 R1c (v9) | `ml/bakeoff/LEADERBOARD.md` at main `7c6c5ef`, row "D1 R1c (v9)", column of file sizes; the figure reads it from `paper/data/model.csv` (`size_unfact`) | `fig-model` (the solid bar and the caption) |
@@ -71,17 +71,17 @@ and names the row next to each.
 | Free-text values | 79 | `docs/EVAL.md` "What is measured" | method |
 | `nodes.jsonl` sha256 | `56c5c57f...dec6c` | `docs/EVAL.md`; pinned in `eval/test/testset.test.ts` | no |
 | Floor at the freeze | 22/179 leaked, 13/26 names, 81/584 hidden | `eval/testset/METHOD.md` "The floor" | results (the floor) |
-| Floor on main `a6ca133` | 12/179 leaked (all free text), 7/26 names, 78/584 hidden | `docs/EVAL.md` "The floor over time"; `cd eval && npm run testset:score -- --types free-text` | intro, results (the floor) |
-| Kinds of the 12 leaks | 7 names, 3 sensitive phrases, 1 ID, 1 address | `docs/EVAL.md` "The floor over time" | results (the floor) |
-| Floor + baselines at matched over-masking (<= 78 hidden) | best 6/179 (GLiNER2, label context, 1.23 GB); full table | `docs/EVAL.md` "Test set, floor + model at matched over-masking"; `npm run testset:board -- <preds dir> --types free-text` | `tab-matched` (every row copied from that table) |
-| Qwen3-8B judge at threshold 0.5, floor + model | 0/179 leaked, 237/584 hidden (237/78 = 3.04 times the floor) | `docs/EVAL.md`, paragraph under that table | results (what a detector adds) |
+| Floor on main `a6ca133` | 12/179 leaked (all free text), 7/26 names, 78/584 hidden | `docs/EVAL.md` at `1ebd179` (measurements at core `a6ca133`) "The floor over time"; `cd eval && npm run testset:score -- --types free-text` | intro, results (the floor) |
+| Kinds of the 12 leaks | 7 names, 3 sensitive phrases, 1 ID, 1 address | `docs/EVAL.md` at `1ebd179` (measurements at core `a6ca133`) "The floor over time" | results (the floor) |
+| Floor + baselines at matched over-masking (<= 78 hidden) | best 6/179 (GLiNER2, label context, 1.23 GB); full table | `docs/EVAL.md` at `1ebd179` (measurements at core `a6ca133`) "Test set, floor + model at matched over-masking"; `npm run testset:board -- <preds dir> --types free-text` | `tab-matched` (every row copied from that table) |
+| Qwen3-8B judge at threshold 0.5, floor + model | 0/179 leaked, 237/584 hidden (237/78 = 3.04 times the floor) | `docs/EVAL.md` at `1ebd179` (measurements at core `a6ca133`), paragraph under that table | results (what a detector adds) |
 | GLiNER2 (span) at threshold 0.5, floor + model | 3/179 leaked, 100/584 hidden | same paragraph | results (what a detector adds) |
-| Floor + Qwen3-8B judge at matched over-masking, any context | 12/179, the same as the floor alone | `docs/EVAL.md`, same table | abstract |
-| Judge model size | 16.38 GB bf16; "8-billion-parameter" | `docs/EVAL.md` size column; the model's name (Qwen3-8B, `ml/README.md` "Systems"). The exact count 8.19 B is in a **run report** only and is not used | abstract, results (what a detector adds), `model` |
+| Floor + Qwen3-8B judge at matched over-masking, any context | 12/179, the same as the floor alone | `docs/EVAL.md` at `1ebd179` (measurements at core `a6ca133`), same table | abstract |
+| Judge model size | 16.38 GB bf16; "8-billion-parameter" | `docs/EVAL.md` at `1ebd179` (measurements at core `a6ca133`) size column; the model's name (Qwen3-8B, `ml/README.md` "Systems"). The exact count 8.19 B is in a **run report** only and is not used | abstract, results (what a detector adds), `model` |
 | The run table 2 lacks: floor + GLiNER-PII large, whole screen | 10/179 leaked, 6/26 names, with the rules at `0f7f713` (floor 12/179, 87/584 hidden; budget 87). `docs/EVAL.md` lists 23 of the 24 runs at `a6ca133` and not this one | `ml/baselines/RESULTS.md` section 1, row `gliner-large-screen`; `ml/baselines/preds/tables/board-floor-free.md` | results (what a detector adds) |
 | Leak counts of table 2's rows at `0f7f713` (budget 87) | the same as at `a6ca133` (budget 78) for every row of table 2 | `ml/baselines/RESULTS.md` section 1, column "floor+model at 87", compared row by row with table 2 | results (what a detector adds) |
 | Judge's matched threshold, floor + model | rounds to 1.000 in all three inputs, on the test set (budget 87, `0f7f713`) and on the development set (budget 88, `f1b50e2`) | `ml/baselines/RESULTS.md` sections 1 and 4, threshold columns | `where`, `app-dev` |
-| Floor + R0 (hand rules) | 5/179, 0/26 names, 104/584 hidden; no operating point at the floor's budget | `docs/EVAL.md` "At R0's operating point"; `npm run testset:board -- <dir> --budget 104` | results (what a detector adds), `tab-r0` (every row copied from that table) |
+| Floor + R0 (hand rules) | 5/179, 0/26 names, 104/584 hidden; no operating point at the floor's budget | `docs/EVAL.md` at `1ebd179` (measurements at core `a6ca133`) "At R0's operating point"; `npm run testset:board -- <dir> --budget 104` | results (what a detector adds), `tab-r0` (every row copied from that table) |
 
 ## Pairs set (`eval/pairs/`, 650 pairs)
 
@@ -91,11 +91,11 @@ and names the row next to each.
 | Strings: all; two-word names / one-word names / businesses / unseen | 105; 30 / 30 / 20 / 25 | `eval/pairs/README.md` "Values" | method |
 | Bootstrap | 1,000 resamples, fixed seed, 95% | `eval/pairs/README.md` "Scorer" | method |
 | `nodes.jsonl` sha256 | `da2d13f5...bf912` | `docs/EVAL.md` | no |
-| Text-only systems on node pairs | exactly 50.0 [50.0, 50.0] | `docs/EVAL.md` "Pairs set, pairwise accuracy" (GLiNER, GLiNER2, newmean, PrivacyGuard, span alone) | abstract, intro, `tab-pairs` |
-| Qwen3-8B judge, whole screen, node pairs | 94.1 [92.3, 96.0]; L 93.3, R 99.5, S 86.4, unseen 92.8 | `docs/EVAL.md`, same table; `npm run pairs:score -- --pred <name>=<file>` | abstract, `tab-pairs` |
-| Every other row of table 4 (12 rows, 7 columns) | copied cell for cell | `docs/EVAL.md` "Pairs set, pairwise accuracy (system alone)" | `tab-pairs`, results (does a detector use the screen) |
+| Text-only systems on node pairs | exactly 50.0 [50.0, 50.0] | `docs/EVAL.md` at `1ebd179` (measurements at core `a6ca133`) "Pairs set, pairwise accuracy" (GLiNER, GLiNER2, newmean, PrivacyGuard, span alone) | abstract, intro, `tab-pairs` |
+| Qwen3-8B judge, whole screen, node pairs | 94.1 [92.3, 96.0]; L 93.3, R 99.5, S 86.4, unseen 92.8 | `docs/EVAL.md` at `1ebd179` (measurements at core `a6ca133`), same table; `npm run pairs:score -- --pred <name>=<file>` | abstract, `tab-pairs` |
+| Every other row of table 4 (12 rows, 7 columns) | copied cell for cell | `docs/EVAL.md` at `1ebd179` (measurements at core `a6ca133`) "Pairs set, pairwise accuracy (system alone)" | `tab-pairs`, results (does a detector use the screen) |
 | Floor on node pairs | 49.8 [49.5, 50.0] | same table; `npm run pairs:score` | `tab-pairs` |
-| Pairs fully right at threshold 0.5, best system | 49.9% (newmean-pii large, whole screen) | `docs/EVAL.md` "Limits", "What a pairwise score does not show" | results (does a detector use the screen) |
+| Pairs fully right at threshold 0.5, best system | 49.9% (newmean-pii large, whole screen) | `docs/EVAL.md` at `1ebd179` (measurements at core `a6ca133`) "Limits", "What a pairwise score does not show" | results (does a detector use the screen) |
 | Systems in the comparison | 10 detectors | `ml/README.md` "Systems" (10 keys) | method |
 | Runs in the comparison | 24 (10 systems x span / screen / label where the system takes context) | `ml/baselines/preds/README.md` (table of directories); the 24 files of `ml/baselines/preds/frozen/` | results (what a detector adds), `app-dev` |
 
@@ -390,7 +390,7 @@ and no bake-off input bundle is committed. The per-point rows of the sweep are i
 | Sweep, student `s32-nokd.q4`: shape, parameters, bytes | 2 layers, width 32, embedding 32, 4,096 ids; 158,594 parameters; 92,632 bytes (92.6 KB; "93 KB" in the claim) | `pareto.csv` row `s32-nokd.q4`, columns `layers`, `width`, `emb`, `vocab`, `params`, `bytes` | `small`, `tab-small`, `tab-small-frozen`, introduction, limits |
 | Sweep: size ratio of `s32-nokd.q4` to `d1.fp32` | 80 (7,405,740 / 92,632 = 79.9) | arithmetic on the two rows above | `small` |
 | Sweep, `s32-nokd.q4`: held-out AUC; realdev leaked without clock times, all types, word names | 0.945 (0.9449); 0/63, 0/76, 0/7; 0.010 below D1's 0.9552 | `pareto.csv` row `s32-nokd.q4`, columns `ho_auc`, `rd_leaked`, `rd_leaked_all`, `rd_word_names` | `small`, `tab-small` |
-| Sweep, the distilled twin `s32.q4`: held-out AUC; realdev leaked | 0.947; 1/63 | `pareto.csv` row `s32.q4` | `small` |
+| Sweep, the distilled twin `s32.q4`: held-out AUC; realdev leaked without clock times, all types, word names | 0.947 (0.9471); 1/63, 1/76, 0/7 | `pareto.csv` row `s32.q4`, columns `ho_auc`, `rd_leaked`, `rd_leaked_all`, `rd_word_names` | `small`, `tab-small` |
 | Sweep: seeds | one per student | `ml/model/py/size/RESULTS.md` "Limits" | `small`, `fig-sizefront` |
 | Plain-code runner against PyTorch | 22 weight files, 200 or 1,000 devpairs candidates each; largest difference in P(personal) 1.7e-06; the committed test allows 1e-5 | `ml/model/py/size/RESULTS.md` "Plain-code runner"; `results/runner.csv` column `max_abs_diff` (largest: `s64.fp16`) | `small` |
 | Plain-code runner in Node v24.20.0 on dev1, one thread: ms per candidate, median ms per realdev screen, ms for 48 candidates | small shape (v4096-e32-d32-l2) 1.027, 15.27, 49.29; D1 shape (v8192-e128-d128-l4) 26.263, 393.82, 1,260.64. The paper rounds to 1.0, 15, 49 and 26, 1.26 s | `results/runner.csv`, columns `ms_per_candidate`, `ms_per_screen_median`, `ms_per_48_candidates`; 30 realdev screens with candidates | `small` |
@@ -452,6 +452,10 @@ their sha256. The checker never opens the frozen sets, so these rows are read, n
 - The small reviewers (`small`) on the frozen sets, and on a phone or the emulator: not measured.
 - E9 on devhard and at a fixed false-positive rate; the byte-level model; D1 trained on the trees' rows: not
   measured or not on main.
+- E9's two small students over three seeds (leaks of 63, held-out AUC) and the candidate its selection rule picks
+  for the frozen sets: not on main. The text carries seed 0 only, marked as one seed, and a TBD for the rest.
+- The trees' seeds 1 and 2 on the development set's 63 values, and their dry run at the freeze commit: not on
+  main. The text carries seed 0 (the row of `ml/bakeoff/trees/RESULTS.md`) and a TBD for the other two.
 - Any run on a physical device.
 - Any second annotator or user study.
 

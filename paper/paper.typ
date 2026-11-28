@@ -61,10 +61,10 @@
 ]
 #let abstract-common = [
   #abstract-setting
-  We split the decision that is left into two terms in log-odds: a prior for the word, and a score for its
-  context from a small network that is not told which word it scores. For one string on two screens the word
-  term cancels, so a detector that reads only the string scores exactly 50%. #abstract-pairs
-  Yet held to the floor's own over-masking, the language model catches none of the 12 leaks.
+  We split the remaining decision into two log-odds terms: a prior for the word, and a context score from a
+  small network that is not told which word it scores. For one word on two screens the word term cancels, and
+  a string-only detector scores exactly 50%. #abstract-pairs
+  Yet at the floor's own over-masking the language model catches none of the 12 leaks.
 ]
 #let abstract-meets = [
   #abstract-common
@@ -75,7 +75,7 @@
 ]
 #let abstract-misses = [
   #abstract-common
-  The factorized model misses both parts of the target we fixed before training, at most 0.26 MB and at least
+  The factorized model misses both parts of its target, fixed before training, at most 0.26 MB and at least
   84% on node pairs: its network alone is 0.84 MB, and it ranks 56.6% [55.1, 58.1] of the node pairs correctly.
   Scored once, under later rules that leave 160 values to count, it takes the floor's leaks from 11 to 6 by
   hiding 17 more of 584 harmless words. The identity and the benchmark stand without that model.
@@ -95,7 +95,7 @@
   weights that runs as plain code (92.6 KB), and #tbd[the byte-level model, its size]. Each was scored once
   on the frozen sets: #tbd[their leaks and node-pair accuracy].
   The analysis behind them splits the decision into a prior for the word and a score for its context. For one
-  string on two screens the word term cancels, so a detector that reads only the string scores exactly 50%.
+  word on two screens the word term cancels, and a string-only detector scores exactly 50%.
   #abstract-pairs
   A factorized model built on that split missed its target, fixed before training: its network alone is
   0.84 MB against at most 0.26 MB, and it ranks 56.6% [55.1, 58.1] of the node pairs against at least 84%.
@@ -104,8 +104,8 @@
 ]
 // Added to the E6 abstract when `small-outcome` is "fails".
 #let abstract-small-fails = [
-  Three reviewers of about 100 KB, as good as a 7.4 MB model on development data, did not hold on the frozen
-  sets: #tbd[their leaks and node-pair accuracy].
+  Three reviewers of about 100 KB, chosen on development data, did not hold on the frozen sets:
+  #tbd[their leaks and node-pair accuracy].
 ]
 
 #block(inset: (x: 0.3cm))[
@@ -129,8 +129,7 @@ AI agents that operate a phone for a user are planned by large models in the clo
 receives what is on the screen: contacts, messages, account numbers, balances. Recent systems reduce this
 exposure with a round trip: a component on the phone replaces each private value with a typed placeholder, the
 cloud plans on placeholders, and the phone substitutes the real value when the plan types it into a field
-@abi @privacyguard. These systems detect private values and mask what they detect, so what the detector misses
-is sent.
+@abi @privacyguard. A system that masks only what a detector finds sends what the detector misses.
 
 What we built is that component, as a layer of its own, and the agent is its client. House Rules is a layer
 for OpenHarmony that holds the only access to the screen. An agent asks the layer what is on the screen and
@@ -163,10 +162,11 @@ $ op("logit") p(w, c) = beta thin pi(w) + g_theta (c), $
 
 where $pi(w)$ is a prior for the word that needs no screen, and $g_theta$ is a small network that reads the
 context without being told which word it scores: the word's literal identity is taken out of its input, and
-its shape stays (@factor, @model). Two things follow. For the same string on two screens the prior cancels,
-which explains why every text-only detector lands on exactly 50% on our pairs and tells us what that benchmark
-measures: for a single word, $g$ alone. And the network no longer has to store words, which is where most of the parameters of a
-small text model go, so it can be much smaller.
+its shape stays (@factor, @model). Two things follow. For the same word on two screens the prior cancels,
+so the ordering of such a pair depends on $g$ alone, and a detector that reads only the text gets the same
+input twice, which is why every text-only detector lands on exactly 50% on our pairs. And the network no
+longer has to store the candidate's word, which motivates trying a much smaller one; the current runs do not
+isolate how much of the size reduction is due to the factorization.
 
 Our contributions:
 
@@ -176,12 +176,12 @@ Our contributions:
   that follow from the slot the string was written into, next to a hand-labelled test set scored at matched
   over-masking; and ten existing detectors run on both (@method, @results).
 + *A model.* A table of word priors from public counts, a context network whose input leaves out the candidate
-  word's identity, and a three-term objective aimed at the failure of an earlier model of ours, shortcuts through layout
+  word's identity, and a three-term objective with one term meant to reduce reliance on layout cues
   (@model). Scored once on the frozen sets, it missed the target fixed before training on both counts. On top
   of the floor it leaks 6 of 160 values where the floor leaks 11, with 17 more harmless words hidden (@e6).
-  Two small reviewers that still see the word stand next to it: a 93 KB transformer and 100 KB of boosted
-  trees. On development data they leak no more than the 7.4 MB model they would replace, and they are not yet
-  scored on the frozen sets (@small).
+  Two small reviewers that still see the word stand next to it: 100 KB of boosted trees and a 93 KB
+  transformer. On development data the trees leak no more than the 7.4 MB model they would replace; the leaks
+  of both over three seeds are #tbd[leaks of 63 by seed]. Neither is scored on the frozen sets yet (@small).
 + *The layer it runs in.* An on-device layer that any agent has to go through: the default-deny floor, a
   composition in which the model can only add masking, a policy for typing values back, and the cost of
   running a detector on the phone (@setting, @phone).
@@ -356,29 +356,29 @@ $ op("logit") p_theta (w, c^+) - op("logit") p_theta (w, c^-) = g_theta (c^+) - 
 For Corner Market this is the bank's row minus the shop's title: whatever the prior says about "Market" is on
 both sides and drops out.
 
-Three things follow from this one line.
+Two things follow from this one line.
 
 *A text-only detector scores exactly one half.* A detector that reads only the string has no $c$, so both
 sides of a pair get the same score, and a tie counts as half. This holds for any function of the string,
 however large the model behind it. It is what we measured: every detector we ran on the string alone, from
 four families, scores 50.0% with an interval of zero width (@results).
 
-*Pairs measure the context term and nothing else.* For a model of the form of @eq-model, whether a pair is
-ranked correctly depends on $g_theta$ alone. No change to the word prior, be it a better name list or a larger
-vocabulary, can move a pairwise score. In the other direction, pairs say nothing about $pi$. The two frozen
-sets of @method therefore measure different things: the pairs set measures $g$, and the leak count on the test
-set, at a fixed amount of over-masking, measures the sum.
-
-*The identity is per word.* A string of two words ("Penny Gold") is two candidates, and our scorer gives the
-string the lower of the two scores. Which word is the lower one can differ between the two screens, so for
-strings of several words the cancellation is exact for each word and only approximate for the string. The
-statement about text-only detectors is not affected.
+*What the pairs measure.* For a matched single word, the prior cancels exactly and its ordering depends only
+on $g_theta$. A string of two words ("Penny Gold") is two candidates, and our scorer gives the string the
+lower of the two scores. For a multiword string scored by its minimum, the prior can change the limiting word
+and reverse the ordering; we therefore report $g$-only scores separately (@e6). A deterministic text-only
+detector still ties when its complete inputs are identical. For matched single-word pairs, ranking is
+independent of the prior and therefore cannot assess it. Multiword node-pair rankings can depend on the prior
+through the limiting word. The leak count on the test set, at a fixed amount of over-masking, assesses the
+combined score.
 
 == A threshold for every word
 
 A detector of this form hides a candidate when its score passes a threshold $tau$. By @eq-model that is
 
-$ "hide" w "in" c quad <==> quad g_theta (c) > tau - beta thin pi(w). $ <eq-rule>
+$ "hide" w "in" c quad <==> quad g_theta (c) >= tau - beta thin pi(w), $ <eq-rule>
+
+with $tau$ in log-odds; the scorer applies the equivalent threshold on the probability, also with $>=$.
 
 Each word gets its own threshold on the context evidence. A word that is usually a name needs little support
 from the screen, and a word that almost never is one needs a great deal. The floor is the limiting case of the
@@ -393,7 +393,8 @@ it matched over-masking (@method).
 
 @formula extends the rule in three steps: a weight for the word that depends on the kind of slot, what the
 phone has itself seen of the word, and a threshold that depends on what hiding costs in that kind of slot. Its
-constants are not fitted yet.
+constants were fitted on devhard (@devhard) and frozen before its one scoring on the frozen sets, which has not
+been run yet. On devhard only the first step lowered leaks, and the other two are switched off in that scoring.
 
 = Measuring the two terms <method>
 
@@ -473,9 +474,11 @@ would be masked at a working threshold; the test set answers that.
 
 Both sets were frozen before any model was trained or tuned, and a test pins the sha256 of each file. No value
 in them comes from a generator or a public data set, and every training file is checked against the sets'
-identifying values with a script that ignores case and separators. Thresholds, prompts and model variants were
-chosen on development data only: a second hand-labelled set of 234 nodes on 33 other real screens from 13
-apps, with 76 private values and 571 harmless words, and pairs produced by the training-data generator. Each
+identifying values with a script that ignores case and separators. Prompts, model variants and fixed transfer
+thresholds were selected on development data: a second hand-labelled set of 234 nodes on 33 other real screens
+from 13 apps, with 76 private values and 571 harmless words, and pairs produced by the training-data generator.
+Matched operating points are descriptive thresholds selected on the scored set itself, as described above;
+they are not fixed-threshold transfer results. Each
 baseline was run once on each frozen set. A third development set, devhard, puts the development set's layouts
 to one use: names made of ordinary words, in large number (@devhard).
 
@@ -526,14 +529,15 @@ enough: the word still reached the network through those other tokens.
 "Word-blind" has this narrow meaning throughout the paper: the candidate's literal identity is removed from the
 input of $g_theta$. Three things about the word stay in that input: its letter shape; a mark that the same word
 repeats elsewhere on the screen; and the kind of the field, which the phone derives from the field's label, so
-a word that is itself the hint of an input field can change that kind.
+a word that is itself the hint of an input field can change that kind. Core's remembered-name marker is also
+kept on a prospective serve-time path; it is absent from the factorized model's training arrays.
 
 The phone does not build this input yet. The app still builds the ids of the unfactorized model, and the
 adapter that would build the word-blind ids and add $beta thin pi(w)$ is future work.
 
 #slot("model", [The model adds a word lookup and a context score whose input leaves out which word it is, in
   log-odds. The
-  bars are measured files: an unfactorized model (run D1 R1c (v9), 7.44 MB) and the network of the scored
+  points are measured files: an unfactorized model (run D1 R1c (v9), 7.44 MB) and the network of the scored
   factorized model, 0.84 MB without its prior table. The 0.26 MB mark is the target fixed before training,
   which that file does not meet. The network is drawn in the scored configuration: 2 layers of width 64.])
 <fig-model>
@@ -565,9 +569,9 @@ the repository. #tbd[the sources in full and the size of the table as the phone 
 $g_theta$ is a small transformer encoder over the 64 ids: an embedding of hashed ids, learned positions, a few
 layers, and a classification head on the first position. The product's earlier, unfactorized model has this shape
 with a vocabulary of 8,192 ids, 4 layers and width 128. It has 1.85 million parameters, of which 1.05 million
-are the embedding table, and its file is 7.4 MB in 32-bit floats. Most of that table exists to tell words
-apart. With the word's identity moved into the prior, the network needs ids only for roles, shapes, types and
-the common words of labels and neighbours. The scored network has a vocabulary of 4,096 ids with embeddings
+are the embedding table, and its file is 7.4 MB in 32-bit floats. Removing the candidate's literal identity
+motivates trying a smaller network, but the current runs do not isolate how much of the size reduction is due
+to the factorization rather than to architecture or training data. The scored network has a vocabulary of 4,096 ids with embeddings
 of 32, 2 layers of width 64 and 204,289 parameters. Its file is 838,792 bytes in 32-bit floats, without the
 prior table. The target for prior and network together was at most 0.26 MB, and this file alone is over it. A
 file with 8-bit weights is 384,568 bytes and fails its check against the trained model, so we do not count it.
@@ -594,9 +598,9 @@ The third term makes $g_theta$ insensitive to where a slot is. $T$ is a set of c
 every label; the generator's layout noise already makes three of them: container roles renamed, wrapper
 containers inserted between a container and its children, and small badges added to rows. #tbd[the final set
 $T$] The term penalises any change of the context score under such a change; it is counterfactual logit pairing
-@garg2018counterfactual with changes of layout as the counterfactuals. It is aimed at a failure of the
-unfactorized model, which learned the layouts of its training templates (@results; the numbers behind that
-statement are not in the repository yet).
+@garg2018counterfactual with changes of layout as the counterfactuals. The invariance term is intended to
+reduce reliance on template-specific layout cues. Development transfer results are reported in @covers; this
+experiment does not establish the mechanism behind the earlier model's errors.
 
 @theory-loss is the objective as the trainer implements it.
 
@@ -656,10 +660,11 @@ it is not a held-out estimate.
 ) <tab-matched>
 
 @tab-matched holds each system to the floor's own over-masking. The best one halves the floor's leaks, from 12
-to 6, with a 1.23 GB model. A 2.6 MB tagger catches 3 of the 12. The rest, the 8-billion-parameter judge among them,
-add nothing: their confident spans also fall on harmless words, so every threshold that
-catches one of the 12 goes over the budget. One leak is 0.6 points on this set, and differences of one or two
-values between rows are within what another choice of screens would move. One of the 24 runs is missing from
+to 6, with a 1.23 GB model. A 2.6 MB tagger catches 3 of the 12. Several other systems, including the
+8-billion-parameter judge, add nothing at this budget: their confident spans also fall on harmless words, so
+every threshold that catches one of the 12 goes over the budget. One leak is about 0.6 percentage points on
+this set. Differences of one or two values are small counts; without a screen-level uncertainty estimate we
+cannot say how stable their ordering is. One of the 24 runs is missing from
 the table, because the table it was copied from does not list it: GLiNER-PII large on the whole screen. Scored
 with the rules of an earlier commit (`0f7f713`, where the floor hid 87 harmless words), it leaks 10 of 179 and 6
 of the 26 names; at that commit every other row has the leak counts of @tab-matched.
@@ -725,8 +730,8 @@ scores for the harmless words of every other screen, which is what a budget asks
 
 == Where, not which word <where>
 
-The two tables suggest that the language model knows where personal data sits and cannot be used to say
-which word is personal. Both halves hold on the development set, scored with the rules at `f1b50e2`
+The two tables suggest that the language model ranks where personal data sits and, at the floor's budget,
+fails to improve leakage. Both halves hold on the development set, scored with the rules at `f1b50e2`
 (@app-dev). Repeating the 24 runs there gives
 the pattern of @tab-matched: three GLiNER runs above 1 GB take the floor from 4 leaks to 1 of 76 without
 hiding one more harmless word, and the judge adds nothing with any of its three inputs (@fig-overmask).
@@ -744,8 +749,10 @@ chrome better than any other run (AUC 0.985, @fig-whereword). It also gives 0.5 
 a node with a value, and to 7 of the 9 words of the labels of private fields, such as "Phone" and "Address".
 The taggers err the other way: they mark 2% to 5% of those neighbours and find fewer of the value words (44% to
 65%, against the judge's 79% to 88%). The judge's high scores do not tell a value from the words around it,
-and the matched budget counts exactly that: on both sets the judge's matched threshold rounds to 1.000. This is
-the reason the context score needs a word prior next to it and a threshold per word (@eq-rule).
+and the matched budget counts exactly that: on both sets the judge's matched threshold rounds to 1.000. At
+the floor's budget this judge fails to improve leakage, despite strong ranking against chrome. Its errors on
+neighbouring and label words motivate testing a word prior and word-dependent thresholds (@eq-rule); these
+observations do not establish that this correction is necessary or sufficient.
 
 #slot("whereword", [The judge separates values from the app's chrome better than it separates them from their
   neighbours or from the labels of private fields. AUC of the 194 value words of the development set against
@@ -754,9 +761,9 @@ the reason the context score needs a word prior next to it and a threshold per w
   @tab-word. The label column comes from the same analysis and, with nine words, has wide intervals.])
 <fig-whereword>
 
-Two cheaper signals of where a string sits do not work alone either. Developer keys on components and the
-recurrence of a text across the screens of one app are free on the phone, and neither separates private text
-from the app's own (@shortcuts).
+We tested two cheap structural signals offline: developer keys recovered from raw dumps, and text recurrence
+within an app. Neither was sufficient alone (@shortcuts). The current reviewer input does not retain developer
+keys for ordinary text nodes.
 
 == A set made of common-word names <devhard>
 
@@ -793,6 +800,10 @@ set's layouts, so it is development data and not a held-out set.
     floor's budget is the 1,260 harmless words it hides itself, which happens to be the same number.],
 ) <tab-devhard>
 
+This baseline table relabels excluded clock words as harmless (12,140 in total). The bake-off in @small
+excludes those words from both classes (11,420 harmless words), so its allowance of 11 more words and this
+table's budgets are not interchangeable.
+
 The floor leaks 320 of the 540 names (@tab-devhard). Held to the floor's budget, no detector helps much. The
 best of the 18 runs, GLiNER2 with the label context, still leaks 223, the judge leaks 317, and the 2.6 MB
 tagger adds nothing. A detector can catch these names when it may hide more. At its threshold of 0.5,
@@ -803,8 +814,7 @@ only by hiding more than the list does.
 
 == The unfactorized model <unfact>
 
-The one trained model that has been scored on the test set is the earlier, unfactorized one, which sees the
-word. One candidate was written down before it was scored and then scored once, by the owner of the test set,
+The earlier, unfactorized model, which sees the word, was also scored once on the test set. One candidate was written down before it was scored and then scored once, by the owner of the test set,
 against a bar fixed before training (@app-r1b; rules at `a765ea7`, where the floor hides 59 of the 584
 harmless words). At its own threshold, floor plus model leaks 6 of 179 and hides
 24 more harmless words than the floor. Held to the floor's budget, no span of the model fits, so floor plus
@@ -840,7 +850,7 @@ purpose, so the count that matters leaves out the dates that are only a clock ti
     [context network alone], [0.84 MB], [97.7], [56.4 [55.0, 57.9]], [n/a], [n/a],
     [floor + factorized], [], [n/a], [64.1 [62.1, 66.1]], [6], [74],
     table.hline(stroke: 0.4pt),
-    [prior only ($g = 0$)], [TBD], [50#super[b]], [50#super[b]], [TBD], [TBD],
+    [prior only ($g = 0$)], [TBD], [TBD#super[b]], [TBD#super[b]], [TBD], [TBD],
     [no pair term ($lambda = 0$)], [TBD], [TBD], [n/a], [n/a], [n/a],
     [no invariance term ($mu = 0$)], [TBD], [TBD], [n/a], [n/a], [n/a],
     [no prior ($beta = 0$)], [TBD], [TBD], [n/a], [n/a], [n/a],
@@ -857,8 +867,9 @@ purpose, so the count that matters leaves out the dates that are only a clock ti
     words more than the floor. Ablations are scored on development data only and are not run: every TBD cell
     is unmeasured. The last three rows repeat @unfact and @tab-pairs; their leak counts were taken under other
     rules and are in those sections; the tagger and the judge read the whole screen. "Context network alone" is
-    the model with $pi = 0$. #super[a] The network's file alone, without the prior table. #super[b] By
-    @eq-pair.],
+    the model with $pi = 0$. #super[a] The network's file alone, without the prior table. #super[b] An ideal
+    deterministic prior-only scorer ties on identical strings with identical candidate coverage. The
+    candidate-filtered prior-only row has not been measured here.],
 ) <tab-model>
 
 *On top of the floor.* At that commit the floor leaks 11 of the 160 values and hides 57 of the 584 harmless
@@ -875,10 +886,10 @@ threshold it hid 24 more harmless words than the floor and took the leaks from 1
 rules (@unfact). The factorized model was not scored at the floor's own budget. The two were measured at
 different budgets under different rules: 6 leaks removed for 24 extra words there, 5 for 17 here.
 
-*On the pairs.* The context network alone scores 56.4% [55.0, 57.9] on node pairs and the full model 56.6%.
-The prior adds nothing there, as @eq-pair says of a single word, so what the model knows about the pairs is
-in the word-blind network, and it is not much: the unfactorized model scored 55.3% [53.8, 56.8], the 2.6 MB
-tagger 84.2% and the judge 94.1%. By kind of pair the model gets 57.6% on L, 58.6% on R, 51.6% on S and
+*On the pairs.* The context-only and full models score 56.4% [55.0, 57.9] and 56.6% [55.1, 58.1] on node
+pairs. These are descriptive scores; the individual intervals do not estimate the paired gain. Exact prior
+cancellation applies per word, not to the multiword node minimum. Neither score is high: the unfactorized
+model scored 55.3% [53.8, 56.8], the 2.6 MB tagger 84.2% and the judge 94.1%. By kind of pair the model gets 57.6% on L, 58.6% on R, 51.6% on S and
 50.0% on the unseen split. Counted as pairs with both members right at the fixed threshold, it gets 6.1% of
 the node pairs. Combined with the floor it ranks 64.1% [62.1, 66.1] correctly, against the floor's 52.0%.
 
@@ -960,8 +971,9 @@ With the amount of data fixed, the AUC on the five unseen families rises with ev
 families trained on (@tab-variety): from 0.746 with one family to 0.953 with twelve, and 0.958 with the grammar
 added. On the development set's real screens the share of harmless candidates the model would hide falls from
 23% to between 1% and 2%. With a single family the outcome depends on which one was drawn: the AUC runs from
-0.537 to 0.856 over three seeds. The model without structural tokens transfers at least as well at every $k$
-and has the lower false-positive rate on the unseen families; the model with them keeps the higher recall.
+0.537 to 0.856 over three seeds. The model without structural tokens has a slightly lower mean AUC at $k = 1$
+(0.743 against 0.746) and a higher mean at every larger reported $k$. It has a lower mean false-positive rate
+throughout; the model with structure retains the higher mean recall.
 
 A threshold does not carry over to unseen families. The one that gives 1% false positives on the trained
 families gives 5.1% on the unseen ones even after twelve families and the grammar (3.6% with structure off), and the model that
@@ -1029,8 +1041,10 @@ up row for row. Calendar and browser have no real screens in the development set
 
 = Small reviewers <small>
 
-#claim[On development data, a 93 KB transformer run as plain code and 100 KB of boosted trees leak no more
-  than the 7.4 MB model they would replace. Neither has been scored on the frozen sets or run on a phone.]
+#claim[On development data, 100 KB of boosted trees leak no more than the 7.4 MB model they would replace. A
+  93 KB transformer run as plain code keeps most of that model's AUC on unseen templates, and its leaks over
+  three seeds are #tbd[its leaks of 63 by seed]. Neither has been scored on the frozen sets or run on a
+  phone.]
 
 The model on top of the floor reviews the floor's candidates, and we call it the reviewer. The unfactorized
 reviewer of @unfact has 1.85 million parameters in a 7.4 MB file and runs through an inference runtime. This
@@ -1056,19 +1070,22 @@ more than quantising does. At about the same size, 955,712 against 965,820 bytes
 held-out AUC of 0.931 where 4-bit weights keep 0.955.
 
 A smaller shape saves more than precision does. A student with 2 layers, width 32 and 4,096 ids has 158,594
-parameters, and at 4 bits its file is 92,632 bytes, 80 times smaller than the 32-bit original. Trained on the labels alone, with
-no teacher, it has a held-out AUC of 0.945 against the large model's 0.955, and on top of the floor it leaks
-none of the 63 values where the large model leaks one. Its distilled twin has 0.947 and leaks one. Each point
-is one seed, so the two students are not resolved from each other, and zero against one of 63 is one value
-(@fig-sizefront). #tbd[the pruned and the quantisation-aware points; the same sweep for the factorized model]
+parameters, and at 4 bits its file is 92,632 bytes, 80 times smaller than the 32-bit original. The sweep
+trained one seed of it in each of two ways. Trained on the labels alone, with no teacher, that seed has a
+held-out AUC of 0.945 against the large model's 0.955, and on top of the floor it leaks none of the 63 values
+where the large model leaks one. Its distilled twin has 0.947 and leaks one (@fig-sizefront). One seed does
+not separate the two students, and it does not show how far the leaks move from seed to seed:
+#tbd[leaks of 63 and held-out AUC over three seeds of each student, and the student picked for the frozen
+sets by the rule written down before those seeds finished]. #tbd[the pruned and the quantisation-aware points; the same sweep for the factorized model]
 
-#slot("sizefront", [A reviewer of 92,632 bytes keeps most of the 7.4 MB model's transfer and leaks no more on
-  the development set. Each panel is drawn over the bytes of the weight file, on a logarithmic axis: AUC on
+#slot("sizefront", [A reviewer of 92,632 bytes keeps most of the 7.4 MB model's transfer. Each panel is drawn over the bytes of the weight file, on a logarithmic axis: AUC on
   five held-out template families, accuracy on the generated development pairs with 95% bootstrap intervals,
   and values leaked of 63 on the development set by floor plus model, at the floor's budget and 17 words.
-  Filled points are the ones no smaller file beats on AUC and node pairs together, open squares the rest, and
-  the line is each panel's best value from the smallest file up. The dotted line is the size of the
-  unfactorized model's MindSpore Lite file, for scale. One seed per point, development data only, and no point
+  Filled points are the ones no smaller file beats on AUC and node pairs together, open squares the rest. In the
+  first two panels the step line shows the best value available up to each file size; the leakage panel shows
+  individual operating points. The dotted line is the size of the
+  unfactorized model's MindSpore Lite file, for scale. One seed per point, so the leakage panel shows one draw
+  of each model (#tbd[the leaks of the small students over three seeds]). Development data only, and no point
   ran on a phone.])
 <fig-sizefront>
 
@@ -1087,7 +1104,7 @@ The second route drops the network. Gradient-boosted trees (LightGBM) score one 
 columns: the tokens around it in its node, its own word and letter shape, the neighbouring nodes, the screen's
 title and counts of the screen's nodes. The variant we carry forward reads only the fields the phone's
 interface gives a reviewer today and uses no table of name priors. Its file was capped at 100 KB and is
-99.9 KB of whole trees, at 6 bytes a split and 4 a leaf. A reader in TypeScript gives LightGBM's scores to
+99.9 KB of whole trees, using 6 bytes per split plus 2 per category and 4 per leaf. A reader in TypeScript gives LightGBM's scores to
 within $2 times 10^(-4)$, and features and trees together take a median of 1.15 ms per screen in Node, on the
 2,509 generated screens of the held-out families. One piece of a port is open: the columns for neighbouring
 nodes assume the reviewer knows which neighbours come before the candidate's node, and the interface passes
@@ -1133,7 +1150,8 @@ for or against the factorization of @factor.
     table.hline(stroke: 0.4pt),
     table.cell(colspan: 8)[_scored in the compression sweep_],
     [transformer 4×128, 32-bit#super[b]], [7.41 MB], [1], [1], [1], [0.9552], [TBD], [TBD],
-    [transformer 2×32, 4-bit], [92.6 KB], [0], [0], [0], [0.9449], [TBD], [TBD],
+    [transformer 2×32, 4-bit, no teacher], [92.6 KB], [0], [0], [0], [0.9449], [TBD], [TBD],
+    [transformer 2×32, 4-bit, distilled], [92.6 KB], [1], [1], [0], [0.9471], [TBD], [TBD],
     table.hline(stroke: 0.7pt),
   ),
   caption: [Small reviewers on development data, with the rules at `f1b50e2`. Leaks are floor plus model on
@@ -1143,27 +1161,32 @@ for or against the factorization of @factor.
     families the scored model never trained on. Devhard is the share of its 1,260 values caught, in percent, when the model may hide 11
     harmless words more than the floor. The last column is recall in percent on those families at a
     false-positive rate of 0.1%, with the threshold set on their own harmless words. The two blocks use different held-out rows and different training data, so
-    each small model is compared with the transformer of its own block. Every TBD cell is unmeasured.
+    each small model is compared with the transformer of its own block. Every row is one seed of its model, the trees' their
+    seed 0; the other seeds are #tbd[leaks over three seeds of the trees and of the two small transformers].
+    Every TBD cell is unmeasured.
     #super[a] The bake-off's reference, trained without the five held-out families.
     #super[b] The sweep's teacher.],
 ) <tab-small>
 
-#slot("smallrev", [At about 100 KB, boosted trees and a compressed transformer leak no more values on the
-  development set than a 7.46 MB transformer. File bytes, on a logarithmic axis, against the AUC on five
+#slot("smallrev", [At about 100 KB, boosted trees leak no more values on the development set than a 7.46 MB
+  transformer. File bytes, on a logarithmic axis, against the AUC on five
   held-out template families (left) and against the values leaked of 63 on the development set by floor plus
   model, at the floor's budget and 17 words (right). Triangles are boosted trees, circles points of the
   compression sweep, the square the bake-off's reference transformer and the diamond the 2.6 MB tagger. The
   sweep's points were trained on other data and scored on other held-out rows than the rest, so they compare
   with each other, and the trees with the reference. Development data only, thresholds set on the development
-  set itself, one seed per point.])
+  set itself, one seed per point; the other seeds are #tbd[leaks of 63 over three seeds, trees and compressed
+  transformer].])
 <fig-smallrev>
 
 @tab-small puts the two small reviewers next to the transformer each was measured against, and
-@fig-smallrev draws them. The trees leak
+@fig-smallrev draws them. The trees' row is their seed 0, the candidate named for the frozen sets. It leaks
 none of the 63 values where the reference transformer leaks 2, and none of the 7 common-word names where it
-leaks one. Their AUC on the held-out families is 0.9685 against 0.9571, and between 0.965 and 0.969 over three
+leaks one (#tbd[the trees' other two seeds on the 63]). Their AUC on the held-out families is 0.9685 against 0.9571, and between 0.965 and 0.969 over three
 seeds. On devhard they catch 87.2% of the values against 73.0%, where the floor alone catches 72.4%. The
-4-bit transformer of 92.6 KB leaks none where its teacher leaks one, and gives up 0.010 of held-out AUC.
+4-bit transformer of 92.6 KB gives up 0.010 of held-out AUC against its teacher in the sweep's one seed. That
+seed leaks none of the 63 and its distilled twin one, where the teacher leaks one; the other seeds are
+#tbd[their leaks of 63].
 #tbd[a third small reviewer, a byte-level model: its row and its text, once its results are on main]
 
 Devhard is the set of names made of ordinary words, the hole in the word list that the reviewer exists for.
@@ -1182,7 +1205,9 @@ each system's threshold is chosen on that same set. Zero against two is two valu
 each app is chosen on the other apps only, the trees still leak none of the 63, the reference transformer
 still leaks 2, and the trees hide 126 harmless words to the transformer's 112.
 
-*Seeds.* Every point of the compression sweep is one seed. The trees' devhard recall moves between 87.2 and
+*Seeds.* Every point of the compression sweep is one seed, and the trees' row on the real screens is their
+seed 0. #tbd[leaks of 63 over three seeds, for the trees and for the small transformer] The trees' devhard
+recall moves between 87.2 and
 92.1 over three seeds of one recipe, because devhard repeats each layout 20 times and one word of chrome can
 set the threshold. The gap to the transformer's 73.0 is larger than that on every seed.
 
@@ -1226,16 +1251,17 @@ screen). Neither small reviewer has an ArkTS port.
   ),
   caption: [The small reviewers on the frozen sets. Every cell marked TBD is unmeasured; this table is a plan,
     not a result. Leaks are floor plus model at the floor's own over-masking, node pairs the model alone, in
-    percent. The last row repeats the one trained model scored so far, at the rules of `a765ea7`, where floor
-    plus model was the floor.],
+    percent. The last row repeats the earlier unfactorized model's result at `a765ea7`, where floor plus model
+    was the floor.],
 ) <tab-small-frozen>
 
 @tab-small-frozen is the plan for the test. Each small reviewer gets what the unfactorized model got
 (@app-r1b): one candidate written down before it is scored, and one scoring on the test set and the pairs set
 by the owner of those sets. For the trees the candidate is named, with the hash of its file; its features,
-the model and the threshold have to be rebuilt on the rules as they stand when the floor is frozen. Until that
-table is filled, this section claims only what its first line says: on development data, in files 75 to 80
-times smaller, these reviewers leak no more than the model they would replace.
+the model and the threshold have to be rebuilt on the rules as they stand when the floor is frozen.
+#tbd[the transformer's candidate and the rule that picks it among its seeds] Until that table is filled, this
+section claims only what its first line says, on development data, about files 75 to 80 times smaller than the
+model they would replace.
 
 = On the phone <phone>
 
@@ -1255,7 +1281,7 @@ ids, and the adapter for the word-blind input is not written (@model).
 The small reviewers of @small were timed in Node on a desktop only. Their plain-code runners are not compiled
 for the phone.
 
-Its network's file is 838,792 bytes, and on a desktop it takes 0.16 ms per candidate on one thread through
+The factorized model's network file is 838,792 bytes, and on a desktop it takes 0.16 ms per candidate on one thread through
 MindSpore Lite. #tbd[the factorized model on the emulator: time per candidate and memory, and whether at its
 size it runs as plain code without an inference runtime]
 
@@ -1271,12 +1297,10 @@ size it runs as plain code without an inference runtime]
 #claim[The parts are known. What we add is the split of word from context for this problem, the identity that
   follows from it and the benchmark built on that identity.]
 
-*Placeholders for GUI agents.* Available-but-Invisible replaces detected values across the prompt, the UI tree
-and the screenshot and restores them in a local proxy @abi. PrivacyGuard sanitises on the phone with rules and
-field context and resolves references locally @privacyguard. CAPED and MaskClaw decide per element what an
-agent may see @caped @maskclaw, and PAAC applies typed proxy tokens to text agents @yuan2026paac. All of them
-mask what a detector finds. Our floor inverts the default, and the question this paper studies is what is left
-once it has.
+*Placeholders for GUI agents.* Related systems study sanitization and locally resolvable references for GUI
+agents @abi @privacyguard, per-element decisions about what an agent may see @caped @maskclaw, and typed proxy
+tokens for text agents @yuan2026paac. Our floor hides by default, and the question this paper studies is what
+is left once it has. We evaluate our field-kind restore policy directly in @app-write.
 
 *Detecting personal data in short text.* General PII taggers such as GLiNER2-PII @gliner2pii and small
 on-device taggers @ondevicener label spans from the text they are given. For a string whose privacy depends on
@@ -1302,8 +1326,8 @@ The statistical pieces of the model and the benchmarks of personal data on scree
 
 = Limits <limits>
 
-#claim[The factorized model missed its target, the sets are small and labelled by one person, and everything
-  ran on an emulator.]
+#claim[The factorized model missed its target, the sets are small and labelled by one person, and there are
+  no physical-phone measurements.]
 
 *The model missed its target.* The factorized model was scored once and missed both parts of the target
 fixed before training: its network alone is 0.84 MB against 0.26 MB, and it ranks 56.6% of the node pairs
@@ -1314,12 +1338,14 @@ the test set, the unfactorized one, missed its bar: at the floor's budget it add
 (@results).
 
 *The small reviewers are development results.* The 93 KB transformer and the 100 KB trees of @small were chosen
-and scored on development data, on a real-screen set of 63 values whose thresholds were set on that same set.
-They have not been scored on the frozen sets, and they have not run on a phone.
+and scored on development data, on a real-screen set of 63 values whose thresholds were set on that same set,
+and the numbers shown for that set are one seed of each model. They have not been scored on the frozen
+sets, and they have not run on a phone.
 
 *One assumption carries the formula.* The sum of a word term and a context term is exact only if word and
-context are independent given the label. Where they interact, the sum is an approximation, and the per-word
-form of the pair identity is only approximate for strings of several words.
+context are independent given the label. Where they interact, the sum is an approximation. The pair identity
+is exact per matched word; for a string of several words scored by its minimum, the prior can change the
+limiting word and reverse a pair's ordering.
 
 *The sets are small.* The test set has 179 private values; one leak is 0.6 points, and the counts that
 separate the best systems differ by two. The test set's counts carry no interval. The pairs set's intervals
@@ -1333,8 +1359,9 @@ pairs' labels follow from their slots, but which range a slot belongs to is a ju
 *The floor row is not held out.* The rules changed after the freeze, and their author saw which values the
 scorer reported as leaked. The floor's numbers describe the rules at one commit on this set.
 
-*One platform, one emulator.* Everything was measured on the Oniro emulator. Nothing was measured on a
-physical phone. The word lists cover English, German and Polish; the pairs set's unseen split adds names from
+*One platform, one emulator.* The real-screen evaluation trees came from the Oniro emulator. Training and
+offline scoring ran on host CPUs and GPUs; the earlier model's device timing used the emulator. No
+physical-phone performance measurement is reported. The word lists cover English, German and Polish; the pairs set's unseen split adds names from
 a few other languages, and nothing else was tested. There was no user study.
 
 *One client, one process.* The layer was exercised by one agent, ours, compiled into the same app. The claim
@@ -1352,29 +1379,32 @@ apps, and the bound on the restore policy.
 #claim[The identity and the benchmark hold, and the factorized model built on them missed its target.
   Reviewers of about 100 KB
   #if small-outcome == "holds" [
-    leak no more than a 7.4 MB one on development data and held on the frozen sets.
+    were chosen on development data and held on the frozen sets.
   ] else if small-outcome == "fails" [
-    leak no more than a 7.4 MB one on development data and did not hold on the frozen sets.
+    were chosen on development data and did not hold on the frozen sets.
   ] else [
-    leak no more than a 7.4 MB one on development data, and their frozen-set scores are open.
+    were chosen on development data, and their frozen-set scores are open.
   ]]
 
-A default-deny floor leaves one kind of leak: common words that are private where they sit. On our test set
-that is 12 of 179 values, with 78 of 584 harmless words hidden. Whether such a word is private depends on the
-screen, and the pairs set measures that alone: every detector that reads only the string scores 50.0% on its
-545 node pairs, a language model of 8 billion parameters 94.1% and a 2.6 MB tagger 84.2%. Ranking the pairs
+At `a6ca133`, our default-deny floor leaked 12 of 179 values, all common words private in their contexts,
+while hiding 78 of 584 harmless words. The pairs test whether a detector distinguishes the same string across
+contexts: on 545 node pairs, every deterministic string-only detector we ran scores 50.0%, the
+8-billion-parameter judge 94.1%, and the 2.6 MB tagger 84.2%. Prior cancellation is exact per matched word; a
+multiword minimum need not isolate $g$. Ranking the pairs
 well did not carry over to the budget. Held to the floor's own over-masking, the language model removes none
 of the 12 leaks, and the best detector we ran removes 6 with a 1.23 GB model.
 
 The model we designed from the split missed its target. Its network alone is 0.84 MB where the target was
-0.26 MB, and it ranks 56.6% [55.1, 58.1] of the node pairs correctly where the target was 84%. On top of the
-floor it takes the leaks from 11 to 6 of 160 by hiding 17 more harmless words. That is one candidate, one seed
+0.26 MB, and it ranks 56.6% [55.1, 58.1] of the node pairs correctly where the target was 84%. At `a8fa3d9`,
+in the view that leaves out clock times, it takes the floor's leaks from 11 to 6 of 160 by hiding 17 more
+harmless words. That is one candidate, one seed
 and one scoring. It had scored 97.7% on the pairs our generator writes, so those pairs did not predict the
 frozen ones.
 
 The identity and the benchmark stand without that model: every string-only detector we ran met the 50%
-exactly. The other result is on development data. A 93 KB transformer that runs as plain code and 100 KB of
-boosted trees leak no more values there than the 7.4 MB model they would replace (@small).
+exactly. The other result is on development data. There, 100 KB of boosted trees leak no more values than the
+7.4 MB model they would replace, and a 93 KB transformer that runs as plain code leaks
+#tbd[its leaks of 63 over three seeds] (@small).
 #if small-outcome == "holds" [
   Scored once on the frozen sets, they held: #tbd[their leaks and node-pair accuracy].
 ] else if small-outcome == "fails" [
@@ -1396,7 +1426,8 @@ word-blind input, and a run on a physical phone. The sets are small and were lab
 // The formal version of the theory section, with its symbol table. Its checks: paper/repro/test_theory.py.
 #include "theory.typ"
 
-// An extension of the rule of the theory section; its constants are not frozen yet. Code: ml/formula/.
+// An extension of the rule of the theory section. Its constants are frozen (ml/formula/constants.json,
+// ml/formula/PREREG.md); its score on the frozen sets is pending. Code: ml/formula/.
 #include "formula.typ"
 
 = The layer in detail <app-layer>
@@ -1478,8 +1509,8 @@ nothing about is hidden. The list is generated, not written by hand. It starts f
 people in Wikidata, every name of a settlement with at least 50,000 inhabitants, and a hand-written list of
 sensitive terms (health, religion, politics and similar). It then adds regular English inflections of allowed
 words, a short list of interface and banking words ("recipient", "invoice"), and the words of the interface
-strings of the 33 stock apps on the emulator, each through the same filters. After the filters, the lists the phone ships hold 7,646 English words (4,577 plus 3,069
-inflections), 4,677 German and 4,866 Polish, with 435 interface words and 2,507 words from the stock apps'
+strings of the 33 stock apps on the emulator, each through the same filters. At `c5c711a`, after the filters, the lists held 7,646 English words (4,577 plus 3,069
+inflections), 4,677 German and 4,866 Polish, with 435 interface words and 2,507 words from stock-app
 strings. Words of the task are treated the same way: an unknown word in the task gets its own placeholder and keeps it wherever a screen shows it, so
 "Maria" in the task and "Maria Nowak" in a chat share one.
 
@@ -1531,8 +1562,8 @@ the end of this section reports. A vault that
 types values for a remote planner is an autofill service with an untrusted caller, and autofill has a history
 of typing secrets into the wrong place @silver2014password @gangwal2023autospill. Injected content that makes
 an agent type the user's data into a field an attacker can read is known for agents that hold raw values
-@liao2024eia. Of the placeholder systems we read, one resolves a placeholder wherever the planner puts it
-@abi and one states that authorising the destination is outside its scope @privacyguard. Deciding in code,
+@liao2024eia. Related systems study sanitization and locally resolvable references for GUI agents @abi
+@privacyguard; we evaluate our field-kind restore policy directly in @app-write. Deciding in code,
 from labels on the data, whether a value may flow to a sink is not new either @debenedetti2025defeating
 @costa2025securing @zverev2026spides @zhao2026aohp. What differs here, to our knowledge, is the granularity
 and the setting: the target is the kind of a field, inferred on the phone from the accessibility tree without
@@ -1686,14 +1717,14 @@ test set's; a value replaces the text of a real node, and no screen was drawn by
 
 == Two shortcuts that do not work <shortcuts>
 
-Before training anything, we measured two signals that are free on the phone and that look as if they could
+Before training anything, we measured offline two cheap structural signals that look as if they could
 separate an app's own text from the user's. Both were measured on the development set, where the floor at the
 commit of the measurement leaks 4 of 76 values and hides 63 of 571 harmless words. Later rules show clock times
 on purpose, so that an agent can set an alarm or a time picker, while the set still labels them private. At
 commit `9c821a1` the floor therefore leaks 22 of 76: the same 4, and 18 times of messages and notes.
 
-*Developer keys.* Developers give some components an identifier in code, and the accessibility service can
-read it. If keyed text were the app's own, it could be shown without a model. It is not. A key is more common
+*Developer keys.* Developers give some components an identifier in code. We recovered these keys offline from
+raw dumps; the current reviewer input does not retain them for ordinary text nodes. If keyed text were the app's own, it could be shown without a model. It is not. A key is more common
 on nodes that hold a private value (29 of 56, 51.8%) than on harmless ones (63 of 178, 35.4%), because the
 slots that data is bound to carry keys too: a contact's display name, the body of a message, the fields of a
 delivery address. Showing all keyed text raises the leaks from 4 to 43 of 76. The opposite rule, hiding every
@@ -1723,8 +1754,8 @@ they are worth depends on the rest of the screen, which is what the context term
 
 == The development set, and word by word <app-dev>
 
-The two tables suggest that the language model knows where personal data sits and cannot be used to say
-which word is personal. We checked both halves on the development set.
+The two tables suggest that the language model ranks where personal data sits and, at the floor's budget,
+fails to improve leakage. We checked both halves on the development set.
 
 *The same comparison on a second set.* The 24 baseline runs were repeated on the development set with
 the same code, prompts and model revisions. Predictions on the labels of controls (a button, a tab, a key) were
@@ -1813,7 +1844,7 @@ another field label (16); and _chrome_, everything else (353). The field labels 
 ) <tab-word>
 
 The judge with the whole screen separates values from chrome better than any other run (0.985 in @tab-word):
-it knows where personal data is. Inside that place it does not know which word. It gives 0.5 or more to 54% of
+it ranks where personal data is. Inside that place its scores separate the words less well. It gives 0.5 or more to 54% of
 the neighbours and to 7 of the 9 label words, so its AUC against neighbours is 0.767, and against those labels
 0.533 with an interval from 0.34 to 0.73. Given the node's text alone it leaves the labels alone and marks 79%
 of the neighbours. The taggers in the table err the other way. They mark 2% to 5% of the neighbours and none
@@ -1829,8 +1860,9 @@ names of organisations. It gives scores near 1 to field labels such as "IBAN", "
 template families of 300 screens each the AUC lies between 0.770 and 0.898.
 
 The counts on the development set are small: one set of 33 screens labelled by one person, with nine label
-words, and a neighbour is a word of the same node, not of the node next to it. With that caveat, this is the
-reason the context score needs a word prior next to it and a threshold per word (@eq-rule).
+words, and a neighbour is a word of the same node, not of the node next to it. With that caveat, the judge's
+errors on neighbouring and label words motivate testing a word prior and word-dependent thresholds
+(@eq-rule); these observations do not establish that this correction is necessary or sufficient.
 
 == The unfactorized model against its bar <app-r1b>
 
@@ -2007,8 +2039,8 @@ simulated phone, three runs each, the agent succeeded in 14 of 15 runs with mask
 off, with one planner model. The recordings of those runs are not in the repository.
 
 *What passes still says something.* Common words, app names and the layout are sent in clear, and they can
-reveal what a screen is about even when every value on it is hidden. The one attacker we ran (@infer) recovered
-no hidden value, but it was a small model on 76 made-up values, and it was not asked to link screens.
+reveal what a screen is about even when every value on it is hidden. The attacker (@infer) recovered no hidden value from the floor or floor-plus-model views, and zero or one from
+each detector-only view. It was a small model on 76 made-up values, and it was not asked to link screens.
 
 *Same apps.* Training templates modelled on the platform's stock apps mean that results on our real-screen
 sets are same-app results. @covers measures how much that is worth on development data.
@@ -2063,9 +2095,11 @@ The frozen files are `eval/testset/nodes.jsonl` (sha256 `56c5c57f…dec6c`) and 
 (`da2d13f5…bf912`); the full hashes are in `docs/EVAL.md` and a test fails if either file changes.
 `paper/NUMBERS.md` lists, for every number in this paper, the file or command it comes from.
 
-*What depends on the commit.* A row of a system alone is the same at every commit: we re-ran @tab-word from
-the committed prediction files and got the committed table byte for byte. A row of floor plus model moves with
-the rules. @tab-matched and @tab-r0 were scored with the rules at `a6ca133`, @tab-dev at `f1b50e2` and @tab-infer at `bcbc7e9`,
+*What depends on the commit.* With the same prediction files, labels, scoring view and scorer, a standalone
+baseline row does not depend on the floor: we re-ran @tab-word from the committed prediction files and got the
+committed table byte for byte. Candidate-filtered models additionally require their recorded encoding
+contract. Floor-plus-model rows also change when the floor changes. The historical tables at `a6ca133` are
+preserved in `docs/EVAL.md` at `1ebd179`; the current document records a later re-score. @tab-matched and @tab-r0 were scored with the rules at `a6ca133`, @tab-dev at `f1b50e2` and @tab-infer at `bcbc7e9`,
 and a later checkout gives other counts. The committed boards for the test set are from `0f7f713`, where the floor hid 87
 harmless words and not 78; we did not re-score @tab-matched and @tab-r0 from the committed files. The worst-case search of @app-write is
 recorded in `eval/src/exfil/RESULTS-e7.md` for both sets of rules, each with its commit and command. Its

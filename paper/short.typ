@@ -18,7 +18,8 @@
   #text(size: 14pt, weight: "bold")[The word and where it sits]
   #v(0.2em)
   #text(size: 9.5pt)[Two-page summary of the technical report (`paper.pdf`), 2026-11-28. Working title. All
-    data is synthetic.]
+    private values inserted into the evaluation screens are synthetic; the accessibility trees come from real
+    emulator screens.]
 ]
 
 = The layer
@@ -49,15 +50,17 @@ plus a score for the context,
 
 $ op("logit") p(w, c) = beta thin pi(w) + g_theta (c), $
 
-which is Bayes' rule when word and context are independent given the label. For one string on two screens the
-prior cancels: $op("logit") p(w, c^+) - op("logit") p(w, c^-) = g_theta (c^+) - g_theta (c^-)$. A detector that
+which is Bayes' rule when word and context are independent given the label. For one candidate word on two
+screens the prior cancels: $op("logit") p(w, c^+) - op("logit") p(w, c^-) = g_theta (c^+) - g_theta (c^-)$. A detector that
 reads only the string therefore scores exactly one half on such pairs, whatever its size, and a benchmark of
 such pairs measures what a detector takes from the screen.
 
 #slot("frontier1", placement: none, [Context separates identical words, and a larger detector that
   reads only the string still ties at exactly 50%. Left: systems with a measured file or directory size. Right:
   systems whose reported size is a parameter estimate, so only their accuracy is drawn. The dashed corner is
-  the target fixed before training for the factorized model (E6), not a result.])
+  the target fixed before training for the factorized model (E6), not a result. E6 is one seed scored once:
+  its x-coordinate is the network file only, with the prior table extra; it scores core-selected candidates,
+  and pairs with no candidate on either side tie.])
 
 = What we measured
 
@@ -88,11 +91,13 @@ such pairs measures what a detector takes from the screen.
     table.hline(stroke: 0.7pt),
   ),
   caption: [The numbers of this summary. Pairs are the 545 node pairs of a set of 650; intervals are 95%
-    bootstrap intervals over pairs. The test set has 179 synthetic private values on real OpenHarmony screens.],
+    bootstrap intervals over pairs. The test set has 179 synthetic private values on real OpenHarmony screens.
+    The E6 row uses `a8fa3d9`, excludes clock-time-only values (160), and uses budget 74 = 57 + 17; the
+    historical baseline rows use `a6ca133` and budget 78.],
 )
 
-The judge ranks contexts well and scores single words badly: held to the amount of over-masking the rules
-already cause, it catches none of the floor's 12 leaks.
+At the floor's budget the judge fails to improve leakage, despite strong ranking: held to the amount of
+over-masking the rules already cause, it catches none of the floor's 12 leaks.
 #if e6-outcome == "meets" [
   The factorized model meets the target we fixed before training, at most 0.26 MB and at least 84% on node
   pairs: #tbd[file bytes, node-pair accuracy, leaks of 179].
@@ -109,8 +114,9 @@ already cause, it catches none of the floor's 12 leaks.
 
 = Limits, and where to check
 
-The sets are small and one person labelled them. Every private value is made up. Everything ran on the Oniro
-emulator and nothing on a physical phone. One agent, ours, was run against the layer, compiled into the same
+The sets are small and one person labelled them. Every private value is made up. The real screens came from the
+Oniro emulator, training and offline scoring ran on host machines, and there are no physical-phone
+measurements. One agent, ours, was run against the layer, compiled into the same
 app. The restore policy was measured inside a bounded search and not against a language model that was given
 injected text. The report (`paper.pdf`) has the method, the tables and the full list of limits.
 `paper/NUMBERS.md` gives the file or command behind every number, and `python3 paper/repro/check.py`
