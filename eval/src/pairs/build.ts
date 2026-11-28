@@ -5,12 +5,11 @@
 // the frozen test set's format, so any runner of that set runs on this one. `npm run pairs:build` writes them.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { defaultWords } from '../../../core/src/masker';
 import type { RawScreen } from '../../../core/src/result';
 import { type Dump, loadDump } from '../../../core/test/support/dump';
 import { context, type DumpNode, preorder, TESTSET_DIR } from '../testset/build';
-import { words } from '../testset/score';
 import type { GoldSpan, TestNode, TestScreen } from '../testset/types';
+import type { OnWordList } from '../testset/wordlist';
 import { NOTE, type Range, RANGES, SLOTS, type Slot, TRANSACTION } from './slots';
 import { PAIR_VALUES, type PairValue, type ValueClass } from './values';
 
@@ -147,7 +146,7 @@ function place(m: Member, base: RawScreen, errors: string[]): { raw: RawScreen; 
   return { raw, node: leaves[0]?.id ?? -1 };
 }
 
-export function buildPairs(): PairsBuildResult {
+export function buildPairs(onWordList: OnWordList): PairsBuildResult {
   const errors: string[] = [];
   const bases = new Map<string, RawScreen>();
   const base = (from: string): RawScreen => {
@@ -156,7 +155,6 @@ export function buildPairs(): PairsBuildResult {
   };
   const screens: PairScreen[] = [];
   const nodes: PairNode[] = [];
-  const common = defaultWords();
   let pair = 0;
   PAIR_VALUES.forEach((v, j) => {
     for (const { a, b, type } of pairsFor(v, j)) {
@@ -181,7 +179,7 @@ export function buildPairs(): PairsBuildResult {
                   value: v.value,
                   source: `pairs:${v.cls}`,
                   wordName: v.cls !== 'business',
-                  onWordList: words(v.value).every(([s, e]) => common.has(v.value.slice(s, e))),
+                  onWordList: onWordList(v.value),
                 },
               ]
             : [];

@@ -3,8 +3,9 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { build, serialize, TESTSET_DIR } from './build';
+import { liveWordList } from './wordlist';
 
-const result = build();
+const result = build(liveWordList());
 if (result.kind !== 'ok') {
   for (const err of result.errors) console.error(err);
   process.exit(1);
