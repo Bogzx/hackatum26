@@ -96,11 +96,14 @@ export interface Clock {
   sleep(ms: number): Promise<void>;
 }
 
-// A span of screen text the rules left as free text, with the context it appeared in. Raw text: the detector
-// runs on the device. `id` matches the verdict to the candidate.
+// A word of screen text the rules and the word filter would let through, with the context it appeared in. Raw
+// text: the detector runs on the device. `id` matches the verdict to the candidate. Words judged personal are
+// masked; adjacent ones become one value.
 export interface PiiCandidate {
   id: number;
-  text: string;
+  text: string; // the word
+  nodeText: string; // the whole text of its node
+  start: number; // where the word starts in nodeText
   role: string; // the node's role
   label: string; // the field label the node belongs to ('' when it has none)
   neighbours: string[]; // raw texts of the nodes around it, in reading order
