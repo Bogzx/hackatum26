@@ -24,13 +24,18 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
   front. Both go through the launcher by tapping an icon at its position. Before the tap it checks that the launcher
   window it read is still in front. A window that appears between that check and the tap would still receive the tap.
   In one live run, before this check existed, such a tap pressed the demo bank's "Confirm transfer".
+- Taps, scrolls and typing check the app and the field as the last step before the touch (#73, #95). The check and
+  the touch are still two operations, so the race is narrowed, not closed.
+- If the app cannot be reopened after you approve a value, the value is not typed, but the refusal wrongly says
+  "the user did not approve" (#91).
 - One emulator run ended with `observe_failed: timeout`: both reads of the bank form exceeded the 4 s limit. A rerun
   passed.
 
 ## Limits of the privacy boundary
 
 - The first app a value is typed into is trusted by the kind of field alone. If the model opens some other app with an
-  IBAN field before the bank, the IBAN is typed there without asking, and only the bank then asks.
+  IBAN field before the bank, the IBAN is typed there without asking, and only the bank then asks. The code review
+  raised this and it is still open.
 - The approval does not say why it asks, for example that the value came from a password field or already went into
   another app.
 - A word on the common-word list passes even when it is private in context. The words that pass can reveal what a
