@@ -117,6 +117,16 @@ class Screen:
         self.y += h + 4
 
 
+MONTHS = {
+    "en": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+           "November", "December"],
+    "de": ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober",
+           "November", "Dezember"],
+    "pl": ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień",
+           "październik", "listopad", "grudzień"],
+}
+
+
 class Gen:
     def __init__(self, seed: int, pools: Pools, allow_unseen: bool = False, templates: list[str] | None = None) -> None:
         from templates import resolve  # the family files import this module
@@ -267,6 +277,7 @@ class Gen:
             return text(self.sentence())
         g, n = ("NAME", self.given()), ("NAME", self.name())
         o, a, d = ("ORG", self.org()), ("AMOUNT", self.amount()), ("DATE", self.date())
+        mo, ib = r.choice(MONTHS[self.lang]), ("IBAN", self.iban())  # a month as the billing period is not a date
         if self.lang == "de":
             opts = [
                 ("Hallo ", g, ", die Miete von ", a, " ist am ", d, " fällig."),
@@ -282,6 +293,8 @@ class Gen:
                 ("Frau ", ("NAME", self.surname()), " kommt um ", ("DATE", self.time()), "."),
                 ("Überweisung an ", n, " erledigt.",),
                 ("Gute Nacht und bis morgen!",),
+                ("Die Miete für ", mo, " (", a, ") bitte an die IBAN ", ib, "."),
+                ("Rechnung ", mo, ": ", a, ", IBAN ", ib, ", Verwendungszweck Miete ", mo, "."),
             ]
         elif self.lang == "pl":
             opts = [
@@ -295,6 +308,8 @@ class Gen:
                 ("Do zobaczenia jutro!",),
                 ("Klucze są pod wycieraczką.",),
                 ("Przelew dla ", n, " wysłany."),
+                ("Czynsz za ", mo, ": ", a, ", numer IBAN ", ib, "."),
+                ("Faktura za ", mo, " to ", a, ". IBAN: ", ib, "."),
             ]
         else:
             opts = [
@@ -328,6 +343,9 @@ class Gen:
                 ("Grace period ends on Friday, so pay the bill soon.",),
                 ("Mark the date in your calendar.",),
                 ("Rent for December is paid.",),
+                ("Hi, the ", mo, " rent of ", a, " goes to the IBAN ", ib, "."),
+                ("Please pay ", a, " for ", mo, " to IBAN ", ib, ", reference: rent ", mo, "."),
+                ("Your ", mo, " invoice is ", a, ". Our IBAN: ", ib, "."),
                 ("I'll bring ", g, " and ", ("NAME", self.given()), " along."),
                 ("Ask ", g, " about the ", ("SENSITIVE", self.sensitive()), "."),
                 (n, " from ", o, " sent the contract."),

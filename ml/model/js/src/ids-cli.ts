@@ -1,5 +1,6 @@
 // Screens -> candidates -> pii-encode-v2 ids, with labels when the screens carry values. Product code only
-// (core's masker and rules, this package's encoder and candidates), so the trainer sees what the phone sends.
+// (core's masker and rules, this package's encoder and candidates), so the trainer sees what the phone sends:
+// control labels, which the phone never asks the detector about, are left out.
 //
 // tsx src/ids-cli.ts <screens.jsonl> <out-prefix> [--vocab 8192] [--keep-neg 1.0] [--seed 0]
 // Writes <prefix>.ids.bin (int32, N x 64, little-endian), <prefix>.labels.bin (uint8: 1 personal, 0 not) and
@@ -10,7 +11,7 @@ import { createReadStream, createWriteStream, WriteStream } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { defaultWords } from '../../../../core/src/masker';
 import { RawScreen } from '../../../../core/src/result';
-import { nodeCandidates } from './candidates';
+import { askedCandidates } from './candidates';
 import { encodeCandidate, SEQ_LEN } from './encode';
 
 interface Value {
@@ -87,7 +88,7 @@ async function main(): Promise<void> {
     const idBuf: number[] = [];
     const labBuf: number[] = [];
     let metaOut = '';
-    for (const nc of nodeCandidates(rec.raw, words)) {
+    for (const nc of askedCandidates(rec.raw, words)) {
       const c = nc.candidate;
       const node = nc.node;
       const e = encodeCandidate(c, words, vocab);

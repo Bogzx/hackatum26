@@ -1,5 +1,5 @@
 import numpy as np
-from lofo import PAIRS, family_names, family_of, holdout_report
+from lofo import PAIRS, REAL, family_names, family_of, holdout_report
 from templates import load_all
 
 
@@ -8,6 +8,7 @@ def test_every_registered_template_and_pair_screen_has_a_family():
     names = family_names()
     assert all(family_of(t, by_template) in names for t in by_template)
     assert family_of("pair_S", by_template) == PAIRS
+    assert family_of("real_stock", by_template) == REAL
 
 
 def test_holdout_threshold_comes_from_the_other_families_only():
