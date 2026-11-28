@@ -1,15 +1,15 @@
 """E6, the factorized model: logit P(personal | w, c) = beta * pi(w) + g(c).
 
-pi(w) is a fixed per-word prior from public frequency lists (a JSON table; a stub of zeros until it lands); g sees
-the candidate's pii-encode-v3 ids with the word's own `c:` id blanked, so it cannot learn which word sits in a slot.
-On a node-identical pair the prior cancels, so pair accuracy measures g alone. Loss:
+pi(w) is a fixed per-word prior from public frequency lists (a JSON table); g sees the candidate's word-blind ids
+(`<split>.blind.bin` from e6-ids-cli.ts: every key that names the word is blanked or turned into "<prefix>@self"), so
+it cannot learn which word sits in a slot. Loss:
 
     BCE(sigmoid(beta*pi + g), y) + lambda * softplus(m - (g(c+) - g(c-))) + mu * (g(c) - g(t(c)))^2
 
 over candidates, same-string pairs (pair screens A/B, the same node text labelled differently) and layout twins
 (e6_gen.py: a screen and its Gen.augment copy). Selection on dev only (held-out families, devpairs-v2, realdev).
 
-Usage: python e6_train.py --data <dir with <split>.ids.bin/.labels.bin/.cpos.bin/.meta.jsonl> --run <out dir>
+Usage: python e6_train.py --data <dir with <split>.ids.bin/.blind.bin/.labels.bin/.cpos.bin/.meta.jsonl> --run <out>
        [--train ho-train --dev ho-dev --indev dev] [--prior pi.json] [--beta 1.0] [--learn-beta]
        [--lam 1.0] [--margin 1.0] [--mu 1.0] [--vocab 4096 --emb 32 --width 64 --layers 2]
        [--word-identity] [--epochs 4] [--seed 0]
@@ -29,7 +29,7 @@ from pathlib import Path
 import numpy as np
 import pairs_score
 import torch
-from lofo import auc, threshold_at
+from lofo import auc, threshold_at  # tie-averaged AUC
 from torch import nn
 from torch.nn import functional as F
 
@@ -72,14 +72,14 @@ def load(data: Path, split: str) -> dict:
     cpos = np.fromfile(p + ".cpos.bin", dtype=np.uint8)
     with open(p + ".meta.jsonl", encoding="utf-8") as fh:
         meta = [json.loads(line) for line in fh]
-    assert len(ids) == len(y) == len(cpos) == len(meta), split
-    return {"ids": ids, "y": y, "cpos": cpos, "meta": meta}
+    blind = np.fromfile(p + ".blind.bin", dtype="<i4").reshape(-1, SEQ)
+    assert len(ids) == len(blind) == len(y) == len(cpos) == len(meta), split
+    return {"ids": ids, "blind": blind, "y": y, "cpos": cpos, "meta": meta}
 
 
-def blank(ids: np.ndarray, cpos: np.ndarray) -> np.ndarray:
-    out = ids.copy()
-    out[np.arange(len(ids)), cpos] = BLANK
-    return out
+def view(d: dict, word_identity: bool) -> np.ndarray:
+    """What g sees: the word-blind ids, or (the word-identity ablation) the plain v3 ids."""
+    return d["ids"] if word_identity else d["blind"]
 
 
 def priors(meta: list[dict], table: dict, k: int) -> np.ndarray:
@@ -180,11 +180,10 @@ def main() -> None:
     table: dict = json.load(open(a.prior)) if a.prior else {}
     first = next(iter(table.values()), 0.0)
     kp = len(first) if isinstance(first, list) else 1
-    view = (lambda d: d["ids"]) if a.word_identity else (lambda d: blank(d["ids"], d["cpos"]))
 
     tr = load(data, a.train)
     pr_pairs, pr_twins = links(tr["meta"], tr["y"])
-    x_all = torch.from_numpy(view(tr)).to(dev)
+    x_all = torch.from_numpy(view(tr, a.word_identity)).to(dev)
     y_all = torch.from_numpy(tr["y"].astype(np.float32)).to(dev)
     pi_all = torch.from_numpy(priors(tr["meta"], table, kp)).to(dev)
     pairs_t = torch.from_numpy(pr_pairs).to(dev)
@@ -242,34 +241,39 @@ def main() -> None:
         print(json.dumps(h), flush=True)
     del x_all
 
-    def logits(split: str) -> tuple[dict, np.ndarray]:
+    def logits(split: str) -> tuple[dict, np.ndarray, np.ndarray]:
         d = load(data, split)
-        gz = np.zeros(len(d["y"]), np.float32) if a.prior_only else g_scores(model, view(d), dev)
+        gz = np.zeros(len(d["y"]), np.float32) if a.prior_only else g_scores(model, view(d, a.word_identity), dev)
         z = gz + priors(d["meta"], table, kp) @ beta.detach().cpu().numpy()
         np.save(run / f"{split}-logits.npy", z)
-        return d, z
+        np.save(run / f"{split}-g.npy", gz)
+        return d, z, gz
 
     metrics: dict = {"params": params, "history": history, "beta": beta.tolist()}
     held = set(a.heldout.split(","))
     fam_of = json.load(open(a.families)) if a.families else {}
-    ind, zi = logits(a.indev)
+    ind, zi, _ = logits(a.indev)
     keep = np.array([fam_of.get(m["template"], "") not in held for m in ind["meta"]])
     thr = {str(f): threshold_at(zi[keep], ind["y"][keep], f) for f in FPRS}
     metrics["indev"] = {"n": int(keep.sum()), "auc": auc(zi[keep], ind["y"][keep])}
-    hd, zh = logits(a.dev)
+    hd, zh, gh = logits(a.dev)
     metrics["heldout"] = {"n": len(zh), "positives": int(hd["y"].sum()), "auc": auc(zh, hd["y"]),
                           "at_in_fpr": {f: {"recall": float((zh[hd["y"] == 1] >= t).mean()),
-                                            "fpr": float((zh[hd["y"] == 0] >= t).mean())} for f, t in thr.items()}}
-    dp, zp = logits(a.devpairs)
+                                            "fpr": float((zh[hd["y"] == 0] >= t).mean())} for f, t in thr.items()},
+                          "g_only_auc": None if a.prior_only else auc(gh, hd["y"])}
+    dp, zp, gp = logits(a.devpairs)
     with open(a.pairs, encoding="utf-8") as fh:
         pairs = [json.loads(line) for line in fh if line.strip()]
     pred = span_pred(dp["meta"], zp)
     metrics["devpairs"] = pair_metrics(pairs, pred)
+    # pi = 0: the context net alone (the node scorer takes a min over a node's words, so pi can move the argmin and
+    # prior+g pair accuracy is not g's alone).
+    metrics["devpairs_g_only"] = None if a.prior_only else pair_metrics(pairs, span_pred(dp["meta"], gp))
     with open(run / "devpairs-pred.jsonl", "w", encoding="utf-8") as fh:
         for k, v in pred.items():
             fh.write(json.dumps({"id": k, "spans": v}) + "\n")
     if (data / f"{a.realdev}.ids.bin").exists():
-        rd, zr = logits(a.realdev)
+        rd, zr, _ = logits(a.realdev)
         with open(run / "realdev-pred.jsonl", "w", encoding="utf-8") as fh:
             for k, v in span_pred(rd["meta"], zr).items():
                 fh.write(json.dumps({"id": k, "spans": v}) + "\n")
@@ -278,7 +282,7 @@ def main() -> None:
                               "fpr_at_in_fpr": {f: float((zr[rd["y"] == 0] >= t).mean()) for f, t in thr.items()}}
     metrics["thresholds"] = thr
     cfg = {k: v for k, v in vars(a).items()}
-    cfg.update({"arch": "e6-g", "encoder": "pii-encode-v3 (c: blanked)" if not a.word_identity else "pii-encode-v3",
+    cfg.update({"arch": "e6-g", "encoder": "pii-encode-v3 word-blind (e6-encode.ts blindKeys)" if not a.word_identity else "pii-encode-v3",
                 "net_vocab": model.vocab, "seq": SEQ, "beta_final": beta.tolist(), "prior_inputs": kp})
     torch.save(model.state_dict(), run / "model.pt")
     json.dump(cfg, open(run / "config.json", "w"), indent=1)
@@ -286,6 +290,7 @@ def main() -> None:
     print(json.dumps({"params": params, "heldout_auc": metrics["heldout"]["auc"],
                       "recall@1%": metrics["heldout"]["at_in_fpr"]["0.01"]["recall"],
                       "pairs": {k: round(v["acc"], 4) for k, v in metrics["devpairs"].items()},
+                      "pairs_g_only": {k: round(v["acc"], 4) for k, v in (metrics["devpairs_g_only"] or {}).items()},
                       "realdev": metrics.get("realdev")}), flush=True)
 
 

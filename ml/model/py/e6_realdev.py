@@ -27,6 +27,7 @@ def main() -> None:
             if n.get("kind") == "node":
                 gold[n["id"]] = n["spans"]
     ids = np.fromfile(a.prefix + ".ids.bin", dtype="<i4").reshape(-1, SEQ)
+    blind = np.fromfile(a.prefix + ".blind.bin", dtype="<i4").reshape(-1, SEQ)
     cpos = np.fromfile(a.prefix + ".cpos.bin", dtype=np.uint8)
     with open(a.prefix + ".meta.jsonl", encoding="utf-8") as fh:
         meta = [json.loads(line) for line in fh]
@@ -41,6 +42,7 @@ def main() -> None:
         out_meta.append({**m, "type": hit[0]["type"] if hit else ""})
     k = np.array(keep, dtype=np.int64)
     ids[k].tofile(a.out + ".ids.bin")
+    blind[k].tofile(a.out + ".blind.bin")
     cpos[k].tofile(a.out + ".cpos.bin")
     np.array(labels, dtype=np.uint8).tofile(a.out + ".labels.bin")
     with open(a.out + ".meta.jsonl", "w", encoding="utf-8") as fh:

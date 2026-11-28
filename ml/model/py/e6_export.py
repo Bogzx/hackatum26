@@ -1,5 +1,5 @@
-"""Export E6's context net g to ONNX (opset 14): ids int32 [1,64] (pii-encode-v3, the candidate's c: id already
-blanked to 3 by the caller) -> logit float32 [1]. The phone adds beta * pi(word) and applies the sigmoid. Checks ONNX
+"""Export E6's context net g to ONNX (opset 14): ids int32 [1,64] (the word-blind ids of e6-encode.ts encodeBlind,
+built by the caller) -> logit float32 [1]. The phone adds beta * pi(word) and applies the sigmoid. Checks ONNX
 against PyTorch on dev rows, writes golden inputs/outputs, the prior as a compact array, and measures CPU latency
 (onnxruntime, 1 thread, batch 1).
 
@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 import onnxruntime as ort
 import torch
-from e6_train import SEQ, G, auc, blank, load, pair_metrics, priors, span_pred
+from e6_train import SEQ, G, auc, load, pair_metrics, priors, span_pred, view
 
 
 def int8_round_trip(model: torch.nn.Module) -> torch.nn.Module:
@@ -43,7 +43,7 @@ def int8_check(model: torch.nn.Module, cfg: dict, data: Path, prior: str, split:
         res = {}
         for sp in [split, "devpairs"]:
             d = load(data, sp)
-            x = d["ids"] if cfg.get("word_identity") else blank(d["ids"], d["cpos"])
+            x = view(d, bool(cfg.get("word_identity")))
             with torch.no_grad():
                 gz = np.concatenate([m(torch.from_numpy(x[i:i + 8192])).numpy() for i in range(0, len(x), 8192)])
             z = gz + priors(d["meta"], table, kp) @ beta
@@ -76,7 +76,7 @@ def main() -> None:
     torch.onnx.export(model, (torch.zeros(1, SEQ, dtype=torch.int32),), str(run / "g.onnx"), input_names=["ids"],
                       output_names=["logit"], opset_version=14, dynamo=False)
     d = load(Path(a.data), a.split)
-    x = d["ids"] if cfg.get("word_identity") else blank(d["ids"], d["cpos"])
+    x = view(d, bool(cfg.get("word_identity")))
     pick = np.random.default_rng(0).choice(len(x), a.golden, replace=False)
     opts = ort.SessionOptions()
     opts.intra_op_num_threads = 1
