@@ -14,6 +14,7 @@ export interface Restored {
   kind: 'ok';
   action: SetTextAction;
   restoredHandles: string[];
+  note: string; // for the planner and the recordings: the approval the owner gave, '' when none was asked
 }
 
 // The origin kind of a value read from a picture on the screen (on-device OCR, possibly misread).
@@ -93,6 +94,7 @@ export async function restoreType(
     restored.push(handle);
     i = end;
   }
+  let note = '';
   if (asked.length > 0) {
     const request: ApprovalRequest = {
       handle: asked.map((e: VaultEntry) => e.handle).join(' '),
@@ -106,12 +108,13 @@ export async function restoreType(
     if (approval.kind === 'denied') {
       return refuseAndShow(user, vault, asked[0], field, screen.app, 'denied');
     }
+    note = 'approved: the user approved typing ' + request.handle + ' into a ' + field + ' field';
   }
   for (const h of automatic) {
     destinations.bind(h, screen.app);
   }
   const set: SetTextAction = { type: 'set_text', target: action.target, value: out };
-  const ok: Restored = { kind: 'ok', action: set, restoredHandles: restored };
+  const ok: Restored = { kind: 'ok', action: set, restoredHandles: restored, note: note };
   return ok;
 }
 

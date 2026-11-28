@@ -167,6 +167,33 @@ describe('runTask stops for the right reason', () => {
     expect(last.note.length).toBeLessThanOrEqual(MAX_THOUGHT_NOTE);
   });
 
+  it('a type the owner approved on the phone says so in its record; a type that needed no question does not', async () => {
+    let iban = '';
+    const w = world(
+      [
+        () => act({ type: 'open_app', app: CHAT }),
+        (req) => act({ type: 'tap', target: clickableAncestor(req, byText(req, 'Landlord')).id }),
+        (req) => {
+          iban = invoiceHandles(req).iban;
+          return act({ type: 'open_app', app: BANK });
+        },
+        (req) => ({
+          ...act({ type: 'type', target: byHint(req, 'Search transactions').id, text: iban }),
+          thought: 'search first',
+        }),
+        (req) => act({ type: 'tap', target: byText(req, 'New transfer').id }),
+        (req) => act({ type: 'type', target: byHint(req, 'IBAN').id, text: iban }),
+        done,
+      ],
+      { approve: true },
+    );
+    const r = await w.run('find the payment');
+    const types = r.history.filter((h) => h.action.type === 'type');
+    expect(types.map((h) => h.outcome)).toEqual(['ok', 'ok']);
+    expect(types[0].note).toMatch(/^approved: .*<IBAN_\d+>.* \| search first$/);
+    expect(types[1].note).not.toContain('approved');
+  });
+
   it("ask_user keeps what the planner read: its thought comes back next to the user's answer", async () => {
     let next: PlanRequest | undefined;
     const w = world(
