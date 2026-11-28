@@ -82,6 +82,15 @@ h3 {
   padding-top: 4px;
 }
 
+.eyebrow {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
 h1 {
   font-size: 20px;
   font-weight: 650;

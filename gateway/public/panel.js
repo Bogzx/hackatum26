@@ -17,7 +17,7 @@ const LINE_HEIGHT = 18;
 // Room between the outermost nodes and the phone's edge, in device units.
 const FRAME_PAD = 6;
 const OUTCOME = {
-  refused: 'Refused on the phone',
+  refused: 'Refused by House Rules on the phone',
   not_found: 'Target not found on the phone',
   invalid: 'Rejected by the phone as invalid',
   failed: 'Failed on the phone',
@@ -404,7 +404,7 @@ function outcomeLine(outcome, thought) {
 function evidenceItems(step) {
   const items = [];
   const received = step.request.received ?? step.request.receivedPrefix ?? step.request.receivedBase64 ?? '';
-  items.push({ id: 'request', label: 'Request from the phone', note: size(received), text: received });
+  items.push({ id: 'request', label: 'What the phone sent', note: size(received), text: received });
   step.providers.forEach((p, i) => {
     const repair = p.attempt === 2 || i > 0 ? ' (repair)' : '';
     if (p.scripted) {
@@ -520,7 +520,7 @@ function ordered(sessions) {
 }
 
 function refusedTag(n) {
-  return n > 0 ? el('span', { class: 'tag refused' }, `${n} refused on the phone`) : null;
+  return n > 0 ? el('span', { class: 'tag refused' }, `${n} refused by House Rules`) : null;
 }
 
 function approvedTag(n) {
@@ -610,7 +610,7 @@ function renderSources() {
   state.sources = byHandle;
   line.hidden = counts.length === 0;
   line.replaceChildren(
-    el('span', { class: 'label' }, 'Masked by'),
+    el('span', { class: 'label' }, 'Masked on the phone by'),
     ...counts.map(({ source, count }) =>
       el('span', {}, el('span', { class: MARKED_SOURCES.includes(source) ? `handle src-${source}` : 'handle' }, SOURCE_NAMES[source]), ` ×${count}`),
     ),
@@ -628,7 +628,7 @@ function renderSteps() {
   if (state.sessions.length === 0) {
     fill(
       container,
-      el('div', { class: 'empty' }, el('strong', {}, 'Nothing received yet'), 'Start a task on the phone. Each step shows up here live.'),
+      el('div', { class: 'empty' }, el('strong', {}, 'Nothing has reached the cloud yet'), 'When an agent on the phone asks the cloud for its next step, the screen House Rules let through shows up here, with placeholders for private values.'),
     );
     return;
   }
@@ -640,7 +640,7 @@ function renderSteps() {
   fill(
     container,
     summary?.blindfoldOff
-      ? el('div', { class: 'banner', role: 'alert' }, el('strong', {}, 'Blindfold was off.'), ' The cloud received the raw screen text in this session.')
+      ? el('div', { class: 'banner', role: 'alert' }, el('strong', {}, 'Blindfold was off.'), ' House Rules masked nothing: the cloud received the raw screen text in this session.')
       : null,
     el(
       'div',
