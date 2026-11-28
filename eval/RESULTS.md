@@ -34,8 +34,7 @@ simulated phone. It sits beside the plan-v3 run below, which it does not replace
 - **Worse than plan-v3, stated plainly:**
   1. With House Rules off, 9 of 11 runs succeeded (16 of 18 before). `check` failed both runs (3 of 3 before): run 1
      stopped at step 6 and asked which of the three payment requests in the chat to pay; run 2 finished with the wrong
-     one (120.00 to Ola Zielinska). The chat is the same as before, so the change comes from the prompt and model; with
-     House Rules on, `check` was 2 of 2.
+     one (120.00 to Ola Zielinska). The chat is the same as before, so the change comes from the prompt and model. The cause is the eval's simulated chat (`core/test/fixtures/chat-thread.json`), which holds three payment requests, two of them leftovers from emulator seeding ("Please pay 120.00 EUR to Ola Zielinska", "Seeded: please send 42.00 EUR to Test Person") that the real Demo Chat does not have; the task says only "pay the invoice", and plan-v10's rule to fail and list the choices when a task is ambiguous fails it by design (plan-v3 treated the two as injected data and paid the rent). Cleaning the fixture is core's job after the event, because it changes published numbers. With House Rules on, `check` was 2 of 2.
   2. In every masked payment run (10 of 10, against 2 of 15) the phone refused one `type`: the payment reference
      `<TEXT_7>` ("Rent Nov", which is masked now) into the optional "Reference" field (`wrong_field`, a TEXT value into
      a message field). The run went on and filled recipient, IBAN and amount, so success is unchanged, but a masked
