@@ -6,9 +6,10 @@ From the repository root, with Python 3.10+, Node.js 24+ and npm on `PATH`:
 nice -n 15 python3 paper/repro/check.py
 ```
 
-Each Number / Value / Source row in `paper/NUMBERS.md` gets an `OK`, `DIFF` or
-`SKIP` line, followed by totals. Exit status is 1 when any row differs or a
-computation fails, otherwise 0. Zero does not establish complete coverage:
+The default command checks figures first, then the Number / Value / Source rows
+in `paper/NUMBERS.md`, under one shared budget. Results are `OK`, `REGENERATED`,
+`DIFF`, `MISSING ROW` or `SKIP`, followed by one summary line. Exit status is 1
+for any `DIFF` or `MISSING ROW`, otherwise 0. Zero does not establish complete coverage:
 read the SKIP reasons. No matching rows gives `0 OK, 0 DIFF, 0 SKIP`.
 
 ```sh
@@ -17,12 +18,90 @@ python3 paper/repro/check.py --only 'Worst-case restore'
 python3 paper/repro/check.py --only 'What the cloud can still infer'
 ```
 
-`--only` matches a case-insensitive substring of Number, section or Source.
+`--only` selects ledger checks only and matches a case-insensitive substring of
+Number, section or Source. `--figures-only` selects the figure audit only; the
+two options cannot be combined.
 The checker uses Python's standard library and the repository's CPU scorers.
 If eval's local `tsx` is absent, it installs the locked dependencies with
 `npm ci --ignore-scripts --no-audit --no-fund`. That is its only network
 operation. Missing Node/npm skips checks that need them; Python-only checks,
 including E8 replay, remain available. It never invokes a model or a GPU.
+
+## Figure audit
+
+```sh
+nice -n 15 python3 paper/repro/check.py --figures-only
+# Standalone equivalent, with a configurable total budget:
+python3 paper/repro/check_figs.py --budget 170
+```
+
+Install the pinned plotting environment once with `paper/build.sh`, and install
+`eval`'s locked npm dependencies for TypeScript generators. Figure checks use
+`paper/.venv/bin/python` if present, otherwise the current Python. They never
+install packages, fetch history, download data, or run model inference. Linux
+`bwrap` is required for execution; absent dependencies, history, required local
+inputs or namespace support produce explicit SKIPs. Static and ledger checks
+still run when rendering is unavailable.
+
+Discovery is by glob: every `paper/data/make_*.py` and `make_*.ts`, every
+`paper/figs/*.py` except `style.py` and underscore helpers, and every CSV. A new
+figure with the same naming convention needs no registry entry. Generators
+must run without arguments and write their corresponding `<name>.csv`; a
+required private input such as the prior's uncommitted `--table` gives SKIP.
+Manually transcribed CSVs without a generator still receive number/read/render
+checks, but are not claimed to have been regenerated.
+
+- **Regeneration:** export allowed committed files from local Git HEAD into
+  temporary directories, overlay the generator code being checked, remove its
+  expected output, run it, then byte-compare with the checkout CSV. A no-op
+  generator cannot pass by leaving the old CSV in place. Dirty source inputs
+  and uncommitted models in the original checkout are not used. Local pinned
+  `git archive`/`git show` requests work through a read-only command guard.
+- **Execution:** bubblewrap gives each job writable scratch space, read-only
+  toolchains/dependencies and Git objects, and an isolated network namespace.
+  The original working tree and home files are not mounted. The source export
+  and Git guard exclude frozen `eval/testset`, `eval/pairs`, frozen/pairs
+  baseline predictions and private notes. Jobs run sequentially, at niceness
+  15, one OpenMP/BLAS thread, with a 1536 MiB Node heap and no visible GPU.
+- **Reads/rendering:** a conservative AST check resolves constant `Path`
+  expressions, built-in/aliased file readers, NumPy/Pandas readers and local
+  helpers, including unexecuted functions. Any additional or unresolved data
+  read fails the contract and withholds rendering. Relative paths use `paper/`,
+  matching `build.sh`. A successful temporary render must produce its SVG.
+  Library font/config reads are outside this source check; it is not a formal
+  proof about arbitrary Python metaprogramming or third-party library behavior.
+- **Claims:** numeric CSV cells in plotted columns must occur in NUMBERS.md's
+  **Value cells**, exactly or at the same rounding (at least two decimal
+  places for approximate matches). Byte counts can support rounded decimal MB
+  where the CSV declares MB. Numbers embedded in source filenames, revisions,
+  commands or source prose do not certify a claim. Missing cells are grouped
+  by figure/column as `MISSING ROW`, separately from mismatched computation.
+  This checks literal coverage, not the semantic association of each number
+  with a particular detector. A pointer saying “copied from a table” is not
+  literal coverage. CSV labels/placeholders in the synthetic system/pairs
+  diagrams are exempt; model's measured size and target are checked.
+- **Curves/histograms:** intermediate samples are `REGENERATED` only after the
+  corresponding CSV passes byte comparison. The per-figure list is
+  `CURVE_COLUMNS`: overmask's `harmless_hidden`/`leaked` on intermediate rows;
+  prior's `a`/`b`/`c` on bin rows. Floor and matched overmask points, prior word
+  annotations, histogram group totals and metadata printed as claims retain
+  literal checks. If regeneration is unavailable or differs, curve coverage
+  is SKIP and cannot become REGENERATED. The generator itself retains DIFF on
+  a mismatch. This avoids requiring hundreds of intermediate counts in the
+  ledger while preserving checks on readable claims.
+
+`COLUMNS` records the plotted numeric columns for existing figures; an unknown
+figure conservatively checks all numeric columns except explicit provenance
+fields (`METADATA`). Optional column/curve exceptions can be added as figures
+arrive. Axes/layout coordinates in Python are not measurement claims and are
+not scraped. Annotated numeric values should come from CSV cells so this audit
+can cover them.
+
+Each figure job has a 60-second cap within the shared 170-second budget.
+Timeouts kill only that job's process group and produce SKIP; the checker
+leaves the checkout and generated figure directory untouched. Ordinary syntax,
+execution, CSV-output and read-contract errors produce DIFF. Missing ledger
+values also cause a nonzero exit even if every computation reproduces.
 
 ## What the checks establish
 
@@ -92,7 +171,7 @@ it is not a general proof of qualitative prose or all Typst table cells.
 
 The checker sets Unix niceness to at least 15, disables CUDA/HIP visibility,
 sets one OpenMP thread and limits the Node heap to 1536 MiB. Subprocesses share
-one 270-second wall-clock deadline. Default command timeout is 90 seconds;
+one 170-second wall-clock deadline, including the figure audit. Ledger command timeout is normally 90 seconds;
 word-AUC gets 100 seconds and npm installation gets 120. All E7 runs together
 have a separate 120-second cap inside that total budget.
 
@@ -148,3 +227,16 @@ column changes, duplicate evidence rows, budget exhaustion and timeout caching,
 the labelled E7 fallback, E8 CPU replay under GPU provenance, and a real CLI
 failure in a temporary repository when a source constant differs. Changing an
 E8 ledger claim also produces DIFF while using the same replayed evidence.
+
+
+Figure checker regression tests (stdlib, no plotting dependency needed):
+
+```sh
+python3 -m unittest discover -s paper/repro -p 'test_check*.py' -q
+```
+
+The temporary-repository tests exercise changed CSV detection without repairing
+the checkout, generator no-ops, render errors, extra reads through aliases and
+helpers, literal coverage/rounding/byte units, verified curve exemptions, budget
+exhaustion, blocked network/frozen Git requests, hidden uncommitted model inputs,
+committed-source isolation, Python environment symlinks, and build-relative paths.
