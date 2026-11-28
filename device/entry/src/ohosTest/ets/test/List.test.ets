@@ -22,6 +22,7 @@ import settledReadTest from './SettledRead.test';
 import touchGuardTest from './TouchGuard.test';
 import userChannelForegroundTest from './UserChannelForeground.test';
 import wantCommandTest from './WantCommand.test';
+import webViewHintTest from './WebViewHint.test';
 
 export default function testsuite() {
   agentTest();
@@ -50,4 +51,5 @@ export default function testsuite() {
   textRecognizerTest();
   piiDetectorTest();
   piiEncodeGoldenTest();
+  webViewHintTest();
 }
