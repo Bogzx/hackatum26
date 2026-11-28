@@ -21,7 +21,7 @@ function sandbox({ hilogAnswer = 'Set global log level to I successfully' } = {}
   mkdirSync(join(root, 'scripts'));
   copyFileSync(new URL('../install-demo.sh', import.meta.url), join(root, 'scripts/install-demo.sh'));
   mkdirSync(join(root, 'dist'));
-  for (const h of ['agent', 'assistant', 'helper', 'chat', 'bank', 'shop']) writeFileSync(join(root, 'dist', `${h}.hap`), '');
+  for (const h of ['agent', 'assistant', 'helper', 'chat', 'bank', 'shop', 'checkin']) writeFileSync(join(root, 'dist', `${h}.hap`), '');
   const bin = join(root, 'bin');
   mkdirSync(bin);
   for (const tool of ['dirname', 'sed', 'awk', 'tr', 'grep', 'tail', 'sleep']) symlinkSync(which(tool), join(bin, tool));
@@ -73,4 +73,11 @@ test('install-demo installs the Agent Assistant app, so the emulator has both la
   const r = run();
   assert.equal(r.status, 0, r.stderr);
   assert.match(calls(), /oniro-app app install \S+\/assistant\.hap/);
+});
+
+test('install-demo installs Demo Check-in, so golden path 9 has its hotel form', () => {
+  const { run, calls } = sandbox();
+  const r = run();
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(calls(), /oniro-app app install \S+\/checkin\.hap/);
 });

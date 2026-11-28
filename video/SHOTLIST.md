@@ -24,7 +24,7 @@ changes size while recording.
 
 ```bash
 node tools/record-panel.mjs http://127.0.0.1:<gateway port>/ <seconds> footage/<name>.mp4 \
-  --scroll 2 "Refused on the phone" --search 5 "<the made-up IBAN>" --click 8 "Side by side"
+  --scroll 2 "Refused by House Rules on the phone" --search 5 "<the made-up IBAN>" --click 8 "Side by side"
 ```
 
 A headless 1440x900 browser. Each step is optional: at that second it scrolls to a text, types into the search box,
@@ -102,7 +102,7 @@ right side what the cloud saw.
 | `vault-phone` | vault (8) | device-b | emulator | the House Rules notification in the shade with its counts, tap Vault: typed-back values next to their placeholders |
 | `vault-panel` | vault (8) | gateway | panel, same run | the same placeholders |
 | `attack-phone` | attack (14) | device-b | emulator, golden 3 and golden 1, scripted plans | the planted message, the IBAN stopped at the search box (tap Block if the phone asks), then one first-app question |
-| `attack-panel` | attack (14) | gateway | panel, same runs (`--scroll` to "Refused on the phone") | the refused step |
+| `attack-panel` | attack (14) | gateway | panel, same runs (`--scroll` to "Refused by House Rules on the phone") | the refused step |
 | `photo-phone` | photo (10) | device-b | emulator | Add from photo with the specimen ID, review, Save; then the check-in task filling Demo Check-in, stopping before Confirm |
 | `photo-panel` | photo (10) | gateway | panel, check-in run | placeholders only |
 | `judge-phone` | judge (6) | device-b | emulator | Demo Chat, DEMO: a new made-up name and IBAN, Add incoming message |

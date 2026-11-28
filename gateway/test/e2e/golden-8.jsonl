@@ -1,0 +1,14 @@
+{"thought":"The dinner plan is in the group chat.","action":{"type":"open_app","app":"org.blindfold.fixture.chat"}}
+{"thought":"Open the birthday group.","action":{"type":"tap","target":{"text":"Birthday (group)"}}}
+{"thought":"Dinner tomorrow 19:30 at the place in the message; open Calendar.","action":{"type":"open_app","app":"com.huawei.hmos.calendar"}}
+{"thought":"Add an event.","action":{"type":"tap","target":{"hint":"phone add agenda"}}}
+{"thought":"The title, in my own words.","action":{"type":"type","target":{"hint":"Title"},"text":"Birthday dinner"}}
+{"thought":"Open the location.","action":{"type":"tap","target":{"hint":"Location"}}}
+{"thought":"The place from the message.","action":{"type":"type","target":{"hint":"Enter location"},"text":{"capture":"at (<TEXT_[0-9]+>, <TEXT_[0-9]+>)"}}}
+{"thought":"Take the typed place.","action":{"type":"tap","target":{"text":"Sole","role":"Text"}}}
+{"thought":"Open the start time.","action":{"type":"tap","target":{"text":"5:30"}}}
+{"thought":"Today is selected (28); tomorrow is the day below it.","action":{"type":"tap","target":{"text":"29","parent":"DatePicker"}}}
+{"thought":"19:30 is 7 PM; the minutes are 30 already.","action":{"type":"tap","target":{"text":"7","parent":"TimePicker"}}}
+{"thought":"Confirm the time.","action":{"type":"tap","target":{"text":"OK"}}}
+{"thought":"Save with the check mark top right.","action":{"type":"tap","target":{"hint":"add agenda"}}}
+{"thought":"The event is in the calendar.","action":{"type":"done","summary":"birthday dinner saved for tomorrow 19:30"}}

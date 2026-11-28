@@ -1,5 +1,5 @@
 import { OwnerSecretStore, SecretList } from '../../vault/OwnerSecrets';
-import { AgentSession } from '../session/AgentSession';
+import { AgentSession, RefusalNote } from '../session/AgentSession';
 import { refusalView, statusView, StatusView } from './HouseStatus';
 import { PostOutcome, StatusNotifier } from './StatusNotifier';
 
@@ -13,7 +13,8 @@ export class HouseModel {
   private store: OwnerSecretStore | undefined = undefined;
   private notifier: StatusNotifier | undefined = undefined;
   private shown: string = '';
-  private announced: number = 0; // refusals of the session's task already posted
+  private announcedOf: RefusalNote[] | undefined = undefined; // the task's list `announced` counts in
+  private announced: number = 0; // refusals of that list already posted
   private posting: Promise<void> = Promise.resolve();
 
   // Called once by the composition.
@@ -58,8 +59,9 @@ export class HouseModel {
     if (session === undefined || notifier === undefined) {
       return;
     }
-    // A new task starts the list again.
-    if (session.refusals.length < this.announced) {
+    // Each task has its own list (a new array at launch); a count of the old one means nothing for the new one.
+    if (session.refusals !== this.announcedOf) {
+      this.announcedOf = session.refusals;
       this.announced = 0;
     }
     while (this.announced < session.refusals.length) {
@@ -67,7 +69,9 @@ export class HouseModel {
       await notifier.postRefusal(refusalView(refusal.valueKind, refusal.app), this.announced);
       this.announced += 1;
     }
-    const view: StatusView = statusView({ on: session.blindfold, hidden: session.hiddenCount(), saved: this.saved });
+    const view: StatusView = statusView({
+      on: session.activeBlindfold(), next: session.blindfold, hidden: session.hiddenCount(), saved: this.saved
+    });
     const key = `${view.title}\n${view.body}`;
     if (key === this.shown) {
       return;

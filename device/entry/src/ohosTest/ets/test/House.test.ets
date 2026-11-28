@@ -123,6 +123,43 @@ export default function houseTest() {
       expect(rig.notifier.refusals.length).assertEqual(1);
     });
 
+    // The list of one task must not hide the first refusal of the next: a task with one refusal followed by one with
+    // one is the case a length comparison cannot tell from "nothing new".
+    it('the_first_refusal_of_the_next_task_is_posted_after_a_task_with_one_refusal', 0, async () => {
+      const rig = new Rig();
+      for (let i = 0; i < 2; i++) {
+        rig.session.task = 'pay';
+        rig.session.gateway = 'reachable';
+        rig.session.start();
+        const refusal: RefusalMessage = {
+          kind: 'refusal',
+          notice: {
+            handle: '<IBAN_1>', valueType: 'IBAN', fieldKind: 'search', app: 'com.example.search', reason: 'blocked'
+          }
+        };
+        rig.session.handle(refusal);
+        rig.session.handle(finished(1));
+        await rig.house.post();
+      }
+      expect(rig.notifier.refusals.length).assertEqual(2);
+    });
+
+    // The shade must not say a running task changed mode when the switch only applies from the next one.
+    it('a_switch_flipped_during_a_task_leaves_the_task_s_mode_and_says_it_applies_next_time', 0, async () => {
+      const rig = new Rig();
+      rig.session.task = 'open settings';
+      rig.session.gateway = 'reachable';
+      rig.session.start();
+      rig.session.setBlindfold(false);
+      expect(rig.session.activeBlindfold()).assertTrue();
+      await rig.house.refresh();
+      const view = rig.notifier.last();
+      expect(view.on).assertTrue();
+      expect(view.next).assertFalse();
+      expect(view.body.indexOf('off') >= 0).assertTrue();
+      expect(view.switchLabel).assertEqual('Turn on');
+    });
+
     it('a_finished_task_puts_its_hidden_count_in_the_notification', 0, async () => {
       const rig = new Rig();
       await rig.house.refresh();
@@ -135,7 +172,7 @@ export default function houseTest() {
 
     // A longer body wraps in the shade of a 360 px phone, and the system breaks it in the middle of a word.
     it('the_notification_body_stays_on_one_line_with_large_counts', 0, () => {
-      const body = statusView({ on: true, hidden: 999, saved: 999 }).body;
+      const body = statusView({ on: true, next: true, hidden: 999, saved: 999 }).body;
       expect(body.length <= 34).assertTrue();
     });
 

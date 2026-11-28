@@ -60,7 +60,7 @@ function seedMessages(now: number): Message[] {
     {
       contact: 'dinner',
       incoming: true,
-      text: "Dinner for Lena's birthday, Friday 19:30 at Trattoria Sole, Landsberger Str. 12",
+      text: "Dinner for Lena's birthday, tomorrow 19:30 at Trattoria Sole, Landsberger Str. 12",
       time: now - 6 * HOUR
     },
     { contact: 'landlord', incoming: false, text: 'Hello, the heating works again. Thanks.', time: now - 5 * HOUR },

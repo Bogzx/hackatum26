@@ -6,11 +6,12 @@ import {
   AppListResult,
   Approval,
   ImageTextResult,
+  NameMemoryResult,
+  NameMemoryWriteResult,
   ObserveResult,
   OwnerSecretsResult,
   PiiResult,
   PlanResult,
-  UserAnswer,
 } from './result';
 import { ValueType } from './rules/span';
 import { BackAction, HomeAction, LongPressAction, PlanRequest, ScrollAction, StepRecord, TapAction } from './wire';
@@ -47,17 +48,23 @@ export interface Planner {
 }
 
 // The phone asks before vault values go into a field the sink policy does not accept by itself, once per type
-// action: `handle` lists the values asked about (space-separated), `valueType` is their type (TEXT when they
-// differ), and `value` is the whole text that would be typed, real values included: shown on the phone only.
-// Why the owner is asked: the field takes any text (search, message, unknown); the first time an IBAN or card number
-// goes into an app (approving binds it there for the task); the value is bound to another app; it was read from a
-// password field; it is an IBAN read from a picture that fails its checksum.
-export type ApprovalReason = 'free_field' | 'first_app' | 'other_app' | 'secret_origin' | 'misread';
+// action: `handle` lists the values asked about (space-separated), `values` counts them by type in the order they
+// come (the dialog names each type with its count; a yes releases exactly these values), and `value` is the whole
+// text that would be typed, real values included: shown on the phone only.
+// Why the owner is asked, the only two cases left (owner, 2026-11-28): an IBAN, card number or owner detail going into
+// an app it has not gone into in this task (first_app), and a value read from a password field going into an app
+// (secret_origin). A yes allows that app for the rest of the task.
+export type ApprovalReason = 'first_app' | 'secret_origin';
+
+export interface ApprovalValue {
+  type: string;
+  count: number;
+}
 
 export interface ApprovalRequest {
   reason: ApprovalReason;
   handle: string;
-  valueType: string;
+  values: ApprovalValue[];
   value: string;
   fieldKind: string;
   app: string;
@@ -101,9 +108,9 @@ export interface HiddenValue {
   originApp: string;
 }
 
-// The user on the phone: questions, approvals, refusals, progress and cancel.
+// The user on the phone: approvals, refusals, progress and cancel. The agent never asks the owner a question
+// (owner, 2026-11-28): a model that tries gets an invalid action and a repair turn.
 export interface UserChannel {
-  ask(question: string): Promise<UserAnswer>;
   approve(request: ApprovalRequest): Promise<Approval>;
   showRefusal(notice: RefusalNotice): void;
   progress(event: ProgressEvent): void;
@@ -137,6 +144,7 @@ export interface PiiCandidate {
   parentFlags: string[]; // [] for a root
   fieldKind: string; // an input node's classifyField, '' for any other node
   gist: ScreenGist; // the screen's title and the rule types on it
+  remembered?: boolean; // true when the word is part of a name the phone remembers (memory.ts); absent otherwise
 }
 
 // Decides per span whether it is personal data. It may only make masking stricter: the rules mask first.
@@ -158,4 +166,13 @@ export interface ImageText {
 // The values the owner saved on the phone (encrypted store): always masked, tagged by their kind.
 export interface OwnerSecrets {
   load(): Promise<OwnerSecretsResult>;
+}
+
+// Names the phone saw where the context says they are a name (a name field, an owner's saved name), kept on the
+// phone across sessions (encrypted store, never sent): a remembered name is masked wherever it shows again, also
+// where the context is weak (a chat line, a notification). Stricter only: an entry can only add masking.
+export interface NameMemory {
+  remembered(): Promise<NameMemoryResult>;
+  // Adds names not remembered yet (memory.ts mergeNames: case-insensitive, oldest out past MAX_NAMES).
+  remember(names: string[]): Promise<NameMemoryWriteResult>;
 }

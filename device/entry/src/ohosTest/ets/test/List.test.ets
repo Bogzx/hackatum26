@@ -12,8 +12,11 @@ import httpPlannerTest from './HttpPlanner.test';
 import launchDialogTest from './LaunchDialog.test';
 import keyHintTest from './KeyHint.test';
 import launcherTapTest from './LauncherTap.test';
+import nameMemoryTest from './NameMemory.test';
 import ownerSecretsTest from './OwnerSecrets.test';
 import ownerSecretsSeedTest from './OwnerSecretsSeed.test';
+import photoImportTest from './PhotoImport.test';
+import photoTextTest from './PhotoText.test';
 import pictureTextTest from './PictureText.test';
 import piiDetectorTest from './PiiDetector.test';
 import piiEncodeGoldenTest from './PiiEncodeGolden.test';
@@ -35,6 +38,7 @@ import webViewHintTest from './WebViewHint.test';
 import uiTestScreenTest from './UiTestScreen.test';
 import uiTestPerformTest from './UiTestPerform.test';
 import uiTestLookupTest from './UiTestLookup.test';
+import uiTestPickersTest from './UiTestPickers.test';
 
 export default function testsuite() {
   agentTest();
@@ -62,6 +66,9 @@ export default function testsuite() {
   detailsTest();
   launcherTapTest();
   ownerSecretsTest();
+  photoImportTest();
+  photoTextTest();
+  nameMemoryTest();
   pictureTextTest();
   const seed = abilityDelegatorRegistry.getArguments().parameters['-s vault_seed'];
   if (seed !== undefined) {
@@ -81,4 +88,5 @@ export default function testsuite() {
   uiTestScreenTest();
   uiTestPerformTest();
   uiTestLookupTest();
+  uiTestPickersTest();
 }

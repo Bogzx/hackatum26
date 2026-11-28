@@ -47,7 +47,6 @@ export class LogEntry {
   }
 }
 
-// A value the phone typed where the cloud only had placeholders. Shown on the phone only.
 // A blocked value as the shade may show it: kind and app only.
 export class RefusalNote {
   readonly valueKind: string;
@@ -59,6 +58,7 @@ export class RefusalNote {
   }
 }
 
+// A value the phone typed where the cloud only had placeholders. Shown on the phone only.
 export class TypedBack {
   readonly key: string;
   readonly cloud: string; // what the cloud wrote
@@ -77,6 +77,7 @@ export class AgentSession {
   @Trace phase: Phase = 'idle';
   @Trace task: string = '';
   @Trace blindfold: boolean = true;
+  private taskBlindfold: boolean = true; // the mode the running task started with
   @Trace gatewayUrl: string = DEFAULT_GATEWAY;
   @Trace gateway: GatewayState = 'checking';
   @Trace activity: string = '';
@@ -88,7 +89,7 @@ export class AgentSession {
   @Trace detailsMissing: boolean = false; // this task runs without the owner's saved values
   @Trace hidden: HiddenCounts | undefined = undefined; // of the last finished task
   @Trace typedBack: TypedBack[] = []; // of this task
-  refusals: RefusalNote[] = []; // of this task
+  refusals: RefusalNote[] = []; // of this task: a new array at every launch, which is how a watcher tells tasks apart
   private watcher: () => void = () => {
   };
   private control: AgentControl | undefined = undefined;
@@ -139,6 +140,11 @@ export class AgentSession {
     }
     this.blindfold = on;
     this.watcher();
+  }
+
+  // The mode in force: the running task's, which the switch cannot change, or the switch between tasks.
+  activeBlindfold(): boolean {
+    return this.busy() ? this.taskBlindfold : this.blindfold;
   }
 
   hiddenCount(): number {
@@ -193,6 +199,7 @@ export class AgentSession {
     this.question = undefined;
     this.approval = undefined;
     this.phase = 'starting';
+    this.taskBlindfold = this.blindfold;
     this.activity = Strings.starting;
     const command: StartCommand = {
       kind: 'start', task: this.task.trim(), blindfold: this.blindfold ? 'on' : 'off', gateway: this.gatewayUrl
