@@ -10,10 +10,10 @@
  {"text":"Date of birth","bounds":[27,255,137,276]},
  {"text":"12.03.1994","bounds":[28,282,174,309]},
  {"text":"31.12.2028","bounds":[519,282,666,310]},
- {"text":"Emergency line","bounds":[519,330,653,354]},
+ {"text":"Emergency line","bounds":[518,329,653,356]},
  {"text":"Insurer","bounds":[26,331,92,352]},
  {"text":"Demo Health Mutual","bounds":[28,355,324,388]},
- {"text":"+49 30 5550 1847","bounds":[520,356,753,390]},
+ {"text":"+49 30 23125 847","bounds":[520,356,753,390]},
  {"text":"Email","bounds":[25,405,79,430]},
  {"text":"claims@demo-health.example","bounds":[29,433,455,466]},
  {"text":"Synthetic specimen for a software demo. Not a real card","bounds":[26,574,460,597]}

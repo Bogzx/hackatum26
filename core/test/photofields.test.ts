@@ -72,7 +72,7 @@ describe('fields from a photo', () => {
       ['Date of birth', '12.03.1994', 'DATE'],
       ['Valid until', '31.12.2028', 'DATE'],
       ['Insurer', 'Demo Health Mutual', 'TEXT'],
-      ['Emergency line', '+49 30 5550 1847', 'PHONE'],
+      ['Emergency line', '+49 30 23125 847', 'PHONE'],
       ['Email', 'claims@demo-health.example', 'EMAIL'],
     ]);
     expect(r.mrz).toBe('none');
