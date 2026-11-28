@@ -1,4 +1,5 @@
 import agentTest from './Agent.test';
+import appCatalogTest from './AppCatalog.test';
 import busAgentControlTest from './BusAgentControl.test';
 import cropTest from './Crop.test';
 import emptyFieldTest from './EmptyField.test';
@@ -24,4 +25,5 @@ export default function testsuite() {
   launcherTapTest();
   ownerSecretsTest();
   wantCommandTest();
+  appCatalogTest();
 }

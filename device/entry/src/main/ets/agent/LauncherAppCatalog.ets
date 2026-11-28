@@ -18,7 +18,11 @@ import {
 // A normal app has no public API to list or start other apps (EMULATOR-FINDINGS 3.5: 202/201), so the catalog
 // reads the home screen through the accessibility tree and opens an app by tapping its icon, as a person would.
 // The OpenHarmony launcher keys each icon cell `SwiperPage_GridItem_[<bundle>___...]` with the label in a Text.
+// The dock at the bottom has no grid cells: each icon is a `AppIconCommonView_...` view whose label Text is keyed
+// `AppName_text_<bundle>_<label>_<id>`.
 const GRID_PREFIX = 'SwiperPage_GridItem_[';
+const ICON_VIEW_PREFIX = 'AppIconCommonView_';
+const NAME_PREFIX = 'AppName_text_';
 // The system launcher. Only its window is read as the home screen: any app can name its views like icon cells.
 const LAUNCHER_BUNDLE = 'com.ohos.sceneboard';
 const HOME_SETTLE_MS = 900;
@@ -31,11 +35,13 @@ class Icon {
   app: string;
   label: string;
   bounds: number[];
+  paged: boolean; // on a home page; dock icons stay put when the pages swipe
 
-  constructor(app: string, label: string, bounds: number[]) {
+  constructor(app: string, label: string, bounds: number[], paged: boolean) {
     this.app = app;
     this.label = label;
     this.bounds = bounds;
+    this.paged = paged;
   }
 }
 
@@ -52,6 +58,29 @@ export function bundleFromGridKey(key: string): string {
   const rest = key.substring(GRID_PREFIX.length);
   const end = rest.indexOf('___');
   return end > 0 ? rest.substring(0, end) : '';
+}
+
+// The bundle in a label key, found by the label itself: bundles and labels can both contain '_'.
+export function bundleFromNameKey(key: string, label: string): string {
+  if (label === '' || !key.startsWith(NAME_PREFIX)) {
+    return '';
+  }
+  const rest = key.substring(NAME_PREFIX.length);
+  const end = rest.lastIndexOf('_' + label);
+  return end > 0 ? rest.substring(0, end) : '';
+}
+
+// A dock icon: the icon view and the bundle and label of its label Text.
+async function dockIcon(view: AccessibilityElement): Promise<Icon | undefined> {
+  for (const c of await readChildren(view)) {
+    const label = await readString(c.attributeValue('text'));
+    const app = bundleFromNameKey(await readString(c.attributeValue('inspectorKey')), label);
+    if (app !== '') {
+      const img = await firstImage(view);
+      return new Icon(app, label, img !== undefined ? await readBounds(img) : await readBounds(view), false);
+    }
+  }
+  return undefined;
 }
 
 // Icons of other launcher pages can be in the tree with off-screen bounds.
@@ -147,7 +176,7 @@ export class LauncherAppCatalog implements AppCatalog {
         const home = await this.readHome();
         const icon = home.icons.find((i: Icon) => i.app === app);
         const c = icon ? centreOf(icon.bounds) : [];
-        if (icon && hasArea(icon.bounds) && visibleOn(home, c)) {
+        if (icon && hasArea(icon.bounds) && (!icon.paged || visibleOn(home, c))) {
           if (!(await this.stillInFront(home))) {
             const moved: OutcomeFailed = { kind: 'failed', message: 'another window came to the front first' };
             return moved;
@@ -205,6 +234,7 @@ export class LauncherAppCatalog implements AppCatalog {
     if (page.app !== LAUNCHER_BUNDLE) {
       return page;
     }
+    const dock: Icon[] = [];
     const stack: AccessibilityElement[] = [root];
     while (stack.length > 0) {
       const el = stack.pop() as AccessibilityElement;
@@ -214,14 +244,27 @@ export class LauncherAppCatalog implements AppCatalog {
         // The icon image, not the cell: at 720x1440 the cell's centre is on the label, which does not open the app.
         const img = await firstImage(el);
         const bounds = img !== undefined ? await readBounds(img) : await readBounds(el);
-        page.icons.push(new Icon(app, await firstText(el), bounds));
+        page.icons.push(new Icon(app, await firstText(el), bounds, true));
         continue;
+      }
+      if (key.startsWith(ICON_VIEW_PREFIX)) {
+        const icon = await dockIcon(el);
+        if (icon !== undefined) {
+          dock.push(icon);
+          continue;
+        }
       }
       if (page.pager.length === 0 && (await readString(el.attributeValue('componentType'))) === 'Swiper') {
         page.pager = await readBounds(el);
       }
       for (const c of await readChildren(el)) {
         stack.push(c);
+      }
+    }
+    // A bundle with a home page icon opens from there: the dock's Phone is the Contacts bundle.
+    for (const icon of dock) {
+      if (!page.icons.some((i: Icon) => i.app === icon.app)) {
+        page.icons.push(icon);
       }
     }
     return page;
