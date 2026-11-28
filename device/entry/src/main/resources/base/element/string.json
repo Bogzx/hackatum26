@@ -23,6 +23,10 @@
     {
       "name": "a11y_rationale",
       "value": "Blindfold reads the foreground app and performs the steps of your task"
+    },
+    {
+      "name": "capture_reason",
+      "value": "Reads the text in pictures on the screen on your phone, so the agent sees it only as placeholders"
     }
   ]
 }
