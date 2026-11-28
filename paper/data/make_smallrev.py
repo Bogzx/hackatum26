@@ -12,6 +12,7 @@ import re
 
 ROOT = Path(__file__).resolve().parents[2]
 BOARD = ROOT / 'ml' / 'bakeoff' / 'LEADERBOARD.md'
+SEEDS = ROOT / 'ml' / 'model' / 'py' / 'size' / 'results' / 'seeds.csv'
 PARETO = ROOT / 'ml' / 'model' / 'py' / 'size' / 'results' / 'pareto.csv'
 OUT = Path(__file__).resolve().parent / 'smallrev.csv'
 # (leaderboard row prefix, family, file kind, label)
@@ -49,20 +50,28 @@ def main():
         size, auc, leaked = rows[key]
         m = re.match(r'([\d.]+) (KB|MB)', size)
         nbytes = round(float(m.group(1)) * (1e3 if m.group(2) == 'KB' else 1e6))
-        out.append([family, label, kind, nbytes, 'rounded in LEADERBOARD.md', auc, leaked.split('/')[0],
+        out.append([family, label, kind, nbytes, 'rounded in LEADERBOARD.md', auc, leaked.split('/')[0], '', '',
                     f'ml/bakeoff/LEADERBOARD.md row "{key}"'])
+    with SEEDS.open(newline='') as handle:
+        seeds = list(csv.DictReader(handle))
     with PARETO.open(newline='') as handle:
         for r in csv.DictReader(handle):
             if r['pareto'] == '*':
+                own = [int(x['rd_leaked'].split('/')[0]) for x in seeds if x['point'] == r['name']]
                 out.append(['E9', r['name'], 'BFW1', r['bytes'], 'exact file bytes', f"{float(r['ho_auc']):.3f}",
-                            r['rd_leaked'].split('/')[0], f'ml/model/py/size/results/pareto.csv row {r["name"]}'])
+                            r['rd_leaked'].split('/')[0], min(own) if own else '', max(own) if own else '',
+                            f'ml/model/py/size/results/pareto.csv row {r["name"]}'])
+    # the pre-registered pick (ml/model/py/size/PREREG.md, Candidate): seed 2 of s32.q4
+    pick = next(x for x in seeds if (x['point'], x['seed']) == ('s32.q4', '2'))
+    out.append(['E9', 's32-s2.q4', 'BFW1', pick['bytes'], 'exact file bytes', f"{float(pick['ho_auc']):.3f}",
+                pick['rd_leaked'].split('/')[0], '', '', 'ml/model/py/size/results/seeds.csv point s32.q4 seed 2; PREREG.md'])
     with OUT.open('w', newline='') as handle:
         handle.write('# Command: python3 paper/data/make_smallrev.py\n'
                      '# Sources: ml/bakeoff/LEADERBOARD.md and ml/model/py/size/results/pareto.csv (E9 frontier, pareto=*)\n'
-                     '# ho_auc = held-out-family AUC pooled over the five held-out families; rd_leaked = realdev values leaked of 63,\n'
+                     '# ho_auc = held-out-family AUC pooled over the five held-out families; rd_leaked = realdev values leaked of 63 (E9: seed 0; rd_min/rd_max over seeds 0-2),\n'
                      '# excluding clock times, at floor + 17 harmless words. Dev sets; threshold set on realdev; one seed.\n')
         w = csv.writer(handle, lineterminator='\n')
-        w.writerow(['family', 'name', 'file_kind', 'bytes', 'size_basis', 'ho_auc', 'rd_leaked', 'source'])
+        w.writerow(['family', 'name', 'file_kind', 'bytes', 'size_basis', 'ho_auc', 'rd_leaked', 'rd_min', 'rd_max', 'source'])
         w.writerows(out)
 
 
