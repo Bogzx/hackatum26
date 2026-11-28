@@ -1,0 +1,471 @@
+[
+ {
+  "id": "",
+  "type": "",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "root",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Navigation",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "NavigationContent",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "detail_onBack",
+  "type": "NavDestination",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "NavDestinationContent",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "ContactDetail_DetailNavigation_Flex_Button",
+  "type": "Button",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "ContactDetail_Navigation_Flex_Button_Image",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "detail_edit_menu",
+  "type": "Button",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "add_favorite_info",
+  "type": "Button",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "more_btn",
+  "type": "Button",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "List",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Column",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "ContactDetail_displayNameText",
+  "type": "Text",
+  "text": "Marek Zielinski",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "GridRow",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "GridCol",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "phone_fill",
+  "type": "Button",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "message_fill",
+  "type": "Button",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Column",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "+49 171 3920017",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "Mobile - Unknown",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "ListItem",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "Default",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "Ringtone",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "SymbolGlyph",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Dialog",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "JsView",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "CustomDialogContentComponent",
+  "type": "Scroll",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "JsView",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "Delete this contact?",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "advanced_dialog_button_0",
+  "type": "Button",
+  "text": "Cancel",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Divider",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "advanced_dialog_button_1",
+  "type": "Button",
+  "text": "Delete",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "ScrollBar",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "session20",
+  "type": "WindowScene",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "StatusBarBox",
+  "type": "__Common__",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "StatusBarBridgeView",
+  "type": "__Common__",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "StatusBarViewV2",
+  "type": "Stack",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "EffectComponent",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "StatusBarView",
+  "type": "Stack",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "StatusBarBackground_Row_0",
+  "type": "Row",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "sbg_left",
+  "type": "Stack",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "StatusBarIconWrapper_status_bar_clock",
+  "type": "Stack",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "ClockStatusView",
+  "type": "Flex",
+  "text": "19, :, 07",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "TimeView_Text_timeText",
+  "type": "TextClock",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "19",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "TimeView_Text_timeText",
+  "type": "Text",
+  "text": ":",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "TimeView_Text_timeText",
+  "type": "TextClock",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "",
+  "type": "Text",
+  "text": "07",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "sbg_right",
+  "type": "RelativeContainer",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "StatusBarIconWrapper_status_bar_ethernet",
+  "type": "Stack",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "StatusBarIconItemEthernetComponent_Image_icon",
+  "type": "Image",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "StatusBarIconWrapper_status_bar_signal",
+  "type": "Stack",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "SignalComponent-SignalIcon_Image_cellular",
+  "type": "Image",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "SignalComponent-SignalIcon_Image_cellularImage",
+  "type": "Image",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "StatusBarIconWrapper_status_bar_battery",
+  "type": "Stack",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "BatteryComponent-batteryIcon_Image_batteryIcon",
+  "type": "Row",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "BatteryComponent-batteryIcon_Image_batteryBorder",
+  "type": "Image",
+  "text": "",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "BatteryComponent-batteryIcon_Text_batterySoc",
+  "type": "Text",
+  "text": "100",
+  "hint": "",
+  "selected": false
+ },
+ {
+  "id": "BatteryComponent-batteryIcon_Image_batteryCharging",
+  "type": "Image",
+  "text": "",
+  "hint": "",
+  "selected": false
+ }
+]

@@ -36,6 +36,12 @@ const CONTACTS = 'com.ohos.contacts';
 const CONTACTS_ABILITY = 'com.ohos.contacts.MainAbility';
 // The contacts database behind Contacts: clearing its data removes every contact (the app keeps its permissions).
 const CONTACTS_DATA = 'com.ohos.contactsdataability';
+// Only on this device are all contacts from earlier runs, so only here is the contacts data cleared (`param get
+// const.product.name`). A phone keeps its owner's contacts; there the driver deletes only what a path created.
+const EMULATOR_PRODUCT = 'Oniro Emulator';
+// The contact list's search field, and the More button of a contact's page (the emulator's stock Contacts, the Mate's).
+const CONTACT_SEARCH = '__SearchField__contactList_contacts_valueChange_search';
+const CONTACT_MORE = ['more_btn', 'contactDetailMore'];
 // The Contacts check reads the page every CONTACT_POLL_MS, at most CONTACT_POLLS times (a cold start takes ~3 s).
 const CONTACT_POLL_MS = 1000;
 const CONTACT_POLLS = 15;
@@ -383,6 +389,31 @@ export function contactStepOf(nodes) {
   const title = nodes.find((n) => n.id === '__NavigationField__Text__MainTitle__')?.text;
   if (title === 'Contacts' && nodes.some((n) => n.type === 'Text' && n.text === 'No contacts')) return 'no_contact';
   if (title !== 'Contacts' && nodes.some((n) => n.type === 'Column' && n.text === 'Contacts')) return 'contacts_tab';
+  return 'retry';
+}
+
+/** Whether the driver may clear all contacts before golden 7: on the emulator only, never on a phone. */
+export function wipesContacts(productName) {
+  return productName.trim() === EMULATOR_PRODUCT;
+}
+
+/**
+ * The driver's next step to delete `contact` in stock Contacts, from a read of all windows: 'delete' (the More menu
+ * or the delete dialog shows Delete), 'more' (the contact's own page), 'wrong_contact' (another contact's page: the
+ * driver stops rather than delete it), 'open' (a list or search shows it), 'search' (a list that does not show it,
+ * e.g. below the fold on the Mate), 'gone' (no contacts at all, or a search for its name shows none),
+ * 'contacts_tab' or 'retry'.
+ */
+export function contactDeleteStepOf(nodes, contact) {
+  if (nodes.some((n) => n.text === 'Delete')) return 'delete';
+  const page = nodes.find((n) => n.id === 'ContactDetail_displayNameText');
+  if (page !== undefined) return page.text === contact.name ? 'more' : 'wrong_contact';
+  const list = contactStepOf(nodes);
+  if (list === 'contacts_tab') return 'contacts_tab';
+  const field = nodes.find((n) => n.id === CONTACT_SEARCH);
+  if (field !== undefined && contactShown(nodes, contact).name !== '') return 'open';
+  if (list === 'no_contact') return 'gone';
+  if (field !== undefined) return field.text === contact.name ? 'gone' : 'search';
   return 'retry';
 }
 
@@ -823,6 +854,53 @@ async function emptyContacts() {
 }
 
 /**
+ * Deletes `contact` in stock Contacts through its screens, as a person would: find it (searching by name), its page,
+ * More, Delete, Delete. Returns 'deleted', 'not_found' (no such contact), or 'failed: <step>' where it got stuck.
+ */
+async function deleteContact(contact) {
+  forceStop(CONTACTS);
+  start(CONTACTS, [], CONTACTS_ABILITY);
+  let tapped = false;
+  let step = 'retry';
+  for (let i = 0; i < CONTACT_POLLS * 2; i++) {
+    await pause(CONTACT_POLL_MS);
+    const run = oniro(['dump', 'layout']);
+    const nodes = run.ok ? parseLayout(run.out) : [];
+    step = contactDeleteStepOf(nodes, contact);
+    if (step === 'gone') {
+      forceStop(CONTACTS);
+      return tapped ? 'deleted' : 'not_found';
+    }
+    if (step === 'wrong_contact') break;
+    if (step === 'contacts_tab') oniro(['input', '--type', 'click', '--selector', 'type=Column,text=Contacts']);
+    if (step === 'search') {
+      oniro(['input', '--type', 'inputText', '--target-id', CONTACT_SEARCH, '--text', contact.name]);
+    }
+    if (step === 'open') oniro(['input', '--type', 'click', '--selector', `type=Text,text=${contact.name}`]);
+    if (step === 'more') tap(CONTACT_MORE.find((id) => nodes.some((n) => n.id === id)) ?? CONTACT_MORE[0]);
+    if (step === 'delete') {
+      tapped = oniro(['input', '--type', 'click', '--selector', 'type=Button,text=Delete']).ok ||
+        oniro(['input', '--type', 'click', '--selector', 'text=Delete']).ok || tapped;
+    }
+  }
+  forceStop(CONTACTS);
+  return `failed: ${step}`;
+}
+
+/**
+ * Contacts before golden 7. On the emulator all contacts are from earlier runs and its contacts data is cleared; on
+ * a phone only a plumber contact an earlier run left is deleted. Returns 'wiped (emulator)', 'not_found', 'deleted'
+ * or 'failed: <step>'.
+ */
+async function prepareContacts() {
+  if (wipesContacts(dev('param get const.product.name'))) {
+    await emptyContacts();
+    return 'wiped (emulator)';
+  }
+  return deleteContact(PLUMBER);
+}
+
+/**
  * The detail page of the one contact Contacts holds (the path starts with none): Contacts reopens on its Phone tab,
  * so the driver goes to the Contacts tab and opens the first row. On the Mate the first row is "My card": the driver
  * taps "No thanks" on the birthday prompt, then the plumber's name (searched for when it is not on screen).
@@ -946,7 +1024,14 @@ async function runGolden(args, key) {
     const theme = await lightMode();
     check('Settings shows the light theme before the task', theme === 'off', theme);
   }
-  if (golden.expect === 'contact_saved') await emptyContacts();
+  if (golden.expect === 'contact_saved') {
+    const leftover = await prepareContacts();
+    check('no plumber contact from an earlier run is on the phone', !leftover.startsWith('failed'), leftover);
+    if (leftover.startsWith('failed')) {
+      return { golden: Number(key), title: golden.title, task: golden.task, passed: false, session: '',
+        end: 'stale_contact', steps: 0, approvals: 0, checks };
+    }
+  }
   if (golden.expect === 'checkin_filled') {
     forceStop(CHECKIN);
     const imported = await importSpecimen(args.root);
@@ -1036,6 +1121,10 @@ async function runGolden(args, key) {
     check('Contacts shows the real name', contact.name === PLUMBER.name, contact.name);
     check('Contacts shows the real number', contact.phone.replace(/\D/g, '') === PLUMBER.phone.replace(/\D/g, ''),
       contact.phone);
+    // The phone is left as the path found it, so a later run cannot pass on this run's contact.
+    const removed = await deleteContact(PLUMBER);
+    check('the contact the path saved is deleted again', removed === 'deleted' || (removed === 'not_found' &&
+      contact.name === ''), removed);
   }
   if (golden.expect === 'checkin_filled') {
     const sent = leakCounts(recordedText, specimenCanaryForms(SPECIMEN));
