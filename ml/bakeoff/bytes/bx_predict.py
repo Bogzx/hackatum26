@@ -11,7 +11,6 @@ from pathlib import Path
 
 import numpy as np
 import onnxruntime as ort
-
 from bx import GMAX, SEQ, grams, node_ids, pred_lines, read_json, read_meta, split_key, write_pred
 
 

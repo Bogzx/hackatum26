@@ -15,7 +15,6 @@ from pathlib import Path
 
 import numpy as np
 import onnxruntime as ort
-
 from bx import GMAX, gram_table, grams, read_json, split_key
 
 

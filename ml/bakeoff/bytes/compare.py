@@ -13,9 +13,8 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent / "model" / "py"))
-from lofo import auc, threshold_at
-
 from bx import read_json
+from lofo import auc, threshold_at
 
 HELDOUT = ["comms", "media", "orders", "travel", "wallet"]
 
