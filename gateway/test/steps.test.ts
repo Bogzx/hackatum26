@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { alignSteps, comparePair, handleTypes, outcomeNote, refusedSteps, layoutScreen, matchedIn, nodeLabel, screenBounds, sessionName, sessionStart, shownText, splitNotes, switchState } from '../public/steps.js';
+import { alignSteps, appName, comparePair, handleTypes, outcomeNote, refusedSteps, layoutScreen, matchedIn, nodeLabel, screenBounds, sessionName, sessionStart, shownText, splitNotes, switchState } from '../public/steps.js';
 
 // Screens cut from real emulator runs (Blindfold on): the home screen, the chat list, the bank's empty form and
 // three Settings screens, and the first records of a recorded session.
@@ -228,6 +228,27 @@ describe('splitNotes', () => {
 function session(name: string): unknown[] {
   return readFileSync(resolve(import.meta.dirname, 'samples', name), 'utf8').trim().split('\n').map((line) => JSON.parse(line));
 }
+
+describe('appName', () => {
+  // The request bodies of a recorded run: the first step's screen is the Oniro home screen.
+  const bodies = session('pay-invoice-on.jsonl')
+    .filter((r) => (r as { kind?: string }).kind === 'request')
+    .map((r) => JSON.parse((r as { received: string }).received));
+
+  it('calls the Oniro home screen "Home screen" instead of its bundle name', () => {
+    const home = bodies.find((b) => b.screen.app === 'com.ohos.sceneboard');
+    expect(appName(home, home.screen.app)).toBe('Home screen');
+  });
+
+  it('names an app by the label the phone sent for it', () => {
+    const bank = bodies.find((b) => b.screen.app === 'org.blindfold.fixture.bank');
+    expect(appName(bank, bank.screen.app)).toBe(bank.apps.find((a: { app: string }) => a.app === bank.screen.app).label);
+  });
+
+  it('falls back to the bundle name for an app the phone listed no label for', () => {
+    expect(appName(bodies[0], 'com.example.unlisted')).toBe('com.example.unlisted');
+  });
+});
 
 describe('handleTypes', () => {
   it('lists the kinds of placeholder a session used, with names and addresses told apart from other text', () => {
