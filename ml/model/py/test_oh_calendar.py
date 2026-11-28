@@ -76,6 +76,25 @@ def test_holidays_hours_tabs_reminders_and_alarm_chrome_are_never_labelled(built
     assert seen > 500
 
 
+def test_weekdays_and_relative_words_stay_outside_every_date_label():
+    lead = re.compile(
+        r"(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun|(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|Mo|Di|Mi|Do|Fr|Sa|So|"
+        r"Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag|pon|wt|śr|czw|pt|sob|niedz|poniedziałek|"
+        r"wtorek|środa|czwartek|piątek|sobota|niedziela|today|tomorrow|yesterday|heute|morgen|gestern|dzisiaj|"
+        r"dziś|jutro|wczoraj)(?!\w)", re.IGNORECASE)
+    dates, written = 0, set()
+    for name in NAMES:
+        for s in build(name, 200, seed=11):
+            texts = {n["id"]: n["text"] for n in s["raw"]["nodes"]}
+            for v, (piece, typ) in zip(s["values"], pieces(s)):
+                if typ == "DATE":
+                    dates += 1
+                    assert not lead.match(piece), (s["screen"], piece)
+                    if lead.match(texts[v["node"]]):
+                        written.add(s["lang"])
+    assert dates > 1000 and written == {"en", "de", "pl"}  # the weekday is still on screen, outside the label
+
+
 def test_the_hour_ruler_is_never_labelled():
     seen = 0
     for s in build("oh_calendar_timeline"):

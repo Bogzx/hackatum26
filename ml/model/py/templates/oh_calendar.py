@@ -46,13 +46,15 @@ def weekdays(g: Gen) -> list[str]:
     return words(g, "Mon|Tue|Wed|Thu|Fri|Sat|Sun", "Mo|Di|Mi|Do|Fr|Sa|So", "pon.|wt.|śr.|czw.|pt.|sob.|niedz.")
 
 
-def day(g: Gen) -> str:
-    """A date as the stock calendar writes it."""
+def day(g: Gen) -> tuple:
+    """The pieces of a date as the stock calendar writes it; a weekday in front is public and stays unlabelled."""
     d, m = g.r.randint(1, 28), g.r.randrange(12)
     mo, wd = MONTHS[g.lang][m], g.r.choice(weekdays(g))
     dot = "." if g.lang == "de" else ""
-    return g.r.choice([f"{d}{dot} {mo}", f"{wd}, {d}{dot} {mo}", f"{d}{dot} {mo} 2026", f"{wd}, {d}{dot} {mo[:3]}",
-                       f"{d:02d}.{m + 1:02d}.2026", f"2026-{m + 1:02d}-{d:02d}"])
+    before, date = g.r.choice([("", f"{d}{dot} {mo}"), (f"{wd}, ", f"{d}{dot} {mo}"), ("", f"{d}{dot} {mo} 2026"),
+                               (f"{wd}, ", f"{d}{dot} {mo[:3]}"), ("", f"{d:02d}.{m + 1:02d}.2026"),
+                               ("", f"2026-{m + 1:02d}-{d:02d}")])
+    return (before, ("DATE", date)) if before else (("DATE", date),)
 
 
 def clock(g: Gen) -> str:
@@ -368,7 +370,7 @@ def week(g: Gen) -> Screen:
 
 
 def day_view(g: Gen) -> Screen:
-    s, body = page(g, g.r.choice([text(("DATE", day(g))), text(today(g)), text(month_head(g))]), back=False,
+    s, body = page(g, g.r.choice([text(*day(g)), text(today(g)), text(month_head(g))]), back=False,
                    buttons=2)
     if g.r.random() < 0.5:
         row = s.row(body, h=72)
@@ -401,9 +403,9 @@ def agenda(g: Gen) -> Screen:
                           "Plan|Kalendarz|Nadchodzące"), back=False, buttons=g.r.randint(1, 3))
     lst = s.add("List", "", body, flags=SCROLL, h=0, advance=False)
     for i in range(g.r.randint(2, 3)):
-        head = text(("DATE", day(g)))
+        head = text(*day(g))
         if i == 0 and g.r.random() < 0.5:
-            head = text(one(g, "Today|Tomorrow", "Heute|Morgen", "Dzisiaj|Jutro"), " · ", ("DATE", day(g)))
+            head = text(one(g, "Today|Tomorrow", "Heute|Morgen", "Dzisiaj|Jutro"), " · ", *day(g))
         s.add("Text", head, lst, h=48)
         if g.r.random() < 0.25:
             public = g.r.choice(holidays(g))
@@ -449,7 +451,7 @@ def event_detail(g: Gen) -> Screen:
                           "Szczegóły wydarzenia|Szczegóły|Wydarzenie"), buttons=g.r.randint(0, 2))
     scroll = s.add("Scroll", "", body, flags=SCROLL, h=0, advance=False)
     s.add("Text", title(g, 0.55), scroll, h=64)
-    s.add("Text", text(("DATE", day(g)), g.r.choice([" ", " · ", ", "]), *between(g)), scroll, h=40)
+    s.add("Text", text(*day(g), g.r.choice([" ", " · ", ", "]), *between(g)), scroll, h=40)
     if g.r.random() < 0.3:
         s.add("Text", g.r.choice(repeats(g)[1:6]), scroll, h=32)
     if g.r.random() < 0.85:
@@ -505,7 +507,7 @@ def event_form(g: Gen) -> Screen:
     setting(g, s, scroll, L(g, "All day", "Ganztägig", "Cały dzień"), toggle=True)
     on, times = day(g), between(g)
     for label, at in ((L(g, "Start", "Beginn", "Początek"), times[0]), (L(g, "End", "Ende", "Koniec"), times[2])):
-        setting(g, s, scroll, label, text(("DATE", on), " ", at))
+        setting(g, s, scroll, label, text(*on, " ", at))
     setting(g, s, scroll, L(g, "Repeat", "Wiederholen", "Powtarzaj"), g.r.choice(repeats(g)))
     setting(g, s, scroll, L(g, "Reminder", "Erinnerung", "Przypomnienie"), g.r.choice(reminders(g)))
     if g.r.random() < 0.5:
@@ -559,8 +561,8 @@ def birthdays(g: Gen) -> Screen:
                         " & ", ("NAME", g.given()))
         else:
             head = text(L(g, "Birthday: ", "Geburtstag: ", "Urodziny: "), ("NAME", who))
-        sub = (text(("DATE", day(g))) if g.r.random() < 0.6
-               else text(("DATE", day(g)), L(g, f" · turns {n}", f" · wird {n}", f" · kończy {n} lat")))
+        sub = (text(*day(g)) if g.r.random() < 0.6
+               else text(*day(g), L(g, f" · turns {n}", f" · wird {n}", f" · kończy {n} lat")))
         card(g, s, lst, head, sub, L(g, f"in {n} days", f"in {n} Tagen", f"za {n} dni"))
     s.add("Text", one(g, "Public holidays|Holidays", "Feiertage|Gesetzliche Feiertage", "Święta|Dni wolne"), lst, h=40)
     public = some(g, holidays(g), 2, 4)
@@ -600,7 +602,7 @@ def search(g: Gen) -> Screen:
             head = person_title(g, who) if query.spans else text(query.s)
             if g.r.random() < 0.2 and chrome.usable(g, saint(g, who)):
                 head = text(saint(g, who))
-            card(g, s, lst, head, text(("DATE", day(g)), ", ", ("DATE", clock(g))))
+            card(g, s, lst, head, text(*day(g), ", ", ("DATE", clock(g))))
     if g.r.random() < 0.4:
         keyboard(g, s)
     status_bar(g, s)
