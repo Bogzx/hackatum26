@@ -43,8 +43,6 @@ def bars(ax, rs, color, title, ylim, ylabel):
 
 bars(b, P['memory'], C['ours'], 'Memory (emulator)', 100, 'MB, process PSS')
 bars(c, P['file'], C['model'], 'Model file', 9, 'MB')
-c.set_xlim(-0.6, 1.9)
-c.set_xticks([0, 1])
-c.set_xticklabels(['Unfactorized\ndetector', 'E6'], fontsize=7)
-c.text(1, 0.25, 'not yet\nmeasured', ha='center', fontsize=6.5, color=C['ours'])
+c.set_xlim(-0.6, 1.6)
+c.text(1, 3.6, 'network only,\nno prior table;\nnot run on the\nemulator', ha='center', fontsize=6, color=C['neutral'])
 style.save(fig, 'phone')
