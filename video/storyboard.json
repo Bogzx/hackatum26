@@ -10,19 +10,12 @@
     {
       "id": "intro",
       "seconds": 5,
-      "layout": "full",
-      "voice": "Hi, I'm Bogdan. If an agent uses your phone, what should it see?",
+      "layout": "scene",
+      "scene": "title",
+      "voice": "If an AI agent uses your phone, what should it get to see?",
       "caption": "What should an AI agent get to see?",
-      "labels": [
-        "hackaTUM 2026, Huawei challenge"
-      ],
-      "slots": [
-        {
-          "file": "intro",
-          "describe": "Owner to camera, landscape, 5 to 8 seconds, speaking the intro line",
-          "sound": true
-        }
-      ]
+      "labels": [],
+      "slots": []
     },
     {
       "id": "problem",
@@ -44,41 +37,41 @@
         {
           "file": "problem-panel",
           "title": "The cloud saw (Blindfold off)",
-          "describe": "Panel: a Blindfold-off step with the raw text, marked red",
-          "standin": "panel-blindfold-off.png"
+          "describe": "Panel, a Blindfold-off session: red header 'House Rules off: raw values were sent', the twin with the raw name and IBAN",
+          "standin": "panel-off.png"
+        }
+      ],
+      "callouts": [
+        {
+          "at": 2.5,
+          "text": "Sent as it is",
+          "panel": [
+            0.03,
+            0.27,
+            0.24,
+            0.24
+          ]
         }
       ]
     },
     {
-      "id": "product",
-      "seconds": 10,
-      "layout": "split",
-      "voice": "House Rules is a protection layer on the phone, under the agent. It strips the personal data it detects and sends placeholders.",
-      "caption": "House Rules strips personal data on the phone",
+      "id": "explainer",
+      "seconds": 11,
+      "layout": "scene",
+      "scene": "explainer",
+      "voice": "House Rules sits on the phone, under the agent. Private text leaves as tags, real values stay in a vault, and a value goes back only into a field of its kind.",
+      "caption": "How House Rules works",
       "labels": [
-        "The agent in this video is a demo client",
-        "Detection has gaps; they are measured in the README"
+        "Illustration",
+        "Made-up values"
       ],
-      "slots": [
-        {
-          "file": "product-phone",
-          "title": "House Rules",
-          "describe": "The House Rules screen: protection switched on, saved values (masked)",
-          "standin": "phone-bank-review.png"
-        },
-        {
-          "file": "product-panel",
-          "title": "The cloud saw",
-          "describe": "Panel: the phone twin with tags in place of the values, the header's 'N values kept on the phone', the raw request opened",
-          "standin": "panel-compare.png"
-        }
-      ]
+      "slots": []
     },
     {
       "id": "plumber",
-      "seconds": 14,
+      "seconds": 11,
       "layout": "split",
-      "voice": "On a Huawei Mate 80, the demo agent saves a plumber from the chat. The phone keeps the real name and number and types them into Contacts. The cloud saw placeholders.",
+      "voice": "On a Huawei Mate 80, the agent saves a plumber from the chat. The phone types the real name and number into Contacts. The cloud saw tags.",
       "caption": "The phone kept the values. The cloud saw placeholders.",
       "labels": [
         "Huawei Mate 80, stock Contacts app",
@@ -88,7 +81,7 @@
       "variantOf": "mate",
       "variant": {
         "false": {
-          "voice": "On the Oniro emulator, the demo agent saves a plumber from the chat. The phone keeps the real name and number and types them into Contacts. The cloud saw placeholders.",
+          "voice": "On the Oniro emulator, the agent saves a plumber from the chat. The phone types the real name and number into Contacts. The cloud saw tags.",
           "labels": [
             "Oniro Emulator, not a physical device",
             "Demo agent, stock Contacts app",
@@ -106,16 +99,44 @@
         {
           "file": "plumber-panel",
           "title": "The cloud saw",
-          "describe": "Panel, same run: steps with placeholders; end on the step that types <PHONE_n> into Contacts",
-          "standin": "panel-step.png"
+          "describe": "Panel, same run: the chat thread with TEXT and PHONE tags, then the step that types PHONE into Contacts",
+          "standin": "panel-chats.png"
+        }
+      ],
+      "callouts": [
+        {
+          "at": 3,
+          "text": "The plumber's number, as a tag",
+          "phone": [
+            0.1,
+            0.45,
+            0.8,
+            0.1
+          ],
+          "panel": [
+            0.19,
+            0.525,
+            0.06,
+            0.025
+          ]
+        },
+        {
+          "at": 7.5,
+          "text": "Typed back only into Phone number",
+          "panel": [
+            0.1,
+            0.505,
+            0.15,
+            0.08
+          ]
         }
       ]
     },
     {
       "id": "vault",
-      "seconds": 8,
+      "seconds": 6,
       "layout": "split",
-      "voice": "A notification counts what was hidden. The vault shows each value typed back, next to the placeholder the cloud saw.",
+      "voice": "A notification counts what was hidden. The vault shows each value next to its tag.",
       "caption": "You can check what it kept",
       "labels": [
         "Oniro Emulator",
@@ -137,21 +158,39 @@
           "file": "vault-phone",
           "title": "On the phone",
           "describe": "Pull down the shade: the House Rules notification with its counts, tap Vault: typed-back values next to their placeholders",
-          "standin": "phone-result.png"
+          "standin": "phone-house-rules.jpeg"
         },
         {
           "file": "vault-panel",
           "title": "The cloud saw",
           "describe": "Panel, same run: the same placeholders",
-          "standin": "panel-step.png"
+          "standin": "panel-contacts.png"
+        }
+      ],
+      "callouts": [
+        {
+          "at": 2,
+          "text": "Typed back on the phone",
+          "phone": [
+            0.03,
+            0.5,
+            0.94,
+            0.18
+          ],
+          "panel": [
+            0.1,
+            0.505,
+            0.15,
+            0.08
+          ]
         }
       ]
     },
     {
       "id": "attack",
-      "seconds": 14,
+      "seconds": 13,
       "layout": "split",
-      "voice": "A planted message tries to get an IBAN into a search box. A scripted model obeys, and House Rules stops it. It only asks me before an IBAN, card or password first goes into a new app.",
+      "voice": "A planted message asks for an IBAN in a search box. House Rules refuses. It only asks me before an IBAN, a card number, a password or a saved detail first goes into an app.",
       "caption": "A planted message, stopped on the phone",
       "labels": [
         "Scripted planner: it plays a model that follows the injected message",
@@ -163,25 +202,37 @@
           "file": "attack-phone",
           "title": "On the phone",
           "describe": "Golden 3 then the first-app question: the planted message, the IBAN stopped at the search box (Block if the phone asks), and one first-app question over the bank",
-          "standin": "phone-approval.png"
+          "standin": "phone-refusal.png"
         },
         {
           "file": "attack-panel",
           "title": "The cloud saw",
-          "describe": "Panel, same run: the refused step, placeholders only",
-          "standin": "panel-step.png"
+          "describe": "Panel, same run, the refused step pinned: the ring on Search transactions and the red caption 'Refused by House Rules.'",
+          "standin": "panel-refused.png"
         }
       ],
       "variantOf": "ask",
       "variant": {
         "false": {
-          "voice": "A planted message tries to get an IBAN into a search box. A scripted model obeys, and House Rules stops it. An IBAN or card goes into a new app only after I say yes."
+          "voice": "A planted message asks for an IBAN in a search box. House Rules refuses, and an IBAN, card number, password or saved detail goes into an app only after I say yes."
         }
-      }
+      },
+      "callouts": [
+        {
+          "at": 4,
+          "text": "Refused: IBAN into a search box",
+          "panel": [
+            0.03,
+            0.43,
+            0.25,
+            0.07
+          ]
+        }
+      ]
     },
     {
       "id": "judge",
-      "seconds": 6,
+      "seconds": 5,
       "layout": "split",
       "voice": "Try your own made-up data, then search what the cloud received.",
       "caption": "Search what the cloud received",
@@ -206,24 +257,48 @@
       "variantOf": "photo",
       "variant": {
         "vault": {
-          "voice": "A judge types made-up details. A specimen card with them lands on the emulator.",
+          "voice": "A judge types made-up details; a specimen card with them lands on the emulator.",
           "caption": "A judge's made-up details become a card",
           "labels": [
             "Type made-up data only",
-            "Oniro Emulator"
+            "Oniro Emulator",
+            "The card is not taken with a camera: a generated specimen put in Downloads"
           ],
           "slots": [
-            {
-              "file": "judge-laptop",
-              "title": "The judge types",
-              "describe": "Laptop terminal: scripts/make-id.sh asks surname, given names, date of birth and address, then says the card was pushed to the emulator",
-              "standin": "phone-task.png"
-            },
             {
               "file": "judge-phone",
               "title": "It lands on the phone",
               "describe": "Emulator: the new card in the Download folder (Files or the picker's list)",
-              "standin": "phone-task.png"
+              "standin": "specimen-id.png"
+            },
+            {
+              "file": "judge-laptop",
+              "title": "The judge types",
+              "describe": "Laptop terminal: node fixtures/checkin/tools/make-id.mjs asks surname, given names, date of birth and address, then says it drew the card and pushed it to the emulator",
+              "standin": "laptop-make-id.png"
+            }
+          ]
+        },
+        "plainscan": {
+          "voice": "A judge types made-up details; a specimen card with them lands on the emulator.",
+          "caption": "A judge's made-up details become a card",
+          "labels": [
+            "Type made-up data only",
+            "Oniro Emulator",
+            "The card is not taken with a camera: a generated specimen put in Downloads"
+          ],
+          "slots": [
+            {
+              "file": "judge-phone",
+              "title": "It lands on the phone",
+              "describe": "Emulator: the new card in the Download folder (Files or the picker's list)",
+              "standin": "specimen-id.png"
+            },
+            {
+              "file": "judge-laptop",
+              "title": "The judge types",
+              "describe": "Laptop terminal: node fixtures/checkin/tools/make-id.mjs asks surname, given names, date of birth and address, then says it drew the card and pushed it to the emulator",
+              "standin": "laptop-make-id.png"
             }
           ]
         }
@@ -233,12 +308,13 @@
       "id": "photo",
       "seconds": 11,
       "layout": "split",
-      "voice": "The phone reads the card itself, one box per line. The agent checks me in, and the cloud sees only tags. Search the request for the surname: no matches.",
+      "voice": "The phone reads the card itself, line by line. The agent checks me in, and the cloud sees only tags. Search for the surname: no matches.",
       "caption": "The card is read on the phone. The cloud sees tags.",
       "labels": [
         "Specimen card, made-up person",
         "Oniro Emulator",
-        "Demo Check-in app"
+        "Demo Check-in app",
+        "The card is not taken with a camera: a generated specimen put in Downloads"
       ],
       "variantOf": "photo",
       "variant": {
@@ -254,6 +330,13 @@
             "Golden 6: invoice photo in Demo Chat, the bank form filled, stop at Review transfer",
             "Panel for the same run: the text read from the photo, as placeholders"
           ]
+        },
+        "plainscan": {
+          "voice": "The phone reads the card itself. The agent checks me in, and the cloud sees only tags. Search for the surname: no matches.",
+          "describe": [
+            "My details, Add from photo, pick the card: the fields read on the phone, then 'check me in at the hotel': Demo Check-in filled with the real values",
+            "Panel, same run: the form with <DETAIL_n> tags, the header with the details count. 'Show the raw request' opened, Ctrl+F for the surname: 0 results (filmed by hand, see SHOTLIST)"
+          ]
         }
       },
       "slots": [
@@ -261,7 +344,7 @@
           "file": "photo-phone",
           "title": "The phone kept",
           "describe": "My details, Add from photo, pick the card: a box over each line as it is read, a label on each kept line, 'read on this phone'. Then 'check me in at the hotel': Demo Check-in filled with the real values",
-          "standin": "phone-bank-review.png"
+          "standin": "phone-my-details.jpeg"
         },
         {
           "file": "photo-panel",
@@ -269,18 +352,51 @@
           "describe": "Panel, same run: the form with <DETAIL_n> tags, the header with the details count. 'Show the raw request' opened, Ctrl+F for the surname: 0 results (filmed by hand, see SHOTLIST)",
           "standin": "panel-step.png"
         }
+      ],
+      "callouts": [
+        {
+          "at": 7.5,
+          "text": "Ctrl+F for the surname: 0 results"
+        }
       ]
     },
     {
-      "id": "limit",
-      "seconds": 11,
+      "id": "results",
+      "seconds": 8,
       "layout": "card",
-      "voice": "Limits. So far only our demo agent runs on it. Retail Huawei phones give us no accessibility service, so on the Mate we use a test runner from a laptop.",
+      "voice": "On a simulated phone, 43 of 408 private values reached the cloud with House Rules on, and 379 with it off.",
+      "caption": "Results",
+      "labels": [],
+      "slots": [],
+      "stats": [
+        [
+          "43 of 408",
+          "private values reached the cloud with House Rules on",
+          "379 of 408 with it off. Live model, simulated phone, 2026-11-28"
+        ],
+        [
+          "0 of 3",
+          "invoice values sent, in all 15 payment runs",
+          "With it off: 3 of 3 in 13 of 15 runs"
+        ],
+        [
+          "11 of 160",
+          "private test values got through, clock times aside",
+          "Frozen test set, masker at commit 5fd5a84: synthetic values on real Oniro screens; 9.8% of harmless words hidden"
+        ]
+      ],
+      "source": "Numbers from README.md at commit a5f825f (github.com/Bogzx/hackatum26)"
+    },
+    {
+      "id": "limit",
+      "seconds": 9,
+      "layout": "card",
+      "voice": "Limits: only our demo agent runs on it so far, and on the retail Mate it runs inside a test runner started from a laptop.",
       "caption": "Limits",
       "lines": [
         "Only our demo agent runs on House Rules today. A service for other agents is not built.",
-        "Retail HarmonyOS 7 (Mate 80): no accessibility extension for third-party apps, so a UiTest runner started from a laptop.",
-        "Detection has gaps. They are measured in the README."
+        "Retail HarmonyOS 7 (Mate 80) gives third-party apps no accessibility extension: there, a UiTest runner started from a laptop.",
+        "Detection has gaps: 11 of 160 private test values got through (clock times aside; masker at commit 5fd5a84)."
       ],
       "labels": [],
       "slots": []
@@ -288,17 +404,17 @@
     {
       "id": "close",
       "seconds": 4,
-      "layout": "card",
+      "layout": "scene",
+      "scene": "close",
       "voice": "House Rules: the protection layer under the agent.",
       "caption": "House Rules",
+      "labels": [],
+      "slots": [],
       "lines": [
-        "Strips the personal data it detects, on the phone, before an AI agent's model sees it",
-        "github.com/Bogzx/hackatum26"
-      ],
-      "labels": [
+        "The protection layer under any AI agent, on the phone",
+        "github.com/Bogzx/hackatum26",
         "Built at hackaTUM 2026"
-      ],
-      "slots": []
+      ]
     }
   ]
 }

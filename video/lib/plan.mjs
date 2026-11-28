@@ -12,7 +12,8 @@ export function resolveBeats(storyboard, overrides = {}) {
     const chosen = beat.variant[String(switches[beat.variantOf])];
     if (!chosen) return beat;
     const { describe, ...fields } = chosen;
-    const slots = describe ? beat.slots.map((slot, i) => ({ ...slot, describe: describe[i] })) : beat.slots;
+    const own = fields.slots ?? beat.slots;
+    const slots = describe ? own.map((slot, i) => ({ ...slot, describe: describe[i] })) : own;
     return { ...beat, ...fields, slots };
   });
 }
@@ -54,6 +55,35 @@ export function finalProblems(beats, { missingFootage, missingVoice, durations, 
   const total = round(durations.reduce((a, b) => a + b, 0));
   if (total > maxSeconds + 0.05) problems.push({ kind: 'too_long', seconds: total });
   return problems;
+}
+
+// Splits a voice line into on-screen captions of at most 7 words, broken after punctuation where it can be, each
+// shown for a share of the spoken time that matches its word count.
+export function captionChunks(text, seconds) {
+  const words = text.split(/\s+/).filter(Boolean);
+  const clauses = [];
+  let current = [];
+  for (const word of words) {
+    current.push(word);
+    if (/[.;:!?]$/.test(word) || (/,$/.test(word) && current.length >= 4)) {
+      clauses.push(current);
+      current = [];
+    }
+  }
+  if (current.length) clauses.push(current);
+  // A clause longer than 7 words is cut into even parts, so no caption is left with one or two words.
+  const chunks = clauses.flatMap((clause) => {
+    const parts = Math.ceil(clause.length / 7);
+    const size = Math.ceil(clause.length / parts);
+    return Array.from({ length: parts }, (_, i) => clause.slice(i * size, (i + 1) * size)).filter((c) => c.length);
+  });
+  const per = seconds / words.length;
+  let at = 0;
+  return chunks.map((chunk) => {
+    const from = round(at);
+    at += chunk.length * per;
+    return { text: chunk.join(' '), from, to: round(at) };
+  });
 }
 
 export function round(x) {

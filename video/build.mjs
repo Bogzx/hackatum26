@@ -4,13 +4,16 @@ import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { beatSeconds, finalProblems, fitClip, resolveBeats, round } from './lib/plan.mjs';
+import { beatSeconds, captionChunks, finalProblems, fitClip, resolveBeats, round } from './lib/plan.mjs';
+import { ICON, scene } from './lib/scenes.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const BUILD = join(ROOT, '.build');
 const FPS = 30;
+// The footage boxes in frame pixels [x, y, w, h]; style.css places .box.phone and .box.panel the same way.
+const BOXES = { phone: [60, 170, 440, 700], panel: [560, 170, 1300, 700], full: [0, 0, 1920, 1080] };
 const args = new Set(process.argv.slice(2));
-const known = ['--final', '--silent', '--emulator', '--invoice', '--no-shade', '--ask-first-app', '--script'];
+const known = ['--final', '--silent', '--emulator', '--invoice', '--no-scan-ui', '--no-shade', '--ask-first-app', '--script'];
 for (const arg of args) if (!known.includes(arg)) fail(`unknown argument ${arg}; known: ${known.join(' ')}`);
 
 const storyboard = readJson(join(ROOT, 'storyboard.json'));
@@ -18,6 +21,7 @@ const edits = existsSync(join(ROOT, 'footage/edits.json')) ? readJson(join(ROOT,
 const overrides = {};
 if (args.has('--emulator')) overrides.mate = false;
 if (args.has('--invoice')) overrides.photo = 'invoice';
+if (args.has('--no-scan-ui')) overrides.photo = 'plainscan';
 if (args.has('--no-shade')) overrides.shade = false;
 if (args.has('--ask-first-app')) overrides.ask = false;
 const beats = resolveBeats(storyboard, overrides);
@@ -37,6 +41,7 @@ writeFileSync(join(BUILD, 'package.json'), '{"name":"house-rules-video-build","p
 const missingFootage = [];
 const missingVoice = [];
 const elements = [];
+const tweens = [];
 const durations = [];
 let start = 0;
 
@@ -44,12 +49,13 @@ for (const beat of beats) {
   const clips = beat.slots.map((slot) => findClip(slot.file));
   const voice = findMedia(join(ROOT, 'voice'), beat.id, ['wav', 'm4a', 'mp3']);
   const ownSound = beat.slots.some((slot, i) => slot.sound && clips[i]);
-  const voiceSeconds = voice && !ownSound ? probeSeconds(voice) : undefined;
+  const spoken = voice && !ownSound ? trimVoice(beat.id, voice) : undefined;
+  const voiceSeconds = spoken ? probeSeconds(spoken) : undefined;
   const seconds = beatSeconds(beat, voiceSeconds, clips);
   if (!voice && !ownSound) missingVoice.push(beat.id);
   durations.push(seconds);
-  addBeat(beat, clips, seconds, start);
-  if (voiceSeconds) addAudio(beat.id, voice, start, voiceSeconds);
+  addBeat(beat, clips, seconds, start, voiceSeconds);
+  if (voiceSeconds) addAudio(beat.id, spoken, start, voiceSeconds);
   start = round(start + seconds);
 }
 
@@ -66,21 +72,37 @@ console.log(`built .build/index.html: ${start}s, ${missingFootage.length} placeh
 for (const p of problems) console.log(`  ${p.kind} ${p.file ?? p.beat ?? p.seconds ?? ''}`);
 if (args.has('--final') && problems.length) fail('not final: fix the lines above, or render a draft without --final');
 
-function addBeat(beat, clips, seconds, at) {
+function addBeat(beat, clips, seconds, at, voiceSeconds) {
   const labels = [...beat.labels];
   const text = (id, cls, html, track = 3) =>
     elements.push(
       `<div id="${beat.id}-${id}" class="clip ${cls}" data-start="${at}" data-duration="${seconds}" data-track-index="${track}">${html}</div>`,
     );
 
-  if (beat.layout !== 'full') {
-    text('caption', beat.layout === 'card' ? 'card-title' : 'caption', escape(beat.caption), 1);
-    if (beat.layout === 'split') text('brand', 'brand', 'House Rules', 2);
+  if (beat.layout === 'scene') {
+    const made = scene(beat.scene, beat, at, seconds);
+    elements.push(
+      `<div id="${beat.id}-scene" class="clip scene" data-start="${at}" data-duration="${seconds}" data-track-index="1">${made.html}</div>`,
+    );
+    tweens.push(...made.js);
+  }
+  if (beat.layout === 'split') {
+    text('caption', 'caption', escape(beat.caption), 1);
+    text('brand', 'brand', `${ICON}<span>House Rules</span>`, 2);
+    tweens.push(`tl.fromTo('#${beat.id}-caption',{opacity:0,y:16},{opacity:1,y:0,duration:0.35,ease:'power2.out'},${at});`);
   }
   if (beat.layout === 'card') {
-    text('lines', 'card-lines', beat.lines.map((line) => `<p>${escape(line)}</p>`).join(''));
+    text('caption', 'card-title', escape(beat.caption), 1);
+    const body = beat.stats
+      ? beat.stats.map(([big, what, note]) => `<div class="stat"><b>${escape(big)}</b><p>${escape(what)}</p><small>${escape(note)}</small></div>`).join('')
+      : beat.lines.map((line) => `<p>${escape(line)}</p>`).join('');
+    text('lines', beat.stats ? 'card-stats' : 'card-lines', body);
+    if (beat.source) text('source', 'card-source', escape(beat.source), 4);
+    tweens.push(`tl.fromTo('#${beat.id}-caption',{opacity:0,y:16},{opacity:1,y:0,duration:0.4,ease:'power2.out'},${at});`);
+    tweens.push(`tl.fromTo('#${beat.id}-lines > *',{opacity:0,y:24},{opacity:1,y:0,duration:0.5,stagger:0.35,ease:'power2.out'},${at + 0.3});`);
   }
 
+  const rects = [];
   beat.slots.forEach((slot, i) => {
     const box = beat.layout === 'full' ? 'full' : i === 0 ? 'phone' : 'panel';
     if (box !== 'full' && slot.title) text(`title-${i}`, `slot-title ${box}-title`, escape(slot.title), 4);
@@ -89,17 +111,19 @@ function addBeat(beat, clips, seconds, at) {
     const timing = `data-start="${at}" data-duration="${seconds}" data-track-index="${5 + i}"`;
     if (!clip) {
       missingFootage.push(slot.file);
-      const standin = slot.standin ? join(ROOT, '../docs/img', slot.standin) : undefined;
+      const standin = slot.standin && [join(ROOT, 'standins', slot.standin), join(ROOT, '../docs/img', slot.standin)].find(existsSync);
       let picture = '';
-      if (standin && existsSync(standin)) {
+      if (standin) {
         copyFileSync(standin, join(BUILD, 'media', slot.standin));
         picture = `<img src="media/${slot.standin}" alt="">`;
+        rects[i] = contained(box, probeSize(standin));
       }
       elements.push(
-        `<div id="${id}" class="clip box ${box} placeholder" ${timing}>${picture}<div class="todo"><b>PLACEHOLDER ${escape(slot.file)}</b><span>${escape(slot.describe)}</span></div></div>`,
+        `<div id="${id}" class="clip box ${box} placeholder" ${timing}>${picture}<div class="todo"><b>STAND-IN ${escape(slot.file)}</b></div></div>`,
       );
       return;
     }
+    rects[i] = contained(box, clip);
     const fit = slot.sound ? { kind: clip.kind, cuts: [[0, clip.seconds]], speed: 1, labels: [] } : fitClip(clip, seconds, edits[slot.file]);
     if (fit.kind === 'invalid') fail(`footage/edits.json, ${slot.file}: ${fit.reason}`);
     if (fit.labels.length) labels.push(`${box === 'phone' ? 'Phone' : 'Panel'}: ${fit.labels.join(', ')}`);
@@ -118,8 +142,61 @@ function addBeat(beat, clips, seconds, at) {
     }
   });
 
+  if (beat.slots.length) tweens.push(`tl.fromTo('${beat.slots.map((_, i) => `#${beat.id}-media-${i}`).join(',')}',{opacity:0,scale:0.98},{opacity:1,scale:1,duration:0.4,ease:'power2.out'},${at});`);
+  (beat.callouts ?? []).forEach((callout, n) => addCallout(beat, callout, n, rects, at, seconds));
+
   if (beat.layout === 'full') text('lower', 'lower', escape(beat.caption), 1);
-  if (labels.length) text('labels', 'labels', labels.map((l) => `<span>${escape(l)}</span>`).join(''), 9);
+  if (labels.length) {
+    text('labels', 'labels', labels.map((l) => `<span>${escape(l)}</span>`).join(''), 9);
+    tweens.push(`tl.fromTo('#${beat.id}-labels span',{opacity:0,x:-20},{opacity:1,x:0,duration:0.4,stagger:0.15},${at + 0.5});`);
+  }
+
+  // Captions of the spoken line, timed to the take when there is one.
+  const spoken = voiceSeconds ?? Math.max(1, seconds - 0.4);
+  captionChunks(beat.voice, spoken).forEach((chunk, n) =>
+    elements.push(
+      `<div id="${beat.id}-sub-${n}" class="clip sub" data-start="${round(at + chunk.from)}" data-duration="${round(chunk.to - chunk.from)}" data-track-index="10"><span>${escape(chunk.text)}</span></div>`,
+    ),
+  );
+}
+
+// Where a recording of this size sits inside its box (object-fit: contain), in frame pixels.
+function contained(box, { width, height }) {
+  const [x, y, w, h] = BOXES[box];
+  if (!(width > 0 && height > 0)) return undefined;
+  const scale = Math.min(w / width, h / height);
+  return { x: x + (w - width * scale) / 2, y: y + (h - height * scale) / 2, w: width * scale, h: height * scale };
+}
+
+// A ring around a value on the phone and/or its tag on the panel, a line joining them, and a label. Positions are
+// fractions of the recording [x, y, w, h]; they hold for any recording of the same layout.
+function addCallout(beat, callout, n, rects, at, seconds) {
+  const place = (frac, rect) => rect && frac && { x: rect.x + frac[0] * rect.w, y: rect.y + frac[1] * rect.h, w: frac[2] * rect.w, h: frac[3] * rect.h };
+  const rings = [place(callout.phone, rects[0]), place(callout.panel, rects[1])].filter(Boolean);
+  const id = `${beat.id}-call-${n}`;
+  const next = beat.callouts[n + 1];
+  const until = next ? next.at : seconds;
+  const pad = 10;
+  const shapes = rings.map(
+    (r) => `<rect class="ring" x="${r.x - pad}" y="${r.y - pad}" width="${r.w + 2 * pad}" height="${r.h + 2 * pad}" rx="14" pathLength="1"/>`,
+  );
+  if (rings.length === 2) {
+    const [a, b] = rings;
+    const from = [a.x + a.w + pad, a.y + a.h / 2];
+    const to = [b.x - pad, b.y + b.h / 2];
+    const mid = (from[0] + to[0]) / 2;
+    shapes.push(`<path class="link" d="M${from} C${mid},${from[1]} ${mid},${to[1]} ${to}" pathLength="1"/>`);
+  }
+  const anchor = rings.at(-1);
+  const label = anchor
+    ? `left:${Math.round(Math.min(anchor.x, 1500))}px;top:${Math.round(anchor.y + anchor.h + pad + 14)}px`
+    : 'right:60px;top:200px';
+  elements.push(
+    `<div id="${id}" class="clip callout" data-start="${round(at + callout.at)}" data-duration="${round(until - callout.at)}" data-track-index="${11 + n}"><svg viewBox="0 0 1920 1080">${shapes.join('')}</svg><p class="call-label" style="${label}">${escape(callout.text)}</p></div>`,
+  );
+  const t = round(at + callout.at);
+  tweens.push(`tl.fromTo('#${id} .ring, #${id} .link',{strokeDashoffset:1},{strokeDashoffset:0,duration:0.6,stagger:0.2,ease:'power2.inOut'},${t});`);
+  tweens.push(`tl.fromTo('#${id} .call-label',{opacity:0,y:10},{opacity:1,y:0,duration:0.35,ease:'power2.out'},${t + 0.4});`);
 }
 
 // One H.264 file per slot at the beat's exact length: kept parts joined, sped up, last frame held, a keyframe each
@@ -135,6 +212,15 @@ function encodeClip(from, to, fit, seconds) {
   ]);
 }
 
+// Cuts the silence before and after a take (keeping 0.1 s in front and 0.25 s behind), so a slow start does not
+// make the beat longer.
+function trimVoice(beatId, from) {
+  const to = join(BUILD, 'media', `${beatId}-take.wav`);
+  const cut = (keep) => `silenceremove=start_periods=1:start_threshold=-45dB:start_silence=${keep}`;
+  ffmpeg(['-i', from, '-vn', '-af', `${cut(0.1)},areverse,${cut(0.25)},areverse`, to]);
+  return to;
+}
+
 function addAudio(beatId, from, at, seconds) {
   const name = `${beatId}.wav`;
   ffmpeg(['-i', from, '-vn', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '48000', join(BUILD, 'media', name)]);
@@ -146,11 +232,14 @@ function addAudio(beatId, from, at, seconds) {
 function findClip(file) {
   const path = findMedia(join(ROOT, 'footage'), file, ['mp4', 'mov', 'mkv', 'webm', 'png', 'jpg', 'jpeg']);
   if (!path) return undefined;
-  if (/\.(png|jpe?g)$/i.test(path)) return { kind: 'image', path };
+  if (/\.(png|jpe?g)$/i.test(path)) return { kind: 'image', path, ...probeSize(path) };
   const info = probe(path);
+  const video = info.streams.find((s) => s.codec_type === 'video') ?? {};
   return {
     kind: 'video',
     path,
+    width: video.width,
+    height: video.height,
     seconds: Number(info.format.duration),
     hasAudio: info.streams.some((s) => s.codec_type === 'audio'),
   };
@@ -164,10 +253,15 @@ function findMedia(dir, name, extensions) {
 
 function probe(path) {
   return JSON.parse(
-    execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration:stream=codec_type', '-of', 'json', path], {
+    execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration:stream=codec_type,width,height', '-of', 'json', path], {
       encoding: 'utf8',
     }),
   );
+}
+
+function probeSize(path) {
+  const video = probe(path).streams.find((s) => s.codec_type === 'video') ?? {};
+  return { width: video.width, height: video.height };
 }
 
 function probeSeconds(path) {
@@ -193,15 +287,6 @@ function page(children, seconds) {
   for (const weight of [400, 600, 700]) for (const subset of ['latin', 'latin-ext']) font('Noto Sans', 'noto-sans', subset, weight);
   font('JetBrains Mono', 'jetbrains-mono', 'latin', 500);
   const style = readFileSync(join(ROOT, 'style.css'), 'utf8');
-  // Captions slide in at the start of their beat.
-  const tweens = beats
-    .map((beat, i) => {
-      const at = round(durations.slice(0, i).reduce((a, b) => a + b, 0));
-      const ids = beat.layout === 'full' ? [`#${beat.id}-lower`] : [`#${beat.id}-caption`];
-      if (beat.layout === 'card') ids.push(`#${beat.id}-lines`);
-      return `tl.fromTo(${JSON.stringify(ids.join(','))},{opacity:0,y:16},{opacity:1,y:0,duration:0.35,ease:'power2.out'},${at});`;
-    })
-    .join('\n');
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -219,7 +304,7 @@ ${children.join('\n')}
 <script>
 window.__timelines = window.__timelines || {};
 const tl = gsap.timeline({ paused: true });
-${tweens}
+${tweens.join('\n')}
 window.__timelines.main = tl;
 </script>
 </body>
@@ -232,27 +317,37 @@ function scriptMarkdown(list) {
   const rows = list.map((beat) => {
     const from = at;
     at += beat.seconds;
-    const footage = beat.slots.length ? beat.slots.map((s) => `\`${s.file}\``).join(', ') : 'text card';
-    return `| ${clock(from)}-${clock(at)} | ${beat.id} | ${beat.seconds} | ${beat.voice} | ${beat.caption} | ${footage} |`;
+    return `| ${clock(from)}-${clock(at)} | \`voice/${beat.id}.m4a\` | ${beat.seconds} | ${beat.voice} |`;
   });
+  const alternates = storyboard.beats
+    .filter((b) => b.variant)
+    .flatMap((b) => Object.entries(b.variant).filter(([, v]) => v.voice).map(([key, v]) => `- \`${b.id}\` when ${b.variantOf}=${key}: "${v.voice}"`));
   return `# Voice script
 
-Generated from \`storyboard.json\` by \`node build.mjs --script\`; edit the storyboard, not this file. ${at} seconds
-planned. Record one file per beat as \`voice/<beat>.wav\` (or .m4a, .mp3), with no silence at the start. The intro is
-the camera clip \`footage/intro.mp4\` with its own sound. A beat grows if its take is longer than planned.
+Generated from \`storyboard.json\` by \`node build.mjs --script\`; edit the storyboard, not this file. ${at} s planned,
+at about 150 words a minute. The words also appear on screen as captions, so read them as written.
 
-| Time | Beat | s | Voice line | Caption | Footage |
-|---|---|---|---|---|---|
+| Time | File | s | Line |
+|---|---|---|---|
 ${rows.join('\n')}
 
-## Other versions of two lines
+## How to record
 
-Use these if the recording or the feature is not there at the freeze.
+- One file per line, named as in the table, into \`video/voice/\` (\`.m4a\`, \`.wav\` or \`.mp3\`). One take per file; if
+  you do a line twice, keep only the better file.
+- A quiet room with soft things around (a bedroom, not a kitchen). The phone's voice recorder is fine: hold it a hand
+  away from your mouth, a bit to the side, the same way for every line.
+- Pauses before and after the line do not matter: the build cuts the silence at both ends. Speak at a normal pace. If
+  a line runs longer than its seconds, the beat grows, and the video must stay at 90 s or less
+  (\`./render.sh --final\` checks).
+- To redo one line, record that file again and overwrite it, then run \`./render.sh --final\`. Nothing else changes.
 
-${storyboard.beats
-  .filter((b) => b.variant)
-  .flatMap((b) => Object.entries(b.variant).map(([key, v]) => `- \`${b.id}\` with ${b.variantOf}=${key}: "${v.voice}"`))
-  .join('\n')}
+## Lines for a different cut
+
+If a feature or a take is missing at the 05:00 freeze, the render flag in [SHOTLIST.md](SHOTLIST.md) switches the
+beat and its line. Record these too if the flag might be used:
+
+${alternates.join('\n')}
 `;
 }
 
