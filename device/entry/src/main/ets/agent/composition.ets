@@ -13,6 +13,7 @@ import { LauncherAppCatalog } from './LauncherAppCatalog';
 import { ScreenCache } from './ScreenCache';
 import { SystemClock } from './SystemClock';
 import { AssetOwnerSecrets, OWNER_SPACE } from '../vault/AssetOwnerSecrets';
+import { AssetNameMemory, NAMES_SPACE } from '../vault/AssetNameMemory';
 import { CorePiiEncoder } from '../ml/CorePiiEncoder';
 import { MsLitePiiDetector } from '../ml/MsLitePiiDetector';
 import { RawFileModelFiles } from '../ml/RawFileModelFiles';
@@ -112,6 +113,7 @@ export function compose(device: Device, gateway: string, user: UserChannel, word
     detector: sharedDetector(device.context(), words),
     imageText: sharedImageText(device.context(), device.windows()),
     secrets: new AssetOwnerSecrets(OWNER_SPACE),
+    names: new AssetNameMemory(NAMES_SPACE),
   };
   return deps;
 }

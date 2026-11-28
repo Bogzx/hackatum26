@@ -12,6 +12,7 @@ import httpPlannerTest from './HttpPlanner.test';
 import launchDialogTest from './LaunchDialog.test';
 import keyHintTest from './KeyHint.test';
 import launcherTapTest from './LauncherTap.test';
+import nameMemoryTest from './NameMemory.test';
 import ownerSecretsTest from './OwnerSecrets.test';
 import ownerSecretsSeedTest from './OwnerSecretsSeed.test';
 import pictureTextTest from './PictureText.test';
@@ -62,6 +63,7 @@ export default function testsuite() {
   detailsTest();
   launcherTapTest();
   ownerSecretsTest();
+  nameMemoryTest();
   pictureTextTest();
   const seed = abilityDelegatorRegistry.getArguments().parameters['-s vault_seed'];
   if (seed !== undefined) {
