@@ -2,7 +2,7 @@
 
 The floor keeps clock times readable and dates masked, so a DATE value that is only a clock time ("13:38",
 "2:30 PM") loses its label, and a date with a time ("19.07.2026 12:01", "21.11. um 09:40") keeps the date part only.
-TIME mirrors core's clock-time pattern (core/src/rules/patterns.ts) plus the AM/PM suffix.
+TIME mirrors core's clock-time rule (clockEnd in core/src/masker.ts) plus the AM/PM word after it.
 
 Usage: python relabel.py --in <gen.jsonl> --out <out.jsonl>
 """
@@ -13,7 +13,10 @@ import argparse
 import json
 import re
 
-TIME = re.compile(r"\b[0-2]?[0-9]:[0-5][0-9](?::[0-5][0-9])?\b(?:\s?(?:[AaPp]\.?[Mm]\.?)(?!\w))?")
+# core/src/masker.ts clockEnd: an hour of at most 23, two-digit minutes (and seconds), not touching a letter, digit
+# or a joiner (".,:/-") before it or a letter, digit or ":" after it; core then shows the AM/PM word as is.
+TIME = re.compile(r"(?<![\w.,:/\-])(?:[01]?[0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?(?![\w:])"
+                  r"(?:\s(?:[AaPp]\.?[Mm]\.?)(?!\w))?")
 # Day words left next to a time are not a date ("Today 13:38" -> nothing personal).
 DAY_WORDS = {"today", "yesterday", "tomorrow", "tonight", "now", "heute", "gestern", "morgen", "jetzt", "dziś",
              "dzisiaj", "wczoraj", "jutro", "teraz"}

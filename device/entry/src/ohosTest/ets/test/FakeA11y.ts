@@ -64,6 +64,8 @@ export class FakeContext {
   root: FakeElement;
   // When set, the next window lookup answers only once this gate is opened (and clears it).
   rootGate: Gate | undefined = undefined;
+  // Windows that answer the next lookups, one each, before `root` does: an app's window while it is still drawing.
+  next: FakeElement[] = [];
   // Windows listed by getWindows (each answers 'rootElement'), and the number of gestures injected.
   windows: FakeElement[] = [];
   gestures: number = 0;
@@ -73,7 +75,7 @@ export class FakeContext {
   }
 
   getWindowRootElement(): Promise<FakeElement> {
-    const root = this.root;
+    const root = this.next.length > 0 ? this.next.shift() as FakeElement : this.root;
     const gate = this.rootGate;
     this.rootGate = undefined;
     return gate === undefined ? Promise.resolve(root) : gate.promise.then(() => root);

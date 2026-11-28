@@ -12,7 +12,7 @@ Replace this file, don't append to it. Keep it under 150 lines. History lives in
   types real values back only where they belong; "Agent Assistant" is the demo client. Public texts lead with the layer.
 - Decided (user, 2026-11-28): two entries on the phone, House Rules (switch, vault, notification) and Agent Assistant
   (18:44, agent-ui's #320, open); during a task House Rules decides by itself and asks only for the first
-  IBAN/card/password into a new app (~18:58, core building). Docs say "being built" until each merges.
+  IBAN/card/password into a new app (~18:58, core building). Both merged (#320, #371); the docs state them as built.
 - Spend: $5.00 in total across all runs; `SPEND_CAP_USD` counts per gateway `DATA_DIR`, so each gateway keeps $2 or
   less and the orchestrators check the total.
 - Two orchestrators: orch1 (pane `w18:p5F`) runs the product lanes, orch2 (pane `w18:p83`) the model and the paper.
@@ -36,8 +36,8 @@ Replace this file, don't append to it. Keep it under 150 lines. History lives in
 
 ## Next
 
-1. Merge the lanes' green PRs; when #320 and core's one-question change merge, drop "being built" in README, PITCH,
-   DEMO and KNOWN, and recheck golden 3's dialogs there.
+1. Merge the lanes' green PRs. #320 and the one-question change are merged and the docs say so; golden 3's dialogs
+   are re-run on the emulator only when someone has time (DEMO step 7 says the rehearsal predates the change).
 2. Rehearse [DEMO.md](DEMO.md): `phone-demo.sh deploy` and golden 7 on the Mate with a build holding #306.
 3. [KNOWN.md](KNOWN.md) lists what stays open.
 

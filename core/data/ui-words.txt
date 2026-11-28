@@ -26,6 +26,8 @@ decorator neighbour neighbours neighbor neighbors flatmate flatmates housemate r
 colleague colleagues classmate landlady caretaker janitor vet dentist physio physiotherapist hairdresser tutor
 courier technician installer builder builders boiler radiator radiators plumbing wiring faucet sink fridge freezer
 dishwasher washer dryer oven leak leaking leaks mould mold heater thermostat
+# form labels of ID and travel documents ("Surname", "Date of birth (DD.MM.YYYY)", "Date of expiry")
+surname surnames nationality citizenship passport passports expiry dd yyyy
 # the phone platform's own names (OS and SDK, not apps; none is a name or place on Wikidata). Not "oniro":
 # the emulator's device name ("Oniro Emulator") counts as private.
 openharmony harmonyos arkts arkweb arkui

@@ -45,11 +45,10 @@ phone side. A custom model is a possible later step. Tests use a `FakeLlm` adapt
 7. The phone validates the action again against the current masked screen: the target exists, the placeholders
    exist, the values are legal.
 8. For `type`, the sink policy on the phone decides whether each real value may go into that field. If so, the value
-   is restored on the phone and typed. If not, the step is recorded as refused and shown to the user. Today the phone
-   asks the owner for a search, message, password or unknown field, for the first app that gets an IBAN, card number
-   or saved detail, for a value that already went into another app or was read from a password field, and for an IBAN
-   from a picture that fails its checksum. Being built: House Rules decides by itself, and the only question is the
-   first IBAN, card number or password into a new app.
+   is restored on the phone and typed. If not, the step is recorded as refused and shown to the user. A value read from the
+   screen is refused without a question in a search, message, password or unknown field, and so is an IBAN from a
+   picture that fails its checksum. The only question for the owner is an IBAN, card number or saved detail going into
+   an app, asked before each app it goes into; a yes lets it into that app for the rest of the task.
    For a question the phone app comes to the front, and the previous app is reopened after the answer.
 
 When the task ends, the phone stays in the last app and the result is on the phone app's screen. The phone's own
@@ -103,7 +102,7 @@ The gateway runs on the demo laptop and binds to `127.0.0.1`. The emulator reach
 | What can happen | What the code does |
 |---|---|
 | Reply is not valid JSON, or names an unknown target or placeholder | one repair attempt, then `invalid_plan`; the phone validates again and stops after 3 invalid actions in a row |
-| Model tries to type a value into a search box, message field or password field | today the phone asks the owner and refuses unless the owner approves |
+| Model tries to type a value into a search box, message field or password field | the phone refuses without asking |
 | Text on screen tells the model to move private data | the model may obey; the sink policy still decides where a value can go |
 | Request takes longer than 20 s | `llm_timeout` |
 | HTTP 429 or 503 | up to 2 retries with backoff; other errors are not retried |

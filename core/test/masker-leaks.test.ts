@@ -64,9 +64,10 @@ const CORPUS: [string, [string, string[]][]][] = [
   ['dates and times', [
     ['Geburtstag 03.07.1988', ['03.07.1988']],
     ['born 7 March 1988', ['7 March 1988']],
-    ['am 3. Juli 1988 um 14:30 Uhr', ['3. Juli 1988', '14:30']],
-    ['on 07/03/1988 at 2:30 pm', ['07/03/1988', '2:30']],
-    ['1988-07-03T14:30', ['1988-07-03', '14:30']],
+    // Clock times stay readable (owner, 2026-11-28); the dates next to them do not.
+    ['am 3. Juli 1988 um 14:30 Uhr', ['3. Juli 1988']],
+    ['on 07/03/1988 at 2:30 pm', ['07/03/1988']],
+    ['1988-07-03T14:30', ['1988-07-03']],
     ['March 7, 1988', ['March 7, 1988']],
   ]],
   ['amounts', [
@@ -121,7 +122,7 @@ const CORPUS: [string, [string, string[]][]][] = [
   ['more date shapes', [
     ['Mar 7th, 2026', ['Mar 7th, 2026']],
     ['7th March 1988', ['7th March 1988']],
-    ['Tue, 07 Mar 2026 14:30', ['07 Mar 2026', '14:30']],
+    ['Tue, 07 Mar 2026 14:30', ['07 Mar 2026']],
   ]],
   ['more shapes', [
     ['IBAN DE89-3704-0044-0532-0130-00', ['DE89-3704-0044-0532-0130-00']],

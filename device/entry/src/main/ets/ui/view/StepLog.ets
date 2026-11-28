@@ -4,14 +4,14 @@ import { StepOutcome } from '../control/Protocol';
 import { Strings } from '../strings';
 import { Theme } from './Theme';
 
-function toneInk(tone: Tone): string {
+function toneInk(tone: Tone): Resource {
   if (tone === 'success' || tone === 'protected') {
     return Theme.accent;
   }
   return tone === 'danger' ? Theme.danger : Theme.text;
 }
 
-function toneSurface(tone: Tone): string {
+function toneSurface(tone: Tone): Resource {
   if (tone === 'success' || tone === 'protected') {
     return Theme.successSurface;
   }

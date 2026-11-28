@@ -67,7 +67,7 @@ describe('address fields', () => {
 
   it("Jonas's details from the chat go into the delivery form without a single question", async () => {
     const s = afterChat();
-    const user = new FakeUserChannel([], false, -1);
+    const user = new FakeUserChannel(false, -1);
     const typed: string[] = [];
     for (const [field, text] of [['field_name', s.name], ['field_phone', s.phone], ['field_street', s.street], ['field_city', s.city]]) {
       const r = await type(delivery, id(delivery, field), text, s.vault, user);
@@ -84,7 +84,7 @@ describe('address fields', () => {
     const filled = { ...delivery.screen, nodes: delivery.screen.nodes.map((n) =>
       n.id === id(delivery, 'field_name') ? { ...n, text: 'Jonas Weber' } : n) };
     maskScreen(filled, s.vault, words);
-    const user = new FakeUserChannel([], true, -1);
+    const user = new FakeUserChannel(true, -1);
     const street = id(delivery, 'field_street');
     const codes: string[] = [];
     for (const text of ['<IBAN_1>', s.phone, s.name]) {
@@ -95,13 +95,12 @@ describe('address fields', () => {
     expect(user.approvals).toEqual([]);
   });
 
-  it('a street typed into a message field still needs the owner, asked once for the whole field', async () => {
+  it('a street read from the chat is refused in a message field, without a question', async () => {
     const s = afterChat();
-    const user = new FakeUserChannel([], false, -1);
+    const user = new FakeUserChannel(true, -1);
     const r = await type(bank, id(bank, 'field_reference'), 'to ' + s.street + ', ' + s.city, s.vault, user);
-    expect(r.kind === 'refused' && r.code).toBe('denied');
-    expect(user.approvals.map((a) => [a.fieldKind, a.value])).toEqual([['message', 'to Lindenstraße 12, 80331 München']]);
-    expect(user.approvals[0].handle.split(' ').length).toBe(3); // the street, the post code, the city
+    expect(r.kind === 'refused' && r.code).toBe('wrong_field');
+    expect(user.approvals).toEqual([]);
   });
 
   it('a field with one value it refuses is refused before the owner is asked about the others', async () => {
@@ -110,7 +109,7 @@ describe('address fields', () => {
       n.id === id(bank, 'field_reference') ? { ...n, text: 'FrostLime!42', flags: ['clickable', 'editable', 'password'] } : n) };
     const password = maskScreen(login, s.vault, words).nodes[id(bank, 'field_reference')].text;
     maskText('IBAN DE89 3704 0044 0532 0130 00', s.vault, words, { app: 'org.example.chat', node: 1, fieldKind: 'unknown' });
-    const user = new FakeUserChannel([], true, -1);
+    const user = new FakeUserChannel(true, -1);
     const r = await type(bank, id(bank, 'field_name'), password + ' <IBAN_1>', s.vault, user);
     expect(r.kind === 'refused' && [r.code, r.handle]).toEqual(['wrong_field', '<IBAN_1>']);
     expect(user.approvals).toEqual([]);
@@ -122,7 +121,7 @@ describe('address fields', () => {
       n.id === id(delivery, 'field_name') ? { ...n, text: 'Jonas Weber' } : n) };
     maskScreen(filled, s.vault, words);
     expect(s.vault.lookup('<TEXT_1>')).toMatchObject({ kind: 'ok', entry: { type: 'NAME', value: 'Jonas' } });
-    const r = await type(delivery, id(delivery, 'field_street'), '<TEXT_1>', s.vault, new FakeUserChannel([], true, -1));
+    const r = await type(delivery, id(delivery, 'field_street'), '<TEXT_1>', s.vault, new FakeUserChannel(true, -1));
     expect(r.kind === 'refused' && r.code).toBe('wrong_field');
   });
 });
@@ -131,15 +130,15 @@ describe('refusal text', () => {
   // Shape only: no "a" before a word that starts with a vowel sound ("a address field", "a IBAN value").
   const badArticle = /\ba (?!URL)[aeiou]/i;
 
-  it('the reasons the phone shows for a refused or denied value read "an" before a vowel', async () => {
+  it('the reasons the phone shows for a refused value read "an" before a vowel', async () => {
     const s = afterChat();
     maskText('IBAN DE89 3704 0044 0532 0130 00', s.vault, words, { app: 'org.example.chat', node: 1, fieldKind: 'unknown' });
-    const user = new FakeUserChannel([], false, -1);
+    const user = new FakeUserChannel(false, -1);
     const refused = await type(delivery, id(delivery, 'field_street'), '<IBAN_1>', s.vault, user);
     const unlabelled = { ...delivery.screen, nodes: delivery.screen.nodes.map((n) =>
       n.id === id(delivery, 'field_city') ? { ...n, hint: '' } : n.text === 'Post code and city' ? { ...n, text: 'Extra' } : n) };
-    const denied = await type(unlabelled, id(delivery, 'field_city'), s.city, s.vault, user);
-    expect([refused.kind === 'refused' && refused.code, denied.kind === 'refused' && denied.code]).toEqual(['wrong_field', 'denied']);
+    const unknown = await type(unlabelled, id(delivery, 'field_city'), s.city, s.vault, user);
+    expect([refused.kind === 'refused' && refused.code, unknown.kind === 'refused' && unknown.code]).toEqual(['wrong_field', 'wrong_field']);
     expect(user.refusals.map((r) => r.fieldKind)).toEqual(['address', 'unknown']);
     for (const r of user.refusals) {
       expect(r.reason).not.toMatch(badArticle);

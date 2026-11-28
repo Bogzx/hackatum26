@@ -234,23 +234,24 @@ in.
 | `date` | DATE | refuse |
 | `message`, `search`, `password`, `unknown` | nothing | ask |
 
-A saved detail of the owner (`DETAIL`, for example a document number) follows `detailVerdict` instead: it goes in on
-its own only into a text-taking field whose hint or visible label is the detail's label, and asks otherwise.
+A saved detail of the owner (`DETAIL`, for example a document number) follows `detailVerdict` instead: it goes in only
+into a text-taking field whose hint or visible label is the detail's label, and is refused otherwise.
 
-- `allow` types the value without asking. `refuse` shows no dialog: the step is recorded `refused` with code
-  `wrong_field` and the phone shows the refusal. `ask` shows the real value and the field's label on the phone and
-  waits for the owner. A denial, a cancel or no answer within 120 s (`BusUserChannel`) counts as `denied`, which
-  is refused the same way.
-- No typed field takes CARD or URL, so a card number or a link goes in only through an `ask` field, with the owner's
-  yes.
-- `verdictFor` in `core/src/restore.ts` can turn an `allow` into `ask`, never the other way round:
-  - a value read from a password field (`originFieldKind === 'password'`);
-  - an IBAN read from a picture whose checksum fails;
-  - an IBAN, card number or saved detail going into its first app (`first_app`). A yes binds the value to that app;
-  - a value bound to another app. `Destinations` records, per handle, the first app the value was typed into without
-    asking or was approved for as its first app. A refused `type` binds nothing.
-- Being built: during a task House Rules decides by itself, and the only question left is the first IBAN, card number
-  or password into a new app.
+`sinkVerdict` returns `allow`, `ask` or `refuse`, and `verdictFor` in `core/src/restore.ts` turns that into what the
+phone does:
+
+- `allow` types the value. `refuse` shows no dialog: the step is recorded `refused` with code `wrong_field` and the
+  phone shows the refusal.
+- `ask` from the table (a message, search, password or unknown field) is refused too, except for a value the owner wrote
+  into the task text, or a password-field value going into a password field.
+- An IBAN read from a picture whose checksum fails is refused (`misread`).
+- The only question for the owner is per app: a password-field value, an IBAN, a card number or a saved detail asks
+  before it goes into an app the owner has not allowed it into yet (`first_app`, `secret_origin`). The phone shows the
+  real value and the field's label and waits. A yes lets that value into that app for the rest of the task
+  (`Destinations`). A denial, a cancel or no answer within 120 s (`BusUserChannel`) counts as `denied`, which is
+  refused the same way, and binds nothing.
+- No typed field takes CARD or URL, so a card number or a link goes in only through a field no kind vouches for, and
+  only when the owner wrote it into the task.
 - A handle the vault does not know is refused (`unknown_handle`), and so is a target that is not on the raw screen
   (`unknown_target`). Literal text from the planner is typed as written.
 - The refusal note in the history names handles, value types and field kinds, never a value.

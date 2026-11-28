@@ -3,6 +3,74 @@
     {
       "name": "start_window_background",
       "value": "#FFFFFF"
+    },
+    {
+      "name": "hr_background",
+      "value": "#F4F5F2"
+    },
+    {
+      "name": "hr_surface",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "hr_text",
+      "value": "#17201C"
+    },
+    {
+      "name": "hr_muted",
+      "value": "#55605A"
+    },
+    {
+      "name": "hr_border",
+      "value": "#D5DAD6"
+    },
+    {
+      "name": "hr_accent",
+      "value": "#0B6B57"
+    },
+    {
+      "name": "hr_on_accent",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "hr_warning",
+      "value": "#7A4E00"
+    },
+    {
+      "name": "hr_warning_surface",
+      "value": "#FFF1CC"
+    },
+    {
+      "name": "hr_danger",
+      "value": "#A8201A"
+    },
+    {
+      "name": "hr_danger_surface",
+      "value": "#FCE9E7"
+    },
+    {
+      "name": "hr_on_danger",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "hr_success_surface",
+      "value": "#E2F1EB"
+    },
+    {
+      "name": "hr_scrim",
+      "value": "#99000000"
+    },
+    {
+      "name": "hr_online",
+      "value": "#2E9E6B"
+    },
+    {
+      "name": "hr_offline",
+      "value": "#E0483E"
+    },
+    {
+      "name": "hr_disabled",
+      "value": "#E4E7E4"
     }
   ]
 }

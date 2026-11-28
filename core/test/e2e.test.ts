@@ -3,6 +3,8 @@
 // Leak checks: the private values of the ground truth (support/private.ts) in the requests sent; with Blindfold
 // on, only the known masker passes may appear, and never the invoice's values.
 import { describe, expect, it } from 'vitest';
+import { MAX_STEPS } from '../src/agent';
+import { FakeNameMemory } from '../src/fakes/others';
 import { TaskDone, TaskFailed } from '../src/result';
 import { PlanRequest, PlanResponse, TypeAction } from '../src/wire';
 import { CHAT_BANK_PRIVATE, sentValues, unexpectedLeaks } from './support/private';
@@ -46,7 +48,7 @@ describe('golden path 1: pay the landlord from the chat, blindfolded', () => {
     expect(w.reader.typedValue('bank-form', form.ids.get('field_amount')!)).toBe('850.00 EUR');
     expect(w.user.refusals).toEqual([]);
     // The IBAN's first app is the owner's to name: one question, for the bank; name and amount need none.
-    expect(w.user.approvals.map((a) => [a.reason, a.valueType, a.app])).toEqual([['first_app', 'IBAN', BANK]]);
+    expect(w.user.approvals.map((a) => [a.reason, a.values, a.app])).toEqual([['first_app', [{ type: 'IBAN', count: 1 }], BANK]]);
   });
 
   it('no private value reaches the cloud but the known masker passes, and never the invoice\'s', async () => {
@@ -341,5 +343,50 @@ describe('a phone number in the task whose digits happen to pass the card checks
     expect(w.user.refusals).toEqual([]);
     const phone = w.screens.get('contacts-form-filled')!.ids.get('phone1')!;
     expect(w.reader.typedValue('contacts-form-filled', phone)).toBe('+49 151 2345 0004');
+  });
+});
+
+describe('a name the phone saw in a name field is remembered and masked in a later chat line', () => {
+  // At the start of a chat line no name rule catches "Will Young": the rules mask "Young" (a surname) and let "Will"
+  // through (the frozen set leaks "Will Young" from a chat row). Typed into Contacts' Name field it is a name, and the
+  // phone keeps it.
+  const save = [
+    (req: PlanRequest) => act({ type: 'open_app', app: req.apps.find((a) => a.label === 'Contacts')!.app }),
+    (req: PlanRequest) => act({ type: 'tap', target: node(req, (n) => n.role === 'Column' && n.text === 'Contacts').id }),
+    (req: PlanRequest) => act({ type: 'tap', target: node(req, (n) => n.hint.includes('title guide')).id }),
+    (req: PlanRequest) => act({ type: 'tap', target: byText(req, 'Phone number').id }),
+    (req: PlanRequest) => act({ type: 'type', target: byHint(req, 'Name').id, text: 'Will Young' }),
+    () => act({ type: 'done', summary: 'ok' }),
+  ];
+  const read = [
+    () => act({ type: 'open_app', app: CHAT }),
+    (req: PlanRequest) => act({ type: 'tap', target: clickableAncestor(req, node(req, (n) => n.text.endsWith('(neighbour)'))).id }),
+    () => act({ type: 'done', summary: 'read' }),
+  ];
+  const line = 'Will Young says the boiler is fixed.';
+
+  it('the next task sees the name as a handle in the chat, not the name, so it never reaches the cloud', async () => {
+    const names = new FakeNameMemory();
+    await contactsWorld(save, { names }).run('add a contact Will Young');
+    expect(names.names).toEqual(['Will Young']);
+    const w = contactsWorld(read, { names, injection: line });
+    expect((await w.run('read what Anna wrote')).kind).toBe('done');
+    const thread = JSON.parse(w.planner.sent[2]) as PlanRequest;
+    const shown = thread.screen.nodes.map((n) => n.text).find((t) => t.endsWith('says the boiler is fixed.'))!;
+    expect(shown).toMatch(/^<TEXT_\d+> says the boiler is fixed\.$/);
+  });
+
+  it('a task with Blindfold off reads and stores nothing', async () => {
+    const names = new FakeNameMemory();
+    await contactsWorld(save, { names }).run('add a contact Will Young', MAX_STEPS, 'off');
+    expect(names.names).toEqual([]);
+  });
+
+  it('a name memory that cannot be read still runs the task, masked by the rules alone', async () => {
+    const names = new FakeNameMemory(['Will Young']);
+    names.fail();
+    const w = contactsWorld(read, { names, injection: line });
+    expect((await w.run('read what Anna wrote')).kind).toBe('done');
+    expect(w.user.events.map((e) => e.note)).toContain('name_memory_failed');
   });
 });

@@ -1,5 +1,5 @@
 import numpy as np
-from lofo import PAIRS, REAL, family_names, family_of, holdout_report
+from lofo import PAIRS, REAL, auc, family_names, family_of, holdout_report, threshold_at
 from templates import load_all
 
 
@@ -25,3 +25,29 @@ def test_holdout_threshold_comes_from_the_other_families_only():
     op = rep["at_in_fpr"]["0.001"]
     assert op["threshold"] < 0.6
     assert op["fpr"] == 1.0
+
+
+def pairwise_auc(scores, labels):
+    pos, neg = scores[labels == 1], scores[labels == 0]
+    return float(((pos[:, None] > neg[None, :]) + 0.5 * (pos[:, None] == neg[None, :])).mean())
+
+
+def test_tied_scores_count_half_so_a_model_with_flat_scores_is_not_reported_as_perfect():
+    flat = np.array([0.5, 0.5, 0.5, 0.5])
+    assert auc(flat, np.array([0, 0, 1, 1])) == 0.5
+    assert auc(flat, np.array([1, 1, 0, 0])) == 0.5
+    rng = np.random.default_rng(0)
+    for _ in range(20):
+        s = rng.integers(0, 5, 200).astype(np.float32)  # a quantized or saturated model: many ties
+        y = rng.integers(0, 2, 200)
+        assert abs(auc(s, y) - pairwise_auc(s, y)) < 1e-12
+
+
+def test_the_threshold_at_an_fpr_lets_through_exactly_the_negatives_that_fpr_allows():
+    rng = np.random.default_rng(1)
+    s = rng.uniform(0, 1, 1000).astype(np.float32)
+    y = np.zeros(1000, int)
+    for fpr, allowed in [(0.001, 1), (0.005, 5), (0.01, 10)]:
+        assert int((s >= threshold_at(s, y, fpr)).sum()) == allowed
+    tied = np.array([0.9, 0.9, 0.9] + [0.1] * 997, np.float32)  # a tie at the cut: none of it may pass
+    assert int((tied >= threshold_at(tied, y, 0.002)).sum()) == 0

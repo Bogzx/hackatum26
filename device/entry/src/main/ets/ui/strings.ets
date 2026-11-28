@@ -1,5 +1,17 @@
 export class Strings {
-  static readonly title: string = 'House Rules';
+  static readonly title: string = 'Agent Assistant';
+  static readonly houseTitle: string = 'House Rules';
+  static readonly houseOn: string = 'Blindfold on';
+  static readonly houseOff: string = 'Blindfold off';
+  static readonly switchNextTask: string = 'A change applies to the next task';
+  static readonly vault: string = 'Vault';
+  static readonly open: string = 'Open';
+  static readonly thisTask: string = 'This task';
+  static readonly taskRunning: string = 'A task is running';
+  static readonly noTaskYet: string = 'No task yet';
+  static readonly typedBack: string = 'Typed back on this phone. Shown only here.';
+  static readonly noticeOff: string = 'Allow notifications in Settings to see the status in the pull-down shade.';
+  static readonly noticeFailed: string = 'The status notification could not be shown.';
   static readonly demoBuild: string = 'Demo build';
   static readonly blindfoldOffBanner: string = 'Blindfold OFF: the cloud sees raw text';
   static readonly gatewayChecking: string = 'Connecting to the cloud planner';

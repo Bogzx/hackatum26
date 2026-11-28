@@ -1,0 +1,95 @@
+{
+ "source": "Huawei Mate, stock Calendar new-event form, uitest dumpLayout by device-b (2026-11-28); only type, text, bounds and key of the text-less Buttons and the keyed __Common__ components, as DriverLookupSource reads them",
+ "screen": [
+  0,
+  0,
+  1280,
+  2832
+ ],
+ "buttons": [
+  {
+   "type": "Button",
+   "text": "",
+   "key": "",
+   "bounds": [
+    56,
+    220,
+    196,
+    360
+   ]
+  },
+  {
+   "type": "Button",
+   "text": "",
+   "key": "",
+   "bounds": [
+    1084,
+    220,
+    1224,
+    360
+   ]
+  }
+ ],
+ "wrappers": [
+  {
+   "type": "__Common__",
+   "key": "calendar_hds_sidebar",
+   "bounds": [
+    0,
+    137,
+    1280,
+    1733
+   ]
+  },
+  {
+   "type": "__Common__",
+   "key": "add_agenda_cancel",
+   "bounds": [
+    56,
+    220,
+    196,
+    360
+   ]
+  },
+  {
+   "type": "__Common__",
+   "key": "add_agenda_comfrim",
+   "bounds": [
+    1084,
+    220,
+    1224,
+    360
+   ]
+  },
+  {
+   "type": "__Common__",
+   "key": "StatusBarBox",
+   "bounds": [
+    0,
+    0,
+    1280,
+    136
+   ]
+  },
+  {
+   "type": "__Common__",
+   "key": "StatusBarBridgeView",
+   "bounds": [
+    0,
+    0,
+    1280,
+    136
+   ]
+  },
+  {
+   "type": "__Common__",
+   "key": "downMenu",
+   "bounds": [
+    0,
+    1733,
+    1280,
+    1912
+   ]
+  }
+ ]
+}

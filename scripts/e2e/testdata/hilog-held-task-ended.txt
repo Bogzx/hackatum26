@@ -1,0 +1,7 @@
+11-28 17:49:39.138  1189  1189 I A0b1f0/BlindfoldAgent: task_end result=done steps=10 session=dev-mx0pfs3l-4a9u
+11-28 17:49:39.138  1189  1189 I A0b1f0/BFHOST: to ui finished step=-1 stage= request= cmd=
+11-28 17:58:21.902  1189  1189 I A0b1f0/BFHOST: task start session=dev-mx0priz2-f5zq blindfold=on gateway=http://10.0.2.2:8119
+11-28 17:58:24.758  1189  1189 I A0b1f0/BFHOST: to ui progress step=1 stage=observe request= cmd=
+11-28 17:58:25.062  1189  1189 I A0b1f0/BFHOST: to ui progress step=1 stage=plan request= cmd=
+11-28 17:59:25.066  1189  1189 I A0b1f0/BFHOST: to ui progress step=1 stage=finished request= cmd=
+11-28 17:59:25.066  1189  1189 I A0b1f0/BlindfoldAgent: task_end result=planner_error steps=0 session=dev-mx0priz2-f5zq

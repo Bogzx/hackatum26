@@ -14,7 +14,7 @@ export struct Header {
     return this.session.gateway === 'reachable' ? Strings.gatewayReachable : Strings.gatewayUnreachable;
   }
 
-  private ink(): string {
+  private ink(): Resource {
     return this.session.blindfold ? Theme.text : Theme.onDanger;
   }
 
@@ -23,7 +23,7 @@ export struct Header {
     return this.session.gateway === 'unreachable' || this.session.gatewayUrl !== DEFAULT_GATEWAY;
   }
 
-  private dot(): string {
+  private dot(): Resource {
     if (this.session.gateway === 'checking') {
       return Theme.border;
     }

@@ -86,22 +86,11 @@ def predict(model: nn.Module, ids: np.ndarray, dev: torch.device, bs: int = 8192
     return np.concatenate(out)
 
 
-def auc(scores: np.ndarray, labels: np.ndarray) -> float:
-    order = np.argsort(scores)
-    ranks = np.empty(len(scores))
-    ranks[order] = np.arange(1, len(scores) + 1)
-    pos = labels == 1
-    n1, n0 = pos.sum(), (~pos).sum()
-    return float((ranks[pos].sum() - n1 * (n1 + 1) / 2) / (n1 * n0))
-
-
 def operating_points(scores: np.ndarray, labels: np.ndarray) -> dict:
-    neg = np.sort(scores[labels == 0])[::-1]
     pos = scores[labels == 1]
     out = {}
     for fpr in [0.001, 0.005, 0.01, 0.02, 0.05]:
-        k = max(int(fpr * len(neg)), 1)
-        thr = float(neg[k - 1]) + 1e-7
+        thr = lofo.threshold_at(scores, labels, fpr)
         out[str(fpr)] = {"threshold": thr, "recall": float((pos >= thr).mean())}
     return out
 
@@ -221,7 +210,7 @@ def main() -> None:
             total += loss.item() * len(idx)
         dv_s = predict(model, dv_ids, dev)
         pm = pair_metrics(pairs, pair_predictions(dp_meta, predict(model, dp_ids, dev)))
-        h = {"epoch": ep + 1, "train_loss": total / n, "dev_auc": auc(dv_s, dv_y), "pairs_all": pm["all"]["acc"],
+        h = {"epoch": ep + 1, "train_loss": total / n, "dev_auc": lofo.auc(dv_s, dv_y), "pairs_all": pm["all"]["acc"],
              "seconds": round(time.time() - t0, 1)}
         history.append(h)
         print(json.dumps(h), flush=True)
@@ -242,7 +231,7 @@ def main() -> None:
     for name, mask in [("seen_pos", pos & ~is_unseen), ("unseen_pos", pos & is_unseen)]:
         slices[name] = {thr: float((dv_s[mask] >= op["threshold"]).mean()) if mask.any() else None
                         for thr, op in ops.items()}
-    metrics = {"params": params, "dev_auc": auc(dv_s, dv_y), "operating_points": ops,
+    metrics = {"params": params, "dev_auc": lofo.auc(dv_s, dv_y), "operating_points": ops,
                "recall_by_slice_at_fpr": slices, "pairs": pair_metrics(pairs, pred), "history": history}
     if dv_held is not None:
         metrics["holdout"] = {"family": a.holdout_family, **lofo.holdout_report(dv_s, dv_y, dv_held)}

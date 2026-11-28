@@ -10,6 +10,7 @@ import {
   firstStartDialog,
   homeAbility,
   mediaUri,
+  parseArgs,
   missingTexts,
   privateCounts,
   runMarker,
@@ -201,4 +202,20 @@ test('through the UiTest runner a task ends at the first task_end after its star
   assert.equal(runnerEndOf(log, 1), 'done');
   // Started after both ends: still running, so the driver keeps waiting instead of taking an old end.
   assert.equal(runnerEndOf(log, 2), '');
+});
+
+// On the Mate the runner reaches this machine's gateway through `hdc rport` at the phone's own 127.0.0.1:P; the
+// emulator's 10.0.2.2 address does not exist there, so every task would end without a plan.
+test('a task on a real phone is sent the gateway address the phone can reach, and the emulator keeps 10.0.2.2', () => {
+  const base = ['--serial', '127.0.0.1:55557', '--out', 'out', '--port', '8115'];
+  assert.equal(parseArgs(base).deviceGateway, 'http://10.0.2.2:8115');
+  assert.equal(parseArgs([...base, '--device-gateway', 'http://127.0.0.1:8115']).deviceGateway, 'http://127.0.0.1:8115');
+});
+
+// On the Mate one step (typing a field, then reading the next screen) can take longer than the emulator's 30 s of
+// silence, so a working task was ended 'quiet' mid-step.
+test('a slow phone can be given a longer quiet limit, so a long type step is not ended as quiet', () => {
+  const base = ['--serial', '127.0.0.1:55557', '--out', 'out', '--port', '8115'];
+  assert.equal(parseArgs(base).quietS, 30);
+  assert.equal(parseArgs([...base, '--quiet-s', '90']).quietS, 90);
 });
