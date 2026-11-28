@@ -10,7 +10,7 @@ import type { RawScreen } from '../../../core/src/result';
 import { REALDEV_DIR, TRAIN_REAL_DIR } from '../realdev/sets';
 import { TRAIN_REAL } from '../realdev/trainreal';
 import { loadTestSet, parsePredictions } from '../testset/load';
-import { type Score, scoreNodes } from '../testset/score';
+import { type Operating, type Score, scoreNodes } from '../testset/score';
 import { drawHistory, floorOf, pools, rates, recurAll, type Rates, type Screenish, systems, wordRecords } from './measure';
 import { lastScreenWords, SESSIONS, type SessionWord } from './sessions';
 import { indexScreen, normText, occurrences, recurrence, type Rule, RULES, type ScreenIndex, wordKey } from './recur';
@@ -93,6 +93,12 @@ for (const k of KS) {
       f1(mean(ss, (x) => f(pick(x) as Score)));
     const cell = (pick: (x: (typeof ss)[number]) => Score | undefined): string =>
       pick(ss[0]) === undefined ? '-' : `${sm((s) => s.leaked, pick)} / ${sm((s) => s.harmlessHidden, pick)}`;
+    // A model column at the budget: the mean over draws, or how many draws had no point within the budget.
+    const matched = (pick: (x: (typeof ss)[number]) => Operating | undefined): string => {
+      if (pick(ss[0]) === undefined) return '-';
+      const over = ss.filter((x) => pick(x)?.kind === 'over_budget').length;
+      return over > 0 ? `over budget (${over}/${ss.length} draws)` : cell((x) => pick(x)?.score);
+    };
     BUDGET_ROWS.push([
       poolName,
       String(k),
@@ -100,9 +106,9 @@ for (const k of KS) {
       cell((x) => x.hideAll),
       cell((x) => x.hideAllVeto),
       cell((x) => x.unhide),
-      cell((x) => x.model),
-      cell((x) => x.modelVeto),
-      cell((x) => x.modelVetoUnhide),
+      matched((x) => x.model),
+      matched((x) => x.modelVeto),
+      matched((x) => x.modelVetoUnhide),
     ]);
   }
 }

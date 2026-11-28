@@ -1,0 +1,184 @@
+UID            PID  PPID C STIME TTY          TIME CMD
+root             1     0 0 13:14:12 ?     00:00:01 init --second-stage 1028489
+root             2     0 0 13:14:12 ?     00:00:00 [kthreadd]
+root             3     2 0 13:14:12 ?     00:00:00 [pool_workqueue_release]
+root             4     2 0 13:14:12 ?     00:00:00 [kworker/R-rcu_g]
+root             5     2 0 13:14:12 ?     00:00:00 [kworker/R-rcu_p]
+root             6     2 0 13:14:12 ?     00:00:00 [kworker/R-slub_]
+root             7     2 0 13:14:12 ?     00:00:00 [kworker/R-netns]
+root             9     2 0 13:14:12 ?     00:00:00 [kworker/0:0H-events_highpri]
+root            11     2 0 13:14:12 ?     00:00:00 [kworker/u4:0-ext4-rsv-conversion]
+root            12     2 0 13:14:12 ?     00:00:00 [kworker/R-mm_pe]
+root            13     2 0 13:14:12 ?     00:00:00 [rcu_tasks_kthread]
+root            14     2 0 13:14:12 ?     00:00:01 [ksoftirqd/0]
+root            15     2 0 13:14:12 ?     00:00:02 [rcu_preempt]
+root            16     2 0 13:14:12 ?     00:00:00 [migration/0]
+root            17     2 0 13:14:12 ?     00:00:00 [cpuhp/0]
+root            18     2 0 13:14:12 ?     00:00:00 [cpuhp/1]
+root            19     2 0 13:14:12 ?     00:00:00 [migration/1]
+root            20     2 0 13:14:12 ?     00:00:01 [ksoftirqd/1]
+root            22     2 0 13:14:12 ?     00:00:00 [kworker/1:0H-kblockd]
+root            25     2 0 13:14:12 ?     00:00:00 [kdevtmpfs]
+root            26     2 0 13:14:12 ?     00:00:00 [kworker/R-inet_]
+root            27     2 0 13:14:12 ?     00:00:00 [kauditd]
+root            28     2 0 13:14:12 ?     00:00:00 [oom_reaper]
+root            30     2 0 13:14:12 ?     00:00:00 [kworker/R-write]
+root            31     2 0 13:14:12 ?     00:00:09 [kcompactd0]
+root            32     2 0 13:14:12 ?     00:00:00 [kworker/R-kbloc]
+root            34     2 0 13:14:12 ?     00:00:00 [kworker/R-ata_s]
+root            35     2 0 13:14:12 ?     00:00:00 [kworker/R-md]
+root            36     2 0 13:14:12 ?     00:00:00 [kworker/R-md_bi]
+root            37     2 0 13:14:12 ?     00:00:00 [kworker/R-rpcio]
+root            38     2 0 13:14:12 ?     00:00:00 [kworker/0:1H-kblockd]
+root            39     2 0 13:14:12 ?     00:00:00 [kworker/R-xprti]
+root            40     2 0 13:14:12 ?     00:00:00 [kworker/R-cfg80]
+root            41     2 0 13:14:12 ?     00:00:15 [kswapd0]
+root            42     2 0 13:14:12 ?     00:00:00 [kworker/R-nfsio]
+root            43     2 0 13:14:12 ?     00:00:00 [kworker/R-cifsi]
+root            44     2 0 13:14:12 ?     00:00:00 [kworker/R-smb3d]
+root            45     2 0 13:14:12 ?     00:00:00 [kworker/R-cifsf]
+root            46     2 0 13:14:12 ?     00:00:00 [kworker/R-cifso]
+root            47     2 0 13:14:12 ?     00:00:00 [kworker/R-defer]
+root            48     2 0 13:14:12 ?     00:00:00 [kworker/R-serve]
+root            49     2 0 13:14:12 ?     00:00:00 [kworker/R-cfid_]
+root            50     2 0 13:14:12 ?     00:00:00 [kworker/R-acpi_]
+root            52     2 0 13:14:12 ?     00:00:00 [kworker/R-nvme-]
+root            53     2 0 13:14:12 ?     00:00:00 [kworker/R-nvme-]
+root            54     2 0 13:14:12 ?     00:00:00 [kworker/R-nvme-]
+root            55     2 0 13:14:12 ?     00:00:00 [kworker/R-nvme_]
+root            56     2 0 13:14:12 ?     00:00:00 [kworker/R-nvmet]
+root            57     2 0 13:14:12 ?     00:00:00 [kworker/R-nvmet]
+root            58     2 0 13:14:12 ?     00:00:00 [kworker/R-nvmet]
+root            59     2 0 13:14:12 ?     00:00:00 [kworker/R-nvmet]
+root            60     2 0 13:14:12 ?     00:00:00 [scsi_eh_0]
+root            61     2 0 13:14:12 ?     00:00:00 [kworker/R-scsi_]
+root            62     2 0 13:14:12 ?     00:00:00 [scsi_eh_1]
+root            63     2 0 13:14:12 ?     00:00:00 [kworker/R-scsi_]
+root            64     2 0 13:14:12 ?     00:00:00 [scsi_eh_2]
+root            65     2 0 13:14:12 ?     00:00:00 [kworker/R-scsi_]
+root            66     2 0 13:14:12 ?     00:00:00 [scsi_eh_3]
+root            67     2 0 13:14:12 ?     00:00:00 [kworker/R-scsi_]
+root            68     2 0 13:14:12 ?     00:00:00 [scsi_eh_4]
+root            69     2 0 13:14:12 ?     00:00:00 [kworker/R-scsi_]
+root            70     2 0 13:14:12 ?     00:00:00 [scsi_eh_5]
+root            71     2 0 13:14:12 ?     00:00:00 [kworker/R-scsi_]
+root            73     2 0 13:14:12 ?     00:00:00 [kworker/u5:4-events_unbound]
+root            74     2 0 13:14:12 ?     00:00:00 [kworker/u5:5-writeback]
+root            78     2 0 13:14:12 ?     00:00:00 [kworker/R-mld]
+root            79     2 0 13:14:12 ?     00:00:00 [kworker/R-ipv6_]
+root            81     2 0 13:14:12 ?     00:00:00 [kworker/u7:0]
+root            82     2 0 13:14:12 ?     00:00:00 [kworker/u8:0]
+root            83     2 0 13:14:12 ?     00:00:00 [kworker/u9:0]
+root            84     2 0 13:14:12 ?     00:00:00 [kworker/1:1H]
+root            88     2 0 13:14:13 ?     00:00:00 [kworker/R-ext4-]
+root            89     2 0 13:14:13 ?     00:00:00 [kworker/R-ext4-]
+ueventd         91     1 0 13:14:13 ?     00:00:00 ueventd
+root            95     2 0 13:14:13 ?     00:00:03 [jbd2/vdd-8]
+root            96     2 0 13:14:13 ?     00:00:00 [kworker/R-ext4-]
+logd           100     1 0 13:14:13 ?     00:00:21 hilogd
+faultloggerd   101     1 0 13:14:13 ?     00:00:00 faultloggerd
+root           105     1 0 13:14:13 ?     00:00:00 emulator_modem
+paramwatcher   106     1 0 13:14:13 ?     00:00:00 param_watcher
+root           107     1 0 13:14:13 ?     00:00:17 appspawn
+storage_manager 108    1 0 13:14:13 ?     00:00:00 storage_manager
+root           109     1 0 13:14:13 ?     00:00:00 storage_daemon
+hiview         110     1 0 13:14:13 ?     00:00:55 hiview
+hdf_devmgr     113     1 0 13:14:13 ?     00:00:00 hdf_devmgr
+samgr          114     1 0 13:14:13 ?     00:00:03 samgr
+root           158     1 0 13:14:13 ?     00:00:00 resource_schedule_executor
+audio          159     1 0 13:14:13 ?     00:00:01 audio_server
+huks_server    166     1 0 13:14:13 ?     00:00:00 huks_service
+ressched       180     1 0 13:14:13 ?     00:00:21 resource_schedule_service
+memmgr         187     1 0 13:14:13 ?     00:00:12 memmgrservice
+accessibility  191     1 0 13:14:14 ?     00:00:39 accessibility
+bluetooth      217     1 0 13:14:14 ?     00:00:00 bluetooth_service
+input          218     1 0 13:14:14 ?     00:00:00 uinput_inject
+input          219     1 0 13:14:14 ?     00:00:03 multimodalinput
+system         220     1 0 13:14:14 ?     00:00:00 concurrent_task_service
+radio          260     1 0 13:14:14 ?     00:00:00 telephony
+access_token   268     1 0 13:14:14 ?     00:00:02 accesstoken_service
+net_manager    269     1 0 13:14:14 ?     00:00:08 netmanager
+wallpaper      270     1 0 13:14:14 ?     00:00:00 wallpaper_service
+root           276     1 0 13:14:14 ?     00:00:17 hdcd
+time           299     1 0 13:14:14 ?     00:00:00 time_service
+msdp           300     1 0 13:14:14 ?     00:00:00 msdp
+riladapter_host 304    1 0 13:14:14 ?     00:00:00 riladapter_host         -i 25 -n riladapter_host
+fingerprint_auth_host 306 1 0 13:14:14 ?  00:00:00 fingerprint_auth_host   -i 23 -n fingerprint_auth_host
+user_auth_host 307     1 0 13:14:14 ?     00:00:00 user_auth_host          -i 22 -n user_auth_host
+face_auth_host 308     1 0 13:14:14 ?     00:00:00 face_auth_host          -i 20 -n face_auth_host
+codec_host     309     1 0 13:14:14 ?     00:00:00 codec_host              -i 17 -n codec_host
+light_host     310     1 0 13:14:14 ?     00:00:00 light_host              -i 16 -n light_host
+vibrator_host  311     1 0 13:14:14 ?     00:00:00 vibrator_host           -i 15 -n vibrator_host
+sensor_host    313     1 0 13:14:14 ?     00:00:01 sensor_host             -i 14 -n sensor_host
+sysselection   315     1 0 13:14:14 ?     00:00:00 selection_service
+input_user_host 316    1 0 13:14:14 ?     00:00:00 input_user_host         -i 11 -n input_user_host
+camera_host    323     1 0 13:14:14 ?     00:00:00 camera_host             -i 9 -n camera_host
+audio_host     326     1 0 13:14:14 ?     00:00:00 audio_host              -i 8 -n audio_host
+wifi_host      327     1 0 13:14:14 ?     00:00:00 wifi_host               -i 5 -n wifi_host
+power_host     328     1 0 13:14:14 ?     00:00:00 power_host              -i 4 -n power_host
+usb_host       339     1 0 13:14:14 ?     00:00:00 usb_host                -i 3 -n usb_host
+blue_host      340     1 0 13:14:14 ?     00:00:00 blue_host               -i 1 -n blue_host
+allocator_host 341     1 0 13:14:14 ?     00:00:00 allocator_host          -i 13 -n allocator_host
+composer_host  355     1 0 13:14:14 ?     00:00:22 composer_host           -i 12 -n composer_host -p -8 -s 1
+security_guard 356     1 0 13:14:14 ?     00:00:01 security_guard
+radio          357     1 0 13:14:14 ?     00:00:00 telecom
+device_manager 371     1 0 13:14:14 ?     00:00:02 device_manager
+useriam        372     1 0 13:14:14 ?     00:00:02 useriam
+netsysnative   373     1 0 13:14:14 ?     00:00:03 netsysnative
+media          374     1 0 13:14:14 ?     00:00:00 media_service
+cameraserver   386     1 0 13:14:14 ?     00:00:00 camera_service
+sensor         387     1 0 13:14:14 ?     00:00:00 sensors
+audio          388     1 0 13:14:14 ?     00:00:01 sharing_service
+inputmethod    412     1 0 13:14:14 ?     00:00:02 inputmethod_service
+foundation     413     1 0 13:14:14 ?     00:01:03 foundation
+account        414     1 0 13:14:14 ?     00:00:01 accountmgr
+media          431     1 0 13:14:14 ?     00:00:00 av_codec_service
+powermgr       432     1 0 13:14:14 ?     00:00:01 powermgr
+graphics       475     1 3 13:14:14 ?     00:08:30 render_service
+pin_auth_host  476     1 0 13:14:14 ?     00:00:00 pin_auth_host           -i 21 -n pin_auth_host
+ddms           498     1 0 13:14:15 ?     00:00:12 distributeddata
+av_session     499     1 0 13:14:15 ?     00:00:01 av_session
+dsoftbus       500     1 0 13:14:15 ?     00:00:01 softbus_server
+uiserver       561     1 0 13:14:15 ?     00:00:22 ui_service
+access_token   562     1 0 13:14:15 ?     00:00:00 privacy_service
+drmserver      563     1 0 13:14:15 ?     00:00:03 drm_service
+media_monitor  596     1 0 13:14:15 ?     00:00:00 media_monitor
+wifi           693     1 0 13:14:15 ?     00:00:05 wifi_manager_service
+root           859     2 0 13:14:16 ?     00:00:00 [kworker/R-share]
+root           860     2 0 13:14:16 ?     00:00:00 [kworker/R-dfs_i]
+root           869     2 0 13:14:16 ?     00:00:00 [kworker/R-dfs_s]
+root           872     2 0 13:14:16 ?     00:00:00 [kworker/R-dfs_s]
+root           873     2 0 13:14:16 ?     00:00:00 [kworker/R-share]
+root           874     2 0 13:14:16 ?     00:00:00 [kworker/R-dfs_i]
+root           875     2 0 13:14:16 ?     00:00:00 [kworker/R-dfs_s]
+root           876     2 0 13:14:16 ?     00:00:00 [kworker/R-dfs_s]
+root           877     2 0 13:14:16 ?     00:00:00 [kworker/R-share]
+root           878     2 0 13:14:16 ?     00:00:00 [kworker/R-dfs_i]
+root           879     2 0 13:14:16 ?     00:00:00 [kworker/R-dfs_s]
+root           880     2 0 13:14:16 ?     00:00:00 [kworker/R-dfs_s]
+asset_service  998     1 0 13:14:16 ?     00:00:00 asset_service
+dms           1032     1 0 13:14:16 ?     00:00:02 deviceprofile
+20010048      1189   107 1 17:47:32 ?     00:00:07 org.blindfold.agent:accessibility
+20010039      1299   107 0 13:14:19 ?     00:00:31 com.example.kikakeyboard:inputMethod
+20010013      1301   107 1 13:14:19 ?     00:03:37 com.ohos.sceneboard
+20010018      1342   107 0 13:14:19 ?     00:00:11 com.ohos.medialibrary.medialibrarydata
+nwebspawn     1440     1 0 13:14:20 ?     00:00:00 nwebspawn
+20010048      1701   107 0 17:47:41 ?     00:00:01 org.blindfold.agent
+cert_manager_server 1942 1 0 13:14:29 ?   00:00:00 cert_manager_service
+disk_manager  2276     1 0 16:55:41 ?     00:00:00 disk_manager
+20010022      3983   107 0 17:49:09 ?     00:00:00 com.ohos.contactsdataability
+root          3993     2 0 13:15:43 ?     00:00:00 [kworker/1:2-mm_percpu_wq]
+20010058      4018   107 0 17:49:09 ?     00:00:00 org.blindfold.fixture.chat
+20010014      4217   107 0 17:49:17 ?     00:00:01 com.ohos.contacts
+root          4282   107 0 17:49:21 ?     00:00:00 apppool
+hidumper_service 4858  1 0 17:58:14 ?     00:00:00 hidumper_service
+root          5037   276 0 17:59:57 ?     00:00:00 ps -ef
+pasteboard    8445     1 0 13:19:20 ?     00:00:00 pasteboard_service
+root         10124     2 0 17:05:42 ?     00:00:00 [kworker/u4:2]
+root         19453     2 0 17:19:37 ?     00:00:00 [kworker/1:1-events]
+root         20471     2 0 17:20:30 ?     00:00:00 [kworker/0:2-events]
+root         24957     2 0 16:34:51 ?     00:00:00 [kworker/u5:0-events_unbound]
+root         27646     2 0 17:34:40 ?     00:00:00 [kworker/u6:0-events_unbound]
+root         29389     2 0 17:39:52 ?     00:00:00 [kworker/u6:1-events_unbound]
+root         30956     2 0 17:41:51 ?     00:00:00 [kworker/0:1-events]
+20010049     32624   107 0 17:43:05 ?     00:00:00 org.blindfold.helper

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import type { RawScreen } from '../../core/src/result';
 import type { TestNode, TestScreen } from '../src/testset/types';
@@ -70,6 +70,26 @@ describe('session name memory', () => {
 
 import { coherentSessions, readDevelopment, groupByApp, warmupSessions } from '../src/replay/sessions';
 import { evaluatePredictions, predictionCorpus } from '../src/replay/model';
+import * as scoring from '../src/testset/score';
+
+it('does not score a model when the calibration scorer reports no operating point within budget', () => {
+  const result = replay([{ id: 'budget', origin: 'test', steps: [step('settings-about')] }]);
+  const corpus = predictionCorpus(result);
+  const bundle = { encoding: 'm:name' as const, model: 'test', corpusSha256: corpus.sha256,
+    predictions: corpus.rows.map(r => ({ id: r.id, spans: [] })) };
+  // No remembered names: pass the preliminary memory check, then exercise the scorer's failure contract.
+  expect(result.overall.rule.harmlessHidden).toBe(result.overall.off.harmlessHidden);
+  const operating = vi.spyOn(scoring, 'atBudget').mockReturnValueOnce({ kind: 'over_budget', score: result.overall.rule });
+  try {
+    const evaluated = evaluatePredictions(result, bundle);
+    expect(evaluated.status).toBe('memory-over-calibration-budget');
+    expect(evaluated.threshold).toBeNull();
+    expect(evaluated).not.toHaveProperty('score');
+    expect(evaluated).not.toHaveProperty('metricPass');
+  } finally {
+    operating.mockRestore();
+  }
+});
 
 it('builds coherent sessions from only the named development dumps with valid labels', () => {
   const sessions = coherentSessions();
