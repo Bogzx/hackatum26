@@ -158,9 +158,15 @@ export function systemHidden(system: System | undefined, floor: Hidden, t: numbe
   };
 }
 
-export interface Operating {
-  threshold: number; // Infinity: the system hides nothing of its own
-  score: Score;
+// A matched over-masking point, or none: even the system's least hiding (none of its own spans; on the floor, the
+// floor alone) is over the budget. `score` is then that least hiding, for reference.
+export type Operating =
+  | { kind: 'ok'; threshold: number; score: Score } // threshold Infinity: the system hides nothing of its own
+  | { kind: 'over_budget'; score: Score };
+
+// A threshold as the scorers print it: full precision, so passing it back as --threshold gives the same point.
+export function thresholdText(t: number): string {
+  return t === Infinity ? 'none' : String(t);
 }
 
 // Every threshold where the system's hiding changes, strictest first (Infinity: none of its spans).
@@ -178,7 +184,7 @@ export function atBudget(nodes: TestNode[], system: System, floor: Hidden, budge
   for (const t of thresholds(system)) {
     const score = scoreNodes(nodes, systemHidden(system, floor, t));
     if (score.harmlessHidden > budget) break;
-    best = { threshold: t, score };
+    best = { kind: 'ok', threshold: t, score };
   }
-  return best ?? { threshold: Infinity, score: scoreNodes(nodes, systemHidden(system, floor, Infinity)) };
+  return best ?? { kind: 'over_budget', score: scoreNodes(nodes, systemHidden(system, floor, Infinity)) };
 }
