@@ -164,9 +164,11 @@ export function firstAppTitle(values: ApprovalValue[], appName: string): string 
   return `${Strings.title}: type your ${valuesName(values)} into ${appName}?`;
 }
 
-// The same question in House Rules' banner, under the House Rules title.
-export function firstAppQuestion(values: ApprovalValue[], appName: string): string {
-  return `Type your ${valuesName(values)} into ${appName}?`;
+// The same question in House Rules' banner, under the House Rules title, with the labels of the owner details a yes
+// lets in (the dialog's Details line), since the banner has no other place for them.
+export function firstAppQuestion(values: ApprovalValue[], appName: string, labels: string[]): string {
+  const question = `Type your ${valuesName(values)} into ${appName}?`;
+  return labels.length === 0 ? question : `${question} Details: ${labels.join(', ')}`;
 }
 
 // A refusal's reason as a sentence.

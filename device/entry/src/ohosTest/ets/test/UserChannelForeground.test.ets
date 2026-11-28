@@ -46,7 +46,7 @@ class Rig {
 
 function ibanRequest(): ApprovalRequest {
   const r: ApprovalRequest = {
-    reason: 'first_app', handle: '<IBAN_1>', values: [{ type: 'IBAN', count: 1 }], value: 'DE89 3704 0044 0532 0130 00', fieldKind: 'iban', app: APP,
+    reason: 'first_app', handle: '<IBAN_1>', values: [{ type: 'IBAN', count: 1 }], labels: [], value: 'DE89 3704 0044 0532 0130 00', fieldKind: 'iban', app: APP,
     fieldLabel: 'IBAN',
   };
   return r;
