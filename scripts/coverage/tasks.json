@@ -326,7 +326,7 @@
   "private": ["0000 {digits}"],
   "expect": {
    "bundle": "com.ohos.contacts",
-   "texts": ["Aino Aaltonen", "Ringtone"],
+   "texts": ["Aino Aaltonen"],
    "whole": ["+49 151 0000 {digits}"],
    "absent": ["Edit contact"]
   }
@@ -360,7 +360,7 @@
   "private": ["Brandt", "5550 {digits}"],
   "expect": {
    "bundle": "com.ohos.contacts",
-   "texts": ["Lea Brandt", "5550{digits}", "Ringtone"],
+   "texts": ["Lea Brandt", "5550{digits}"],
    "absent": ["New contact"]
   }
  },

@@ -220,6 +220,16 @@ test('a contact number typed after the old one instead of replacing it fails the
   assert.deepEqual(missingWholeTexts(replaced, task.expect.whole), []);
 });
 
+// Live run on the emulator: the model saved the new number, but the contact page had an email row from an earlier
+// task, which pushed "Ringtone" below the fold.
+test('a contact saved with the new number passes the edit-number task wherever its page ends', () => {
+  const task = withMarker(TASKS.find((t) => t.id === 'contacts-edit-number'), { marker: 'green pears', digits: '0017' });
+  const page = JSON.parse(data('./testdata/contacts-edited-email-row-nodes.json'));
+  assert.deepEqual(missingTexts(page, task.expect.texts), []);
+  assert.deepEqual(missingWholeTexts(page, task.expect.whole), []);
+  assert.deepEqual(presentTexts(page, task.expect.absent), []);
+});
+
 // The edit sheet lies over the contact page, and the dump keeps the covered page: its "Ringtone" is there too.
 test('a contact edit left open without saving fails the edit tasks', () => {
   const sheet = JSON.parse(data('./testdata/contacts-edit-sheet-nodes.json'));
