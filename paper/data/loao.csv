@@ -19,3 +19,7 @@ loao,seen,Files,com.ohos.filemanager,0.998933015214,0.998752600094,0.99909680607
 loao,unseen,Files,com.ohos.filemanager,0.97734782676,0.975500985842,0.979997535395,3,34,0,ml/loao/results/loao.json,981735e355247ef8f58b84c99963f190efdf463e67d2b36786b149a76cedd114
 loao,seen,Contacts,com.ohos.contacts,0.993800470778,0.993552765694,0.993934734337,3,16,3,ml/loao/results/loao.json,981735e355247ef8f58b84c99963f190efdf463e67d2b36786b149a76cedd114
 loao,unseen,Contacts,com.ohos.contacts,0.976639130427,0.975734155994,0.977377592854,3,16,3,ml/loao/results/loao.json,981735e355247ef8f58b84c99963f190efdf463e67d2b36786b149a76cedd114
+loao,seen,Permissions + Notes,com.ohos.permissionmanager+com.ohos.note,0.995536494379,0.995351719053,0.995830702993,3,33,0,ml/loao/results/loao2.json,b513446d26192801df5a3b2cdeada3490cc528ab4c2b46e9e18079c0a63b408d
+loao,unseen,Permissions + Notes,com.ohos.permissionmanager+com.ohos.note,0.989639635253,0.989367758449,0.989986631518,3,33,0,ml/loao/results/loao2.json,b513446d26192801df5a3b2cdeada3490cc528ab4c2b46e9e18079c0a63b408d
+loao,seen,Messaging,com.ohos.mms,0.997773260952,0.997685033434,0.99793601602,3,3,0,ml/loao/results/loao2.json,b513446d26192801df5a3b2cdeada3490cc528ab4c2b46e9e18079c0a63b408d
+loao,unseen,Messaging,com.ohos.mms,0.970294253314,0.9678995326,0.971990519113,3,3,0,ml/loao/results/loao2.json,b513446d26192801df5a3b2cdeada3490cc528ab4c2b46e9e18079c0a63b408d

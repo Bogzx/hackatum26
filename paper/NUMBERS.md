@@ -596,6 +596,10 @@ Measured 2026-11-28 by tpl-forms on the selection data only (generated dev split
 | Figure 9: LOAO Files unseen, AUC mean and seed range | 0.977 [0.976, 0.980]; 3 seeds; realdev 34 harmless / 0 personal candidates | `ml/loao/results/loao.json`, main `56488c1`; `python3 paper/data/make_loao.py` | `fig-loao` |
 | Figure 9: LOAO Contacts seen, AUC mean and seed range | 0.994 [0.994, 0.994]; 3 seeds; realdev 16 harmless / 3 personal candidates | `ml/loao/results/loao.json`, main `56488c1`; `python3 paper/data/make_loao.py` | `fig-loao` |
 | Figure 9: LOAO Contacts unseen, AUC mean and seed range | 0.977 [0.976, 0.977]; 3 seeds; realdev 16 harmless / 3 personal candidates | `ml/loao/results/loao.json`, main `56488c1`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: LOAO Permissions + Notes seen, AUC mean and seed range | 0.996 [0.995, 0.996]; 3 seeds; realdev 33 harmless / 0 personal candidates | `ml/loao/results/loao2.json`, main `903d0a9`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: LOAO Permissions + Notes unseen, AUC mean and seed range | 0.990 [0.989, 0.990]; 3 seeds; realdev 33 harmless / 0 personal candidates | `ml/loao/results/loao2.json`, main `903d0a9`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: LOAO Messaging seen, AUC mean and seed range | 0.998 [0.998, 0.998]; 3 seeds; realdev 3 harmless / 0 personal candidates | `ml/loao/results/loao2.json`, main `903d0a9`; `python3 paper/data/make_loao.py` | `fig-loao` |
+| Figure 9: LOAO Messaging unseen, AUC mean and seed range | 0.970 [0.968, 0.972]; 3 seeds; realdev 3 harmless / 0 personal candidates | `ml/loao/results/loao2.json`, main `903d0a9`; `python3 paper/data/make_loao.py` | `fig-loao` |
 | Figure 9 E2 design | k = 1, 2, 4, 8, 12; 12 + grammar is a separate condition; 300,000 training rows per run; 5 evaluation families never trained on | `ml/loao/RESULTS.md`, E2 design, main `b7b6cc6` | `fig-loao` |
 
 ## What the 100 KB trees read (figure 14)

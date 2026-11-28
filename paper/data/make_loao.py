@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Regenerate figure 9: python3 paper/data/make_loao.py (stdlib, offline).
 
-Input schemas first committed at b7b6cc6; three-seed results at 56488c1.
-Reads current committed E2 per-run CSV and LOAO JSON; new seeds are aggregated
+Input schemas first committed at b7b6cc6; three-seed results at 56488c1
+and 903d0a9 (the permission-dialog/Notes and Messaging folds).
+Reads current committed E2 per-run CSV and both LOAO JSON files; new seeds are aggregated
 automatically. CSV stores input hashes, means and observed seed ranges, not CIs.
-The second fold set in loao2.json is outside this figure: at 56488c1 it has
-only one seed, so no observed seed range; the figure caption states this scope.
 """
 from collections import defaultdict
 import csv
@@ -17,7 +16,8 @@ from statistics import mean
 
 ROOT = Path(__file__).resolve().parents[2]
 RESULTS = ROOT / 'ml/loao/results'
-APPS = {'oh_store': 'App Store', 'oh_settings': 'Settings', 'oh_files': 'Files', 'oh_contacts': 'Contacts'}
+APPS = {'oh_store': 'App Store', 'oh_settings': 'Settings', 'oh_files': 'Files', 'oh_contacts': 'Contacts',
+        'oh_system': 'Permissions + Notes', 'oh_messages': 'Messaging'}
 
 
 def summary(values):
@@ -47,20 +47,21 @@ def main():
     for (model, k), values in sorted(groups.items(), key=lambda item: (item[0][0], int(item[0][1].rstrip('g')), item[0][1].endswith('g'))):
         rows.append({'panel': 'e2', 'model': model, 'category': k, 'app': '',
                      **summary(values), 'harmless': '', 'personal': '', **provenance(e2)})
-    path = RESULTS / 'loao.json'
-    for family, fold in json.loads(path.read_text()).items():
-        for mode in ('seen', 'unseen'):
-            runs = fold[mode]
-            if len({r['run'] for r in runs}) != len(runs):
-                raise ValueError(f'duplicate LOAO run in {family} {mode}')
-            counts = {(r['realdev']['harmless'], r['realdev']['personal']) for r in runs}
-            if len(counts) != 1:
-                raise ValueError(f'realdev cohort changes across seeds in {family} {mode}')
-            harmless, personal = counts.pop()
-            rows.append({'panel': 'loao', 'model': mode,
-                         'category': APPS.get(family, family.removeprefix('oh_').replace('_', ' ').title()),
-                         'app': fold['app'], **summary([r['synthetic']['auc'] for r in runs]),
-                         'harmless': harmless, 'personal': personal, **provenance(path)})
+    for filename in ('loao.json', 'loao2.json'):
+        path = RESULTS / filename
+        for family, fold in json.loads(path.read_text()).items():
+            for mode in ('seen', 'unseen'):
+                runs = fold[mode]
+                if len({r['run'] for r in runs}) != len(runs):
+                    raise ValueError(f'duplicate LOAO run in {family} {mode}')
+                counts = {(r['realdev']['harmless'], r['realdev']['personal']) for r in runs}
+                if len(counts) != 1:
+                    raise ValueError(f'realdev cohort changes across seeds in {family} {mode}')
+                harmless, personal = counts.pop()
+                rows.append({'panel': 'loao', 'model': mode,
+                             'category': APPS.get(family, family.removeprefix('oh_').replace('_', ' ').title()),
+                             'app': fold['app'], **summary([r['synthetic']['auc'] for r in runs]),
+                             'harmless': harmless, 'personal': personal, **provenance(path)})
     if not rows:
         raise ValueError('no measured runs')
     output = Path(__file__).with_name('loao.csv')

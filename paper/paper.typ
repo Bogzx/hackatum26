@@ -1099,10 +1099,10 @@ hide the same 4 of 33 harmless words in the first fold and none of 3 in the seco
   that never saw a stock app has lower AUC on that app's generated screens. (a) AUC on
   the five held-out families against the number of families trained on, 300,000 rows per run; D1 is the
   unfactorized model's shape with its structural tokens and A1 the same without them, and the open points add
-  the grammar. (b) AUC on the generated screens of one stock app, for the model trained on everything and the
-  model trained without that app. Points are means, and bands and bars the lowest and highest seed, not
-  confidence intervals. Every plotted condition has three seeds. The permission-dialog/Notes and Messaging
-  folds are omitted because only one seed is available, so their seed variability cannot be shown.
+  the grammar. (b) AUC on the generated screens of each app fold, for the model trained on everything and
+  the model trained without that fold. Permission dialogs and Notes share one fold; Messaging is separate.
+  Points are means, and bands and bars the lowest and highest seed, not confidence intervals.
+  Every plotted condition has three seeds.
   Development data only; the realdev app samples are too small to establish a real-screen transfer gap.])
 <fig-loao>
 
