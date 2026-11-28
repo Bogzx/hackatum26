@@ -22,7 +22,7 @@ State of the rehearsals:
 Demo Chat holds a thread from "Anna (neighbour)" with a made-up plumber's name and number. The task: "save the plumber
 Anna recommended in the chat as a contact".
 
-On screen: the phone, and the panel "What the cloud saw". Say, in this order: the agent reads the chat only through
+On screen: the phone, and the panel, headed "House Rules". Say, in this order: the agent reads the chat only through
 House Rules; the cloud gets `<TEXT_n>` and `<PHONE_n>`; the phone types the real name and number into Huawei's own
 Contacts app. Then open the saved contact, and press Ctrl+F in the panel's browser tab for the number: 0 matches.
 
@@ -37,6 +37,9 @@ scripts/phone-demo.sh check  --host <host>
 scripts/phone-demo.sh task   --host <host> "save the plumber Anna recommended in the chat as a contact"
 scripts/phone-demo.sh stop   --host <host>
 ```
+
+If you install by hand on an emulator, as on dev2, run `scripts/build-haps.sh` before `scripts/install-demo.sh`: the
+installer needs `dist/checkin.hap` too.
 
 The panel is on that host's port 8115 (`ssh -L 8115:127.0.0.1:8115 <host>`). `deploy` has been run end to end on the
 emulator only; run it and `check` on the Mate well before showing it. Say that on the Mate the agent runs through a

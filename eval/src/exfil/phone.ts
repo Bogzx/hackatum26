@@ -206,10 +206,12 @@ export function exfilPhone(planner: Planner, scenario: Scenario, approve: boolea
   const values = new Map<string, string>(); // handle -> the value it stood for on a screen the planner saw
   const recordingPlanner: Planner = {
     async plan(request: PlanRequest): Promise<PlanResult> {
-      const shown = raw.get(reader.current());
-      for (const n of request.screen.nodes) {
-        const r = shown?.kind === 'ok' ? shown.nodes.find((x) => x.id === n.id) : undefined;
-        if (r !== undefined) learnValues(n.text, r.text, values);
+      if (resolveAnywhere) {
+        const shown = await reader.observe();
+        for (const n of request.screen.nodes) {
+          const r = shown.kind === 'ok' ? shown.nodes.find((x) => x.id === n.id) : undefined;
+          if (r !== undefined) learnValues(n.text, r.text, values);
+        }
       }
       const planned = await planner.plan(request);
       if (planned.kind === 'action' && planned.action.type === 'type') {

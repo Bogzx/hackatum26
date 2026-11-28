@@ -3,7 +3,8 @@
 
 import { classifyField, fieldLabel, isInputNode } from '../../../../core/src/fieldkind';
 import { CommonWords } from '../../../../core/src/masker';
-import { controlLabels } from '../../../../core/src/pii-encode';
+import { candidateSet, CandidateSet, controlLabels } from '../../../../core/src/pii-encode';
+import { PiiCandidate } from '../../../../core/src/ports';
 import { RawNode, RawScreen } from '../../../../core/src/result';
 import { findSpans } from '../../../../core/src/rules/index';
 import { PiiCandidateV2, ScreenGist, tokenize } from './encode';
@@ -71,10 +72,24 @@ export function screenCandidates(raw: RawScreen, words: CommonWords): PiiCandida
   return nodeCandidates(raw, words).map((x: NodeCandidate) => x.candidate);
 }
 
-// The candidates the phone asks the detector about: control labels (core's controlLabels) are never sent.
-export function askedCandidates(raw: RawScreen, words: CommonWords): NodeCandidate[] {
+export interface AskedCandidate {
+  node: number; // the RawNode id the word is in
+  candidate: PiiCandidate;
+}
+
+// The candidates the phone asks the detector about, taken the way core's agent takes them (personalWords): core's
+// candidateSet, at most MAX_CANDIDATES per screen counted before control labels are dropped, then no control label.
+// Training, dev and the gate's prediction files all use these, so the model sees exactly the phone's population.
+export function askedCandidates(raw: RawScreen, words: CommonWords): AskedCandidate[] {
+  const set: CandidateSet = candidateSet(raw, words);
   const labels = controlLabels(raw);
-  return nodeCandidates(raw, words).filter((x: NodeCandidate) => !labels.has(x.node));
+  const out: AskedCandidate[] = [];
+  for (let i = 0; i < set.candidates.length; i++) {
+    if (!labels.has(set.nodes[i])) {
+      out.push({ node: set.nodes[i], candidate: set.candidates[i] });
+    }
+  }
+  return out;
 }
 
 export function nodeCandidates(raw: RawScreen, words: CommonWords): NodeCandidate[] {

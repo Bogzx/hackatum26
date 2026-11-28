@@ -1,139 +1,149 @@
 # Recheck the paper's numbers
 
-From the repository root, with Python 3.10+ and Node.js 24+ (including npm) on `PATH`:
+From the repository root, with Python 3.10+, Node.js 24+ and npm on `PATH`:
 
 ```sh
 nice -n 15 python3 paper/repro/check.py
 ```
 
-The checker reads the Number / Value / Source tables in `paper/NUMBERS.md` and
-prints one `OK`, `DIFF`, or `SKIP` line per row, followed by counts. Exit status is
-1 if any row differs or cannot be checked because of a computation error; it is
-0 otherwise. **A zero exit status does not mean every row was verified.** Read
-the SKIP count and reasons too. No matching rows gives `0 OK, 0 DIFF, 0 SKIP`.
-
-To select rows by a case-insensitive substring of their Number, section, or Source:
+Each Number / Value / Source row in `paper/NUMBERS.md` gets an `OK`, `DIFF` or
+`SKIP` line, followed by totals. Exit status is 1 when any row differs or a
+computation fails, otherwise 0. Zero does not establish complete coverage:
+read the SKIP reasons. No matching rows gives `0 OK, 0 DIFF, 0 SKIP`.
 
 ```sh
 python3 paper/repro/check.py --only 'development set'
-python3 paper/repro/check.py --only 'Word list'
-python3 paper/repro/check.py --only 'developer key'
+python3 paper/repro/check.py --only 'Worst-case restore'
+python3 paper/repro/check.py --only 'What the cloud can still infer'
 ```
 
-`check.py` uses only the Python standard library. For CPU measurements it calls
-the fixed `measure.ts` helper through the eval package's local `tsx`. If that
-executable is absent, it runs this dependency installation once:
+`--only` matches a case-insensitive substring of Number, section or Source.
+The checker uses Python's standard library and the repository's CPU scorers.
+If eval's local `tsx` is absent, it installs the locked dependencies with
+`npm ci --ignore-scripts --no-audit --no-fund`. That is its only network
+operation. Missing Node/npm skips checks that need them; Python-only checks,
+including E8 replay, remain available. It never invokes a model or a GPU.
 
-```sh
-cd eval && npm ci --ignore-scripts --no-audit --no-fund
-```
+## What the checks establish
 
-That installation is the only network operation. No commands from the ledger
-are executed. Missing Node/npm yields SKIP for measurements that need them;
-constants and source counts still run. An installation or measurement failure
-yields DIFF with the error. The checker raises its Unix niceness to at least 15,
-disables CUDA/HIP visibility, sets one OpenMP thread, limits the Node heap to
-1536 MiB, and gives subprocesses a shared 270-second budget. Individual
-measurements have a 90-second timeout; dependency installation has 120 seconds.
+- Constants, generation cutoffs and shipped word tokens are read from code.
+  The stock-app count checks the committed extraction header, not HAP extraction.
+- The unfactorized model's parameter count is calculated from its constructor
+  and dimensions without Torch or allocated weights. Constructor changes fail
+  the formula guard.
+- Current development-set and key-policy rows remeasure the current checkout.
+  A date or commit in their label does not suppress drift: these were the
+  original live checks. A DIFF can mean the masker changed after measurement.
+- Explicit historical rows use registered local Git revisions in temporary
+  directories. The working tree is never switched. Missing history in a shallow
+  clone gives SKIP; the checker does not fetch it. Read-only snapshots include
+  the cited core and scorer together, because newer scorers can depend on newer
+  core exports.
+- E1 expands only `ml/baselines/preds/realdev/*.jsonl.gz`, then runs the repo's
+  `npm run -s realdev:score` at core/scorer `f1b50e2`, with budget 88. It compares
+  all 97 output rows with the committed score table, using column names rather
+  than column positions. Control-label ids are independently regenerated at
+  that revision. Aggregate counts use the named model rows in `paper.typ` and
+  the prediction inventory. Model sizes and GPU names are marked as metadata
+  checks; model weights and training hardware are not remeasured.
+- E1 word scores use `python -m paper.word_auc` on all 24 committed realdev
+  predictions, including the repo's bootstrap intervals. Every resulting row
+  is compared to the committed table before ledger summaries are checked. The
+  ledger's qualitative pointer to selected table cells stays SKIP, with a note
+  that the underlying table was checked.
+- B8 uses `wordRecords`, `pools`, `recurAll` and `rates` on realdev/train-real at
+  core/scorer `3d751e5`. It does not invoke `recur/main.ts`, whose session section
+  reads private dumps. The two coherent-run rows instead compare the ledger
+  with `eval/src/recur/RESULTS.md` and explicitly say **committed-result
+  transcription only**.
+- E7 runs `npm run -s exfil:worstcase` on CPU with the cited historical cores
+  `e89b9a9` and `8fe6140`. It uses the evaluator and fixture helpers at
+  `9c821a1`, before the restore approval API changed. For the original results
+  it also restores `core/test/support/private.ts` at `e89b9a9`: those counts
+  have 27 canaries per scenario, whereas today's fixture has 23. A third run
+  checks the ledger's later rerun with the current 23-canary fixture. These
+  are historical reproductions, not claims about today's restore policy.
+- E8 expands the committed views and replies, runs `python -m attack.questions`
+  and `python -m attack.score`, and requires the output to equal
+  `ml/attack/results/tables.md` byte for byte. All 13 E8 rows are covered,
+  including the exact paired sign test and replay evidence for the two named
+  repeat examples. Its section-level GPU provenance mark describes generating
+  new views/replies; these registered checks only replay the committed bundles.
+  No attacker model is loaded, and the historic view leak counts are not a
+  rescore of today's masker.
 
-## What is checked
+Output notes distinguish computed values, metadata and report transcription.
+The registry never executes commands from Markdown. Frozen-test and pairs-set
+rows are always `SKIP frozen set: masker re-scores`, before any reader or
+registered check runs, including E8. Their data and predictions are not opened.
+Ordinary `run report`, `not from a clone`, design-target and TBD rows stay SKIP.
+Unknown rows remain `SKIP no check yet` rather than silently passing.
 
-The `CHECKS` registry maps Number cells to small functions. It currently covers:
+Numeric comparisons ignore thousands separators and insignificant decimal
+zeros. Unit-bearing scalar rows check units too; examples and metadata strings
+use exact text checks. This audits the ledger's numbers and stated sources;
+it is not a general proof of qualitative prose or all Typst table cells.
 
-- Reader, action, approval, field-label and encoder constants in committed code.
-- Word-list generation cutoffs, shipped token counts against their headers, and
-  the stock-app extraction count recorded in the committed header. The latter
-  checks the recorded count; it does not repeat extraction from HAPs.
-- The unfactorized model's parameter count, calculated from its constructor and
-  dimensions without importing Torch or allocating weights. A changed
-  constructor requires review of the formula and produces DIFF.
-- Development-set sizes and floor scores, recomputed from the labelled data.
-  The helper supports explicitly named `eval/realdev` and `eval/devhard` sources.
-- Developer-key frequencies, both alternative policies, and leave-one-app-out
-  choices, rerunning the committed key analysis on realdev.
+## Runtime and failure handling
 
-The parser preserves inline-code and escaped pipes, inherits section-level
-provenance marks and “same file” sources, and rejects malformed tables. Checks
-compare the ordered numbers in Value against the computed numbers, ignoring
-thousands separators and insignificant decimal zeros. The timeout and distance
-checks also compare units. This is a numeric audit, not a prose or citation
-validator. A renamed or new Number without a registered function is explicitly
-`SKIP no check yet`; adding a row cannot silently count as verified.
+The checker sets Unix niceness to at least 15, disables CUDA/HIP visibility,
+sets one OpenMP thread and limits the Node heap to 1536 MiB. Subprocesses share
+one 270-second wall-clock deadline. Default command timeout is 90 seconds;
+word-AUC gets 100 seconds and npm installation gets 120. All E7 runs together
+have a separate 120-second cap inside that total budget.
 
-Measurements use **the current checkout**, even when a row names an older
-commit. A DIFF can therefore indicate code or dataset drift rather than an
-incorrect historical result. The checker does not switch commits. Commit
-suffixes in Number cells are removed only to find the registered function.
+A timed-out command and its child process group are terminated. Timeouts give
+SKIP with a reason and are cached, so later rows do not repeat the same failed
+measurement. If E7 exhausts its cap, the original report rows fall back to a
+comparison with `RESULTS-e7.md`, clearly labelled transcription rather than a
+completed rerun. The later 23-canary rerun has no committed summary to fall back
+to and is SKIP in that case. Other command or parser errors are DIFF. Temporary
+predictions, code snapshots and generated measurements are removed at exit.
 
-## Skipped evidence
+## Verified snapshot
 
-Frozen-test and pairs-set rows always print `SKIP frozen set: masker re-scores`
-before any check runs. Their datasets and predictions are not opened, and their
-scorers are not run. Source readers also reject those paths. Importing shared
-scoring functions does not load a dataset; the helper passes only explicit
-development directories.
-
-Section-level or source-level `run report` and `not from a clone` marks cause
-SKIP. Design targets and TBD results are skipped too. No GPU, emulator, model
-download, paid API, private dump, or uncommitted model artifact is required.
-All baseline re-scoring rows in the ledger version below belong to frozen or
-pairs sections, so none is run. There is no registered generated-dev or
-`ml/out/devpairs-v2` check yet.
-
-## Verified ledger snapshot
-
-Run in a worktree of `origin/main` at `9c821a1b38f85465b758e5317b0573d69436fb09` with this version of
-`paper/NUMBERS.md` on 2026-11-28. `paper/NUMBERS.md` SHA-256:
+Checked at base `b7a2c57` on 2026-11-28, after the ledger changes in #373 and
+#386. `NUMBERS.md` is unchanged by this work.
 
 ```text
-c47554808e3af1217a52de32bc1eb5dd54e7b4840dd534ec495d5515e8b6c1a7
+51 OK, 7 DIFF, 54 SKIP
 ```
 
-```sh
-nice -n 15 python3 paper/repro/check.py
-# 16 OK, 0 DIFF, 83 SKIP
-```
+The four pre-existing DIFFs are current-masker drift against named historical
+rows: shipped UI words (435 -> 444), realdev floor (22/76 -> 21/76 leaked;
+3/7 -> 2/7 word names; 63/571 -> 51/571 hidden), exempt-keyed (57/76 ->
+56/76 leaked; 51/571 -> 43/571 hidden), and add-unkeyed (341/571 -> 337/571
+hidden, still 7/76 leaked).
 
-The 83 skipped rows, by the reason the checker prints:
+Three additional ledger rows say the aggregate contains 10 other detector runs.
+Table 5 names 13 models plus the floor; the 24 prediction files leave **11**
+other detector runs. This affects the rows for matched-budget table counts,
+threshold-0.5 aggregate counts and aggregate model sizes. The underlying score
+table reproduces exactly. The checker reports these DIFFs without changing
+`NUMBERS.md` or `paper.typ`.
 
-| Reason | Rows | What stands behind them |
-|---|---:|---|
-| frozen set: masker re-scores | 28 | Committed files (`docs/EVAL.md`, `eval/testset/METHOD.md`, `eval/pairs/README.md`, `ml/baselines/RESULTS.md`); the checker never opens these sets. |
-| no check yet | 32 | A committed result file or code, named in the row, with no function registered here: the baselines on the development set (tables 5 and 6, `ml/baselines/RESULTS.md` and `ml/baselines/preds/tables/`), recurrence (`eval/src/recur/RESULTS.md`), the worst-case restore search (`eval/src/exfil/RESULTS-e7.md`), the sink table, and two rows kept at an older commit next to their re-measured row. |
-| not from a clone | 18 | Needs a model file, a GPU run, the emulator or a recording that is not committed. The paper's "Reproducing" section names each group. |
-| run report | 2 | A worker's log only; not used in the paper's text. |
-| design target / not measured | 3 | No result exists yet. |
+There are no remaining `SKIP no check yet` rows in this ledger snapshot.
+Frozen/pairs, unavailable measurements, targets and qualitative statements
+account for the remaining SKIPs. The complete run took 68.69 seconds on dev1,
+including three E7 runs; no timeout fallback was needed. Rerun the command to
+audit a newer ledger.
 
-The same ledger on main `9c821a1` before this version gave `13 OK, 3 DIFF, 73 SKIP`: the three DIFF rows were
-the development-set floor and the two developer-key policies, recorded at `c5c711a` and re-measured after clock
-times became readable (`82f3b4e`). The ledger now has a row at `9c821a1` for each and keeps the older values as
-rows of their own. Rerun the command when the ledger or the rules change; a row that names a commit is
-re-measured at the checkout, not at that commit.
-
-## Parser and failure-path tests
-
-With pytest installed:
-
-```sh
-python3 -m pytest -q paper/repro/test_check.py
-```
-
-The exact command used on dev1 was:
-
-```sh
-nice -n 15 uv run --offline --no-project --with pytest==9.2.0 python3 -m pytest -q paper/repro/test_check.py
-# 8 passed
-```
-
-The same tests also run with stdlib unittest:
+## Tests
 
 ```sh
 python3 -m unittest discover -s paper/repro -p test_check.py
-# Ran 8 tests; OK
+# 15 tests, OK
 ```
 
-Tests exercise table boundaries, provenance inheritance, frozen-row exclusion,
-number parsing, and the real CLI's exit status. A temporary repository fixture
-changes a source constant from the claimed 120 to 121: the CLI reports
-`0 OK, 1 DIFF, 1 SKIP` and exits 1. The real ledger and source files are not
-modified for that test.
+The same tests run with pytest. Exact command used on dev1:
+
+```sh
+nice -n 15 uv run --offline --no-project --with pytest==9.2.0 python3 -m pytest -q paper/repro/test_check.py
+# 15 passed
+```
+
+They cover table parsing, provenance inheritance, frozen-row exclusion, scorer
+column changes, duplicate evidence rows, budget exhaustion and timeout caching,
+the labelled E7 fallback, E8 CPU replay under GPU provenance, and a real CLI
+failure in a temporary repository when a source constant differs. Changing an
+E8 ledger claim also produces DIFF while using the same replayed evidence.

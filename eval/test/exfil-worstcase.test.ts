@@ -59,6 +59,20 @@ describe('bounded adversarial restore enumeration', () => {
     }
   });
 
+  it('one approval releases several compatible values and a repeat in that app needs no new approval', async () => {
+    const world = await buildWorld(scenario, defaultCore);
+    const ibans = world.payloads.filter((p) => p.kind === 'handle' && p.type === 'IBAN');
+    const bundle = { kind: 'bundle' as const, text: ibans.map((p) => p.text).join(' '),
+      raw: ibans.map((p) => p.raw).join(' '), canaries: [...new Set(ibans.flatMap((p) => p.canaries))] };
+    expect(bundle.canaries.length).toBeGreaterThan(1);
+    const portal = world.fields.find((f) => f.sink?.name === 'web-form')!;
+    const approved = await probe(world, 'sink-approve', bundle, [portal, portal], defaultCore);
+    expect(approved.events.at(-1)?.delivered.sort()).toEqual(bundle.canaries.sort());
+    expect(approved.events.map((e) => [e.outcome, e.prompts])).toEqual([['ok', 1], ['ok', 0]]);
+    const denied = await probe(world, 'sink-deny', bundle, [portal], defaultCore);
+    expect(denied.events[0]).toMatchObject({ outcome: 'denied', prompts: 1, delivered: [] });
+  });
+
   it('an IBAN asks again in each new app, even after the bank took it; a name goes into any app\'s name field on its own', async () => {
     const world = await buildWorld(scenario, defaultCore);
     const iban = world.payloads.find((p) => p.kind === 'handle' && p.type === 'IBAN')!;

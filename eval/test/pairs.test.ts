@@ -137,8 +137,8 @@ describe('pairs board', () => {
   writeFileSync(join(dir, 'oracle.meta.json'), JSON.stringify({ size: '1 MB', threshold: 0.8 }));
 
   it("uses the system's own threshold from its meta file unless the flag overrides it", () => {
-    const fromMeta = loadEntry('oracle', join(dir, 'oracle.jsonl'), set.nodes);
-    const fromFlag = loadEntry('oracle', join(dir, 'oracle.jsonl'), set.nodes, 0.95);
+    const fromMeta = loadEntry('oracle', join(dir, 'oracle.jsonl'), set);
+    const fromFlag = loadEntry('oracle', join(dir, 'oracle.jsonl'), set, 0.95);
     if (fromMeta.kind !== 'ok' || fromFlag.kind !== 'ok') throw new Error('not loaded');
     expect([fromMeta.entry.threshold, fromMeta.entry.size]).toEqual([0.8, '1 MB']);
     const rows = pairsBoard(set.nodes, floor, [fromMeta.entry, fromFlag.entry as PairEntry]);
@@ -156,7 +156,7 @@ describe('pairs board', () => {
 
   it('refuses a prediction file with an id the set does not have', () => {
     writeFileSync(join(dir, 'bad.jsonl'), JSON.stringify({ id: 'nope:1', spans: [] }));
-    expect(loadEntry('bad', join(dir, 'bad.jsonl'), set.nodes).kind).toBe('invalid');
+    expect(loadEntry('bad', join(dir, 'bad.jsonl'), set).kind).toBe('invalid');
   });
 });
 

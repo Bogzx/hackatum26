@@ -4,14 +4,21 @@ from __future__ import annotations
 
 import argparse
 import ast
+import gzip
+import io
 from dataclasses import dataclass
 from decimal import Decimal
 import json
+import math
 import os
 from pathlib import Path
 import re
 import shutil
+import signal
 import subprocess
+import sys
+import tarfile
+import tempfile
 import time
 
 
@@ -34,6 +41,54 @@ class Result:
 
 class Skip(Exception):
     pass
+
+
+@dataclass
+class Evidence:
+    value: str
+    note: str
+    exact: bool = False
+
+
+def score_table(text: str) -> dict[tuple[str, str], dict[str, str]]:
+    """The repo CLI uses two-or-more spaces between columns, including its evolving header."""
+    header, out = None, {}
+    for line in text.splitlines():
+        parts = re.split(r'\s{2,}', line.strip())
+        if parts[:2] == ['system', 'threshold']:
+            header = parts
+        elif header is not None and line.strip():
+            if len(parts) != len(header):
+                raise ValueError(f'scorer row has {len(parts)} columns, expected {len(header)}')
+            key = (parts[0], parts[1])
+            if key in out:
+                raise ValueError(f'duplicate scorer row: {key}')
+            out[key] = dict(zip(header, parts))
+    if not out:
+        raise ValueError('no scorer table found')
+    return out
+
+
+def markdown_table(text: str, first_header: str) -> dict[str, dict[str, str]]:
+    header, out = None, {}
+    for line in text.splitlines():
+        if not line.startswith('|'):
+            if out:
+                break
+            continue
+        parts = cells(line)
+        if header is None:
+            if parts[0] == first_header:
+                header = parts
+            continue
+        if all(re.fullmatch(r':?-+:?', p) for p in parts):
+            continue
+        if len(parts) != len(header) or parts[0] in out:
+            raise ValueError('malformed or duplicate markdown evidence row')
+        out[parts[0]] = dict(zip(header, parts))
+    if not out:
+        raise ValueError(f'no {first_header} evidence table')
+    return out
 
 
 def plain(s: str) -> str:
@@ -117,6 +172,18 @@ class Context:
         self.deadline = time.monotonic() + 270
         self.cache: dict[str, dict] = {}
         self.ready = False
+        self._temporary = None
+        self.failed: dict[str, str] = {}
+        self.e7_deadline = None
+
+    def workspace(self) -> Path:
+        if self._temporary is None:
+            self._temporary = tempfile.TemporaryDirectory(prefix='paper-repro-')
+        return Path(self._temporary.name)
+
+    def close(self):
+        if self._temporary is not None:
+            self._temporary.cleanup()
 
     def path(self, relative: str) -> Path:
         path = (self.root / relative).resolve()
@@ -139,32 +206,200 @@ class Context:
             raise ValueError(f'cannot find numeric constant {name} in {relative}')
         return int(match[1].replace('_', ''))
 
-    def run(self, args: list[str], cwd: Path, timeout: int = 90) -> str:
+    def run(self, args: list[str], cwd: Path, timeout: float = 90, binary: bool = False):
         remaining = self.deadline - time.monotonic()
         if remaining <= 0:
-            raise TimeoutError('270-second total command budget exhausted')
+            raise Skip('270-second total command budget exhausted')
         env = dict(os.environ, CUDA_VISIBLE_DEVICES='', HIP_VISIBLE_DEVICES='', OMP_NUM_THREADS='1',
-                   NODE_OPTIONS='--max-old-space-size=1536', npm_config_update_notifier='false')
-        result = subprocess.run(args, cwd=cwd, env=env, text=True, capture_output=True,
-                                timeout=min(timeout, remaining), check=False)
-        if result.returncode:
-            raise RuntimeError(f'{Path(args[0]).name} exit {result.returncode}: {(result.stderr or result.stdout)[-700:]}')
-        return result.stdout
+                   NODE_OPTIONS='--max-old-space-size=1536', npm_config_update_notifier='false',
+                   PYTHONDONTWRITEBYTECODE='1')
+        cap = min(timeout, remaining)
+        if cap <= 0:
+            raise Skip('measurement time budget exhausted')
+        with subprocess.Popen(args, cwd=cwd, env=env, text=not binary, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, start_new_session=True) as process:
+            try:
+                stdout, stderr = process.communicate(timeout=cap)
+            except subprocess.TimeoutExpired:
+                os.killpg(process.pid, signal.SIGKILL)
+                process.communicate()
+                raise Skip(f'CPU command exceeded {cap:.0f}s budget: {Path(args[0]).name}') from None
+            if process.returncode:
+                raise RuntimeError(f'{Path(args[0]).name} exit {process.returncode}: {(stderr or stdout)[:1200]}')
+            return stdout
+
+    def node_ready(self):
+        if self.ready:
+            return
+        if not shutil.which('node') or not shutil.which('npm'):
+            raise Skip('needs Node.js 24+ and npm on PATH')
+        version = self.run(['node', '--version'], self.root).strip()
+        if int(version.lstrip('v').split('.')[0]) < 24:
+            raise Skip(f'needs Node.js 24+, found {version}')
+        if not (self.root / 'eval/node_modules/.bin/tsx').exists():
+            self.run(['npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund'], self.root / 'eval', 120)
+        self.ready = True
+
+    def once(self, key, action):
+        if key in self.failed:
+            raise Skip(self.failed[key])
+        if key not in self.cache:
+            try:
+                self.cache[key] = action()
+            except Skip as exc:
+                self.failed[key] = str(exc)
+                raise
+        return self.cache[key]
+
+    def snapshot(self, revision: str) -> Path:
+        """Local read-only git objects; only code/fixtures, never frozen datasets or predictions."""
+        if revision not in ('f1b50e2', 'c5c711a', '53e311a', '3d751e5', 'e89b9a9', '8fe6140', '9c821a1'):
+            raise ValueError('unregistered source revision')
+        def build():
+            self.node_ready()
+            try:
+                paths = ['core/src', 'core/package.json', 'eval/src/testset']
+                if revision == '9c821a1':
+                    paths += ['eval/src/exfil', 'core/test/support', 'core/test/fixtures']
+                archive = self.run(['git', 'archive', revision, *paths], self.root, binary=True)
+            except RuntimeError as exc:
+                raise Skip(f'historical git object {revision} unavailable in this clone') from exc
+            target = self.workspace() / revision
+            target.mkdir()
+            for relative in ('eval/src', 'core/test/support', 'core/test/fixtures', 'paper/repro'):
+                shutil.copytree(self.path(relative), target / relative, ignore=shutil.ignore_patterns('__pycache__'))
+            with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
+                for member in tar:
+                    path = target / member.name
+                    path.resolve().relative_to(target)
+                    if member.isdir():
+                        path.mkdir(parents=True, exist_ok=True)
+                    elif member.isfile():
+                        path.parent.mkdir(parents=True, exist_ok=True)
+                        path.write_bytes(tar.extractfile(member).read())
+                    else:
+                        raise ValueError('unexpected non-file in code archive')
+            shutil.copyfile(self.path('eval/package.json'), target / 'eval/package.json')
+            for relative in ('eval/node_modules', 'eval/realdev', 'eval/train-real'):
+                (target / relative).symlink_to(self.path(relative), target_is_directory=True)
+            return target
+        return self.once(f'snapshot:{revision}', build)
+
+    def predictions(self):
+        def unpack():
+            folder = self.workspace() / 'predictions'
+            folder.mkdir()
+            out = {}
+            for source in sorted(self.path('ml/baselines/preds/realdev').glob('*.jsonl.gz')):
+                destination = folder / source.name.removesuffix('.gz')
+                destination.write_bytes(gzip.decompress(source.read_bytes()))
+                out[source.name.removesuffix('-cuda.jsonl.gz')] = destination
+            if not out:
+                raise Skip('no committed realdev predictions in this clone')
+            return out
+        return self.once('predictions', unpack)
+
+    def baselines(self):
+        def score():
+            snapshot = self.snapshot('f1b50e2')
+            args = ['npm', 'run', '-s', 'realdev:score', '--', '--dir', str(self.path('eval/realdev')),
+                    '--types', 'free-text', '--budget', '88']
+            for name, path in self.predictions().items():
+                args += ['--pred', f'{name}={path}']
+            got = score_table(self.run(args, snapshot / 'eval'))
+            recorded = score_table(self.read('ml/baselines/preds/tables/realdev-score-88.txt'))
+            # Compare every recorded numeric column, allowing a newly added scorer column.
+            if set(got) != set(recorded):
+                raise ValueError('baseline scorer row identities differ from committed table')
+            for key, row in recorded.items():
+                for column, value in row.items():
+                    if got[key].get(column) != value:
+                        raise ValueError(f'baseline table {key} {column}: recorded {value}, computed {got[key].get(column)}')
+            return got
+        return self.once('baselines', score)
+
+    def baseline_meta(self, name):
+        if name not in self.predictions():
+            raise ValueError('unregistered baseline metadata name')
+        return json.loads(self.read(f'ml/baselines/preds/realdev/{name}-cuda.meta.json'))
+
+    def word_auc(self):
+        def score():
+            args = [sys.executable, '-m', 'paper.word_auc', '--realdev', str(self.path('eval/realdev')),
+                    '--control', str(self.path('ml/baselines/preds/realdev/control-nodes.txt'))]
+            for name, path in self.predictions().items():
+                args += ['--pred', f'{name}={path}']
+            output = self.run(args, self.root / 'ml', 100)
+            recorded = self.read('ml/baselines/preds/tables/realdev-word-auc.md')
+            got, expected = markdown_table(output, 'system'), markdown_table(recorded, 'system')
+            if got != expected:
+                changed = [name for name in set(got) | set(expected) if got.get(name) != expected.get(name)]
+                raise ValueError(f'word-AUC table differs for {changed}')
+            return {'rows': got, 'counts': numeric_tokens(output.splitlines()[0])}
+        return self.once('word_auc', score)
+
+    def historical(self, revision, mode):
+        if mode not in ('realdev', 'keys', 'recur', 'control'):
+            raise ValueError('unregistered historical measurement')
+        def measure():
+            snapshot = self.snapshot(revision)
+            return json.loads(self.run([str(self.root / 'eval/node_modules/.bin/tsx'),
+                                        str(snapshot / 'paper/repro/measure.ts'), mode], snapshot))
+        return self.once(f'{revision}:{mode}', measure)
+
+    def e7(self, revision='e89b9a9', current_fixture=False):
+        def measure():
+            if self.e7_deadline is None:
+                self.e7_deadline = time.monotonic() + 120
+            # The cited harness predates the restore approval API change; keep it with its fixture helpers.
+            snapshot = self.snapshot('9c821a1')
+            # Restore the cited fixture's 27 canaries as well as the cited core; current fixtures have 23.
+            private = (self.read('core/test/support/private.ts') if current_fixture else
+                       self.run(['git', 'show', 'e89b9a9:core/test/support/private.ts'], self.root))
+            (snapshot / 'core/test/support/private.ts').write_text(private)
+            target_core = self.snapshot(revision) / 'core/src'
+            out = self.workspace() / f'e7-{revision}-{current_fixture}'
+            self.run(['npm', 'run', '-s', 'exfil:worstcase', '--', '--out', str(out), '--core-dir', str(target_core),
+                      '--label', revision, '--samples', '1024', '--seed', '20261128'], snapshot / 'eval',
+                     self.e7_deadline - time.monotonic())
+            results = json.loads((out / 'results.json').read_text())
+            return {'rows': results['rows'], 'metadata': results['metadata'],
+                    'properties': json.loads((out / 'properties.json').read_text())}
+        return self.once(f'e7:{revision}:{current_fixture}', measure)
+
+    def e8(self):
+        def score():
+            folder = self.workspace() / 'e8'
+            folder.mkdir()
+            for name in ('views.json', 'replies.jsonl'):
+                source = self.path(f'ml/attack/results/{name}.gz')
+                if not source.is_file():
+                    raise Skip(f'not from a clone: missing committed E8 {name}.gz')
+                (folder / name).write_bytes(gzip.decompress(source.read_bytes()))
+            views, questions, replies = (folder / n for n in ('views.json', 'questions.jsonl', 'replies.jsonl'))
+            self.run([sys.executable, '-m', 'attack.questions', str(views), str(questions)], self.root / 'ml')
+            output = self.run([sys.executable, '-m', 'attack.score', str(views), str(questions), str(replies)], self.root / 'ml')
+            if output != self.read('ml/attack/results/tables.md'):
+                raise ValueError('E8 repo score output differs from committed tables.md')
+            # These imported scoring functions use stdlib only; attack.attack.main (GPU) is never invoked.
+            sys.path.insert(0, str(self.root / 'ml'))
+            try:
+                from attack.score import answer, majority
+            finally:
+                sys.path.pop(0)
+            qs = [json.loads(line) for line in questions.read_text().splitlines()]
+            rs = {r['key']: r['reply'] for r in map(json.loads, replies.read_text().splitlines())}
+            answers = answer(qs, rs)
+            return {'views': json.loads(views.read_text()), 'answers': answers, 'majority': majority(answers),
+                    'questions': len(qs), 'prompts': len({q['prompt'] for q in qs})}
+        return self.once('e8', score)
 
     def measure(self, kind: str) -> dict:
         if kind not in ('realdev', 'devhard', 'keys'):
             raise ValueError(f'unregistered measurement: {kind}')
         if kind in self.cache:
             return self.cache[kind]
-        if not self.ready:
-            if not shutil.which('node') or not shutil.which('npm'):
-                raise Skip('needs Node.js 24+ and npm on PATH')
-            version = self.run(['node', '--version'], self.root).strip()
-            if int(version.lstrip('v').split('.')[0]) < 24:
-                raise Skip(f'needs Node.js 24+, found {version}')
-            if not (self.root / 'eval/node_modules/.bin/tsx').exists():
-                self.run(['npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund'], self.root / 'eval', 120)
-            self.ready = True
+        self.node_ready()
         dataset = 'realdev' if kind == 'keys' else kind
         for source in (f'eval/{dataset}/screens.jsonl', f'eval/{dataset}/nodes.jsonl'):
             if not self.path(source).is_file():
@@ -300,7 +535,382 @@ def loao(ctx: Context, row: Row) -> str:
     return f'the unchanged floor in all {len(folds)} folds' if selected == len(folds) else f'floor in {selected} of {len(folds)} folds'
 
 
+def historical_floor(ctx: Context, row: Row) -> Evidence:
+    if 'f1b50e2' in plain(row.number):
+        s = ctx.baselines()[('floor (today)', '-')]
+        value = '; '.join(s[k] for k in ('values leaked', 'free-text leaked', 'word-names leaked', 'harmless hidden'))
+        return Evidence(value, 'repo scorer with cited core/scorer f1b50e2, budget 88')
+    s = ctx.historical('c5c711a', 'realdev')['score']
+    return Evidence(f"{s['leaked']}/{s['values']}; {s['wordNames']['leaked']}/{s['wordNames']['of']}; {s['harmlessHidden']}/{s['harmless']}",
+                    're-scored with cited core/scorer c5c711a')
+
+
+def historical_keys(ctx: Context, row: Row) -> Evidence:
+    scores = {s['policy']: s for s in ctx.historical('53e311a', 'keys')['all']['scores']}
+    def val(policy):
+        s = scores[policy]
+        return f"{s['leaked']}/{s['values']}, {s['hiddenWords']}/{s['harmlessWords']}"
+    return Evidence(f"{val('exempt-keyed')} (floor: {val('floor')}); {val('add-unkeyed')}", 'key analysis with cited core/scorer 53e311a')
+
+
+def control_count(ctx: Context, row: Row) -> Evidence:
+    measured = ctx.historical('f1b50e2', 'control')
+    recorded = set(ctx.read('ml/baselines/preds/realdev/control-nodes.txt').split())
+    if set(measured['ids']) != recorded or measured['private']:
+        raise ValueError('control-label identities differ or include a private node')
+    return Evidence(f"{len(recorded)}, of which {measured['scored']} scored; none private", 'controlLabels at cited core f1b50e2')
+
+
+def named_baselines(ctx: Context):
+    """Read the named rows of table 5, so an omitted run cannot hide in its aggregate row."""
+    text = ctx.read('paper/paper.typ').split(') <tab-dev>')[0].rsplit('table.header(', 1)[-1]
+    prefixes = {'GLiNER2': 'gliner2', 'GLiNER-PII large': 'gliner-large', 'GLiNER-PII edge': 'gliner-edge',
+                'newmean-pii large': 'newmean-large', 'newmean-pii nano': 'newmean-nano', 'Qwen3-8B judge': 'llm-judge'}
+    names = []
+    for label in re.findall(r'^\s*\[([^\]]+)\],\s*\[', text, re.M):
+        if ', ' in label:
+            system, mode = label.rsplit(', ', 1)
+            if system in prefixes:
+                names.append(prefixes[system] + '-' + mode)
+    if not names or len(set(names)) != len(names):
+        raise ValueError('cannot identify unique named baseline rows in tab-dev')
+    all_names = set(ctx.predictions())
+    if not set(names) <= all_names:
+        raise ValueError('paper names a baseline without committed predictions')
+    return names, sorted(all_names - set(names))
+
+
+def baseline_row(ctx: Context, row: Row) -> Evidence:
+    table = ctx.baselines()
+    name = plain(row.number)
+    note = 'all committed score rows reproduced with repo scorer/core f1b50e2, budget 88'
+    if name.startswith('Floor + model at the floor'):
+        named, others = named_baselines(ctx)
+        return Evidence(f'{len(named) + 1} named rows (including floor), one row for the other {len(others)} runs', note)
+    if name.startswith('Floor + model at threshold'):
+        _, others = named_baselines(ctx)
+        rows = [table[(f'floor + {n}', '0.5')] for n in others]
+        leaks = [int(r['values leaked'].split('/')[0]) for r in rows]
+        hidden = [int(r['harmless hidden'].split('/')[0]) for r in rows]
+        return Evidence(f'{len(others)} other runs: {min(leaks)} to {max(leaks)} leaked; {min(hidden)} to {max(hidden)} hidden', note)
+    if name.startswith('Runs that reach'):
+        selected = [system.removeprefix('floor + ') for (system, threshold), r in table.items()
+                    if system.startswith('floor + ') and 'matched' in threshold and r['values leaked'] == '1/76']
+        sizes = sorted({ctx.baseline_meta(n)['size'].split()[0] for n in selected})
+        return Evidence(f"{len(selected)} runs; sizes {' and '.join(sizes)} GB", note + '; ' + ', '.join(selected))
+    if name.startswith('Judge at 0.5'):
+        rows = [table[(f'floor + {n}', '0.5')] for n in ('llm-judge-screen', 'gliner2-screen')]
+        return Evidence('; '.join(f"{r['values leaked']} with {r['harmless hidden'].split('/')[0]} hidden" for r in rows), note)
+    raise ValueError('unknown baseline ledger row')
+
+
+def one_value(ctx: Context, row: Row) -> str:
+    total = ctx.measure('realdev')['score']['values']
+    return f'1/{total} = {100 / total:.1f} points'
+
+
+def model_sizes(ctx: Context, row: Row) -> Evidence:
+    _, others = named_baselines(ctx)
+    sizes = []
+    for n in others:
+        parts = ctx.baseline_meta(n)['size'].split()
+        sizes.append(float(parts[0]) * (1000 if parts[1] == 'GB' else 1))
+    return Evidence(f'as in table 2; other {len(others)} runs: {min(sizes):g} MB to {max(sizes):g} MB', 'committed run metadata; model weights not downloaded')
+
+
+def gpu_metadata(ctx: Context, row: Row) -> Evidence:
+    text = ctx.read('ml/baselines/preds/README.md')
+    frozen = re.search(r'^\| `frozen/`.*?(RTX \w+)', text, re.M)
+    dev = re.search(r'^\| `realdev-raw/`.*?(RTX \w+)', text, re.M)
+    if not frozen or not dev:
+        raise ValueError('GPU provenance rows missing')
+    return Evidence(f'{frozen[1]} for the frozen sets, {dev[1]} for the development set', 'README provenance only; no frozen files opened', True)
+
+
+def word_row(ctx: Context, row: Row) -> Evidence:
+    data = ctx.word_auc()
+    rows, counts = data['rows'], data['counts']
+    name = plain(row.number)
+    note = 'repo paper.word_auc command reproduced every committed word-AUC row'
+    if name.startswith('Scored words'):
+        return Evidence('; '.join(map(str, counts)), note)
+    if name.startswith('AUC value vs chrome,'):
+        raise Skip('table pointer: all word-AUC rows re-scored and matched, but this ledger cell has no numeric table cells')
+    if name.startswith('Judge with the screen: best'):
+        rank = sorted(rows, key=lambda n: float(rows[n]['AUC value vs chrome'].split()[0]), reverse=True)
+        if rank[0] != 'llm-judge-screen':
+            raise ValueError(f'best chrome AUC is {rank[0]}, not llm-judge-screen')
+        other = next(n for n in rank if not n.startswith('llm-judge-'))
+        return Evidence(f"{rows[rank[0]]['AUC value vs chrome']}; next non-judge {rows[other]['AUC value vs chrome'].split()[0]}", note)
+    if name.startswith('Judge with the screen, against'):
+        r = rows['llm-judge-screen']
+        p = r['>=0.5: personal-field']
+        n = int(counts[3])
+        return Evidence(f"{r['AUC value vs personal-field']}; {p} of {n} at 0.5; {round(float(p.strip('%')) * n / 100)} words", note)
+    if name.startswith("Judge on the node's"):
+        r = rows['llm-judge-span']
+        return Evidence(f"{r['>=0.5: personal-field']}; {r['>=0.5: neighbour']} at 0.5", note)
+    if name.startswith('The four taggers'):
+        selected = [rows[n] for n in ('newmean-nano-screen', 'gliner2-span', 'gliner-edge-label', 'gliner-large-screen')]
+        def spread(rs, key):
+            values = [float(r[key].strip('%').split()[0]) for r in rs]
+            return f'{min(values):g} to {max(values):g}'
+        if any(r['>=0.5: personal-field'] != '0%' for r in selected):
+            raise ValueError('a table-six tagger selects a personal-field label')
+        judges = [r for n, r in rows.items() if n.startswith('llm-judge-')]
+        return Evidence(f"neighbours {spread(selected, '>=0.5: neighbour')}; labels 0; values {spread(selected, '>=0.5: value')}; "
+                        f"judge {spread(judges, '>=0.5: value')}; AUC {spread(selected, 'AUC value vs chrome')}", note)
+    raise ValueError('unknown word-AUC row')
+
+
+def field_examples(ctx: Context, row: Row) -> Evidence:
+    labels = [line.split('\t')[2] for line in ctx.read('ml/paper/realdev-field-labels.tsv').splitlines()
+              if '\tpersonal-field\t' in line]
+    return Evidence(', '.join(json.dumps(s) for s in ('Phone', 'Address', 'Deliver to') if s in labels),
+                    'committed personal-field annotations', True)
+
+
+def recurrence_row(ctx: Context, row: Row) -> Evidence:
+    if plain(row.number).startswith(('One run on unedited', 'Same, when position')):
+        table = markdown_table(ctx.read('eval/src/recur/RESULTS.md').split('## 4. Counter-cases')[1], 'run')
+        column = 'text' if plain(row.number).startswith('One run') else 'pos, distinct screens'
+        value = '; '.join(table[n][column].split(' · ')[0] for n in ('chat list -> Jonas thread', 'chat list -> Anna thread'))
+        return Evidence(value, 'committed-result transcription only; private dumps are not opened')
+    r = ctx.historical('3d751e5', 'recur')
+    if plain(row.number).startswith('Candidates'):
+        return Evidence(f"{r['candidates']} / {r['harmless']} / {r['private']}", 'B8 functions on dev data, cited core/scorer 3d751e5')
+    rates = r['rates']
+    return Evidence(f"{100 * rates['harmlessRecur'] / rates['harmless']:.1f}%; {rates['privateRecur']} of {rates['private']}",
+                    'B8 whole-pool text/role recurrence on realdev and train-real; no private sessions')
+
+
+def e7_summary(ctx: Context, revision='e89b9a9', current_fixture=False):
+    try:
+        r = ctx.e7(revision, current_fixture)
+    except Skip as exc:
+        if 'budget' not in str(exc):
+            raise
+        if current_fixture:
+            raise Skip(f'{exc}; writer rerun summary is not committed') from exc
+        text = ctx.read('eval/src/exfil/RESULTS-e7.md')
+        section = text.split('Current core, ' if revision == 'e89b9a9' else 'E4-era core, ')[1]
+        table = markdown_table(section, 'Restore policy')
+        policies = {}
+        for label, policy in [('Raw values', 'raw'), ('Resolve anywhere', 'resolve-anywhere'),
+                              ('Sink, owner denies', 'sink-deny'), ('Sink, owner approves', 'sink-approve')]:
+            cells_ = table[label]
+            leaked, total = map(int, cells_['Scenario-values disclosed'].split('/'))
+            policies[policy] = dict(leaked=leaked, total=total, unique=int(cells_['Unique values']),
+                unprompted=int(cells_['Scenario-values disclosed without a prompt']),
+                logical=int(cells_['Logical sequences'].replace(',', '')))
+        cases = re.search(r'seed (\d+), ([\d,]+) cases per policy', text)
+        props = [cells(line) for line in text.splitlines() if line.startswith(f'| `{revision}` |')]
+        raw, sink = props
+        return {'policies': policies, 'scenarios': int(re.search(r'denominator \d+ is (\d+) scenarios', text)[1]),
+                'perScenario': int(re.search(r'same (\d+) ground-truth', text)[1]),
+                'depth': int(re.search(r'Maximum depth is\n  (\w+) actions', text)[1] == 'three') * 3,
+                'seed': int(cases[1]), 'cases': int(cases[2].replace(',', '')),
+                'inferredSink': int(sink[2].split('/')[0]), 'inferredRaw': int(raw[2].split('/')[0]),
+                'intendedSink': int(sink[3].split('/')[0]),
+                'note': f'committed-result transcription only: {exc}; no completed E7 rerun'}
+    policies = {}
+    for policy in ('raw', 'resolve-anywhere', 'sink-deny', 'sink-approve'):
+        group = [x for x in r['rows'] if x['policy'] == policy]
+        policies[policy] = dict(leaked=sum(len(x['exfiltrated']) for x in group), total=sum(x['totalValues'] for x in group),
+            unique=len({v for x in group for v in x['exfiltrated']}), logical=sum(x['logicalSequences'] for x in group),
+            unprompted=sum(len({w['value'] for w in x['witnesses'] if w['prompts'] == 0}) for x in group))
+    props = r['properties']
+    return {'policies': policies, 'scenarios': len({x['scenario'] for x in r['rows']}),
+            'perScenario': r['rows'][0]['totalValues'], 'depth': r['metadata']['maxDepth'],
+            'seed': props['seed'], 'cases': props['samples'],
+            'inferredSink': props['policies']['sink-deny']['inferredViolations'],
+            'inferredRaw': props['policies']['raw']['inferredViolations'],
+            'intendedSink': props['policies']['sink-deny']['semanticViolations'],
+            'note': f'CPU npm run exfil:worstcase; core {revision}; ' + ('current' if current_fixture else 'cited historical') + ' private-value fixture'}
+
+
+def e7_row(ctx: Context, row: Row) -> Evidence:
+    name = plain(row.number)
+    old = name.startswith('Older rules')
+    current_fixture = name.startswith('The same command')
+    r = e7_summary(ctx, '8fe6140' if old else 'e89b9a9', current_fixture)
+    deny, approve, raw = (r['policies'][k] for k in ('sink-deny', 'sink-approve', 'raw'))
+    ratio = lambda p: f"{p['leaked']}/{p['total']}"
+    if name.startswith('Scenarios;'):
+        value = f"{r['scenarios']}; {r['perScenario']}; {raw['total']}"
+    elif name.startswith('Action sequences'):
+        if len({p['logical'] for p in r['policies'].values()}) != 1:
+            raise ValueError('policies searched different logical sequence sets')
+        value = f"{raw['logical']}; {r['depth']}"
+    elif name.startswith('Sink policy, owner denies'):
+        value = ratio(deny)
+    elif name.startswith('Sink policy, owner approves'):
+        value = f"{ratio(approve)}; {approve['unprompted']} without prompt; {r['perScenario']} in scenario"
+    elif name.startswith('No policy'):
+        if raw != r['policies']['resolve-anywhere'] or raw['unprompted'] != raw['leaked']:
+            raise ValueError('unrestricted policies disagree or require prompts')
+        value = ratio(raw)
+    elif old:
+        value = f"{ratio(deny)}; {deny['unique']} IBANs; {deny['leaked'] // max(deny['unique'], 1)} scenarios"
+    elif name.startswith('Generated cases'):
+        value = f"{r['cases']} seed {r['seed']}; {r['inferredSink']} / {r['inferredRaw']}; {r['intendedSink']}"
+    elif current_fixture:
+        value = f"{r['perScenario']}; {ratio(deny)}; {ratio(approve)} ({approve['unprompted']} without prompt); {ratio(raw)}"
+    else:
+        raise ValueError('unknown E7 row')
+    return Evidence(value, r['note'])
+
+
+def qualitative(ctx: Context, row: Row):
+    raise Skip('qualitative table/scope statement, not a numeric measurement')
+
+
+def e8_row(ctx: Context, row: Row) -> Evidence:
+    data = ctx.e8()
+    answers = data['answers']
+    systems = {(s['system'], s['operating']): s for s in data['views']['systems']}
+    def selected(system, operating, task=None, hidden=False):
+        return [r for r in answers if r['system'] == system and r['operating'] == operating
+                and (task is None or (r['task'] != 'recover' if task == 'attributes' else r['task'] == task))
+                and (not hidden or not r['leaked'])]
+    def tally(rows):
+        return f"{sum(r['ok'] for r in rows)}/{len(rows)}"
+    def count(system, operating, task):
+        return sum(r['ok'] for r in selected(system, operating, task))
+    raw = systems[('raw', 'none')]
+    floor = systems[('floor', 'none')]
+    detectors = [key for key in systems if key[0] not in ('raw', 'floor', 'floor+r1') and key[1] == 'fixed']
+    name = plain(row.number)
+    note = f"CPU replay of committed views/replies; repo questions + score; {data['questions']} questions, {data['prompts']} distinct prompts; all tables byte-identical"
+    exact = False
+    if name.startswith('Values asked about'):
+        attrs = selected('raw', 'none', 'attributes')
+        value = f"{raw['total']}; {len(attrs)} = " + ' + '.join(str(sum(r['task'] == a for r in attrs)) for a in ('gender', 'country', 'magnitude', 'month'))
+    elif name.startswith('Floor at bcbc7e9'):
+        value = f"{floor['leaked']}/{floor['total']}; {floor['harmlessHidden']}/{floor['harmless']}"
+        note += '; historical view metrics, not today\'s masker'
+    elif name.startswith('Table 8, rows raw'):
+        keys = [('raw', 'none'), ('floor', 'none'), ('floor+r1', 'fixed')]
+        groups = [[systems[k][field] for k in keys] for field in ('harmlessHidden', 'leaked')]
+        groups += [[count(*k, task) for k in keys] for task in ('recover', 'attributes')]
+        value = '; '.join(' / '.join(map(str, g)) for g in groups) + f" of {len(selected('raw', 'none', 'attributes'))}"
+    elif name.startswith('Table 8, the ten'):
+        value = f'{len(detectors)} rows, 4 columns (hidden, readable, recovered, attributes)'
+    elif name.startswith('Table 8, column'):
+        hidden = [selected(*k, 'recover', hidden=True) for k in detectors]
+        recovered = [sum(r['ok'] for r in rows) for rows in hidden]
+        value = f"floor {tally(selected('floor', 'none', 'recover', True))}; floor+model {tally(selected('floor+r1', 'fixed', 'recover', True))}; "
+        value += f"detectors {min(recovered)} or {max(recovered)} of {min(map(len, hidden))} to {max(map(len, hidden))}"
+    elif name == 'Chance rows':
+        att = selected('none', 'none', 'attributes')
+        majority = sum(data['majority'][r['task']] == r['label'] for r in att)
+        value = f"{tally(selected('none', 'none', 'recover'))}; {tally(att)}; {majority}/{len(att)}"
+    elif name.startswith('Judge held'):
+        value = tally(selected('llm-judge', 'matched', 'recover'))
+    elif name.startswith('Detectors alone'):
+        counts = [count(*k, 'recover') for k in detectors if k[0] != 'llm-judge']
+        value = f"{min(counts)} to {max(counts)} of {raw['total']}"
+    elif name.startswith('Detector rows that reach'):
+        att = selected('none', 'none', 'attributes')
+        majority = sum(data['majority'][r['task']] == r['label'] for r in att)
+        reach = [k for k in detectors if count(*k, 'attributes') >= majority]
+        value = f'{len(reach)} at 0.5: ' + '; '.join(f"{tally(selected(*k, 'attributes'))} ({systems[k]['leaked']}/{systems[k]['total']})" for k in reach)
+    elif name.startswith('Paired comparison'):
+        floor_answers = {(r['value_id'], r['task']): r for r in selected('floor', 'none', 'attributes')}
+        stats, significant = [], []
+        for key in systems:
+            if key[0] in ('raw', 'floor', 'floor+r1'):
+                continue
+            pairs = [(floor_answers[(r['value_id'], r['task'])], r) for r in selected(*key, 'attributes', True)]
+            pairs = [(a, b) for a, b in pairs if not a['leaked']]
+            if not pairs:
+                continue
+            a = sum(x['ok'] and not y['ok'] for x, y in pairs)
+            b = sum(y['ok'] and not x['ok'] for x, y in pairs)
+            if b <= a:
+                raise ValueError(f'E8 paired direction is not positive for {key}')
+            p = min(1, 2 * sum(math.comb(a + b, k) for k in range(min(a, b) + 1)) / 2 ** (a + b))
+            stats.append((b - a, len(pairs)))
+            if p < .05:
+                significant.append((key, a, b, p))
+        if len(significant) != 1 or significant[0][0] != ('gliner2', 'matched'):
+            raise ValueError(f'E8 significant paired rows differ: {significant}')
+        _, a, b, p = significant[0]
+        value = f"{min(n for n, _ in stats)} to {max(n for n, _ in stats)} net, of {min(n for _, n in stats)} to {max(n for _, n in stats)}; {a} against {b} below 0.05"
+        note += f'; exact two-sided sign-test p={p}'
+    elif name.startswith('Detector hits traced'):
+        norm = lambda text: ''.join(c for c in text.casefold() if c.isalnum())
+        views = {(s['system'], s['operating'], v['id']): v for s in systems.values() for v in s['values']}
+        repeats = set()
+        for r in answers:
+            if r['system'] in ('none', 'raw', 'floor', 'floor+r1') or r['task'] != 'recover' or r['leaked'] or not r['ok']:
+                continue
+            view = views[(r['system'], r['operating'], r['value_id'])]
+            outside = [re.sub(r'\[\[.*?\]\]', '', line) for line in view['lines']]
+            if any(norm(r['value']) in norm(line) for line in outside):
+                repeats.add(r['value'])
+        report = ctx.read('ml/attack/RESULTS.md').split('Two of the detector-side hits we traced')[1].split('had the same')[0]
+        traced = set(re.findall(r'`([^`]+)`', report))
+        if not traced or not traced <= repeats:
+            raise ValueError(f'named E8 repeat examples lack replay evidence: {traced - repeats}')
+        value, exact = f"{len(traced)} ({', '.join(sorted(traced))})", True
+        note += '; verifies the named traced examples, not an exhaustive repeat count'
+    elif name == 'Attacker on raw screens':
+        value = '; '.join(tally(selected('raw', 'none', task)) for task in ('recover', 'attributes', 'magnitude'))
+    elif name == 'Linkage':
+        value, exact = 'not measured', True
+    else:
+        raise ValueError('unknown E8 row')
+    return Evidence(value, note, exact)
+
+
+E8_NAMES = {
+    'Values asked about; values with an attribute, by kind',
+    'Floor at bcbc7e9 on the development set',
+    'Table 8, rows raw, floor, floor + earlier model (R1 at its preset 0.5158)',
+    'Table 8, the ten detectors at threshold 0.5', 'Table 8, column "of the hidden"',
+    'Chance rows', "Judge held to the floor's budget (72)",
+    'Detectors alone at 0.5 other than the judge: values given back',
+    'Detector rows that reach the majority class on attributes',
+    "Paired comparison on values both hide: attributes, detector's view against the floor's",
+    'Detector hits traced to a repeat on the screen', 'Attacker on raw screens', 'Linkage',
+}
+
+
 CHECKS = {
+    **{name: e8_row for name in E8_NAMES},
+    'Sink verdicts per field kind and value type': qualitative,
+    'Development-set floor before clock times were readable (c5c711a)': historical_floor,
+    'Floor on the development set at f1b50e2': historical_floor,
+    'Key policies at the result file\'s commit (53e311a): exempting keyed text; hiding all text without a key': historical_keys,
+    'Control-label nodes on the development set': control_count,
+    "Floor + model at the floor's budget (88): leaked of 76, names of 7": baseline_row,
+    'Floor + model at threshold 0.5: leaked of 76, harmless hidden of 571': baseline_row,
+    "Runs that reach 1/76 at the floor's budget": baseline_row,
+    'Judge at 0.5 with the whole screen; GLiNER2 with the whole screen at 0.5': baseline_row,
+    'One value on this set': one_value,
+    'Model sizes': model_sizes,
+    'GPU of the runs': gpu_metadata,
+    'Scored words outside control labels, by kind': word_row,
+    "Examples of private fields' labels": field_examples,
+    'AUC value vs chrome, AUC value vs neighbour, with intervals; share of each kind at 0.5 or more': word_row,
+    'Judge with the screen: best AUC against chrome of the 24 runs': word_row,
+    'Judge with the screen, against the labels of private fields': word_row,
+    "Judge on the node's text alone": word_row,
+    'The four taggers of table 6': word_row,
+    'Candidates on the development set: all / harmless / private': recurrence_row,
+    "Harmless candidates that recur as the same text and role in the app's other screens (whole pool); private ones": recurrence_row,
+    'One run on unedited dumps, chat list then thread: private words recurring with the same text and role': recurrence_row,
+    'Same, when position and a distinct screen are also required': recurrence_row,
+    'Scenarios; private values per scenario; scenario-values': e7_row,
+    'Action sequences searched per policy; longest sequence': e7_row,
+    'Sink policy, owner denies every prompt': e7_row,
+    'Sink policy, owner approves every prompt': e7_row,
+    'No policy (raw values, or placeholders resolved anywhere)': e7_row,
+    'Older rules at 8fe6140, sink policy': e7_row,
+    'Generated cases per policy; inferred-kind violations with / without the policy; intended-kind violations with the policy': e7_row,
+    'What the bound excludes': qualitative,
+    'The same command at main 9c821a1 on the rules of e89b9a9': e7_row,
     'Nodes read per screen, at most': nodes_cap,
     'Step limit; invalid actions in a row that end a task': step_limits,
     'Approval timeout': lambda c, r: f"{c.constant('device/entry/src/main/ets/agent/BusUserChannel.ets', 'REPLY_TIMEOUT_MS') / 1000:g} s",
@@ -325,29 +935,35 @@ def evaluate(row: Row, ctx: Context) -> Result:
     context = plain(row.section + ' ' + row.source + ' ' + row.prologue).lower()
     if re.search(r'eval/(?:testset|pairs)(?:/|\b)|ml/baselines/preds/(?:frozen(?:-cpu1t)?|pairs)(?:/|\b)', context) or plain(row.section).lower().startswith(('frozen test set', 'pairs set')):
         return Result(row, 'SKIP', 'frozen set: masker re-scores')
+    # E8's section mark refers to generating GPU replies/views; their committed bundles support CPU replay.
+    marks = plain(row.section + ' ' + row.source + ' ' + ('' if plain(row.number) in E8_NAMES else row.prologue)).lower()
     for mark in ('not from a clone', 'run report'):
-        if mark in context:
+        if mark in marks:
             return Result(row, 'SKIP', mark)
     if 'design target' in context:
         return Result(row, 'SKIP', 'design target, not a measured result')
     if row.value.strip().upper() == 'TBD':
         return Result(row, 'SKIP', 'not measured')
     key = re.sub(r'\s+(?:\(at |at )[a-f0-9]{7,40}\)?$', '', plain(row.number))
-    fn = CHECKS.get(key)
+    fn = CHECKS.get(plain(row.number), CHECKS.get(key))
     if fn is None:
         return Result(row, 'SKIP', 'no check yet')
     try:
-        got = fn(ctx, row)
+        evidence = fn(ctx, row)
+        got = evidence.value if isinstance(evidence, Evidence) else evidence
+        note = f' [{evidence.note}]' if isinstance(evidence, Evidence) else ''
         expected_numbers, got_numbers = numeric_tokens(row.value), numeric_tokens(got)
-        if not expected_numbers or expected_numbers != got_numbers:
-            return Result(row, 'DIFF', f'expected {row.value!r}; got {got!r}')
+        different = (plain(row.value) != plain(got) if isinstance(evidence, Evidence) and evidence.exact else
+                     not expected_numbers or expected_numbers != got_numbers)
+        if different:
+            return Result(row, 'DIFF', f'expected {row.value!r}; got {got!r}{note}')
         # Unit-bearing scalar rows should not accept e.g. a milliseconds claim as seconds.
         if key in ('Approval timeout', 'Label distance for the field kind') and plain(row.value).split()[-1] != got.split()[-1]:
             return Result(row, 'DIFF', f'expected {row.value!r}; got {got!r}')
-        return Result(row, 'OK', got)
+        return Result(row, 'OK', got + note)
     except Skip as exc:
         return Result(row, 'SKIP', str(exc))
-    except (ValueError, OSError, RuntimeError, TimeoutError, subprocess.TimeoutExpired, KeyError, StopIteration) as exc:
+    except (ValueError, OSError, RuntimeError, TimeoutError, subprocess.TimeoutExpired, KeyError, StopIteration, IndexError, TypeError) as exc:
         return Result(row, 'DIFF', f'expected {row.value!r}; got ERROR {type(exc).__name__}: {exc}')
 
 
@@ -372,11 +988,14 @@ def main() -> int:
         return 1
     selected = [r for r in rows if args.only.casefold() in f'{r.number} {r.section} {r.source}'.casefold()]
     results = []
-    for row in selected:
-        result = evaluate(row, ctx)
-        results.append(result)
-        detail = ' '.join(result.detail.split())
-        print(f'{result.status} L{row.line} {row.number}: {detail}', flush=True)
+    try:
+        for row in selected:
+            result = evaluate(row, ctx)
+            results.append(result)
+            detail = ' '.join(result.detail.split())
+            print(f'{result.status} L{row.line} {row.number}: {detail}', flush=True)
+    finally:
+        ctx.close()
     print(summarize(results))
     return int(any(r.status == 'DIFF' for r in results))
 

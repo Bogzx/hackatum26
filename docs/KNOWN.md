@@ -124,6 +124,9 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
 - The panel shows only the newest session. Earlier sessions are recorded in the gateway's data but are not on screen, so a
   judge cannot compare two runs side by side in the panel (the side-by-side view and the search box went with the #390
   rewrite). Find (Ctrl+F) searches the blocks of that session and each block's collapsed full request.
+- Saved details, such as a name read from an ID photo, get one question per app, before the first one goes in. Core is
+  still changing how a detail's label is matched to a field, so which field counts as the detail's own is not final.
+  Measured in a host simulation on Demo Check-in, not yet on a phone.
 - A word on the common-word list passes even when it is private in context. The words that pass can reveal what a
   message is about.
 - Some names still reach the cloud. Runs of capitalised words in running text are now masked even when the words are
