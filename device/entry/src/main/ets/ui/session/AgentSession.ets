@@ -254,8 +254,7 @@ export class AgentSession {
     if (this.phase !== 'starting' && this.phase !== 'cancelling') {
       return;
     }
-    this.end(new ResultView('no_agent', 'danger', 'The agent did not answer',
-      'Run the House Rules setup app to switch the accessibility service on.'));
+    this.end(new ResultView('no_agent', 'danger', 'The agent did not answer', Strings.agentNotRunning));
   }
 
   handle(event: AgentEvent): void {
