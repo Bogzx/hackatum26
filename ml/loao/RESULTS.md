@@ -1,7 +1,7 @@
 # Layout variety (E2) and leave-one-app-out (LOAO): results
 
-Status 2026-11-28 23:25 EET, final. E2: all 36 runs. LOAO: all 3 seeds for the seen model and for each of the 4
-unseen-app models. Second fold set (permission dialogs + Notes, Messaging): seed 0 only. Every number here is
+Status 2026-11-29 00:45 EET, final. E2: all 36 runs. LOAO: all 3 seeds for the seen model and for each of the 4
+unseen-app models. Second fold set (permission dialogs + Notes, Messaging): all 3 seeds. Every number here is
 MEASURED by the commands below. Dev sets only (generated dev rows and `eval/realdev`); no script here reads a test set.
 
 Scoring view: realdev columns are the PRIMARY view (clock-time-only DATE spans left out, orch1's rule after #337) and
@@ -79,26 +79,31 @@ Words hidden (seed 0): App Store unseen "Built", "CI"; Settings seen "Camera", "
 What it shows: on the app's own synthetic screens, a model that has never seen the app loses 0.013-0.024 AUC and a
 seventh to a half of its recall at a fixed threshold (App Store 0.92 -> 0.75, Settings 0.83 -> 0.45, Files 0.76 ->
 0.50, Contacts 0.75 -> 0.64), and its false-positive rate goes from at most 0.5% to 0.8-1.9%.
-On realdev's real screens of the app the gap is within one or two words either way: the stock apps' harmless words
+On realdev's real screens of the app the two models are at most three words apart (App Store: 0 hidden by the seen
+model, 2-3 of 60 by the unseen one; the other apps within two words either way): the stock apps' harmless words
 score near 0 for both models. So the same-app advantage that the `oh_*` families give on realdev and the frozen set is
 small at these set sizes, and realdev cannot resolve it (16-60 harmless words per app, 3 personal words in Contacts).
 Per-run numbers: `results/loao.json` (synthetic and realdev per run, both scoring views); table: `results/loao.md`.
 
 ### Second fold set: permission dialogs + Notes (`oh_system`) and Messaging (`oh_messages`)
 These families merged later, so they are a separate fold set (`data2`: v11 + all 8 `oh_*` families); its "seen"
-model is trained with all 8. Seed 0 only (the GPU queue left no time for more). Realdev: permission dialogs and Notes
+model is trained with all 8. Seeds 0, 1, 2, mean [min, max]. Realdev: permission dialogs and Notes
 33 harmless / 0 personal candidates, Messaging 3 / 0.
 
 | held-out app | model | seeds | synth AUC | synth recall @0.1% | synth FPR @0.1% | realdev harmless hidden | realdev personal caught |
 |---|---|---|---|---|---|---|---|
-| Permission dialogs + Notes | seen | 1 | 0.996 | 0.759 | 0.006 | 4 / 33 | - |
-| Permission dialogs + Notes | unseen | 1 | 0.989 | 0.734 | 0.017 | 4 / 33 | - |
-| Messaging | seen | 1 | 0.998 | 0.834 | 0.001 | 0 / 3 | - |
-| Messaging | unseen | 1 | 0.972 | 0.576 | 0.011 | 0 / 3 | - |
+| Permission dialogs + Notes | seen | 3 | 0.996 [0.995, 0.996] | 0.738 [0.717, 0.759] | 0.006 [0.006, 0.006] | 5.3 [3, 9] / 33 | - |
+| Permission dialogs + Notes | unseen | 3 | 0.990 [0.989, 0.990] | 0.765 [0.734, 0.800] | 0.017 [0.016, 0.019] | 4.0 [0, 8] / 33 | - |
+| Messaging | seen | 3 | 0.998 [0.998, 0.998] | 0.832 [0.813, 0.849] | 0.001 [0.001, 0.001] | 0.0 [0, 0] / 3 | - |
+| Messaging | unseen | 3 | 0.970 [0.968, 0.972] | 0.536 [0.505, 0.576] | 0.015 [0.011, 0.020] | 0.7 [0, 2] / 3 | - |
 
-Words hidden on realdev, both models: "Allows", "Ask", "key", "spare". Same pattern as above: a clear synthetic gap
-(FPR up 3x and 11x), none on realdev's few real screens. Calendar and browser have no realdev screens and are not
-folds. Per-run numbers: `results/loao2.json`, table `results/loao2.md`.
+Words hidden on realdev (seed 0), both models: "Allows", "Ask", "key", "spare". On the synthetic screens the unseen
+model's FPR at the fixed threshold is 3x (permission dialogs + Notes) and 20x (Messaging) the seen model's; Messaging
+also loses 0.03 AUC and 0.30 recall, while permission dialogs + Notes loses 0.006 AUC and keeps its recall (the higher
+FPR moves its operating point). On realdev's few real screens there is no consistent gap: permission dialogs + Notes
+hide 0-9 of 33 harmless words with either model, varying more across seeds than between models, and Messaging 0-2 of
+3. Calendar and browser have no realdev screens and are not folds. Per-run numbers: `results/loao2.json`, table
+`results/loao2.md`.
 
 ## Data recipe (LOAO; pods, core pin f1b50e2ced3249232741e80fe80f33bc76fe027c)
 1. Base: ml-model's v11 (`make11.sh` at f1b50e2: 18 families + grammar + same-string pairs, 374,958 train and
