@@ -8,7 +8,7 @@ import { createServer } from 'node:http';
 import { test } from 'node:test';
 import {
   amountValue, bankFields, errorText, bankScreenOf, canaryForms, captureGrantOf, confirmTaps, contactCanaryForms, contactDetail,
-  contactListOf, contactShown, contactStepOf, darkModeOf, deliveryCanaryForms, frontNodes,
+  contactListOf, contactShown, contactStepOf, darkModeOf, deliveryCanaryForms, frontNodes, heldTaskOf,
   leakCounts, lockStateOf, parseLayout, placeOrderTaps, requestsOf, runnerTaskEnds, screenOffOverrideOf, shopOrder,
   shopScreenOf, taskEndOf,
 } from './golden.mjs';
@@ -251,6 +251,24 @@ test('the contact\'s name and number count as leaked where they show raw, and no
   const raw = leakCounts(data('contacts-saved.json'), forms);
   assert.ok(raw.name > 0 && raw.phone > 0, JSON.stringify(raw));
   assert.equal(total(leakCounts(JSON.stringify(records('contacts-run.jsonl')), forms)), 0);
+});
+
+// The agent's log on instance 8 (2026-11-28) while a task waited on a gateway that never answered, and after it
+// ended; `ps -ef` taken at the same time (the task runs in org.blindfold.agent:accessibility, pid 1189).
+const PS = data('ps-agent.txt');
+const PS_NO_AGENT = PS.split('\n').filter((line) => !line.includes('org.blindfold.agent')).join('\n');
+
+test('a task the agent still holds from an earlier path is found, so the next path ends it instead of failing as no_session', () => {
+  assert.equal(heldTaskOf(data('hilog-held-task.txt'), PS), 'dev-mx0priz2-f5zq');
+});
+
+test('a task that logged its end is not held, so a path is not failed for an earlier task that finished', () => {
+  assert.equal(heldTaskOf(data('hilog-held-task-ended.txt'), PS), '');
+  assert.equal(heldTaskOf(data('hilog-task-end.txt'), PS), '');
+});
+
+test('a task whose agent process is gone (reinstall, force-stop) is not held', () => {
+  assert.equal(heldTaskOf(data('hilog-held-task.txt'), PS_NO_AGENT), '');
 });
 
 test('a gateway request that fails says why (refused, reset), not only "fetch failed", so a broken run can be routed', async () => {

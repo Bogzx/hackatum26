@@ -178,18 +178,6 @@ export function screenBounds(screens) {
   return { x1: Math.min(...at(0)), y1: Math.min(...at(1)), x2: Math.max(...at(2)), y2: Math.max(...at(3)) };
 }
 
-// The emulator's screen width in vp, the unit the wireframe's sizes are written in.
-const REFERENCE_WIDTH = 360;
-
-/**
- * Device units per vp of a screen: 1 on the emulator, which reports vp, and about 3.6 on the Mate, whose UiTest lookup
- * reports physical pixels. Every size the wireframe draws (fonts, padding, the icon rule) is multiplied by it.
- * @param {{ x1: number, x2: number }} screen
- */
-export function screenUnit(screen) {
-  return Math.max(1, (screen.x2 - screen.x1) / REFERENCE_WIDTH);
-}
-
 /**
  * On or off for a switch, checkbox or radio button; undefined for anything else. The phone reports `checked`
  * only while it is on.
@@ -203,7 +191,7 @@ export function switchState(node) {
 
 // Roles that paint an opaque surface over whatever came before them: a pushed page and a popup menu.
 const COVERS = new Set(['NavDestination', 'Menu']);
-// An image narrower than this (in vp) has no room for its description.
+// An image narrower than this has no room for its description.
 const ICON_WIDTH = 40;
 const ICON_LABEL = 4;
 
@@ -265,7 +253,6 @@ export function layoutScreen(nodes, screen, target) {
   const covers = order.map((o, at) => ({ at, id: o.node.id, above: o.above, box: boxOf(o.node), role: str(o.node.role) }))
     .filter((c) => c.box && COVERS.has(c.role));
   const byId = new Map(order.map((o) => [o.node.id, o.node]));
-  const unit = screenUnit(screen);
   /** @type {Array<{ node: WireNode, box: number[], above: Set<unknown>, words: ReturnType<typeof shownText> }>} */
   const placed = [];
   /** @type {string[]} */
@@ -292,7 +279,7 @@ export function layoutScreen(nodes, screen, target) {
     const hidden = outside || covered;
     if (hidden) list();
     if (hidden && node.id !== target) return;
-    const icon = !hidden && node.role === 'Image' && x2 - x1 < ICON_WIDTH * unit && words.kind !== 'none' && words.value.length > ICON_LABEL;
+    const icon = !hidden && node.role === 'Image' && x2 - x1 < ICON_WIDTH && words.kind !== 'none' && words.value.length > ICON_LABEL;
     if (icon) list();
     placed.push({ node, box: hidden ? box : intersect(box, clip), above, words: hidden || icon ? { kind: 'none' } : words });
   });
@@ -322,197 +309,6 @@ export function layoutScreen(nodes, screen, target) {
   return { drawn, listed: [...new Set(listed)] };
 }
 
-/**
- * What a session was about, read from its first request: the task as the cloud received it and when it arrived.
- * @param {unknown[]} records a session's records as `/api/sessions/<id>` returns them
- * @returns {{ kind: 'ok', task: string, at: string } | { kind: 'unknown' }}
- */
-export function sessionStart(records) {
-  for (const record of records) {
-    const { kind, at, received } = /** @type {{ kind?: unknown, at?: unknown, received?: unknown }} */ (record ?? {});
-    if (kind !== 'request') continue;
-    try {
-      const task = str(JSON.parse(str(received))?.task);
-      if (task) return { kind: 'ok', task, at: str(at) };
-    } catch {
-      continue;
-    }
-  }
-  return { kind: 'unknown' };
-}
-
-const NAME_LENGTH = 40;
-
-/**
- * A session as a line of text names it: its task, cut short, and when it started, which tells two runs of one
- * task apart. The id stands in while the task isn't known.
- * @param {string} id
- * @param {{ task: string } | undefined} start
- * @param {string} startedAt the start time as the panel shows it
- */
-export function sessionName(id, start, startedAt) {
-  if (!start) return id;
-  const chars = [...start.task];
-  const task = chars.length > NAME_LENGTH ? `${chars.slice(0, NAME_LENGTH).join('').trimEnd()}…` : start.task;
-  return `“${task}” at ${startedAt}`;
-}
-
-const NAMED_SESSIONS = 2;
-
-/**
- * Where a search matched, short enough for the header: two sessions by name, Blindfold-off ones first because
- * they hold raw text, and a count of the rest (the session list shows every session's matches).
- * @param {Array<{ name: string, off: boolean }>} sessions
- */
-export function matchedIn(sessions) {
-  const ordered = [...sessions.filter((s) => s.off), ...sessions.filter((s) => !s.off)];
-  const named = ordered.slice(0, NAMED_SESSIONS).map((s) => (s.off ? `${s.name}, Blindfold off` : s.name));
-  const rest = ordered.length - named.length;
-  if (rest > 0) named.push(`${rest} more ${rest === 1 ? 'session' : 'sessions'}`);
-  return named.join('; ');
-}
-
-const NOTES_START = /^\s*notes\s*:\s*/i;
-const LABEL = /^([A-Za-z][\w '-]{0,39}?)\s*=\s*/;
-const NEXT_PAIR = /^\s*[,;]\s*(?=[A-Za-z][\w '-]{0,39}?\s*=)/;
-// A value runs to the next "label=" after a comma or semicolon, or to the end of the sentence.
-const VALUE_END = /[,;]\s*[A-Za-z][\w '-]{0,39}?\s*=|\.(?=\s|$)|[;\n]|\s\|\s/;
-
-/**
- * Splits the planner's labelled notes ("notes: payee=<TEXT_8>, iban=<IBAN_1>. Open the bank.") from the rest
- * of its thought. A thought that doesn't start with notes in that form comes back whole.
- * @param {string} thought
- * @returns {{ kind: 'notes', notes: Array<{ label: string, value: string }>, rest: string } | { kind: 'plain', text: string }}
- */
-export function splitNotes(thought) {
-  const start = NOTES_START.exec(thought);
-  if (!start) return { kind: 'plain', text: thought };
-  let at = start[0].length;
-  const notes = [];
-  for (;;) {
-    const label = LABEL.exec(thought.slice(at));
-    if (!label) break;
-    const tail = thought.slice(at + label[0].length);
-    const end = VALUE_END.exec(tail)?.index ?? tail.length;
-    const value = tail.slice(0, end).trim();
-    if (!value) break;
-    notes.push({ label: (label[1] ?? '').trim(), value });
-    at += label[0].length + end;
-    const next = NEXT_PAIR.exec(thought.slice(at));
-    if (!next) break;
-    at += next[0].length;
-  }
-  if (notes.length === 0) return { kind: 'plain', text: thought };
-  return { kind: 'notes', notes, rest: thought.slice(at).replace(/^[\s.,;|]+/, '') };
-}
-
-/**
- * The pair the compare view opens on: the newest session that has a run of the same task with Blindfold set the
- * other way, and the newest such run.
- * @param {Array<{ id: string, blindfoldOff: boolean }>} sessions newest first
- * @param {Map<string, { task: string }>} starts session id → its task
- * @returns {{ kind: 'ok', on: string, off: string, task: string } | { kind: 'none' }}
- */
-export function comparePair(sessions, starts) {
-  for (const session of sessions) {
-    const task = starts.get(session.id)?.task;
-    if (!task) continue;
-    const other = sessions.find((s) => s.blindfoldOff !== session.blindfoldOff && starts.get(s.id)?.task === task);
-    if (!other) continue;
-    const [on, off] = session.blindfoldOff ? [other.id, session.id] : [session.id, other.id];
-    return { kind: 'ok', on, off, task };
-  }
-  return { kind: 'none' };
-}
-
-/**
- * Each request's screen and the action the planner answered with, read from a session's records.
- * @param {unknown[]} records
- */
-function runOf(records) {
-  /** @type {Array<{ step: number, app: string, roles: Map<string, number>, action: { type?: unknown, target?: unknown, app?: unknown } }>} */
-  const run = [];
-  for (const record of records) {
-    const r = /** @type {{ kind?: unknown, step?: unknown, received?: unknown, response?: { action?: unknown } }} */ (record ?? {});
-    if (r.kind === 'request' && typeof r.step === 'number') {
-      let screen;
-      try {
-        screen = JSON.parse(str(r.received))?.screen;
-      } catch {
-        screen = undefined;
-      }
-      const roles = new Map();
-      for (const node of Array.isArray(screen?.nodes) ? screen.nodes : []) {
-        const role = str(node?.role);
-        roles.set(role, (roles.get(role) ?? 0) + 1);
-      }
-      run.push({ step: r.step, app: str(screen?.app), roles, action: {} });
-    } else if (r.kind === 'response' && run.length > 0) {
-      const action = r.response?.action;
-      if (action && typeof action === 'object') /** @type {NonNullable<typeof run[0]>} */ (run.at(-1)).action = action;
-    }
-  }
-  return run;
-}
-
-/** @param {Map<string, number>} a @param {Map<string, number>} b */
-function sameShape(a, b) {
-  let shared = 0;
-  let total = 0;
-  for (const role of new Set([...a.keys(), ...b.keys()])) {
-    shared += Math.min(a.get(role) ?? 0, b.get(role) ?? 0);
-    total += Math.max(a.get(role) ?? 0, b.get(role) ?? 0);
-  }
-  return total === 0 ? 0 : shared / total;
-}
-
-/**
- * How alike two steps are: nothing unless they show the same app, more for the same kind of screen (its mix of
- * node roles) and for the same action on the same target.
- * @param {ReturnType<typeof runOf>[0]} a @param {ReturnType<typeof runOf>[0]} b
- */
-function likeness(a, b) {
-  if (a.app !== b.app || a.app === '') return 0;
-  const sameAction = a.action.type === b.action.type && a.action.target === b.action.target && a.action.app === b.action.app;
-  return 1 + sameShape(a.roles, b.roles) + (sameAction ? 1 : 0);
-}
-
-/**
- * Lines up two runs of one task, step by step, in order: the two runs can take different detours, so steps are
- * paired by the app, screen and action they show, not by number. Steps with no partner are left out.
- * @param {unknown[]} onRecords records of the Blindfold-on session
- * @param {unknown[]} offRecords records of the Blindfold-off session
- * @returns {Array<{ on: number, off: number }>} step numbers, in order
- */
-export function alignSteps(onRecords, offRecords) {
-  const a = runOf(onRecords);
-  const b = runOf(offRecords);
-  const width = b.length + 1;
-  // best[i * width + j]: the highest total likeness of pairs found in a[i..] and b[j..].
-  const best = new Array((a.length + 1) * width).fill(0);
-  const total = (/** @type {number} */ i, /** @type {number} */ j) => best[i * width + j] ?? 0;
-  const like = a.map((x) => b.map((y) => likeness(x, y)));
-  const score = (/** @type {number} */ i, /** @type {number} */ j) => like[i]?.[j] ?? 0;
-  for (let i = a.length - 1; i >= 0; i--) {
-    for (let j = b.length - 1; j >= 0; j--) {
-      const paired = score(i, j) > 0 ? score(i, j) + total(i + 1, j + 1) : 0;
-      best[i * width + j] = Math.max(total(i + 1, j), total(i, j + 1), paired);
-    }
-  }
-  const pairs = [];
-  let i = 0;
-  let j = 0;
-  while (i < a.length && j < b.length) {
-    if (score(i, j) > 0 && total(i, j) === score(i, j) + total(i + 1, j + 1)) {
-      pairs.push({ on: a[i]?.step ?? 0, off: b[j]?.step ?? 0 });
-      i++;
-      j++;
-    } else if (total(i, j) === total(i + 1, j)) i++;
-    else j++;
-  }
-  return pairs;
-}
-
 // The OS home screen: Oniro's sceneboard, and the launcher bundle core's simulated phone reports. Neither is in the
 // phone's app list, so without this a caption would show the bundle name.
 const HOME_SCREENS = ['com.ohos.sceneboard', 'com.ohos.launcher'];
@@ -532,66 +328,6 @@ export function appName(body, app) {
 }
 
 /**
- * The kinds of placeholder a session used (`<NAME_1>` is a NAME) and how many handles of each, in the order the
- * phone first used them. Read from the handles list of the session's latest request, which holds every handle so far.
- * @param {unknown[]} records a session's records as `/api/sessions/<id>` returns them
- * @returns {{ type: string, count: number }[]}
- */
-export function handleTypes(records) {
-  const counts = new Map();
-  for (const h of latestHandles(records)) {
-    const type = str(h?.type);
-    if (type !== '') counts.set(type, (counts.get(type) ?? 0) + 1);
-  }
-  return [...counts].map(([type, count]) => ({ type, count }));
-}
-
-// What on the phone can mask a value (core's HandleSource), in the order the panel's key lists them.
-const SOURCES = ['owner', 'model', 'image', 'rule', 'name-run'];
-
-/**
- * What on the phone masked each handle of a session (the owner's saved details, the on-device model, a photo, a
- * rule or a name run) and how many handles each masked. Read from the handles list of the session's latest
- * request; a phone that sends no sources gives an empty map and no counts.
- * @param {unknown[]} records a session's records as `/api/sessions/<id>` returns them
- * @returns {{ byHandle: Map<string, string>, counts: { source: string, count: number }[] }}
- */
-export function handleSources(records) {
-  const byHandle = new Map();
-  for (const h of latestHandles(records)) {
-    const source = str(h?.source);
-    if (SOURCES.includes(source)) byHandle.set(str(h?.handle), source);
-  }
-  const counts = SOURCES.map((source) => ({ source, count: [...byHandle.values()].filter((s) => s === source).length }));
-  return { byHandle, counts: counts.filter((c) => c.count > 0) };
-}
-
-/** The handles list of a session's latest readable request, which holds every handle so far. @param {unknown[]} records */
-function latestHandles(records) {
-  let handles = [];
-  for (const record of records) {
-    const { kind, received } = /** @type {{ kind?: unknown, received?: unknown }} */ (record ?? {});
-    if (kind !== 'request') continue;
-    try {
-      const list = JSON.parse(str(received))?.handles;
-      if (Array.isArray(list)) handles = list;
-    } catch {
-      // an unreadable request keeps the list from the one before
-    }
-  }
-  return handles;
-}
-
-/**
- * How many steps the phone refused in a session (the sink policy or the user blocked the action). The outcome of a
- * step comes back in the history of the phone's later requests.
- * @param {unknown[]} records a session's records as `/api/sessions/<id>` returns them
- */
-export function refusedSteps(records) {
-  return historySteps(records, (entry) => entry?.outcome === 'refused').length;
-}
-
-/**
  * Whether a history entry is a step the owner approved on the phone: core reports an approved type as outcome ok
  * with the note "approved: the user approved typing <handles> into a <kind> field | <thought>".
  * @param {any} entry one entry of a request's history
@@ -601,45 +337,376 @@ export function approvedOnPhone(entry) {
 }
 
 /**
- * The steps of a session the owner approved on the phone, in order.
- * @param {unknown[]} records a session's records as `/api/sessions/<id>` returns them
- * @returns {number[]}
+ * A segment of masked text: plain words, or one placeholder split out so the panel can draw it as a tag.
+ * @typedef {{ text: string } | { tag: string }} Segment
+ * @typedef {{ kind: 'field', label: string, value: Segment[] } | { kind: 'paragraph', value: Segment[] }} Item
+ * @typedef {{ x: number, y: number, w: number, h: number, tag: string | null }} Box
+ * @typedef {{ kind: 'image', aspect: number, summary: string, boxes: Box[] }
+ *   | { kind: 'text', title: string | null, summary: string, items: Item[] }} Card
+ * @typedef {{ k: string, v: string, rule?: boolean }} Row
+ * @typedef {{ title: string, detail: string, badge: { text: string, tone: 'ok' | 'bad' | 'neutral' }, rows: Row[], code?: string }} Log
+ * @typedef {{ id: string, kind: 'image' | 'text', card: Card, logs: Log[] }} Block
+ * @typedef {{ tag: string, type: string, source: string }} VaultRow
  */
-export function approvedSteps(records) {
-  return historySteps(records, approvedOnPhone);
+
+/**
+ * How the phone recognises each kind of value (core/src/rules and core/src/masker.ts). Every rule is fixed code on
+ * the phone; none of them is a model.
+ */
+const RULES = {
+  IBAN: 'country code, check digits, length, mod-97 checksum',
+  CARD: '13 to 19 digits, Luhn checksum',
+  EMAIL: 'name@domain pattern',
+  PHONE: 'phone number pattern',
+  URL: 'web address pattern',
+  DATE: 'date pattern',
+  AMOUNT: 'money amount pattern',
+  NUM: 'run of digits',
+  TEXT: 'words outside the common-word lists',
+  NAME: 'words outside the common-word lists, in a name field',
+  ADDRESS: 'street name with a house number',
+  DETAIL: "one of the owner's saved details",
+};
+const OTHER_RULE = 'fixed rule on the phone';
+const EXCERPT_LINES = 4;
+
+/** The placeholders in a text, in order, repeats kept. @param {string} text */
+function tagsIn(text) {
+  return text.match(HANDLES) ?? [];
+}
+
+/** The type a placeholder names: `<IBAN_2>` is an IBAN. @param {string} tag */
+function typeOfTag(tag) {
+  return tag.slice(1, tag.lastIndexOf('_'));
 }
 
 /**
- * The step numbers of the history entries that pass `test`, from every request of a session, in order.
- * @param {unknown[]} records @param {(entry: any) => boolean} test
- * @returns {number[]}
+ * Masked text split into plain words and placeholders.
+ * @param {string} text
+ * @returns {Segment[]}
  */
-function historySteps(records, test) {
-  const steps = new Set();
-  for (const record of records) {
-    const { kind, received } = /** @type {{ kind?: unknown, received?: unknown }} */ (record ?? {});
-    if (kind !== 'request') continue;
-    let history;
-    try {
-      history = JSON.parse(str(received))?.history;
-    } catch {
-      continue;
-    }
-    for (const entry of Array.isArray(history) ? history : []) {
-      if (test(entry) && typeof entry.step === 'number') steps.add(entry.step);
+function segments(text) {
+  /** @type {Segment[]} */
+  const out = [];
+  let last = 0;
+  for (const match of text.matchAll(HANDLES)) {
+    const at = match.index ?? 0;
+    if (at > last) out.push({ text: text.slice(last, at) });
+    out.push({ tag: match[0] });
+    last = at + match[0].length;
+  }
+  if (last < text.length) out.push({ text: text.slice(last) });
+  return out;
+}
+
+/** @param {number} bytes */
+function byteSize(bytes) {
+  return bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} kB`;
+}
+
+/** @param {number} n @param {string} word */
+function count(n, word) {
+  return `${n} ${word}${n === 1 ? '' : 's'}`;
+}
+
+/** @param {number} value */
+function percent(value) {
+  return Math.round(Math.min(100, Math.max(0, value)) * 100) / 100;
+}
+
+/**
+ * The plan requests of a session with the reply each got, in order. A request the gateway rejected is no plan
+ * request and is left out.
+ * @param {unknown[]} records
+ */
+function planRequests(records) {
+  /** @type {Array<{ id: string, step: number, body: any, received: string, action: any }>} */
+  const out = [];
+  for (const [index, record] of records.entries()) {
+    const r = /** @type {{ kind?: unknown, seq?: unknown, step?: unknown, received?: unknown, response?: any }} */ (record ?? {});
+    if (r.kind === 'request') {
+      let body;
+      try {
+        body = JSON.parse(str(r.received));
+      } catch {
+        body = undefined;
+      }
+      if (body === null || typeof body !== 'object') continue;
+      const id = `request-${typeof r.seq === 'number' ? r.seq : index}`;
+      out.push({ id, step: typeof r.step === 'number' ? r.step : -1, body, received: str(r.received), action: undefined });
+    } else if (r.kind === 'response' && out.length > 0) {
+      const reply = r.response;
+      const last = /** @type {NonNullable<typeof out[0]>} */ (out.at(-1));
+      if (reply?.kind === 'action' && reply.action && typeof reply.action === 'object') last.action = reply.action;
     }
   }
-  return [...steps].sort((a, b) => a - b);
+  return out;
+}
+
+/** @param {any} body @returns {WireNode[]} */
+function screenNodes(body) {
+  const nodes = body?.screen?.nodes;
+  return Array.isArray(nodes) ? nodes.filter((n) => n !== null && typeof n === 'object') : [];
+}
+
+/** @param {any} body @returns {any[]} */
+function handlesOf(body) {
+  return Array.isArray(body?.handles) ? body.handles.filter((/** @type {any} */ h) => h && typeof h.handle === 'string') : [];
+}
+
+// A photo smaller than this share of the screen (an icon or an illustration the phone also read) leaves the
+// request a text screen.
+const PHOTO_SHARE = 0.25;
+
+/**
+ * The photo whose text the phone read, when one fills a large part of the screen: core adds each line the phone
+ * read in an Image as a Text node right under it.
+ * @param {WireNode[]} nodes
+ */
+function readPhoto(nodes) {
+  const screen = screenBounds([nodes]);
+  if (!screen) return undefined;
+  const area = (screen.x2 - screen.x1) * (screen.y2 - screen.y1);
+  let best;
+  for (const node of nodes) {
+    const b = boxOf(node);
+    if (node.role !== 'Image' || !b) continue;
+    const [x1 = 0, y1 = 0, x2 = 0, y2 = 0] = b;
+    if ((x2 - x1) * (y2 - y1) < area * PHOTO_SHARE) continue;
+    const lines = textNodesUnder(nodes, node.id).filter((n) => n.parent === node.id && n.role === 'Text');
+    if (lines.length > 0 && (!best || lines.length > best.lines.length)) best = { node, lines };
+  }
+  return best;
 }
 
 /**
- * The phone's note on a step's outcome without the model's thought it repeats at the end ("denied: ... | <thought>"),
- * since the thought is shown under it anyway.
- * @param {string} note
- * @param {string} thought
+ * What a field is called: its hint (an empty field's placeholder), else what a person would call it.
+ * @param {WireNode[]} nodes @param {WireNode} node
  */
-export function outcomeNote(note, thought) {
-  const at = note.lastIndexOf(' | ');
-  if (at < 0 || !thought.trim()) return note;
-  return note.slice(at + 3).trim() === thought.trim() ? note.slice(0, at) : note;
+function fieldLabel(nodes, node) {
+  return str(node.hint) || nodeLabel(nodes, node);
+}
+
+/**
+ * A text screen as a form: each field with its label and each other text the phone would draw, in reading order.
+ * Texts hidden under another page or off the screen are left out, and so is a text that only labels a field.
+ * @param {WireNode[]} nodes
+ * @returns {Item[]}
+ */
+function screenItems(nodes) {
+  const screen = screenBounds([nodes]);
+  if (!screen) return [];
+  const { drawn } = layoutScreen(nodes, screen, undefined);
+  const fields = drawn.filter((d) => hasFlag(d.node, 'editable'));
+  const labels = new Set(fields.map((d) => fieldLabel(nodes, d.node)));
+  const ordered = [...drawn].sort((a, b) => (a.box[1] ?? 0) - (b.box[1] ?? 0) || (a.box[0] ?? 0) - (b.box[0] ?? 0));
+  /** @type {Item[]} */
+  const items = [];
+  for (const { node, words } of ordered) {
+    if (hasFlag(node, 'editable')) {
+      items.push({ kind: 'field', label: fieldLabel(nodes, node), value: words.kind === 'text' ? segments(words.value) : [] });
+    } else if (words.kind === 'text' && words.value.trim() && !labels.has(words.value)) {
+      items.push({ kind: 'paragraph', value: segments(words.value) });
+    }
+  }
+  return items;
+}
+
+/** The text of an item's value. @param {Segment[]} value */
+function joined(value) {
+  return value.map((s) => ('tag' in s ? s.tag : s.text)).join('');
+}
+
+/**
+ * A short excerpt of what the request carried: the lines that hold a placeholder, or the first lines when none do.
+ * @param {string[]} lines
+ */
+function excerpt(lines) {
+  const tagged = lines.filter((l) => A_HANDLE.test(l));
+  return (tagged.length > 0 ? tagged : lines).slice(0, EXCERPT_LINES).map(clip).join('\n');
+}
+
+/**
+ * The text before the planner's thought in a history note: core writes "<what happened> | <thought>".
+ * @param {string} note
+ */
+function beforeThought(note) {
+  const at = note.indexOf(' | ');
+  return at < 0 ? note : note.slice(0, at);
+}
+
+/**
+ * The log of a `type` action whose text holds a placeholder, from the outcome the next request reports; none
+ * while that request hasn't arrived or for any other outcome.
+ * @param {{ step: number, body: any, action: any }} request
+ * @param {any} next the next plan request's body
+ * @param {Map<string, string>} types tag -> type
+ * @returns {Log | undefined}
+ */
+function restoreLog(request, next, types) {
+  const action = request.action;
+  if (action?.type !== 'type' || !next) return undefined;
+  const tags = [...new Set(tagsIn(str(action.text)))];
+  if (tags.length === 0) return undefined;
+  const history = Array.isArray(next.history) ? next.history : [];
+  const entry = history.find((/** @type {any} */ e) => e && e.step === request.step);
+  if (entry?.outcome !== 'ok' && entry?.outcome !== 'refused') return undefined;
+  const nodes = screenNodes(request.body);
+  const target = nodes.find((n) => n.id === action.target);
+  const field = target ? fieldLabel(nodes, target) : `node #${String(action.target)}`;
+  const rows = [
+    { k: tags.length === 1 ? 'Tag' : 'Tags', v: tags.map((t) => `${t} · type ${types.get(t) ?? typeOfTag(t)}`).join(', ') },
+    { k: 'Field', v: field },
+  ];
+  const detail = `Agent asked: put ${str(action.text)} in ${field}`;
+  if (entry.outcome === 'refused') {
+    const [code = '', reason = ''] = beforeThought(str(entry.note)).split(/: (.*)/s);
+    return {
+      title: 'Refused by House Rules on the phone',
+      detail,
+      badge: { text: 'refused', tone: 'bad' },
+      rows: [...rows, { k: 'Decision', v: `${reason || code}. Nothing typed.`, rule: code !== 'denied' }],
+    };
+  }
+  const decision = approvedOnPhone(entry)
+    ? 'the owner approved it on the phone; the real value was typed on the device'
+    : 'the value fits this field; the real value was typed on the device';
+  return { title: 'Typed a real value back', detail, badge: { text: 'typed', tone: 'ok' }, rows: [...rows, { k: 'Decision', v: decision, rule: true }] };
+}
+
+/**
+ * One block per recorded plan request of a session, in order: what the cloud received (a photo's read lines or
+ * the screen as a form) and the fixed steps the phone took for it. Never holds the planner's thought.
+ * @param {unknown[]} records a session's records as `/api/sessions/<id>` returns them
+ * @returns {Block[]}
+ */
+export function requestBlocks(records) {
+  const requests = planRequests(records);
+  /** @type {Set<string>} */
+  const stored = new Set();
+  return requests.map((request, index) => {
+    const nodes = screenNodes(request.body);
+    const handles = handlesOf(request.body);
+    const types = new Map(handles.map((h) => [str(h.handle), str(h.type) || typeOfTag(str(h.handle))]));
+    const photo = readPhoto(nodes);
+    /** @type {Log[]} */
+    const logs = [];
+    /** @type {Card} */
+    let card;
+    /** @type {string[]} */
+    let lines;
+    if (photo) {
+      const [x1 = 0, y1 = 0, x2 = 0, y2 = 0] = /** @type {number[]} */ (boxOf(photo.node));
+      const w = x2 - x1;
+      const h = y2 - y1;
+      lines = photo.lines.map((n) => str(n.text));
+      const boxes = photo.lines.flatMap((n) => {
+        const b = boxOf(n);
+        if (!b) return [];
+        const [bx1 = 0, by1 = 0, bx2 = 0, by2 = 0] = b;
+        const x = percent(((bx1 - x1) / w) * 100);
+        const y = percent(((by1 - y1) / h) * 100);
+        const right = percent(((bx2 - x1) / w) * 100);
+        const bottom = percent(((by2 - y1) / h) * 100);
+        return [{ x, y, w: percent(right - x), h: percent(bottom - y), tag: tagsIn(str(n.text))[0] ?? null }];
+      });
+      const tags = new Set(lines.flatMap(tagsIn));
+      card = { kind: 'image', aspect: w / h, summary: `0 pixels · ${count(tags.size, 'tag')}`, boxes };
+      logs.push({
+        title: 'Read the photo on the device',
+        detail: 'Text recognition on the phone',
+        badge: { text: count(lines.length, 'line'), tone: 'neutral' },
+        rows: [
+          { k: 'Lines read', v: String(lines.length) },
+          { k: 'Image', v: `${Math.round(w)} × ${Math.round(h)} on screen, no pixels sent` },
+        ],
+      });
+    } else {
+      const items = screenItems(nodes);
+      lines = items.map((item) => (item.kind === 'field' ? `${item.label}: ${joined(item.value)}` : joined(item.value)));
+      const tags = new Set(lines.flatMap(tagsIn));
+      card = {
+        kind: 'text',
+        title: appName(request.body, request.body?.screen?.app) || null,
+        summary: `${count(tags.size, 'tag')} · labels kept`,
+        items,
+      };
+      const texts = nodes.map((n) => `${str(n.text)} ${str(n.hint)}`).filter((t) => t.trim());
+      const masked = texts.filter((t) => A_HANDLE.test(t)).length;
+      logs.push({
+        title: 'Read the screen text',
+        detail: 'From the accessibility tree, on the phone',
+        badge: { text: count(nodes.length, 'node'), tone: 'neutral' },
+        rows: [
+          { k: 'Kept', v: `${count(texts.length - masked, 'text')} with no tag` },
+          { k: 'Masked', v: `${count(masked, 'text')} with a tag in place of a value` },
+        ],
+      });
+    }
+
+    const seen = [...new Set(nodes.flatMap((n) => [...tagsIn(str(n.text)), ...tagsIn(str(n.hint))]))];
+    if (seen.length > 0) {
+      const byType = new Map();
+      for (const tag of seen) {
+        const type = types.get(tag) ?? typeOfTag(tag);
+        byType.set(type, (byType.get(type) ?? 0) + 1);
+      }
+      logs.push({
+        title: 'Recognised the values',
+        detail: 'Fixed rules: formats and checksums',
+        badge: { text: count(seen.length, 'value'), tone: 'ok' },
+        rows: [...byType].map(([type, n]) => ({ k: type, v: `${RULES[/** @type {keyof typeof RULES} */ (type)] ?? OTHER_RULE}${n > 1 ? `, ×${n}` : ''}`, rule: true })),
+      });
+    }
+
+    const fresh = handles.filter((h) => !stored.has(str(h.handle)));
+    for (const h of fresh) stored.add(str(h.handle));
+    if (fresh.length > 0) {
+      logs.push({
+        title: 'Stored in the vault',
+        detail: 'Each real value stays on the phone under its tag',
+        badge: { text: count(fresh.length, 'key'), tone: 'ok' },
+        rows: fresh.map((h) => ({ k: str(h.handle), v: str(h.type) || typeOfTag(str(h.handle)) })),
+      });
+    }
+
+    const size = byteSize(new TextEncoder().encode(request.received).length);
+    const code = excerpt(lines);
+    logs.push({
+      title: 'Sent the masked request',
+      detail: 'Tags in place of values',
+      badge: { text: size, tone: 'ok' },
+      rows: [{ k: 'Size', v: size }],
+      ...(code ? { code } : {}),
+    });
+
+    const restore = restoreLog(request, requests[index + 1]?.body, types);
+    if (restore) logs.push(restore);
+    return { id: request.id, kind: card.kind, card, logs };
+  });
+}
+
+/**
+ * Every tag of a session once, in the order the phone first sent it, with its type and where its value was
+ * read: from a photo, the screen text or the task.
+ * @param {unknown[]} records a session's records as `/api/sessions/<id>` returns them
+ * @returns {VaultRow[]}
+ */
+export function vaultRows(records) {
+  /** @type {Map<string, VaultRow>} */
+  const rows = new Map();
+  for (const { body } of planRequests(records)) {
+    const nodes = screenNodes(body);
+    const photo = readPhoto(nodes);
+    const inPhoto = new Set((photo?.lines ?? []).flatMap((n) => tagsIn(str(n.text))));
+    const onScreen = new Set(nodes.flatMap((n) => [...tagsIn(str(n.text)), ...tagsIn(str(n.hint))]));
+    const inTask = new Set(tagsIn(str(body.task)));
+    for (const h of handlesOf(body)) {
+      const tag = str(h.handle);
+      if (rows.has(tag)) continue;
+      const source = h.source === 'image' || inPhoto.has(tag) ? 'photo' : onScreen.has(tag) ? 'screen text' : inTask.has(tag) ? 'task' : 'screen text';
+      rows.set(tag, { tag, type: str(h.type) || typeOfTag(tag), source });
+    }
+  }
+  return [...rows.values()];
 }

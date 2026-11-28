@@ -24,7 +24,8 @@ const HDCD = clients('hdcd', ...Array.from({ length: 1200 }, (_, i) => `com.exam
 const FOREIGN = clients('com.example.phoneagent'); // another app's accessibility service on the phone
 
 // `answers`: what the AAMS dump prints on each call, the last one repeated. `aa test` reports ready.
-function sandbox(answers, { forwarded = '', apps = 'W3siYXBwIjoiY29tLm9ob3MuY29udGFjdHMifV0=' } = {}) {
+// `lingering`: how many `ps -ef` reads still list the old runner's `aa test` (it outlives the app's force-stop).
+function sandbox(answers, { forwarded = '', apps = 'W3siYXBwIjoiY29tLm9ob3MuY29udGFjdHMifV0=', lingering = 0 } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'phone-runner-test-'));
   roots.push(root);
   mkdirSync(join(root, 'scripts'));
@@ -51,6 +52,9 @@ function sandbox(answers, { forwarded = '', apps = 'W3siYXBwIjoiY29tLm9ob3MuY29u
     `    [ -f "$f" ] && echo $((n + 1)) > "${root}/aams.n" || f="${root}/aams.${answers.length - 1}"`,
     '    cat "$f"; echo "aams answered $(head -1 "$f")" >> "' + root + '/calls.log" ;;',
     '  "aa test"*) echo "blindfold-runner: ready" ;;',
+    '  "ps -ef")',
+    `    n=$(cat "${root}/ps.n" 2>/dev/null || echo 0); echo $((n + 1)) > "${root}/ps.n"`,
+    `    [ "$n" -lt ${lingering} ] && echo "shell 61830 61826 0 18:58:40 ? 00:00:00 aa test -b org.blindfold.agent -s agent_runner dump" ;;`,
     'esac',
     // A reverse forward an earlier runner left: listed by fport ls, so a second rport of the same port fails.
     `[ "$3" = "fport" ] && [ -n "${forwarded}" ] && echo "127.0.0.1:55559    tcp:${forwarded} tcp:${forwarded}    [Reverse]"`,
@@ -58,10 +62,12 @@ function sandbox(answers, { forwarded = '', apps = 'W3siYXBwIjoiY29tLm9ob3MuY29u
     'exit 0',
   ].join('\n'));
   chmodSync(join(bin, 'hdc'), 0o755);
-  const run = (...extra) => spawnSync(BASH, [join(root, 'scripts/phone-runner.sh'), 'start', '--serial', '127.0.0.1:55559',
-    '--source', 'lookup', '--log', join(root, 'runner.log'), ...extra], { env: { PATH: bin, HDC: join(bin, 'hdc') }, encoding: 'utf8' });
+  const action = (name, ...extra) => spawnSync(BASH, [join(root, 'scripts/phone-runner.sh'), name, '--serial', '127.0.0.1:55559',
+    ...extra, '--log', join(root, 'runner.log')], { env: { PATH: bin, HDC: join(bin, 'hdc') }, encoding: 'utf8' });
+  const run = (...extra) => action('start', '--source', 'lookup', ...extra);
+  const stop = () => action('stop');
   const calls = () => (existsSync(join(root, 'calls.log')) ? readFileSync(join(root, 'calls.log'), 'utf8').split('\n') : []);
-  return { run, calls };
+  return { run, stop, calls };
 }
 
 test('the runner starts only after the last test run\'s UiTest connection is gone, so it does not fail with RET_ERR_CONNECTION_EXIST', () => {
@@ -118,4 +124,18 @@ test('a phone whose apps cannot be listed fails with exit 6, starts no runner an
   assert.equal(r.status, 6, r.stderr);
   assert.ok(!calls().some((l) => l.includes('shell aa test')), 'aa test was started anyway');
   assert.ok(!calls().some((l) => l.includes(' rport ')), 'the reverse forward was set up anyway');
+});
+
+test('a restart right after stop starts the runner, so a coverage run recovers from a task that did not end', () => {
+  const { run, stop } = sandbox([clients()], { lingering: 2 });
+  const stopped = stop();
+  assert.equal(stopped.status, 0, stopped.stderr);
+  const r = run('--gateway-port', '8115');
+  assert.equal(r.status, 0, `${r.stdout}${r.stderr}`);
+});
+
+test('a runner that outlives stop fails stop with exit 3, so a restart does not start without its source and port', () => {
+  const { stop } = sandbox([clients()], { lingering: 1000 });
+  const r = stop();
+  assert.equal(r.status, 3, `${r.stdout}${r.stderr}`);
 });
