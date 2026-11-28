@@ -1,6 +1,7 @@
 // Scores a masking system on the test set: private values leaked and harmless words hidden. A value leaks when
 // any of its letters or digits stays visible; a harmless word (a run of letters or digits outside every private
 // value) counts as hidden when any of its characters is hidden.
+import { clockFree } from './clock';
 import { isWordChar } from './markup';
 import { GOLD_TYPES, type GoldType, type Prediction, type TestNode } from './types';
 
@@ -8,6 +9,7 @@ export interface Leak {
   id: string;
   value: string;
   type: string;
+  clockOnly: boolean; // only a clock time of a DATE value shows (clock.ts); its date part, if any, is hidden
 }
 
 export interface Tally {
@@ -25,6 +27,9 @@ export interface Score {
   harmlessHidden: number;
   byType: Record<string, Tally>;
   wordNames: Tally; // the common-word-name slice
+  // Values once each DATE value's clock times are cut out (clock.ts): a value that was a clock time only drops out,
+  // and a date-time leaks only when its date shows. Harmless words are counted as above.
+  clockFree: Tally;
 }
 
 // A subset of gold types reported next to all values (`--types`). `free-text` names the types no pattern rule
@@ -89,14 +94,22 @@ export function scoreNodes(nodes: TestNode[], hidden: Hidden): Score {
     harmlessHidden: 0,
     byType: {},
     wordNames: { of: 0, leaked: 0 },
+    clockFree: { of: 0, leaked: 0 },
+  };
+  const shows = (n: TestNode, h: boolean[], a: number, b: number): boolean => {
+    for (let k = a; k < b; k++) if (isWordChar(n.text.charAt(k)) && !h[k]) return true;
+    return false;
   };
   for (const n of nodes) {
     const h = hidden(n);
     let nodeLeaked = false;
     for (const g of n.spans) {
-      let leaked = false;
-      for (let k = g.start; k < g.end; k++) {
-        if (isWordChar(n.text.charAt(k)) && !h[k]) leaked = true;
+      const leaked = shows(n, h, g.start, g.end);
+      const parts = g.type === 'DATE' ? clockFree(n.text, g.start, g.end) : [[g.start, g.end]];
+      const dateShows = parts.some(([a, b]) => shows(n, h, a, b));
+      if (parts.length > 0) {
+        s.clockFree.of++;
+        if (dateShows) s.clockFree.leaked++;
       }
       const t = (s.byType[g.type] ??= { of: 0, leaked: 0 });
       t.of++;
@@ -106,7 +119,7 @@ export function scoreNodes(nodes: TestNode[], hidden: Hidden): Score {
         t.leaked++;
         s.leaked++;
         if (g.wordName) s.wordNames.leaked++;
-        s.leaks.push({ id: n.id, value: g.value, type: g.type });
+        s.leaks.push({ id: n.id, value: g.value, type: g.type, clockOnly: !dateShows });
         nodeLeaked = true;
       }
     }

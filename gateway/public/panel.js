@@ -1,15 +1,15 @@
 // "What the cloud saw": a live view of every request the gateway recorded. Each step's screen is drawn as a
 // wireframe from the node bounds the phone sent; the exact bytes stay one click away as the evidence.
 // Recorded text comes from app screens and is untrusted, so it is only ever inserted as text nodes, never as HTML.
-import { alignSteps, appName, approvedOnPhone, approvedSteps, comparePair, handleSources, handleTypes, hasFlag, outcomeNote, refusedSteps, layoutScreen, matchedIn, nodeLabel, screenBounds, sessionName, sessionStart, splitNotes } from './steps.js';
+import { alignSteps, appName, approvedOnPhone, approvedSteps, comparePair, handleSources, handleTypes, hasFlag, outcomeNote, refusedSteps, layoutScreen, matchedIn, nodeLabel, screenBounds, screenUnit, sessionName, sessionStart, splitNotes } from './steps.js';
 
 const POLL_MS = 1000;
 const SCRIPTED = 'Scripted planner, no model';
 const HANDLE = /<[A-Z]+_\d+>/g;
 const REJECTED = '_rejected';
 // Device units; used only when no step of the session sent a node with bounds.
-const DEFAULT_FRAME = { x: 0, y: 0, w: 360, h: 720, screen: { x1: 0, y1: 0, x2: 360, y2: 720 } };
-// Wireframe font sizes, in device units. Below MIN_FONT a label overflows its box instead of shrinking.
+const DEFAULT_FRAME = { x: 0, y: 0, w: 360, h: 720, unit: 1, screen: { x1: 0, y1: 0, x2: 360, y2: 720 } };
+// Wireframe sizes, in vp (a frame's `unit` converts them to its device units). Below MIN_FONT a label is cut instead of shrinking.
 const MIN_FONT = 9;
 const MAX_TEXT_FONT = 20;
 const MAX_CONTROL_FONT = 15;
@@ -17,7 +17,7 @@ const LINE_HEIGHT = 18;
 // Room between the outermost nodes and the phone's edge, in device units.
 const FRAME_PAD = 6;
 const OUTCOME = {
-  refused: 'Refused on the phone',
+  refused: 'Refused by House Rules on the phone',
   not_found: 'Target not found on the phone',
   invalid: 'Rejected by the phone as invalid',
   failed: 'Failed on the phone',
@@ -196,7 +196,9 @@ function nodesOf(body) {
 function frameOf(steps) {
   const box = screenBounds(steps.map((step) => nodesOf(step.body)));
   if (!box) return DEFAULT_FRAME;
-  return { x: box.x1 - FRAME_PAD, y: box.y1 - FRAME_PAD, w: box.x2 - box.x1 + 2 * FRAME_PAD, h: box.y2 - box.y1 + 2 * FRAME_PAD, screen: box };
+  const unit = screenUnit(box);
+  const pad = FRAME_PAD * unit;
+  return { x: box.x1 - pad, y: box.y1 - pad, w: box.x2 - box.x1 + 2 * pad, h: box.y2 - box.y1 + 2 * pad, unit, screen: box };
 }
 
 function targetId(action) {
@@ -217,12 +219,12 @@ function wireNode({ node, box, words: shown, state: onOff, selected }, frame, is
   const editable = hasFlag(node, 'editable');
   const control = editable || hasFlag(node, 'clickable');
   // A label box too small for one letter (the home screen's hidden dock labels) gets one line under its centre.
-  const tiny = shown.kind !== 'none' && (x2 - x1 < MIN_FONT || y2 - y1 < MIN_FONT);
+  const tiny = shown.kind !== 'none' && ((x2 - x1) / frame.unit < MIN_FONT || (y2 - y1) / frame.unit < MIN_FONT);
   const kind = onOff ? `switch ${onOff}` : editable ? 'field' : control ? 'press' : 'plain';
   const classes = ['wf-node', kind, selected ? 'selected' : '', tiny ? 'tiny' : '', isTarget ? 'target' : ''];
   let content = null;
   if (shown.kind !== 'none') {
-    const fs = startFont(shown.value, y2 - y1, control);
+    const fs = startFont(shown.value, (y2 - y1) / frame.unit, control);
     content = el(
       'span',
       { class: 'wf-text', 'data-fs': fs.toFixed(2), vars: { '--fs': fs.toFixed(2) } },
@@ -265,7 +267,7 @@ function wireframe(step, frame, off) {
         class: 'screen',
         role: 'group',
         'aria-label': `Screen of step ${step.request.step} as the cloud received it`,
-        vars: { '--W': frame.w, '--H': frame.h },
+        vars: { '--W': frame.w, '--H': frame.h, '--U': frame.w / frame.unit },
       },
       drawn.map((item) => wireNode(item, frame, item.node.id === target)),
       nodes.length === 0 ? el('p', { class: 'screen-empty' }, 'No screen content sent') : null,
@@ -404,7 +406,7 @@ function outcomeLine(outcome, thought) {
 function evidenceItems(step) {
   const items = [];
   const received = step.request.received ?? step.request.receivedPrefix ?? step.request.receivedBase64 ?? '';
-  items.push({ id: 'request', label: 'Request from the phone', note: size(received), text: received });
+  items.push({ id: 'request', label: 'What the phone sent', note: size(received), text: received });
   step.providers.forEach((p, i) => {
     const repair = p.attempt === 2 || i > 0 ? ' (repair)' : '';
     if (p.scripted) {
@@ -520,7 +522,7 @@ function ordered(sessions) {
 }
 
 function refusedTag(n) {
-  return n > 0 ? el('span', { class: 'tag refused' }, `${n} refused on the phone`) : null;
+  return n > 0 ? el('span', { class: 'tag refused' }, `${n} refused by House Rules`) : null;
 }
 
 function approvedTag(n) {
@@ -610,7 +612,7 @@ function renderSources() {
   state.sources = byHandle;
   line.hidden = counts.length === 0;
   line.replaceChildren(
-    el('span', { class: 'label' }, 'Masked by'),
+    el('span', { class: 'label' }, 'Masked on the phone by'),
     ...counts.map(({ source, count }) =>
       el('span', {}, el('span', { class: MARKED_SOURCES.includes(source) ? `handle src-${source}` : 'handle' }, SOURCE_NAMES[source]), ` ×${count}`),
     ),
@@ -628,7 +630,7 @@ function renderSteps() {
   if (state.sessions.length === 0) {
     fill(
       container,
-      el('div', { class: 'empty' }, el('strong', {}, 'Nothing received yet'), 'Start a task on the phone. Each step shows up here live.'),
+      el('div', { class: 'empty' }, el('strong', {}, 'Nothing has reached the cloud yet'), 'When an agent on the phone asks the cloud for its next step, the screen House Rules let through shows up here, with placeholders for private values.'),
     );
     return;
   }
@@ -640,7 +642,7 @@ function renderSteps() {
   fill(
     container,
     summary?.blindfoldOff
-      ? el('div', { class: 'banner', role: 'alert' }, el('strong', {}, 'Blindfold was off.'), ' The cloud received the raw screen text in this session.')
+      ? el('div', { class: 'banner', role: 'alert' }, el('strong', {}, 'Blindfold was off.'), ' House Rules masked nothing: the cloud received the raw screen text in this session.')
       : null,
     el(
       'div',
@@ -672,7 +674,7 @@ function croppedFrame(frame, steps) {
     for (const { box } of layoutScreen(nodesOf(step.body), frame.screen, target).drawn) bottom = Math.max(bottom, box[3]);
   }
   if (!Number.isFinite(bottom)) return frame;
-  return { ...frame, h: Math.min(frame.h, bottom - frame.y + FRAME_PAD * 4) };
+  return { ...frame, h: Math.min(frame.h, bottom - frame.y + FRAME_PAD * 4 * frame.unit) };
 }
 
 function compareSide(run, number, off, frame) {
@@ -709,7 +711,7 @@ function renderCompare(container) {
     'div',
     { class: 'compare-bar' },
     el('button', { type: 'button', class: 'btn', onclick: closeCompare }, '‹ All sessions'),
-    el('h2', { class: 'compare-title' }, el('span', { class: 'label' }, 'Same task, twice'), rich(c.task)),
+    el('h2', { class: 'compare-title' }, el('span', { class: 'label' }, 'Same task, Blindfold on and off'), rich(c.task)),
   );
   if (c.pairs.length === 0) {
     fill(container, bar, el('div', { class: 'empty' }, el('strong', {}, 'No screen in common'), 'The two runs never showed the same app.'));
