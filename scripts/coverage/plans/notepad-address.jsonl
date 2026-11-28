@@ -1,3 +1,4 @@
 {"thought": "open Notepad", "action": {"type": "open_app", "app": "com.ohos.note"}}
 {"thought": "the icon at the top right starts a new note", "action": {"type": "tap", "target": 13}}
-{"thought": "look", "action": {"type": "wait", "ms": 1000}}
+{"thought": "type the note from the task into the editor", "action": {"type": "type", "target": {"flag": "editable"}, "text": {"capture": "note: (.+)$"}}}
+{"thought": "the note holds the text", "action": {"type": "done", "summary": "The note is written."}}

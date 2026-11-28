@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { missingTexts, privateCounts, selectTasks, stepsOf } from './run.mjs';
+import { firstStartDialog, homeAbility, missingTexts, privateCounts, selectTasks, stepsOf } from './run.mjs';
 
 const data = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const records = (path) => data(path).trim().split('\n').map((line) => JSON.parse(line));
@@ -52,6 +52,29 @@ test('the saved contact page shows the expected texts and a wrong name is report
 test('an unknown task id is refused instead of running nothing', () => {
   assert.throws(() => selectTasks(TASKS, ['contacts-add', 'no-such-task']), /no-such-task/);
   assert.equal(selectTasks(TASKS, []).length, TASKS.length);
+});
+
+test('a first-start permission or notification dialog is found, so the stage answers it before the tasks run', () => {
+  assert.deepEqual(firstStartDialog(data('./testdata/contacts-permission-dialog.json')), { kind: 'dialog', window: 30 });
+  assert.deepEqual(firstStartDialog(data('./testdata/files-notification-dialog.json')), { kind: 'dialog', window: 37 });
+});
+
+test('a stock app starts by its home-screen ability, not by the mainAbility name bm reports, which aa cannot start', () => {
+  // bm dump -n com.ohos.calculator says mainAbility "com.ohos.calculator.CalculatorAbility"; aa start needs this name.
+  assert.deepEqual(homeAbility(data('./testdata/calculator-bm-dump.txt')), { kind: 'ok', ability: 'CalculatorAbility' });
+  assert.deepEqual(homeAbility('error: failed to get information and the parameters may be wrong.'), { kind: 'not_found' });
+});
+
+test('an app screen without a dialog is left alone by the stage', () => {
+  assert.deepEqual(firstStartDialog(data('./testdata/files-first-screen.json')), { kind: 'none' });
+  assert.deepEqual(firstStartDialog('error: no device'), { kind: 'none' });
+});
+
+test('every scripted plan ends with done, so a scripted run fails only where a step fails or the app is wrong', () => {
+  for (const task of TASKS) {
+    const lines = data(`./plans/${task.plan}`).trim().split('\n');
+    assert.equal(JSON.parse(lines.at(-1)).action.type, 'done', `${task.id}: plan ${task.plan} does not end with done`);
+  }
 });
 
 test('every task has a plan file and an app screen to check afterwards', () => {
