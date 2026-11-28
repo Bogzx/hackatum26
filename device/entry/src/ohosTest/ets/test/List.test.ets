@@ -1,3 +1,4 @@
+import putBackTest from './PutBack.test';
 import { abilityDelegatorRegistry } from '@kit.TestKit';
 import agentTest from './Agent.test';
 import appCatalogTest from './AppCatalog.test';
@@ -27,6 +28,7 @@ export default function testsuite() {
   httpPlannerTest();
   busAgentControlTest();
   launchDialogTest();
+  putBackTest();
   screenGenerationTest();
   emptyFieldTest();
   scrollEffectTest();
