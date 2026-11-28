@@ -567,7 +567,22 @@ function isSliderValue(n: RawNode): boolean {
 const OPERATORS = '+-×÷*/';
 const SUM_OPERATORS = '+×÷*';
 
+// A calculation as a calculator field shows it: expressions and results joined by = or a line break ("12*7=84",
+// "12*7=", "12*7\n=84"), with at least one expression.
 function isArithmetic(text: string, values: string[]): boolean {
+  const parts = text.split('\n').join('=').split('=').filter((p: string) => p.trim().length > 0);
+  let expressions = 0;
+  for (const part of parts) {
+    if (isExpression(part, values)) {
+      expressions++;
+    } else if (!isResult(part, values)) {
+      return false;
+    }
+  }
+  return expressions > 0;
+}
+
+function isExpression(text: string, values: string[]): boolean {
   const t = text.trim();
   let i = t.charAt(0) === '-' ? 1 : 0;
   let operands = 0;

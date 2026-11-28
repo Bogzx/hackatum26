@@ -158,6 +158,27 @@ describe('a calculator screen', () => {
     }
   });
 
+  it('a calculation with its = stays readable, so the agent can read what the field holds and what it equals', () => {
+    for (const shown of ['12*7=84', '12*7=', '12*7=12*7', '12×7*3=252', '12*7\n=84']) {
+      const raw = calculator();
+      raw.nodes.filter((n) => n.text === '12×13').forEach((n) => (n.text = shown));
+      expect(texts(raw)).toContain(shown);
+    }
+  });
+
+  it('a calculation with a value the vault holds stays masked, = or not', () => {
+    const vault = new Vault();
+    maskText('Please transfer 850.00 EUR to the landlord', vault, words, origin);
+    const raw = calculator();
+    raw.nodes.filter((n) => n.text === '12×13').forEach((n) => (n.text = '850.00÷2=425'));
+    expect(maskScreen(raw, vault, words).nodes.map((n) => n.text).join(' ')).not.toContain('850');
+  });
+
+  it('numbers joined only by = stay masked: that is no calculation', () => {
+    const out = maskScreen(screen([['Text', '1234=5678', '', []]]), new Vault(), words);
+    expect(out.nodes[1].text).not.toContain('1234');
+  });
+
   it('numbers joined only by - or / stay masked: dates, phone numbers, sort codes, postcodes', () => {
     const out = maskScreen(screen([
       ['Text', '28/11/2026', '', []],
