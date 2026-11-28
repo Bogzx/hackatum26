@@ -3,6 +3,7 @@
 Run from the repo root:
   uvx --from wordfreq==3.1.1 python core/data/generate.py fetch   # query Wikidata, writes core/data/name_counts.tsv
   uvx --from wordfreq==3.1.1 python core/data/generate.py fetch-places  # writes core/data/place_pops.tsv
+  uvx --from wordfreq==3.1.1 python core/data/generate.py fetch-extra   # names and places of the inflections only
   uvx --from wordfreq==3.1.1 python core/data/generate.py build   # writes core/src/data/words_{en,de,pl}.ts
 
 Allow-list per language = the top TOP_N alphabetic words of wordfreq, lowercased, minus
@@ -11,6 +12,9 @@ Allow-list per language = the top TOP_N alphabetic words of wordfreq, lowercased
   * words that are place names (Wikidata: a human settlement, P31/P279* Q486972, with that en/de/pl label and
     a population P1082 of at least PLACE_MIN), so a city in an address is masked, and
   * core/data/sensitive.txt (exact words, or prefixes ending in *).
+English also gets the regular inflections (-s, -es, -ed, -ing, -er, -est, -ly) of its allowed words that are in
+wordfreq's top INFLECT_N ("brighter", "albums", "searches"), through the same place and sensitive filters and a
+stricter name filter (INFLECT_NAME_MIN), so a surname that looks inflected ("walker", "potter") stays masked.
 core/data/ui-words.txt (our own generic UI words) becomes WORDS_UI, also minus sensitive terms.
 """
 
@@ -25,6 +29,11 @@ from wordfreq import top_n_list
 
 LANGS = ['en', 'de', 'pl']
 TOP_N = 5000
+INFLECT_N = 30000
+# Inflections are a new class of words ("potter", "summers", "morales"), so they pass only when fewer people than
+# this carry them as a given or family name on Wikidata.
+INFLECT_NAME_MIN = 100
+SUFFIXES = ['s', 'es', 'ed', 'ing', 'er', 'est', 'ly']
 NAME_MIN = 1000
 # Function words that are also (rare-ish) names; the planner needs them, and they say nothing about a person.
 KEEP = {'else', 'can', 'just', 'even', 'are', 'he', 'an', 'de', 'des', 'da', 'bin', 'art', 'job', 'ago', 'will',
@@ -67,6 +76,29 @@ def candidates():
     return sorted(words)
 
 
+def stems(w):
+    """The words w can be a regular English inflection of ("scanning" -> scan, "cities" -> city, "making" -> make)."""
+    out = set()
+    for suf in SUFFIXES:
+        if w.endswith(suf) and len(w) - len(suf) >= 3:
+            stem = w[:-len(suf)]
+            out.add(stem)
+            if suf in ('ed', 'ing', 'er', 'est'):
+                out.add(stem + 'e')
+                if stem[-1] == stem[-2]:
+                    out.add(stem[:-1])
+            if suf != 's' and suf != 'ing' and stem.endswith('i'):
+                out.add(stem[:-1] + 'y')
+    return out
+
+
+def inflections(base):
+    """English words in wordfreq's top INFLECT_N, outside the top TOP_N, that inflect a word of `base`."""
+    top = set(top_n_list('en', TOP_N))
+    return [w for w in top_n_list('en', INFLECT_N)
+            if w.isalpha() and w not in top and any(st in base for st in stems(w))]
+
+
 def query(q):
     req = urllib.request.Request(ENDPOINT, data=urllib.parse.urlencode({'query': q}).encode(),
                                  headers={'Accept': 'application/sparql-results+json', 'User-Agent': UA})
@@ -79,9 +111,9 @@ def query(q):
     raise SystemExit('Wikidata query failed')
 
 
-def fetch():
-    counts = {}
-    cands = candidates()
+def fetch(cands=None, merge=False):
+    counts = read_tsv(COUNTS) if merge else {}
+    cands = candidates() if cands is None else cands
     for prop, classes in (GIVEN, FAMILY):
         for k in range(0, len(cands), 400):
             vals = ' '.join('"%s"@en' % (w[:1].upper() + w[1:]) for w in cands[k:k + 400])
@@ -96,9 +128,9 @@ def fetch():
             f.write('%s\t%d\n' % (w, counts[w]))
 
 
-def fetch_places():
-    pops = {}
-    cands = candidates()
+def fetch_places(cands=None, merge=False):
+    pops = read_tsv(PLACES) if merge else {}
+    cands = candidates() if cands is None else cands
     for k in range(0, len(cands), 200):
         vals = ' '.join('"%s"@%s' % (w[:1].upper() + w[1:], lang) for w in cands[k:k + 200] for lang in LANGS)
         for b in query(PLACE_QUERY.format(vals=vals, min=PLACE_FETCH_MIN)):
@@ -110,6 +142,23 @@ def fetch_places():
                 'fetched %s\n' % time.strftime('%Y-%m-%d'))
         for w in sorted(pops):
             f.write('%s\t%d\n' % (w, pops[w]))
+
+
+def read_tsv(path):
+    out = {}
+    for line in path.read_text().splitlines():
+        if not line.startswith('#'):
+            w, n = line.split('\t')
+            out[w] = int(n)
+    return out
+
+
+def fetch_extra():
+    """Names and places of the English inflections only, merged into the stored tables (no refetch of the rest)."""
+    extra = inflections(set(w for w in top_n_list('en', TOP_N) if w.isalpha()))
+    print('inflections', len(extra), file=sys.stderr)
+    fetch(extra, merge=True)
+    fetch_places(extra, merge=True)
 
 
 def sensitive():
@@ -135,12 +184,15 @@ def write(name, words, header):
 
 def build():
     names = set()
+    rare_names = set()
     for line in COUNTS.read_text().splitlines():
         if line.startswith('#'):
             continue
         w, n = line.split('\t')
         if int(n) >= NAME_MIN and w not in KEEP:
             names.add(w)
+        if int(n) >= INFLECT_NAME_MIN:
+            rare_names.add(w)
     for line in PLACES.read_text().splitlines():
         if line.startswith('#'):
             continue
@@ -155,8 +207,14 @@ def build():
             if not w.isalpha() or w in names or w in exact or any(w.startswith(p) for p in prefixes):
                 continue
             words.append(w)
-        write(lang, words, '%d common %s words from wordfreq 3.1.1 (CC BY-SA 4.0), lowercased; names, '
-              'place names and sensitive terms removed.' % (len(words), lang))
+        header = '%d common %s words from wordfreq 3.1.1 (CC BY-SA 4.0), lowercased' % (len(words), lang)
+        if lang == 'en':
+            allowed = set(words)
+            extra = [w for w in inflections(allowed) if w not in names and w not in rare_names and w not in exact
+                     and not any(w.startswith(p) for p in prefixes)]
+            words += extra
+            header += ', and %d of their inflections in the top %d' % (len(extra), INFLECT_N)
+        write(lang, words, header + '; names, place names and sensitive terms removed.')
     ui = []
     for line in (HERE / 'ui-words.txt').read_text().splitlines():
         if line.startswith('#'):
@@ -169,4 +227,4 @@ def build():
 
 
 if __name__ == '__main__':
-    {'fetch': fetch, 'fetch-places': fetch_places, 'build': build}[sys.argv[1]]()
+    {'fetch': fetch, 'fetch-places': fetch_places, 'fetch-extra': fetch_extra, 'build': build}[sys.argv[1]]()

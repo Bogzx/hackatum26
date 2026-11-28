@@ -263,11 +263,16 @@ function wireframe(step, frame, off) {
   );
 }
 
-/** Shrinks each wireframe label until it fits its box, all boxes at once per round. */
+/**
+ * Shrinks each wireframe label until it fits its box, all boxes at once per round. A label that does not fit even
+ * at MIN_FONT keeps the lines its box holds and ends in an ellipsis, as the app itself cuts a long preview; spilling
+ * it would draw it over its neighbours. The full text stays in the request and in the label's title.
+ */
 function fitText(root) {
   let pending = [...root.querySelectorAll('.wf-text')];
   for (const t of pending) {
-    t.classList.remove('spill');
+    t.classList.remove('clamp');
+    t.removeAttribute('title');
     t.style.setProperty('--fs', t.dataset.fs);
   }
   for (let round = 0; round < 16 && pending.length > 0; round++) {
@@ -276,7 +281,11 @@ function fitText(root) {
     for (const t of over) {
       const fs = Number(t.style.getPropertyValue('--fs')) * 0.88;
       if (fs < MIN_FONT) {
-        t.classList.add('spill');
+        t.style.setProperty('--fs', MIN_FONT.toFixed(2));
+        const line = parseFloat(getComputedStyle(t).lineHeight) || 1;
+        t.style.setProperty('--lines', String(Math.max(1, Math.floor((t.clientHeight + 1) / line))));
+        t.classList.add('clamp');
+        t.title = t.textContent ?? '';
         continue;
       }
       t.style.setProperty('--fs', fs.toFixed(2));

@@ -67,7 +67,9 @@ export function maskTask(text: string, vault: Vault, words: CommonWords): string
 // `personal`: [start, end) pairs, flattened, of words the PII detector judged personal; they only add masking.
 function maskSpans(text: string, vault: Vault, words: CommonWords, origin: Origin, isTask: boolean,
   tag: FreeTextTag, prose: boolean, personal: number[]): string {
-  const rules: Span[] = withSpans(ownerSpans(text, vault.ownerSecrets()), findSpans(text));
+  const found: Span[] = findSpans(text);
+  const ruled: Span[] = isTask ? found.filter((s: Span) => !isSmallNumber(s, text)) : found;
+  const rules: Span[] = withSpans(ownerSpans(text, vault.ownerSecrets()), ruled);
   const known: Span[] = isTask ? rules : withSpans(rules, stickySpans(text, vault, words, tag));
   const named: Span[] = prose ? withSpans(known, nameRuns(text, words, tag)) : known;
   const spans: Span[] = withSpans(named, personalRuns(text, personal, tag));
@@ -275,7 +277,7 @@ function maskWords(text: string, vault: Vault, words: CommonWords, origin: Origi
     }
     const j = wordEnd(text, i);
     const word = text.substring(i, j);
-    const own = ownToken(word, vault, words, origin, isTask);
+    const own = ownToken(word, vault, words, origin, isTask, tag);
     if (own !== undefined) {
       if (runStart >= 0) {
         out += vault.handleFor(tag, text.substring(runStart, runEnd), origin) + text.substring(runEnd, i);
@@ -340,12 +342,17 @@ export function wordEnd(text: string, i: number): number {
 }
 
 // What a word stands for on its own: itself if common, a handle of its own if the task has it, else undefined
-// (it joins the run of unknown words around it).
-function ownToken(word: string, vault: Vault, words: CommonWords, origin: Origin, isTask: boolean): string | undefined {
+// (it joins the run of unknown words around it). A task word on a screen takes the node's tag like any other run.
+function ownToken(word: string, vault: Vault, words: CommonWords, origin: Origin, isTask: boolean,
+  tag: FreeTextTag): string | undefined {
   if (words.has(visible(word))) {
     return word;
   }
-  return isTask ? vault.handleForTaskWord(word, origin) : vault.taskWordHandle(word);
+  if (isTask) {
+    return vault.handleForTaskWord(word, origin);
+  }
+  const handle = vault.taskWordHandle(word);
+  return handle !== undefined && tag !== 'TEXT' ? vault.handleFor(tag, word, origin) : handle;
 }
 
 // The word without its invisible characters, as the allow-list compares it.
@@ -371,11 +378,12 @@ export function maskScreenWith(raw: RawScreen, vault: Vault, words: CommonWords,
     const kind = isInputNode(n) ? classifyField(n, raw) : 'unknown';
     const origin: Origin = { app: raw.app, node: n.id, fieldKind: kind };
     const secret = n.flags.indexOf('password') >= 0 && n.text.length > 0;
+    const key = isControl(n) && isKeypadKey(n.text);
     const tag = freeTextTag(n, raw);
     const node: WireNode = {
       id: n.id,
       role: n.role,
-      text: secret ? vault.handleFor('TEXT', n.text, origin) : maskSpans(n.text, vault, words, origin, false, tag,
+      text: key ? n.text : secret ? vault.handleFor('TEXT', n.text, origin) : maskSpans(n.text, vault, words, origin, false, tag,
         !isControl(n), personal.get(n.id) ?? []),
       hint: maskText(n.hint, vault, words, origin),
       bounds: n.bounds.slice(),
@@ -386,6 +394,48 @@ export function maskScreenWith(raw: RawScreen, vault: Vault, words: CommonWords,
   }
   const screen: Screen = { app: raw.app, nodes: nodes };
   return screen;
+}
+
+// A number of one or two digits standing alone in the task ("what is 12 times 7", "brightness to 80"): the
+// planner needs it to know the goal. Longer numbers, and digits that belong to a decimal, a time, a date or a
+// word, stay masked: they can be an amount, a code or part of an address.
+const MAX_SMALL_DIGITS = 2;
+const NUMBER_JOINERS = '.,:/-';
+
+function isSmallNumber(s: Span, text: string): boolean {
+  if (s.type !== 'NUM' || s.value.length > MAX_SMALL_DIGITS || !isAsciiDigits(s.value)) {
+    return false;
+  }
+  return !joinedAt(text, s.start - 1, -1) && !joinedAt(text, s.end, 1);
+}
+
+// Whether the character at i ties the number to more: a letter or digit, or a joiner with a digit beyond it.
+function joinedAt(text: string, i: number, step: number): boolean {
+  if (i < 0 || i >= text.length) {
+    return false;
+  }
+  const c = text.charCodeAt(i);
+  if (isLetter(c) || (c >= 48 && c <= 57)) {
+    return true;
+  }
+  const beyond = text.charCodeAt(i + step);
+  return NUMBER_JOINERS.indexOf(text.charAt(i)) >= 0 && beyond >= 48 && beyond <= 57;
+}
+
+function isAsciiDigits(value: string): boolean {
+  for (let i = 0; i < value.length; i++) {
+    const c = value.charCodeAt(i);
+    if (c < 48 || c > 57) {
+      return false;
+    }
+  }
+  return value.length > 0;
+}
+
+// A keypad key: a control whose whole text is one or two digits (calculator, dialer, PIN pad layout).
+function isKeypadKey(text: string): boolean {
+  const t = text.trim();
+  return t.length <= MAX_SMALL_DIGITS && isAsciiDigits(t);
 }
 
 // A button, field or other clickable node: its text names the control, not a person.

@@ -4,6 +4,9 @@ Two input modes, so a baseline is measured with and without UI context:
 - "span": each span's text alone (what a per-node detector sees).
 - "screen": the window's distinct span texts, one per line, in reading order, so a label line
   ("IBAN", "Name") sits right before its value; long windows are cut into chunks at line breaks.
+- "label": the span with its field label and neighbours prepended, one per line (the test set's own
+  context for scored nodes, else the node's hint and the previous/next span); only entities inside the
+  span count.
 Line breaks inside a text become spaces (same length), so offsets map back 1:1.
 """
 
@@ -86,3 +89,19 @@ def spans_from_chunks(
 
 def spans_from_texts(spans: list[Span], ents: list[list[Entity]]) -> dict[str, list[Entity]]:
     return {s.span_id: clip(es, 0, len(s.text)) for s, es in zip(spans, ents, strict=True)}
+
+
+def label_context(span: Span) -> list[str]:
+    """Field label, then the texts before and after the span (distinct, never the span itself)."""
+    if span.before or span.after or span.field_label:
+        lines = [span.field_label, *span.before, *span.after]
+    else:
+        lines = [span.hint if span.field == "text" else "", span.prev_text, span.next_text]
+    own = one_line(span.text)
+    return [ln for ln in dict.fromkeys(one_line(x) for x in lines) if ln.strip() and ln != own]
+
+
+def label_input(span: Span) -> tuple[str, int]:
+    """The model input for "label" mode and the offset where the span starts in it."""
+    prefix = "".join(line + "\n" for line in label_context(span))
+    return prefix + span.text, len(prefix)

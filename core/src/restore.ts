@@ -56,9 +56,12 @@ export async function restoreType(
   }
   const field: FieldKind = classifyField(node, screen);
   const text = action.text;
+  // Every value is checked before anything is asked, so a refused value is refused without a question, and the
+  // values the field needs the owner for are asked about in one dialog.
   let out = '';
   const restored: string[] = [];
   const automatic: string[] = []; // handles typed without asking: bound to this app once the whole type is ok
+  const asked: VaultEntry[] = [];
   let i = 0;
   while (i < text.length) {
     const end = handleEndAt(text, i);
@@ -74,29 +77,31 @@ export async function restoreType(
     }
     const entry = hit.entry;
     const verdict = verdictFor(entry, field, screen.app, destinations);
-    if (verdict === 'allow') {
-      automatic.push(handle);
-    }
     if (verdict === 'refuse') {
       return refuseAndShow(user, vault, entry, field, screen.app, 'wrong_field');
     }
-    if (verdict === 'ask') {
-      const request: ApprovalRequest = {
-        handle: handle,
-        valueType: entry.type,
-        value: entry.value,
-        fieldKind: field,
-        app: screen.app,
-        fieldLabel: fieldLabel(node, screen),
-      };
-      const approval = await user.approve(request);
-      if (approval.kind === 'denied') {
-        return refuseAndShow(user, vault, entry, field, screen.app, 'denied');
-      }
+    if (verdict === 'allow') {
+      automatic.push(handle);
+    } else if (asked.indexOf(entry) < 0) {
+      asked.push(entry);
     }
     out += entry.value;
     restored.push(handle);
     i = end;
+  }
+  if (asked.length > 0) {
+    const request: ApprovalRequest = {
+      handle: asked.map((e: VaultEntry) => e.handle).join(' '),
+      valueType: sharedType(asked),
+      value: out,
+      fieldKind: field,
+      app: screen.app,
+      fieldLabel: fieldLabel(node, screen),
+    };
+    const approval = await user.approve(request);
+    if (approval.kind === 'denied') {
+      return refuseAndShow(user, vault, asked[0], field, screen.app, 'denied');
+    }
   }
   for (const h of automatic) {
     destinations.bind(h, screen.app);
@@ -104,6 +109,16 @@ export async function restoreType(
   const set: SetTextAction = { type: 'set_text', target: action.target, value: out };
   const ok: Restored = { kind: 'ok', action: set, restoredHandles: restored };
   return ok;
+}
+
+// The type the approval names: the values' own when they share one, else private text.
+function sharedType(entries: VaultEntry[]): string {
+  for (const e of entries) {
+    if (e.type !== entries[0].type) {
+      return 'TEXT';
+    }
+  }
+  return entries[0].type;
 }
 
 // The sink policy for one value in this field: its type against the field kind, but never without the owner for a

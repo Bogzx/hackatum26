@@ -13,6 +13,7 @@ import ownerSecretsSeedTest from './OwnerSecretsSeed.test';
 import piiDetectorTest from './PiiDetector.test';
 import piiEncodeGoldenTest from './PiiEncodeGolden.test';
 import screenGenerationTest from './ScreenGeneration.test';
+import textDetectorTest from './TextDetector.test';
 import scrollEffectTest from './ScrollEffect.test';
 import settledReadTest from './SettledRead.test';
 import touchGuardTest from './TouchGuard.test';
@@ -40,6 +41,7 @@ export default function testsuite() {
     ownerSecretsSeedTest(seed);
   }
   wantCommandTest();
+  textDetectorTest();
   piiDetectorTest();
   piiEncodeGoldenTest();
 }
