@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fieldLabel, isInputNode } from '../../../core/src/fieldkind';
 import type { RawNode, RawScreen } from '../../../core/src/result';
-import { type Dump, loadDump } from '../../../core/test/support/dump';
+import { type Dump, loadDump, type LoadOptions } from '../../../core/test/support/dump';
 import { parseMarkup } from './markup';
 import { sourceOf } from './sources';
 import { HARMLESS, LABELS, SCREENS, type ScreenSpec } from './spec';
@@ -117,9 +117,13 @@ function buildScreen(
     }
   });
   // Some dumps name the app on the window node under the root, not on the root.
-  const raw = { ...loadDump(dump).screen, app: flat.find((d) => (d.bundle ?? '') !== '')?.bundle ?? '' };
+  const raw = { ...loadDump(dump, FROZEN_LOAD).screen, app: flat.find((d) => (d.bundle ?? '') !== '')?.bundle ?? '' };
   return { screen: { kind: 'screen', screen: spec.screen, from: spec.from, note: spec.note, raw }, marks };
 }
+
+// How the frozen sets load their dumps, fixed at freeze: no key hints (the loader gained them later), so a rebuild
+// stays byte-identical to the frozen files.
+export const FROZEN_LOAD: LoadOptions = { keyHints: false };
 
 export function build(onWordList: OnWordList): BuildResult {
   const errors: string[] = [];
