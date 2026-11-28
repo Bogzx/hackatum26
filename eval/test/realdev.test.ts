@@ -6,7 +6,9 @@ import { build, buildScreens, type DumpNode, preorder, serialize, TESTSET_DIR } 
 import { loadTestSet, runFloor } from '../src/testset/load';
 import { identifying, overlapping } from '../src/testset/overlap';
 import { SCREENS } from '../src/testset/spec';
-import { REALDEV_DIR, REALDEV_SET, TRAIN_REAL_DIR, TRAIN_REAL_SET } from '../src/realdev/sets';
+import { mateDump } from '../src/realdev/mate';
+import { REALDEV_DIR, REALDEV_SET, TRAIN_MATE_DIR, TRAIN_MATE_SET, TRAIN_REAL_DIR, TRAIN_REAL_SET } from '../src/realdev/sets';
+import { loadDump } from '../../core/test/support/dump';
 import { frozenWordList } from '../src/testset/wordlist';
 
 // Every text on a dump, the way the sets were picked (README.md).
@@ -79,5 +81,43 @@ describe('realdev', () => {
 
   it('can be scored: the floor lines up with every dev node (npm run realdev:score)', () => {
     expect(runFloor(loadTestSet(REALDEV_DIR)).kind).toBe('ok');
+  });
+});
+
+const trainMate = readFileSync(join(TRAIN_MATE_DIR, 'screens.jsonl'), 'utf8');
+
+interface MateNode {
+  attributes: Record<string, string>;
+  children?: MateNode[];
+}
+
+function mateNodes(n: MateNode): MateNode[] {
+  return [n, ...(n.children ?? []).flatMap(mateNodes)];
+}
+
+describe('train-mate', () => {
+  it('reads a Mate dumpLayout file as the screen reader would: the app window only, every node, its flags', () => {
+    const json = readFileSync(join(TRAIN_MATE_DIR, 'dumps', 'mate-calendar-location-search.json'), 'utf8');
+    const window = mateNodes((JSON.parse(json) as MateNode).children?.[0] as MateNode);
+    const screen = loadDump(mateDump(json), { keyHints: false }).screen;
+    expect(screen.app).toBe('com.huawei.hmos.calendar');
+    expect(screen.nodes.map((n) => n.text)).toEqual(window.map((n) => n.attributes.text ?? ''));
+    expect(screen.nodes.map((n) => n.flags.includes('clickable'))).toEqual(
+      window.map((n) => n.attributes.clickable === 'true'),
+    );
+    const [x1, y1, x2, y2] = screen.nodes[0].bounds;
+    expect([x1, y1, x2, y2]).toEqual([0, 137, 1280, 1733]);
+  });
+
+  it('is exactly what the spec builds', () => {
+    const built = buildScreens(TRAIN_MATE_SET);
+    if (built.kind !== 'ok') throw new Error(built.errors.join('\n'));
+    expect(built.screens.map((s) => JSON.stringify(s)).join('\n') + '\n').toBe(trainMate);
+  });
+
+  it('holds no identifying value of the frozen set, the pairs set or realdev', () => {
+    expect(overlapping(trainMate, identifying(loadTestSet().nodes.flatMap((n) => n.spans)))).toEqual([]);
+    expect(overlapping(trainMate, identifying(loadPairs().nodes.flatMap((n) => n.spans)))).toEqual([]);
+    expect(overlapping(trainMate, identifying(loadTestSet(REALDEV_DIR).nodes.flatMap((n) => n.spans)))).toEqual([]);
   });
 });
