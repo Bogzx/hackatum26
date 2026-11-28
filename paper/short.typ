@@ -40,7 +40,7 @@ it is on a list of common words. Among what still gets through are common words 
 "Corner Market", a made-up shop, is private in a bank's list of transactions and harmless as the title of the
 shop's own app. No reading of the string settles it.
 
-#slot("pairs", placement: none, width: 62%, [The same word is private on one screen and harmless on another, so a detector
+#slot("pairs", placement: none, width: 62%, [The same word is private on one screen and harmless on another, so a deterministic detector
   that scores the word alone gets exactly one half on such pairs, and only the context can separate them.])
 
 = Two terms, and what follows
@@ -51,11 +51,11 @@ plus a score for the context,
 $ op("logit") p(w, c) = beta thin pi(w) + g_theta (c), $
 
 which is Bayes' rule when word and context are independent given the label. For one candidate word on two
-screens the prior cancels: $op("logit") p(w, c^+) - op("logit") p(w, c^-) = g_theta (c^+) - g_theta (c^-)$. A detector that
+screens the prior cancels: $op("logit") p(w, c^+) - op("logit") p(w, c^-) = g_theta (c^+) - g_theta (c^-)$. A deterministic detector that
 reads only the string therefore scores exactly one half on such pairs, whatever its size, and a benchmark of
 such pairs measures what a detector takes from the screen.
 
-#slot("frontier1", placement: none, width: 72%, [Context separates identical words, and a larger detector that
+#slot("frontier1", placement: none, width: 72%, [Context separates identical words, and a larger deterministic detector that
   reads only the string still ties at exactly 50%. Left: systems with a measured file or directory size. Right:
   systems whose reported size is a parameter estimate, so only their accuracy is drawn. The dashed corner is
   the target fixed before training for the factorized model (E6), not a result. E6 is one seed scored once:
@@ -116,7 +116,7 @@ over-masking the rules already cause, it catches none of the floor's 11 leaks.
 = Limits, and where to check
 
 The sets are small. An AI coding agent, the same one that wrote the floor's rules, labelled them and wrote
-their made-up private values; there was no second annotator and no human audit, so there is no agreement
+the inserted synthetic values; there was no second annotator and no human audit, so there is no agreement
 figure. The real screens came from the
 Oniro emulator, training and offline scoring ran on host machines, and there are no physical-phone
 measurements. One agent, ours, was run against the layer, compiled into the same
