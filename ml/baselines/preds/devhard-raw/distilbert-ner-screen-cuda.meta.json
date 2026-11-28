@@ -1,0 +1,16 @@
+{
+  "system": "distilbert-ner",
+  "version": "dslim/distilbert-NER@dfa2838",
+  "model_id": "dslim/distilbert-NER",
+  "licence": "apache-2.0",
+  "size": "260.8 MB fp32",
+  "params_m": 65.2,
+  "device": "cuda",
+  "context": "screen",
+  "screens": 660,
+  "nodes": 4680,
+  "ms_per_screen_mean": 46.7,
+  "ms_per_screen_p50": 28.8,
+  "command": "python -m baselines.run --system distilbert-ner --context screen --device cuda --testset /workspace/ml-base/devhard --out /workspace/ml-base/preds-devhard",
+  "notes": "inputs memoised across screens: ms/screen is a lower bound"
+}

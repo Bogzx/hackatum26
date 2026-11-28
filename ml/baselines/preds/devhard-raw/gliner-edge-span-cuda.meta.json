@@ -1,0 +1,16 @@
+{
+  "system": "gliner-pii-edge",
+  "version": "knowledgator/gliner-pii-edge-v1.0@9b7f39b",
+  "model_id": "knowledgator/gliner-pii-edge-v1.0",
+  "licence": "apache-2.0",
+  "size": "180.7 MB fp32",
+  "params_m": 45.2,
+  "device": "cuda",
+  "context": "span",
+  "screens": 660,
+  "nodes": 4680,
+  "ms_per_screen_mean": 195.6,
+  "ms_per_screen_p50": 189.8,
+  "command": "python -m baselines.run --system gliner-edge --context span --device cuda --testset /workspace/ml-base/devhard --out /workspace/ml-base/preds-devhard",
+  "notes": "inputs memoised across screens: ms/screen is a lower bound"
+}
