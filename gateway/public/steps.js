@@ -158,7 +158,7 @@ export function shownText(node) {
 }
 
 /** @param {WireNode} node @returns {number[] | undefined} */
-function boxOf(node) {
+export function boxOf(node) {
   const b = node.bounds;
   return Array.isArray(b) && b.length === 4 && b.every(Number.isFinite) && b[2] > b[0] && b[3] > b[1] ? b : undefined;
 }
@@ -372,12 +372,12 @@ const OFF_SUMMARY = 'House Rules OFF · raw values sent';
 const EXCERPT_LINES = 4;
 
 /** The placeholders in a text, in order, repeats kept. @param {string} text */
-function tagsIn(text) {
+export function tagsIn(text) {
   return text.match(HANDLES) ?? [];
 }
 
 /** The type a placeholder names: `<IBAN_2>` is an IBAN. @param {string} tag */
-function typeOfTag(tag) {
+export function typeOfTag(tag) {
   return tag.slice(1, tag.lastIndexOf('_'));
 }
 
@@ -386,7 +386,7 @@ function typeOfTag(tag) {
  * @param {string} text
  * @returns {Segment[]}
  */
-function segments(text) {
+export function segments(text) {
   /** @type {Segment[]} */
   const out = [];
   let last = 0;
@@ -420,7 +420,7 @@ function percent(value) {
  * request and is left out.
  * @param {unknown[]} records
  */
-function planRequests(records) {
+export function planRequests(records) {
   /** @type {Array<{ id: string, step: number, body: any, received: string, action: any }>} */
   const out = [];
   for (const [index, record] of records.entries()) {
@@ -445,13 +445,13 @@ function planRequests(records) {
 }
 
 /** @param {any} body @returns {WireNode[]} */
-function screenNodes(body) {
+export function screenNodes(body) {
   const nodes = body?.screen?.nodes;
   return Array.isArray(nodes) ? nodes.filter((n) => n !== null && typeof n === 'object') : [];
 }
 
 /** @param {any} body @returns {any[]} */
-function handlesOf(body) {
+export function handlesOf(body) {
   return Array.isArray(body?.handles) ? body.handles.filter((/** @type {any} */ h) => h && typeof h.handle === 'string') : [];
 }
 
@@ -484,7 +484,7 @@ function readPhoto(nodes) {
  * What a field is called: its hint (an empty field's placeholder), else what a person would call it.
  * @param {WireNode[]} nodes @param {WireNode} node
  */
-function fieldLabel(nodes, node) {
+export function fieldLabel(nodes, node) {
   return str(node.hint) || nodeLabel(nodes, node);
 }
 
@@ -725,4 +725,234 @@ export function vaultRows(records) {
     }
   }
   return [...rows.values()];
+}
+
+
+/**
+ * Words and private values of a text: a tag carries the kind of value it stands for (PHONE, IBAN ...).
+ * @typedef {{ text: string } | { tag: string, kind: string }} Part
+ * @typedef {'field' | 'button' | 'switch' | 'text' | 'icon' | 'box'} ItemKind
+ * @typedef {{ kind: ItemKind, x: number, y: number, w: number, h: number, parts: Part[], hint: boolean,
+ *   on: boolean, target: boolean, dim: boolean }} TwinItem
+ * @typedef {{ parts: Part[], tone: 'ok' | 'bad' | 'neutral' }} Caption
+ * @typedef {{ id: string, app: string, aspect: number, off: boolean, items: TwinItem[], caption: Caption,
+ *   full: string }} TwinStep
+ * @typedef {{ kind: 'running', step: number } | { kind: 'done' } | { kind: 'stopped' }} Status
+ * @typedef {{ kind: 'ok', task: Part[], off: boolean, status: Status, kept: number, steps: TwinStep[] }
+ *   | { kind: 'none' }} Twin
+ */
+
+/** @param {string} text @returns {Part[]} */
+function parts(text) {
+  return segments(text).map((s) => ('tag' in s ? { tag: s.tag, kind: typeOfTag(s.tag) } : s));
+}
+
+/** @param {number} value */
+function pct(value) {
+  return Math.round(Math.min(100, Math.max(0, value)) * 100) / 100;
+}
+
+// A session that has sent nothing for this long and never said done is no longer running.
+export const STALE_MS = 90_000;
+// A drawn text this narrow (share of the screen width) holding one character is an index letter or an avatar
+// initial: it is dimmed so the screen's real content stands out.
+const NOISE_WIDTH = 8;
+// A clickable with no words narrower than this share of the screen width is an icon button.
+const TWIN_ICON_WIDTH = 18;
+
+/**
+ * The drawn items of one screen at their real bounds, in percent of the phone's screen.
+ * @param {WireNode[]} nodes
+ * @param {unknown} target the node the agent acts on
+ * @returns {{ items: TwinItem[], aspect: number }}
+ */
+function twinItems(nodes, target) {
+  const screen = screenBounds([nodes]);
+  if (!screen) return { items: [], aspect: 0.5 };
+  const width = screen.x2 - screen.x1;
+  const height = screen.y2 - screen.y1;
+  const { drawn } = layoutScreen(nodes, screen, typeof target === 'number' ? target : undefined);
+  /** @type {TwinItem[]} */
+  const items = [];
+  for (const { node, box, words, state } of drawn) {
+    const [x1 = 0, y1 = 0, x2 = 0, y2 = 0] = box;
+    const x = pct(((x1 - screen.x1) / width) * 100);
+    const y = pct(((y1 - screen.y1) / height) * 100);
+    const w = pct(((x2 - screen.x1) / width) * 100) - x;
+    const h = pct(((y2 - screen.y1) / height) * 100) - y;
+    if (w <= 0 || h <= 0) continue;
+    const text = words.kind === 'none' ? '' : words.value;
+    /** @type {ItemKind} */
+    let kind;
+    if (state) kind = 'switch';
+    else if (hasFlag(node, 'editable')) kind = 'field';
+    else if (text && hasFlag(node, 'clickable') && node.role === 'Button') kind = 'button';
+    else if (text) kind = 'text';
+    else if (hasFlag(node, 'clickable') && w < TWIN_ICON_WIDTH) kind = 'icon';
+    else kind = 'box';
+    const isTarget = node.id === target;
+    // A box with nothing in it is drawn only when it is what the agent acts on.
+    if (kind === 'box' && !isTarget) continue;
+    const dim = kind === 'text' && [...text.trim()].length <= 1 && w < NOISE_WIDTH;
+    items.push({
+      kind,
+      x,
+      y,
+      w: pct(w),
+      h: pct(h),
+      parts: text ? parts(text) : [],
+      hint: words.kind === 'hint',
+      on: state === 'on',
+      target: isTarget,
+      dim,
+    });
+  }
+  return { items, aspect: width / height };
+}
+
+/**
+ * The history entry the next request reports for a step, if that request has arrived.
+ * @param {any} next the next plan request's body
+ * @param {number} step
+ */
+function outcomeOf(next, step) {
+  const history = Array.isArray(next?.history) ? next.history : [];
+  return history.find((/** @type {any} */ e) => e && e.step === step);
+}
+
+/** @param {string} text */
+function plain(text) {
+  return /** @type {Part} */ ({ text });
+}
+
+/**
+ * One line, in plain words, of what the agent did on a screen, and how the phone answered.
+ * @param {{ step: number, body: any, action: any }} request
+ * @param {any} next the next plan request's body, or undefined while it hasn't arrived
+ * @returns {Caption}
+ */
+export function captionOf(request, next) {
+  const action = request.action;
+  const nodes = screenNodes(request.body);
+  const node = nodes.find((n) => n.id === action?.target);
+  let label = node ? nodeLabel(nodes, node) : '';
+  // An icon's description of three or more lower-case words is its developer key ("contact list contacts title
+  // guide"), not words the phone shows.
+  // Such a button is named by the text drawn inside its bounds, when there is one.
+  if (node && label === str(node.hint) && !hasFlag(node, 'editable') && /^[a-z]+( [a-z]+){2,}$/.test(label)) {
+    const box = boxOf(node);
+    const inside = box && nodes.find((n) => {
+      const b = boxOf(n);
+      if (n === node || !b || !str(n.text)) return false;
+      const cx = ((b[0] ?? 0) + (b[2] ?? 0)) / 2;
+      const cy = ((b[1] ?? 0) + (b[3] ?? 0)) / 2;
+      return cx > (box[0] ?? 0) && cx < (box[2] ?? 0) && cy > (box[1] ?? 0) && cy < (box[3] ?? 0);
+    });
+    label = inside ? str(inside.text) : 'an unlabelled button';
+  }
+  /** @type {Part[]} */
+  let line;
+  /** @type {Caption['tone']} */
+  let tone = 'neutral';
+  switch (action?.type) {
+    case 'tap':
+      line = [plain('Tapped '), ...parts(label || 'the screen')];
+      break;
+    case 'long_press':
+      line = [plain('Pressed and held '), ...parts(label || 'the screen')];
+      break;
+    case 'type':
+      line = [plain('Typed '), ...parts(str(action.text)), plain(' into '), ...parts(node ? fieldLabel(nodes, node) : 'a field')];
+      break;
+    case 'scroll':
+      line = [plain(`Scrolled ${str(action.direction) || 'the screen'}`)];
+      break;
+    case 'back':
+      line = [plain('Went back')];
+      break;
+    case 'home':
+      line = [plain('Went to the home screen')];
+      break;
+    case 'open_app':
+      line = [plain(`Opened ${appName(request.body, action.app)}`)];
+      break;
+    case 'wait':
+      line = [plain('Waited for the screen to settle')];
+      break;
+    case 'done':
+      line = [plain('Done: '), ...parts(str(action.summary))];
+      tone = 'ok';
+      break;
+    case 'fail':
+      line = [plain('Stopped: '), ...parts(str(action.reason))];
+      tone = 'bad';
+      break;
+    default:
+      return { parts: [plain('Waiting for the cloud to answer')], tone };
+  }
+  const entry = outcomeOf(next, request.step);
+  if (entry?.outcome === 'refused') {
+    // Core writes "<code>: <reason> | <thought>"; only the phone's reason is shown, never the planner's thought.
+    const note = str(entry.note);
+    const cut = note.indexOf(' | ');
+    const [code = '', reason = ''] = (cut < 0 ? note : note.slice(0, cut)).split(/: (.*)/s);
+    const asked = action?.type === 'type' ? [plain('The agent asked to type '), ...parts(str(action.text)), plain(' into '), ...parts(node ? fieldLabel(nodes, node) : 'a field')] : line;
+    return { parts: [plain('Refused by House Rules. '), ...asked, plain(`: ${reason || code || 'not allowed'}. Nothing was typed.`)], tone: 'bad' };
+  }
+  if (approvedOnPhone(entry)) line.push(plain(', approved by the owner on the phone'));
+  else if (entry && entry.outcome !== 'ok') line.push(plain(' (it did not work on the phone)'));
+  return { parts: line, tone };
+}
+
+/**
+ * Where the session stands: running at its newest step, done when the agent said so, stopped when it failed, the
+ * gateway answered with an error, or nothing arrived for STALE_MS.
+ * @param {unknown[]} records
+ * @param {number} now ms since the epoch
+ * @returns {Status}
+ */
+function statusOf(records, now) {
+  const requests = planRequests(records);
+  const last = requests.at(-1);
+  if (last?.action?.type === 'done') return { kind: 'done' };
+  if (last?.action?.type === 'fail') return { kind: 'stopped' };
+  const final = /** @type {any} */ (records.at(-1));
+  if (final?.kind === 'response' && final.response?.kind !== 'action') return { kind: 'stopped' };
+  const at = Date.parse(str(final?.at));
+  if (Number.isFinite(at) && now - at > STALE_MS) return { kind: 'stopped' };
+  return { kind: 'running', step: requests.length };
+}
+
+/**
+ * The session's twin: the task as the cloud received it, its status, how many private values stayed on the phone,
+ * and every request's screen with what the agent did there.
+ * @param {unknown[]} records a session's records as `/api/sessions/<id>` returns them
+ * @param {number} now ms since the epoch
+ * @returns {Twin}
+ */
+export function twinSession(records, now) {
+  const requests = planRequests(records);
+  const first = requests[0];
+  if (!first) return { kind: 'none' };
+  const kept = new Set();
+  for (const { body } of requests) {
+    for (const h of handlesOf(body)) kept.add(str(h.handle));
+    for (const n of screenNodes(body)) for (const tag of [...tagsIn(str(n.text)), ...tagsIn(str(n.hint))]) kept.add(tag);
+    for (const tag of tagsIn(str(body.task))) kept.add(tag);
+  }
+  const steps = requests.map((request, index) => {
+    const nodes = screenNodes(request.body);
+    const { items, aspect } = twinItems(nodes, request.action?.target);
+    return {
+      id: request.id,
+      app: appName(request.body, request.body?.screen?.app),
+      aspect,
+      off: request.body.blindfold === 'off',
+      items,
+      caption: captionOf(request, requests[index + 1]?.body),
+      full: JSON.stringify(request.body, null, 2),
+    };
+  });
+  const off = steps.some((s) => s.off);
+  return { kind: 'ok', task: parts(str(first.body.task)), off, status: statusOf(records, now), kept: off ? 0 : kept.size, steps };
 }

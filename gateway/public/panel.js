@@ -1,31 +1,35 @@
-// House Rules panel: a live stream of what the cloud received in the newest session, one block per request.
+// House Rules panel: a live twin of the phone's screen as the cloud received it, for the newest session.
 // Recorded text comes from app screens and is untrusted, so it is only ever inserted as text nodes, never as HTML.
-import { requestBlocks, sessionTask, vaultRows } from './steps.js';
+import { twinSession } from './steps.js';
 
 const POLL_MS = 1000;
 const REJECTED = '_rejected';
-const TAG = /<[A-Z][A-Z_]*_\d+>/g;
-// How far above the page bottom the viewer may be and still count as following the stream, in px.
-const FOLLOW_SLACK = 120;
 
-const stream = document.getElementById('stream');
-const empty = document.getElementById('empty');
-const taskBox = document.getElementById('task');
-const vaultBtn = document.getElementById('vault-btn');
-const vault = document.getElementById('vault');
-const vaultClose = document.getElementById('vault-close');
-const vaultEmpty = document.getElementById('vault-empty');
-const vaultTable = document.getElementById('vault-table');
-const vaultBody = document.getElementById('vault-rows');
+const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
+const top = $('top');
+const taskBox = $('task');
+const statusBox = $('status');
+const keptBox = $('kept');
+const empty = $('empty');
+const stage = $('stage');
+const phone = $('phone');
+const screen = $('screen');
+const where = $('where');
+const caption = $('caption');
+const dots = $('dots');
+const live = /** @type {HTMLButtonElement} */ ($('live'));
+const rawText = $('raw-text');
+const allSum = $('all-sum');
+const allList = $('all-list');
 
 const state = {
-  session: null,
+  session: /** @type {string | null} */ (null),
   recordCount: -1,
-  // Block id → { section, card signature, card host, steps host, log elements and their signatures }.
-  blocks: new Map(),
-  vaultSignature: '',
-  rendered: false,
-  following: true,
+  records: /** @type {unknown[]} */ ([]),
+  // The step the viewer picked, or null to follow the newest one.
+  pinned: /** @type {number | null} */ (null),
+  signatures: { top: '', phone: '', dots: '' },
+  all: /** @type {Map<string, HTMLPreElement>} */ (new Map()),
 };
 
 function el(tag, props, ...children) {
@@ -42,190 +46,124 @@ function el(tag, props, ...children) {
   return node;
 }
 
-function tagChip(tag) {
-  return el('span', { class: 'tag' }, tag);
+// A private value as a coloured tag naming its kind; the placeholder itself is its title.
+function tagChip(part) {
+  const n = part.tag.slice(part.tag.lastIndexOf('_') + 1, -1);
+  return el('span', { class: 'tag', title: part.tag }, part.kind, el('small', {}, n));
 }
 
-// Plain text with every tag it holds shown as a chip.
-function withTags(text) {
-  const parts = [];
-  let last = 0;
-  for (const match of text.matchAll(TAG)) {
-    if (match.index > last) parts.push(text.slice(last, match.index));
-    parts.push(tagChip(match[0]));
-    last = match.index + match[0].length;
-  }
-  if (last < text.length) parts.push(text.slice(last));
-  return parts;
+function partNodes(parts) {
+  return parts.map((p) => ('tag' in p ? tagChip(p) : p.text));
 }
 
-// With House Rules off every word reached the cloud as it was on the screen, so plain words are marked raw.
-function segments(value, off = false) {
-  if (value.length === 0) return [el('span', { class: 'blank' }, 'empty')];
-  return value.map((s) => ('tag' in s ? tagChip(s.tag) : off ? el('span', { class: 'raw' }, s.text) : s.text));
+function renderTop(twin) {
+  const signature = JSON.stringify([twin.task, twin.off, twin.status, twin.kept]);
+  if (signature === state.signatures.top) return;
+  state.signatures.top = signature;
+  top.hidden = false;
+  top.classList.toggle('off', twin.off);
+  taskBox.replaceChildren(...partNodes(twin.task));
+  const s = twin.status;
+  statusBox.className = `pill ${s.kind}`;
+  statusBox.textContent = s.kind === 'running' ? `Running · step ${s.step}` : s.kind === 'done' ? 'Done' : 'Stopped';
+  if (twin.off) keptBox.replaceChildren(el('strong', {}, 'House Rules off:'), ' raw values were sent');
+  else keptBox.replaceChildren(el('strong', {}, String(twin.kept)), ` private value${twin.kept === 1 ? '' : 's'} stayed on the phone`);
 }
 
-function pct(n) {
-  return `${Math.max(0, Math.min(100, n))}%`;
+function itemNode(item) {
+  const cls = ['it', `k-${item.kind}`];
+  if (item.hint) cls.push('hint');
+  if (item.dim) cls.push('dim');
+  if (item.on) cls.push('on');
+  if (item.target) cls.push('target');
+  const node = el('div', { class: cls.join(' ') }, item.kind === 'switch' ? el('span', { class: 'knob' }) : el('span', { class: 'words' }, partNodes(item.parts)));
+  node.style.left = `${item.x}%`;
+  node.style.top = `${item.y}%`;
+  node.style.width = `${item.w}%`;
+  node.style.height = `${item.h}%`;
+  node.style.setProperty('--h', String(item.h));
+  return node;
 }
 
-function imageCard(card) {
-  const frame = el('div', { class: 'frame', role: 'img', 'aria-label': `Photo read on the phone: ${card.summary}` });
-  frame.style.aspectRatio = String(card.aspect > 0 ? card.aspect : 1.5);
-  for (const box of card.boxes) {
-    const node = el('div', { class: box.tag ? 'tagbox' : 'tagbox line' }, box.tag ? el('span', {}, box.tag) : null);
-    node.style.left = pct(box.x);
-    node.style.top = pct(box.y);
-    node.style.width = pct(box.w);
-    node.style.height = pct(box.h);
-    frame.append(node);
-  }
-  return frame;
+function renderPhone(step, index, total) {
+  const signature = JSON.stringify([step.id, step.items, step.caption, step.off, index, total]);
+  if (signature === state.signatures.phone) return;
+  state.signatures.phone = signature;
+  phone.style.setProperty('--aspect', String(step.aspect));
+  phone.classList.toggle('off', step.off);
+  // Drawn in two passes so the ring of the element the agent acts on is never covered by what is painted after it.
+  screen.replaceChildren(...step.items.filter((i) => !i.target).map(itemNode), ...step.items.filter((i) => i.target).map(itemNode));
+  where.textContent = `Step ${index + 1} of ${total} · ${step.app}`;
+  caption.className = `caption ${step.caption.tone}`;
+  caption.replaceChildren(...partNodes(step.caption.parts));
+  rawText.textContent = step.full;
 }
 
-function textCard(card) {
-  const form = el('div', { class: 'form' }, card.title ? el('h3', {}, card.title) : null);
-  for (const item of card.items) {
-    if (item.kind === 'field') form.append(el('div', { class: 'field' }, item.label, el('span', { class: 'v' }, segments(item.value, card.off))));
-    else form.append(el('p', { class: 'para' }, segments(item.value, card.off)));
-  }
-  return form;
-}
-
-function cardNode(block, index) {
-  const { card } = block;
-  return el(
-    'div',
-    { class: card.off ? 'card off' : 'card' },
-    el('div', { class: 'cap' }, el('span', {}, `Request ${index + 1}`), el('span', { class: card.off ? 'bad' : 'good' }, card.summary)),
-    card.kind === 'image' ? imageCard(card) : textCard(card),
+function renderDots(twin, shown) {
+  const signature = JSON.stringify([twin.steps.map((s) => s.caption.tone), shown, state.pinned === null]);
+  if (signature === state.signatures.dots) return;
+  state.signatures.dots = signature;
+  dots.replaceChildren(
+    ...twin.steps.map((step, i) => {
+      const text = step.caption.parts.map((p) => ('tag' in p ? p.tag : p.text)).join('');
+      const button = el('button', { type: 'button', class: `dot ${step.caption.tone}`, 'aria-label': `Step ${i + 1}: ${text}`, title: `Step ${i + 1}: ${text}`, 'aria-current': i === shown ? 'step' : undefined });
+      button.addEventListener('click', () => show(i === twin.steps.length - 1 ? null : i));
+      return el('li', {}, button);
+    }),
   );
+  live.classList.toggle('active', state.pinned === null);
+  live.setAttribute('aria-pressed', String(state.pinned === null));
 }
 
-function fullRequest(block) {
-  const pre = el('pre', {}, block.full);
-  return { node: el('details', { class: 'full' }, el('summary', {}, 'Full request the cloud received'), pre), pre };
+function renderAll(twin) {
+  allSum.textContent = `Every request the cloud received (${twin.steps.length})`;
+  twin.steps.forEach((step, i) => {
+    let pre = state.all.get(step.id);
+    if (!pre) {
+      pre = el('pre', {});
+      allList.append(el('details', { class: 'one' }, el('summary', {}, `Request ${i + 1} · ${step.app}`), pre));
+      state.all.set(step.id, pre);
+    }
+    if (pre.textContent !== step.full) pre.textContent = step.full;
+  });
 }
 
-function renderTask(task) {
-  taskBox.hidden = task.kind !== 'ok';
-  if (task.kind !== 'ok') return;
-  taskBox.classList.toggle('off', task.off);
-  const banner = el('p', { class: 'offline', role: 'alert' }, el('strong', {}, 'House Rules OFF: raw values sent.'), ' The cloud received the real text of every screen in this session.');
-  taskBox.replaceChildren(
-    ...(task.off ? [banner] : []),
-    el('div', { class: 'cap' }, el('span', {}, 'Task the cloud received')),
-    el('p', { class: 'task-text' }, segments(task.task, task.off)),
-  );
-}
-
-function logSummary(log, index) {
-  return [
-    el('span', { class: 'n' }, index + 1),
-    el('span', { class: 'what' }, el('b', {}, log.title), el('small', {}, withTags(log.detail))),
-    el('span', { class: `res ${log.badge.tone}` }, log.badge.text),
-    el('span', { class: 'chev', 'aria-hidden': 'true' }, '›'),
-  ];
-}
-
-function logDetail(log) {
-  const rows = log.rows.length
-    ? el(
-        'dl',
-        { class: 'kv' },
-        log.rows.map((row) => [el('dt', {}, row.k), el('dd', {}, withTags(row.v), row.rule ? el('span', { class: 'det' }, 'rule') : null)]),
-      )
-    : null;
-  return [rows, log.code ? el('pre', {}, log.code) : null];
-}
-
-// Builds a log once; later changes refill its parts in place, so a step the viewer opened stays open.
-function upsertLog(entry, log, index, fresh) {
-  const signature = JSON.stringify(log);
-  const existing = entry.logs[index];
-  if (existing && existing.signature === signature) return;
-  if (existing) {
-    existing.summary.replaceChildren(...logSummary(log, index));
-    existing.detail.replaceChildren(...logDetail(log).filter(Boolean));
-    existing.signature = signature;
+function render() {
+  const twin = twinSession(state.records, Date.now());
+  empty.hidden = twin.kind === 'ok';
+  stage.hidden = twin.kind !== 'ok';
+  if (twin.kind !== 'ok') {
+    top.hidden = true;
     return;
   }
-  const summary = el('summary', {}, logSummary(log, index));
-  const detail = el('div', { class: 'detail' }, logDetail(log));
-  const node = el('details', { class: fresh ? 'step fresh' : 'step' }, summary, detail);
-  entry.steps.append(node);
-  entry.logs[index] = { node, summary, detail, signature };
+  const total = twin.steps.length;
+  if (state.pinned !== null && state.pinned >= total) state.pinned = null;
+  const shown = state.pinned ?? total - 1;
+  renderTop(twin);
+  renderPhone(twin.steps[shown], shown, total);
+  renderDots(twin, shown);
+  renderAll(twin);
 }
 
-function upsertBlock(block, index, fresh) {
-  let entry = state.blocks.get(block.id);
-  if (!entry) {
-    const steps = el('div', { class: 'steps' });
-    const cardHost = el('div', {});
-    const full = fullRequest(block);
-    const section = el('section', { class: fresh ? 'req fresh' : 'req', 'aria-label': `Request ${index + 1}` }, cardHost, steps, full.node);
-    stream.append(section);
-    entry = { section, cardHost, steps, full: full.pre, cardSignature: '', logs: [] };
-    state.blocks.set(block.id, entry);
-  }
-  entry.section.classList.toggle('off', block.off);
-  if (entry.full.textContent !== block.full) entry.full.textContent = block.full;
-  const cardSignature = JSON.stringify([index, block.card]);
-  if (cardSignature !== entry.cardSignature) {
-    entry.cardHost.replaceChildren(cardNode(block, index));
-    entry.cardSignature = cardSignature;
-  }
-  block.logs.forEach((log, i) => upsertLog(entry, log, i, state.rendered && (fresh || i >= entry.logs.length)));
-  for (const stale of entry.logs.splice(block.logs.length)) stale.node.remove();
-  return entry;
+function show(index) {
+  state.pinned = index;
+  render();
 }
 
-function renderBlocks(blocks) {
-  const fresh = state.rendered;
-  const before = state.blocks.size;
-  const seen = new Set();
-  let newest = null;
-  blocks.forEach((block, index) => {
-    seen.add(block.id);
-    const isNew = !state.blocks.has(block.id);
-    const entry = upsertBlock(block, index, fresh && isNew);
-    if (isNew) newest = entry.section;
-  });
-  for (const [id, entry] of state.blocks) {
-    if (seen.has(id)) continue;
-    entry.section.remove();
-    state.blocks.delete(id);
-  }
-  empty.hidden = blocks.length > 0;
-  state.rendered = true;
-  // A session opens at its latest request; later requests scroll in while the viewer follows the stream.
-  if (newest && state.following) newest.scrollIntoView({ behavior: before > 0 ? smooth() : 'auto', block: 'start' });
-}
-
-function renderVault(rows) {
-  const signature = JSON.stringify(rows);
-  if (signature === state.vaultSignature) return;
-  state.vaultSignature = signature;
-  vaultBody.replaceChildren(...rows.map((row) => el('tr', {}, el('td', {}, tagChip(row.tag)), el('td', {}, row.type), el('td', {}, row.source))));
-  vaultTable.hidden = rows.length === 0;
-  vaultEmpty.hidden = rows.length > 0;
-}
-
-function resetStream() {
-  for (const entry of state.blocks.values()) entry.section.remove();
-  state.blocks.clear();
-  state.rendered = false;
+function resetSession(id) {
+  state.session = id;
+  state.recordCount = -1;
+  state.records = [];
+  state.pinned = null;
+  state.signatures = { top: '', phone: '', dots: '' };
+  state.all.clear();
+  allList.replaceChildren();
 }
 
 function setDown(down) {
   empty.classList.toggle('down', down);
   empty.textContent = down ? "Can't reach the gateway. Retrying…" : "Waiting for the agent's first request";
   if (down) empty.hidden = false;
-  else empty.hidden = state.blocks.size > 0;
-}
-
-function smooth() {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 }
 
 async function getJson(url) {
@@ -238,51 +176,20 @@ async function poll() {
   try {
     const { sessions } = await getJson('/api/sessions');
     const newest = sessions.find((s) => s.id !== REJECTED) ?? null;
-    if ((newest?.id ?? null) !== state.session) {
-      resetStream();
-      state.session = newest?.id ?? null;
-      state.recordCount = -1;
-    }
+    if ((newest?.id ?? null) !== state.session) resetSession(newest?.id ?? null);
     const count = newest?.records ?? 0;
     if (count !== state.recordCount) {
-      const records = newest ? (await getJson(`/api/sessions/${encodeURIComponent(newest.id)}`)).records : [];
-      renderTask(sessionTask(records));
-      renderBlocks(requestBlocks(records));
-      renderVault(vaultRows(records));
+      state.records = newest ? (await getJson(`/api/sessions/${encodeURIComponent(newest.id)}`)).records : [];
       state.recordCount = count;
     }
     setDown(false);
+    render();
   } catch {
     setDown(true);
   }
   setTimeout(poll, POLL_MS);
 }
 
-// The stream follows the newest block until the viewer scrolls away from the bottom.
-// Scrolling up stops following; coming back to the bottom resumes it. Auto-scroll only moves down, so it never
-// stops following by itself.
-let lastY = window.scrollY;
-window.addEventListener(
-  'scroll',
-  () => {
-    const bottom = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
-    if (bottom < FOLLOW_SLACK) state.following = true;
-    else if (window.scrollY < lastY) state.following = false;
-    lastY = window.scrollY;
-  },
-  { passive: true },
-);
-
-function setVault(open) {
-  vault.hidden = !open;
-  document.body.classList.toggle('vault-open', open);
-  vaultBtn.setAttribute('aria-expanded', String(open));
-  (open ? vaultClose : vaultBtn).focus();
-}
-vaultBtn.addEventListener('click', () => setVault(vault.hidden));
-vaultClose.addEventListener('click', () => setVault(false));
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !vault.hidden) setVault(false);
-});
+live.addEventListener('click', () => show(null));
 
 void poll();
