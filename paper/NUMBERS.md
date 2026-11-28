@@ -207,7 +207,8 @@ on main has changed since (#371), so that command needs the harness of `9c821a1`
 
 ## What the cloud can still infer (table 8, section 6.9)
 
-From `ml/attack/RESULTS.md` and `ml/attack/results/tables.md` (on main since `5f5aefe`, pull request #378):
+From `ml/attack/RESULTS.md`, part "E8 (first run)", and `ml/attack/results/e8-bcbc7e9/tables.md` (on main since `5f5aefe`,
+pull request #378, as `ml/attack/results/tables.md`; moved to `e8-bcbc7e9/` with its `views.json.gz` by pull request #462):
 development set, rules at core `bcbc7e9` (before clock times were readable: the floor leaves 4/76 readable and
 hides 72/571), attacker Qwen3-8B at revision `b968826d`, one run. The writer re-scored the committed replies on
 2026-11-28 at main `5f5aefe` (from `ml/`: `gunzip` of `attack/results/views.json.gz` and `replies.jsonl.gz`,
@@ -226,10 +227,27 @@ the views (they need the earlier model's predictions, which are not committed).
 | Judge held to the floor's budget (72) | 14/76 given back | same table, row `llm-judge` matched | `infer`, `app-infer` |
 | Detectors alone at 0.5 other than the judge: values given back | 14 to 56 of 76 | same table, column "exact recovery", rows "fixed" | `infer`, `app-infer` |
 | Detector rows that reach the majority class on attributes | 2 at 0.5: DistilBERT NER 30/47 (47/76 readable), PrivacyGuard 35/47 (68/76 readable) | same table | `infer`, `app-infer` |
-| Paired comparison on values both hide: attributes, detector's view against the floor's | more right on the detector's view in every row that hides anything; 1 to 6 net, of 5 to 39 values; one row (GLiNER2 matched, 0 against 6) below 0.05 on a two-sided sign test, uncorrected | `ml/attack/results/tables.md` Table 3; `ml/attack/RESULTS.md` finding 4 | `infer`, `app-infer` |
+| Paired comparison on values both hide: attributes, detector's view against the floor's | more right on the detector's view in every row that hides anything; 1 to 6 net, of 5 to 39 values; one row (GLiNER2 matched, 0 against 6) below 0.05 on a two-sided sign test, uncorrected | `ml/attack/results/e8-bcbc7e9/tables.md` Table 3; `ml/attack/RESULTS.md`, E8 part, finding 4 | `infer`, `app-infer` |
 | Detector hits traced to a repeat on the screen | 2 (`Leonie`, `Mateo Fernández`) | `ml/attack/RESULTS.md` finding 2 | `infer`, `app-infer` |
 | Attacker on raw screens | 71/76 values, 36/47 attributes, 1/5 magnitudes | same file, "Limits" | `infer`, `app-infer` |
 | Linkage | not measured | same file, "Limits" | `infer`, `app-infer`, limits |
+
+### The attacker on devhard (E8b)
+
+From `ml/attack/RESULTS.md`, part "E8b", and `ml/attack/results/devhard/tables.md` (on main since `244524f`, pull
+request #462): devhard (`eval/devhard`, pull request #333 at `70e612c`, not on main), core masker at main
+`c2d0954`, attacker Qwen3-8B, same harness and prompts as E8, one run. Development data only. **Not from a
+clone**: the replies (8B model on a GPU) and devhard itself. The committed replies can be re-scored into the
+committed tables.
+
+| Number | Value | Source | In the paper |
+|---|---|---|---|
+| Devhard and the sample | 660 screens, 20 variants of realdev's 33 layouts, 1,520 private values; sample of 301 values, seed 8128, one per distinct (type, value string), quota per type; 291 after the clock rule; 160 ordinary-word names | `ml/attack/RESULTS.md` "What changed from E8", item 3; `ml/attack/results/devhard/sample.json` | `infer`, `app-infer` |
+| Systems and budgets on devhard | raw; floor (1,020/11,420 harmless words hidden); floor + R1 at 0.5158 (1,295/11,420); GLiNER2 on the whole screen and GLiNER-PII large on the span, each at 0.5 and matched to the floor's 1,020; GLiNER-PII large matched reaches 981 (39 under) | same file, item 4 and "devhard" Table 1, column "harmless words hidden" | `infer`, `app-infer` |
+| Ordinary-word names: readable, then given back, of 160 | floor 95, 94; floor + R1 71, 40; GLiNER2 matched 10, 7; GLiNER-PII large matched 5, 10 | `ml/attack/results/devhard/tables.md` Table 1c, columns "leaked as text" and "exact recovery (top-3)" | `infer`, `app-infer` |
+| Hidden values recovered | floor 0/190; floor + R1 0/214; detectors 0 to 5 of 191 to 233 (5/233 is GLiNER-PII large matched) | same file, Table 2, column "recovered" | `infer`, `app-infer` |
+| Attributes on devhard are degenerate | every phone `+49` and every address German: country majority class 40 of 40; 7 values carry a gender label | `ml/attack/RESULTS.md`, note above "Table 1b" | `app-infer` |
+| Limits: layouts, hardware | 33 layouts, intervals ignore the clustering; 1,824 of 2,560 new replies from an RTX A5000 and 736 from an RTX 4090, greedy decoding | `ml/attack/RESULTS.md` "Limits of E8b" | `app-infer` |
 
 ## Judge as a per-word labeller
 
