@@ -39,7 +39,43 @@ const OFF_AT_THE_FORM = request({
   ],
 });
 
+// The step where the live eval's masked rent run went wrong: the task names a person by one handle, and the
+// message on screen gives the full name as two handles in a row. The model noted and typed only the first one.
+const NAME_AS_TWO_HANDLES = request({
+  task: 'send <TEXT_1> the rent',
+  step: 3,
+  screen: {
+    app: 'org.example.chat',
+    nodes: [
+      { id: 0, role: 'root', text: '', hint: '', bounds: [0, 39, 360, 720], flags: [], parent: -1 },
+      {
+        id: 8, role: 'Text', hint: '', bounds: [24, 210, 276, 282], flags: [], parent: 0,
+        text: 'Hi, the November rent is due. Please transfer <AMOUNT_1> to <TEXT_1> <TEXT_9>, IBAN <IBAN_1>, reference: Rent Nov',
+      },
+      { id: 18, role: 'TextInput', text: '', hint: 'Message', bounds: [8, 640, 277, 684], flags: ['clickable', 'editable'], parent: 0 },
+    ],
+  },
+  handles: [
+    { handle: '<TEXT_1>', type: 'TEXT', originApp: '' },
+    { handle: '<AMOUNT_1>', type: 'AMOUNT', originApp: 'org.example.chat' },
+    { handle: '<TEXT_9>', type: 'TEXT', originApp: 'org.example.chat' },
+    { handle: '<IBAN_1>', type: 'IBAN', originApp: 'org.example.chat' },
+  ],
+  history: [
+    { step: 1, action: { type: 'open_app', app: 'org.example.chat' }, outcome: 'ok', note: 'Open the chat.' },
+    { step: 2, action: { type: 'tap', target: 4 }, outcome: 'ok', note: 'Open the conversation.' },
+  ],
+});
+
 describe('planner prompt', () => {
+  it('tells the model that one value can be several handles in a row, so it types a full name and not only its first part', async () => {
+    const { system, user } = await promptFor(NAME_AS_TWO_HANDLES);
+    expect(user).toContain('to <TEXT_1> <TEXT_9>, IBAN');
+    expect(system).toMatch(/several handles in a row/);
+    expect(system).toMatch(/whole sequence exactly as it appears/);
+    expect(system).toMatch(/notes: name=<TEXT_\d+> <TEXT_\d+>/);
+  });
+
   it('tells the model with Blindfold off that the screen holds real values typed as they appear, so it does not go back for handles', async () => {
     const { system, user } = await promptFor(OFF_AT_THE_FORM);
     expect(user).toMatch(/^BLINDFOLD: off\b.*real values.*no handles/m);
