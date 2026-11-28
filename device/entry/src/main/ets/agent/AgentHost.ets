@@ -106,8 +106,7 @@ export class AgentHost {
       hilog.warn(DOMAIN, TAG, 'start ignored: empty task');
       return;
     }
-    const foreground = this.foreground();
-    const user = new BusUserChannel((event: Object) => this.send(event), foreground);
+    const user = new BusUserChannel((event: Object) => this.send(event), this.foreground());
     this.user = user;
     const options: TaskOptions = {
       sessionId: 'dev-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e6).toString(36),
@@ -118,14 +117,13 @@ export class AgentHost {
     hilog.info(DOMAIN, TAG, 'task start session=%{public}s blindfold=%{public}s gateway=%{public}s',
       options.sessionId, options.blindfold, cmd.gateway ?? '');
     const deps = compose(this.ctx, cmd.gateway ?? '', user, this.commonWords());
-    runTask(deps, options).then(async (result: TaskResult) => {
+    // The phone stays where the task ended (GP1: the bank's review screen); the result waits on the agent's screen.
+    runTask(deps, options).then((result: TaskResult) => {
       // The e2e driver waits for this exact line.
       hilog.info(DOMAIN, 'BlindfoldAgent', 'task_end result=%{public}s steps=%{public}d session=%{public}s',
         result.kind, result.history.length, options.sessionId);
       const done: FinishedMessage = { kind: 'finished', result: result };
       this.send(done);
-      // The result is shown on the agent's screen; the task usually ends in another app.
-      await foreground.bringOwn();
     }).catch((e: Object) => {
       hilog.error(DOMAIN, TAG, 'task crashed session=%{public}s: %{public}s', options.sessionId, errorText(e));
       hilog.info(DOMAIN, 'BlindfoldAgent', 'task_end result=crashed steps=0 session=%{public}s', options.sessionId);
