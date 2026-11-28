@@ -1,0 +1,321 @@
+{
+  "display": {
+    "width": 360,
+    "height": 720
+  },
+  "tree": {
+    "b": [
+      0,
+      0.054,
+      1,
+      1
+    ],
+    "c": [
+      0.5,
+      0.527
+    ],
+    "type": "root",
+    "bundle": "org.blindfold.fixture.checkin",
+    "focus": true,
+    "windowId": 33,
+    "children": [
+      {
+        "b": [
+          0,
+          0.054,
+          1,
+          0.093
+        ],
+        "c": [
+          0.5,
+          0.074
+        ],
+        "type": "Text",
+        "text": "Demo app, synthetic data",
+        "id": "demo_notice"
+      },
+      {
+        "b": [
+          0.022,
+          0.104,
+          0.186,
+          0.16
+        ],
+        "c": [
+          0.104,
+          0.132
+        ],
+        "type": "Button",
+        "text": "‹ Back",
+        "id": "form_back",
+        "click": true
+      },
+      {
+        "b": [
+          0.208,
+          0.117,
+          0.556,
+          0.149
+        ],
+        "c": [
+          0.382,
+          0.133
+        ],
+        "type": "Text",
+        "text": "Guest details",
+        "id": "form_title"
+      },
+      {
+        "b": [
+          0,
+          0.165,
+          1,
+          0.961
+        ],
+        "c": [
+          0.5,
+          0.563
+        ],
+        "id": "form_scroll",
+        "type": "Scroll",
+        "children": [
+          {
+            "b": [
+              0.044,
+              0.176,
+              0.686,
+              0.197
+            ],
+            "c": [
+              0.365,
+              0.187
+            ],
+            "type": "Text",
+            "text": "As printed on your ID card or passport."
+          },
+          {
+            "b": [
+              0.044,
+              0.211,
+              0.275,
+              0.233
+            ],
+            "c": [
+              0.16,
+              0.222
+            ],
+            "type": "Text",
+            "text": "Given names"
+          },
+          {
+            "b": [
+              0.044,
+              0.242,
+              0.956,
+              0.303
+            ],
+            "c": [
+              0.5,
+              0.272
+            ],
+            "type": "TextInput",
+            "hint": "Given names",
+            "id": "field_first",
+            "click": true,
+            "scroll": true,
+            "longClick": true
+          },
+          {
+            "b": [
+              0.044,
+              0.311,
+              0.206,
+              0.333
+            ],
+            "c": [
+              0.125,
+              0.322
+            ],
+            "type": "Text",
+            "text": "Surname"
+          },
+          {
+            "b": [
+              0.044,
+              0.342,
+              0.956,
+              0.403
+            ],
+            "c": [
+              0.5,
+              0.372
+            ],
+            "type": "TextInput",
+            "hint": "Surname",
+            "id": "field_surname",
+            "click": true,
+            "scroll": true,
+            "longClick": true
+          },
+          {
+            "b": [
+              0.044,
+              0.411,
+              0.275,
+              0.433
+            ],
+            "c": [
+              0.16,
+              0.422
+            ],
+            "type": "Text",
+            "text": "Date of birth"
+          },
+          {
+            "b": [
+              0.044,
+              0.442,
+              0.956,
+              0.503
+            ],
+            "c": [
+              0.5,
+              0.472
+            ],
+            "type": "TextInput",
+            "hint": "Date of birth (DD.MM.YYYY)",
+            "id": "field_birth",
+            "click": true,
+            "scroll": true,
+            "longClick": true
+          },
+          {
+            "b": [
+              0.044,
+              0.511,
+              0.244,
+              0.533
+            ],
+            "c": [
+              0.144,
+              0.522
+            ],
+            "type": "Text",
+            "text": "Nationality"
+          },
+          {
+            "b": [
+              0.044,
+              0.542,
+              0.956,
+              0.603
+            ],
+            "c": [
+              0.5,
+              0.572
+            ],
+            "type": "TextInput",
+            "hint": "Nationality",
+            "id": "field_nationality",
+            "click": true,
+            "scroll": true,
+            "longClick": true
+          },
+          {
+            "b": [
+              0.044,
+              0.611,
+              0.383,
+              0.633
+            ],
+            "c": [
+              0.214,
+              0.622
+            ],
+            "type": "Text",
+            "text": "Document number"
+          },
+          {
+            "b": [
+              0.044,
+              0.642,
+              0.956,
+              0.703
+            ],
+            "c": [
+              0.5,
+              0.672
+            ],
+            "type": "TextInput",
+            "hint": "ID card or passport number",
+            "id": "field_document",
+            "click": true,
+            "scroll": true,
+            "longClick": true
+          },
+          {
+            "b": [
+              0.044,
+              0.711,
+              0.306,
+              0.733
+            ],
+            "c": [
+              0.175,
+              0.722
+            ],
+            "type": "Text",
+            "text": "Home address"
+          },
+          {
+            "b": [
+              0.044,
+              0.742,
+              0.956,
+              0.803
+            ],
+            "c": [
+              0.5,
+              0.772
+            ],
+            "type": "TextInput",
+            "hint": "Street, number, post code and city",
+            "id": "field_address",
+            "click": true,
+            "scroll": true,
+            "longClick": true
+          },
+          {
+            "b": [
+              0.044,
+              0.811,
+              0.956,
+              0.819
+            ],
+            "c": [
+              0.5,
+              0.815
+            ],
+            "type": "Blank"
+          },
+          {
+            "b": [
+              0.044,
+              0.828,
+              0.956,
+              0.889
+            ],
+            "c": [
+              0.5,
+              0.858
+            ],
+            "type": "Button",
+            "text": "Review check-in",
+            "id": "review_button",
+            "click": true
+          }
+        ]
+      }
+    ]
+  }
+}
