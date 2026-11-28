@@ -1,0 +1,1871 @@
+{
+ "protocol": 1,
+ "sessionId": "dev-mx0hlro7-ffip",
+ "step": 5,
+ "task": "dial <PHONE_1> but don't call yet",
+ "blindfold": "on",
+ "screen": {
+  "app": "com.ohos.contacts",
+  "nodes": [
+   {
+    "id": 0,
+    "role": "root",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [
+     "focused"
+    ],
+    "parent": -1
+   },
+   {
+    "id": 1,
+    "role": "Stack",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [
+     "focused"
+    ],
+    "parent": 0
+   },
+   {
+    "id": 2,
+    "role": "Navigation",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [],
+    "parent": 1
+   },
+   {
+    "id": 3,
+    "role": "NavBar",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [],
+    "parent": 2
+   },
+   {
+    "id": 4,
+    "role": "NavigationContent",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     360,
+     0,
+     360,
+     0
+    ],
+    "flags": [],
+    "parent": 2
+   },
+   {
+    "id": 5,
+    "role": "Divider",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     360,
+     0,
+     360,
+     720
+    ],
+    "flags": [],
+    "parent": 2
+   },
+   {
+    "id": 6,
+    "role": "NavBarContent",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [],
+    "parent": 3
+   },
+   {
+    "id": 7,
+    "role": "Stack",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [],
+    "parent": 6
+   },
+   {
+    "id": 8,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [],
+    "parent": 7
+   },
+   {
+    "id": 9,
+    "role": "Tabs",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     720
+    ],
+    "flags": [],
+    "parent": 8
+   },
+   {
+    "id": 10,
+    "role": "Swiper",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     692
+    ],
+    "flags": [],
+    "parent": 9
+   },
+   {
+    "id": 11,
+    "role": "Divider",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     644,
+     360,
+     644
+    ],
+    "flags": [],
+    "parent": 9
+   },
+   {
+    "id": 12,
+    "role": "TabBar",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     644,
+     360,
+     720
+    ],
+    "flags": [],
+    "parent": 9
+   },
+   {
+    "id": 13,
+    "role": "TabContent",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     692
+    ],
+    "flags": [],
+    "parent": 10
+   },
+   {
+    "id": 14,
+    "role": "Column",
+    "text": "Phone",
+    "hint": "",
+    "bounds": [
+     0,
+     644,
+     120,
+     692
+    ],
+    "flags": [
+     "clickable",
+     "selected"
+    ],
+    "parent": 12
+   },
+   {
+    "id": 15,
+    "role": "Column",
+    "text": "Contacts",
+    "hint": "",
+    "bounds": [
+     120,
+     644,
+     240,
+     692
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 12
+   },
+   {
+    "id": 16,
+    "role": "Column",
+    "text": "Favorites",
+    "hint": "",
+    "bounds": [
+     240,
+     644,
+     360,
+     692
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 12
+   },
+   {
+    "id": 17,
+    "role": "Image",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     644,
+     0,
+     644
+    ],
+    "flags": [],
+    "parent": 12
+   },
+   {
+    "id": 18,
+    "role": "Stack",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     692
+    ],
+    "flags": [],
+    "parent": 13
+   },
+   {
+    "id": 19,
+    "role": "SymbolGlyph",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     48,
+     649,
+     72,
+     673
+    ],
+    "flags": [],
+    "parent": 14
+   },
+   {
+    "id": 20,
+    "role": "Text",
+    "text": "Phone",
+    "hint": "",
+    "bounds": [
+     45,
+     675,
+     75,
+     687
+    ],
+    "flags": [],
+    "parent": 14
+   },
+   {
+    "id": 21,
+    "role": "SymbolGlyph",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     168,
+     649,
+     192,
+     673
+    ],
+    "flags": [],
+    "parent": 15
+   },
+   {
+    "id": 22,
+    "role": "Text",
+    "text": "Contacts",
+    "hint": "",
+    "bounds": [
+     159,
+     675,
+     201,
+     687
+    ],
+    "flags": [],
+    "parent": 15
+   },
+   {
+    "id": 23,
+    "role": "SymbolGlyph",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     288,
+     649,
+     312,
+     673
+    ],
+    "flags": [],
+    "parent": 16
+   },
+   {
+    "id": 24,
+    "role": "Text",
+    "text": "Favorites",
+    "hint": "",
+    "bounds": [
+     279,
+     675,
+     322,
+     687
+    ],
+    "flags": [],
+    "parent": 16
+   },
+   {
+    "id": 25,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     692
+    ],
+    "flags": [],
+    "parent": 18
+   },
+   {
+    "id": 26,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     152,
+     676,
+     208,
+     780
+    ],
+    "flags": [],
+    "parent": 18
+   },
+   {
+    "id": 27,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     308,
+     360,
+     644
+    ],
+    "flags": [],
+    "parent": 18
+   },
+   {
+    "id": 28,
+    "role": "Navigation",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     0,
+     360,
+     692
+    ],
+    "flags": [],
+    "parent": 25
+   },
+   {
+    "id": 29,
+    "role": "Button",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     152,
+     676,
+     208,
+     732
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 26
+   },
+   {
+    "id": 30,
+    "role": "__Common__",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     308,
+     360,
+     562
+    ],
+    "flags": [],
+    "parent": 27
+   },
+   {
+    "id": 31,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     562,
+     344,
+     678
+    ],
+    "flags": [],
+    "parent": 27
+   },
+   {
+    "id": 32,
+    "role": "NavBar",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     39,
+     360,
+     692
+    ],
+    "flags": [],
+    "parent": 28
+   },
+   {
+    "id": 33,
+    "role": "NavigationContent",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     360,
+     39,
+     360,
+     39
+    ],
+    "flags": [],
+    "parent": 28
+   },
+   {
+    "id": 34,
+    "role": "Divider",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     360,
+     39,
+     360,
+     692
+    ],
+    "flags": [],
+    "parent": 28
+   },
+   {
+    "id": 35,
+    "role": "SymbolGlyph",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     164,
+     688,
+     197,
+     720
+    ],
+    "flags": [],
+    "parent": 29
+   },
+   {
+    "id": 36,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     322,
+     344,
+     562
+    ],
+    "flags": [],
+    "parent": 30
+   },
+   {
+    "id": 37,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     564,
+     125,
+     620
+    ],
+    "flags": [],
+    "parent": 31
+   },
+   {
+    "id": 38,
+    "role": "__Common__",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     125,
+     562,
+     235,
+     622
+    ],
+    "flags": [],
+    "parent": 31
+   },
+   {
+    "id": 39,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     235,
+     564,
+     344,
+     620
+    ],
+    "flags": [],
+    "parent": 31
+   },
+   {
+    "id": 40,
+    "role": "TitleBar",
+    "text": "Phone",
+    "hint": "",
+    "bounds": [
+     0,
+     39,
+     360,
+     151
+    ],
+    "flags": [],
+    "parent": 32
+   },
+   {
+    "id": 41,
+    "role": "NavBarContent",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     151,
+     360,
+     692
+    ],
+    "flags": [],
+    "parent": 32
+   },
+   {
+    "id": 42,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     322,
+     344,
+     382
+    ],
+    "flags": [],
+    "parent": 36
+   },
+   {
+    "id": 43,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     382,
+     344,
+     442
+    ],
+    "flags": [],
+    "parent": 36
+   },
+   {
+    "id": 44,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     442,
+     344,
+     502
+    ],
+    "flags": [],
+    "parent": 36
+   },
+   {
+    "id": 45,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     502,
+     344,
+     562
+    ],
+    "flags": [],
+    "parent": 36
+   },
+   {
+    "id": 46,
+    "role": "Button",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     43,
+     564,
+     99,
+     620
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 37
+   },
+   {
+    "id": 47,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     125,
+     562,
+     234,
+     622
+    ],
+    "flags": [],
+    "parent": 38
+   },
+   {
+    "id": 48,
+    "role": "Button",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     262,
+     564,
+     318,
+     620
+    ],
+    "flags": [],
+    "parent": 39
+   },
+   {
+    "id": 49,
+    "role": "Text",
+    "text": "Phone",
+    "hint": "",
+    "bounds": [
+     16,
+     106,
+     107,
+     141
+    ],
+    "flags": [],
+    "parent": 40
+   },
+   {
+    "id": 50,
+    "role": "Flex",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     180,
+     39,
+     360,
+     95
+    ],
+    "flags": [],
+    "parent": 40
+   },
+   {
+    "id": 51,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     151,
+     360,
+     692
+    ],
+    "flags": [],
+    "parent": 41
+   },
+   {
+    "id": 52,
+    "role": "Column",
+    "text": "1",
+    "hint": "",
+    "bounds": [
+     16,
+     322,
+     125,
+     382
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 42
+   },
+   {
+    "id": 53,
+    "role": "Column",
+    "text": "2",
+    "hint": "",
+    "bounds": [
+     125,
+     322,
+     235,
+     382
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 42
+   },
+   {
+    "id": 54,
+    "role": "Column",
+    "text": "3",
+    "hint": "",
+    "bounds": [
+     235,
+     322,
+     344,
+     382
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 42
+   },
+   {
+    "id": 55,
+    "role": "Column",
+    "text": "4",
+    "hint": "",
+    "bounds": [
+     16,
+     382,
+     125,
+     442
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 43
+   },
+   {
+    "id": 56,
+    "role": "Column",
+    "text": "5",
+    "hint": "",
+    "bounds": [
+     125,
+     382,
+     235,
+     442
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 43
+   },
+   {
+    "id": 57,
+    "role": "Column",
+    "text": "6",
+    "hint": "",
+    "bounds": [
+     235,
+     382,
+     344,
+     442
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 43
+   },
+   {
+    "id": 58,
+    "role": "Column",
+    "text": "7",
+    "hint": "",
+    "bounds": [
+     16,
+     442,
+     125,
+     502
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 44
+   },
+   {
+    "id": 59,
+    "role": "Column",
+    "text": "8",
+    "hint": "",
+    "bounds": [
+     125,
+     442,
+     235,
+     502
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 44
+   },
+   {
+    "id": 60,
+    "role": "Column",
+    "text": "9",
+    "hint": "",
+    "bounds": [
+     235,
+     442,
+     344,
+     502
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 44
+   },
+   {
+    "id": 61,
+    "role": "Column",
+    "text": "*",
+    "hint": "",
+    "bounds": [
+     16,
+     502,
+     125,
+     562
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 45
+   },
+   {
+    "id": 62,
+    "role": "Column",
+    "text": "0",
+    "hint": "",
+    "bounds": [
+     125,
+     502,
+     235,
+     562
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 45
+   },
+   {
+    "id": 63,
+    "role": "Column",
+    "text": "#",
+    "hint": "",
+    "bounds": [
+     235,
+     502,
+     344,
+     562
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 45
+   },
+   {
+    "id": 64,
+    "role": "SymbolGlyph",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     59,
+     580,
+     83,
+     604
+    ],
+    "flags": [],
+    "parent": 46
+   },
+   {
+    "id": 65,
+    "role": "Button",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     152,
+     564,
+     208,
+     620
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 47
+   },
+   {
+    "id": 66,
+    "role": "SymbolGlyph",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     278,
+     580,
+     302,
+     604
+    ],
+    "flags": [],
+    "parent": 48
+   },
+   {
+    "id": 67,
+    "role": "Button",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     304,
+     47,
+     344,
+     87
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 50
+   },
+   {
+    "id": 68,
+    "role": "__Common__",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     151,
+     360,
+     215
+    ],
+    "flags": [],
+    "parent": 51
+   },
+   {
+    "id": 69,
+    "role": "__Common__",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     215,
+     360,
+     756
+    ],
+    "flags": [],
+    "parent": 51
+   },
+   {
+    "id": 70,
+    "role": "Image",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     322,
+     125,
+     382
+    ],
+    "flags": [],
+    "parent": 52
+   },
+   {
+    "id": 71,
+    "role": "Image",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     125,
+     322,
+     234,
+     382
+    ],
+    "flags": [],
+    "parent": 53
+   },
+   {
+    "id": 72,
+    "role": "Image",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     235,
+     322,
+     344,
+     382
+    ],
+    "flags": [],
+    "parent": 54
+   },
+   {
+    "id": 73,
+    "role": "Image",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     382,
+     125,
+     442
+    ],
+    "flags": [],
+    "parent": 55
+   },
+   {
+    "id": 74,
+    "role": "Image",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     125,
+     382,
+     234,
+     442
+    ],
+    "flags": [],
+    "parent": 56
+   },
+   {
+    "id": 75,
+    "role": "Image",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     235,
+     382,
+     344,
+     442
+    ],
+    "flags": [],
+    "parent": 57
+   },
+   {
+    "id": 76,
+    "role": "Image",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     442,
+     125,
+     502
+    ],
+    "flags": [],
+    "parent": 58
+   },
+   {
+    "id": 77,
+    "role": "Image",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     125,
+     442,
+     234,
+     502
+    ],
+    "flags": [],
+    "parent": 59
+   },
+   {
+    "id": 78,
+    "role": "Image",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     235,
+     442,
+     344,
+     502
+    ],
+    "flags": [],
+    "parent": 60
+   },
+   {
+    "id": 79,
+    "role": "Image",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     502,
+     125,
+     562
+    ],
+    "flags": [],
+    "parent": 61
+   },
+   {
+    "id": 80,
+    "role": "Image",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     125,
+     502,
+     234,
+     562
+    ],
+    "flags": [],
+    "parent": 62
+   },
+   {
+    "id": 81,
+    "role": "Image",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     235,
+     502,
+     344,
+     562
+    ],
+    "flags": [],
+    "parent": 63
+   },
+   {
+    "id": 82,
+    "role": "SymbolGlyph",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     164,
+     576,
+     197,
+     608
+    ],
+    "flags": [],
+    "parent": 65
+   },
+   {
+    "id": 83,
+    "role": "SymbolGlyph",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     312,
+     55,
+     336,
+     79
+    ],
+    "flags": [],
+    "parent": 67
+   },
+   {
+    "id": 84,
+    "role": "Stack",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     159,
+     344,
+     199
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 68
+   },
+   {
+    "id": 85,
+    "role": "NavDestination",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     215,
+     360,
+     756
+    ],
+    "flags": [],
+    "parent": 69
+   },
+   {
+    "id": 86,
+    "role": "DynamicLayout",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     159,
+     344,
+     199
+    ],
+    "flags": [],
+    "parent": 84
+   },
+   {
+    "id": 87,
+    "role": "NavDestinationContent",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     215,
+     360,
+     756
+    ],
+    "flags": [],
+    "parent": 85
+   },
+   {
+    "id": 88,
+    "role": "Stack",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     159,
+     344,
+     199
+    ],
+    "flags": [],
+    "parent": 86
+   },
+   {
+    "id": 89,
+    "role": "Stack",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     18,
+     161,
+     180,
+     197
+    ],
+    "flags": [],
+    "parent": 86
+   },
+   {
+    "id": 90,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     16,
+     159,
+     344,
+     199
+    ],
+    "flags": [],
+    "parent": 86
+   },
+   {
+    "id": 91,
+    "role": "Scroll",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     215,
+     360,
+     756
+    ],
+    "flags": [],
+    "parent": 87
+   },
+   {
+    "id": 92,
+    "role": "Row",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     18,
+     161,
+     343,
+     197
+    ],
+    "flags": [],
+    "parent": 88
+   },
+   {
+    "id": 93,
+    "role": "Stack",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     18,
+     161,
+     180,
+     197
+    ],
+    "flags": [],
+    "parent": 89
+   },
+   {
+    "id": 94,
+    "role": "Button",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     18,
+     161,
+     180,
+     197
+    ],
+    "flags": [
+     "clickable",
+     "selected"
+    ],
+    "parent": 90
+   },
+   {
+    "id": 95,
+    "role": "Button",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     181,
+     161,
+     343,
+     197
+    ],
+    "flags": [
+     "clickable"
+    ],
+    "parent": 90
+   },
+   {
+    "id": 96,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     215,
+     360,
+     756
+    ],
+    "flags": [],
+    "parent": 91
+   },
+   {
+    "id": 97,
+    "role": "Stack",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     18,
+     161,
+     180,
+     197
+    ],
+    "flags": [],
+    "parent": 92
+   },
+   {
+    "id": 98,
+    "role": "Stack",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     181,
+     161,
+     343,
+     197
+    ],
+    "flags": [],
+    "parent": 92
+   },
+   {
+    "id": 99,
+    "role": "__Common__",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     74,
+     161,
+     123,
+     197
+    ],
+    "flags": [],
+    "parent": 94
+   },
+   {
+    "id": 100,
+    "role": "__Common__",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     223,
+     161,
+     300,
+     197
+    ],
+    "flags": [],
+    "parent": 95
+   },
+   {
+    "id": 101,
+    "role": "Tabs",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     215,
+     360,
+     756
+    ],
+    "flags": [],
+    "parent": 96
+   },
+   {
+    "id": 102,
+    "role": "Stack",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     18,
+     161,
+     180,
+     197
+    ],
+    "flags": [],
+    "parent": 97
+   },
+   {
+    "id": 103,
+    "role": "Stack",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     181,
+     161,
+     343,
+     197
+    ],
+    "flags": [],
+    "parent": 98
+   },
+   {
+    "id": 104,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     74,
+     161,
+     123,
+     197
+    ],
+    "flags": [],
+    "parent": 99
+   },
+   {
+    "id": 105,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     223,
+     161,
+     300,
+     197
+    ],
+    "flags": [],
+    "parent": 100
+   },
+   {
+    "id": 106,
+    "role": "Swiper",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     215,
+     360,
+     756
+    ],
+    "flags": [],
+    "parent": 101
+   },
+   {
+    "id": 107,
+    "role": "Divider",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     215,
+     360,
+     215
+    ],
+    "flags": [],
+    "parent": 101
+   },
+   {
+    "id": 108,
+    "role": "Text",
+    "text": "All",
+    "hint": "",
+    "bounds": [
+     82,
+     165,
+     115,
+     193
+    ],
+    "flags": [],
+    "parent": 104
+   },
+   {
+    "id": 109,
+    "role": "Text",
+    "text": "Missed",
+    "hint": "",
+    "bounds": [
+     231,
+     165,
+     292,
+     193
+    ],
+    "flags": [],
+    "parent": 105
+   },
+   {
+    "id": 110,
+    "role": "TabContent",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     215,
+     360,
+     756
+    ],
+    "flags": [],
+    "parent": 106
+   },
+   {
+    "id": 111,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     215,
+     360,
+     756
+    ],
+    "flags": [],
+    "parent": 110
+   },
+   {
+    "id": 112,
+    "role": "__Common__",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     215,
+     360,
+     404
+    ],
+    "flags": [],
+    "parent": 111
+   },
+   {
+    "id": 113,
+    "role": "Scroll",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     215,
+     360,
+     404
+    ],
+    "flags": [],
+    "parent": 112
+   },
+   {
+    "id": 114,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     0,
+     215,
+     360,
+     404
+    ],
+    "flags": [],
+    "parent": 113
+   },
+   {
+    "id": 115,
+    "role": "Column",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     120,
+     215,
+     240,
+     404
+    ],
+    "flags": [],
+    "parent": 114
+   },
+   {
+    "id": 116,
+    "role": "Image",
+    "text": "",
+    "hint": "",
+    "bounds": [
+     120,
+     215,
+     240,
+     335
+    ],
+    "flags": [],
+    "parent": 115
+   },
+   {
+    "id": 117,
+    "role": "Text",
+    "text": "Call log is empty",
+    "hint": "",
+    "bounds": [
+     127,
+     343,
+     233,
+     359
+    ],
+    "flags": [],
+    "parent": 115
+   },
+   {
+    "id": 118,
+    "role": "Text",
+    "text": "<NUM_1>",
+    "hint": "",
+    "bounds": [
+     146,
+     225,
+     228,
+     317
+    ],
+    "flags": [],
+    "parent": 116
+   }
+  ]
+ },
+ "apps": [
+  {
+   "app": "org.blindfold.fixture.shop",
+   "label": "Demo Shop"
+  },
+  {
+   "app": "org.blindfold.fixture.bank",
+   "label": "Demo Bank"
+  },
+  {
+   "app": "org.blindfold.fixture.chat",
+   "label": "Demo Chat"
+  },
+  {
+   "app": "org.blindfold.helper",
+   "label": "House Rules setup"
+  },
+  {
+   "app": "com.ohos.contacts",
+   "label": "Contacts"
+  },
+  {
+   "app": "org.oniroproject.oniro_appstore",
+   "label": "Oniro App Store"
+  },
+  {
+   "app": "ohos.samples.distributedmusicplayer",
+   "label": "music"
+  },
+  {
+   "app": "dev.patrickgold.florisboard",
+   "label": "FlorisBoard"
+  },
+  {
+   "app": "com.ohos.note",
+   "label": "Notepad"
+  },
+  {
+   "app": "com.ohos.calculator",
+   "label": "Calculator"
+  },
+  {
+   "app": "com.huawei.ohos.superbrightflashlight",
+   "label": "Flashlight"
+  },
+  {
+   "app": "com.ohos.filemanager",
+   "label": "Files Service"
+  },
+  {
+   "app": "com.ohos.photos",
+   "label": "Gallery"
+  },
+  {
+   "app": "com.ohos.settings",
+   "label": "Settings"
+  },
+  {
+   "app": "com.ohos.camera",
+   "label": "Camera"
+  },
+  {
+   "app": "com.ohos.mms",
+   "label": "Messaging"
+  }
+ ],
+ "history": [
+  {
+   "step": 1,
+   "action": {
+    "type": "tap",
+    "target": 28
+   },
+   "outcome": "ok",
+   "note": "Need to open the Phone dialer app. There's no Phone app in the apps list, but there's a Phone icon on the home dock (#28/#47). Tap it to open the dialer."
+  },
+  {
+   "step": 2,
+   "action": {
+    "type": "tap",
+    "target": 118
+   },
+   "outcome": "not_found",
+   "note": "The Phone dialer is open with an empty number field. I need to dial <PHONE_1> without calling. I'll type the number into the field. The number display area is #118 but it's not editable; I should tap the field first or type into it. Let me tap the number display to focus, then type. Actually there's no editable node. I'll tap #118 to focus the input, then type."
+  },
+  {
+   "step": 3,
+   "action": {
+    "type": "tap",
+    "target": 118
+   },
+   "outcome": "not_found",
+   "note": "The dialer is open with an empty number field (#118 shows <NUM_1>? Actually it shows <NUM_1> which may be a placeholder). No editable node exists, so I must enter digits via the keypad. I need to dial <PHONE_1>, but I don't know its digits — the handle can only be typed into an editable field. The keypad columns are the only way to enter digits, but I can't map <PHONE_1> to digits. Let me check if tapping the number display makes it editable/focused."
+  },
+  {
+   "step": 4,
+   "action": {
+    "type": "type",
+    "target": 118,
+    "text": "<PHONE_1>"
+   },
+   "outcome": "not_found",
+   "note": "The dialer shows a number field #118 displaying <NUM_1> (likely the current typed number). No editable node, so I must enter digits via keypad, but I can't map <PHONE_1> to digits. However, the field may already contain the number. Let me check: <NUM_1> is from contacts, not <PHONE_1>. I need to type <PHONE_1> into an editable field. There's no editable node. Perhaps tapping the number display area focuses it. But taps returned not_found. Let me try tapping the number text #118 again? It failed "
+  }
+ ],
+ "handles": [
+  {
+   "handle": "<PHONE_1>",
+   "type": "PHONE",
+   "originApp": "",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_1>",
+   "type": "TEXT",
+   "originApp": "com.ohos.sceneboard",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_2>",
+   "type": "TEXT",
+   "originApp": "com.ohos.sceneboard",
+   "source": "rule"
+  },
+  {
+   "handle": "<TEXT_3>",
+   "type": "TEXT",
+   "originApp": "com.ohos.sceneboard",
+   "source": "name-run"
+  },
+  {
+   "handle": "<TEXT_4>",
+   "type": "TEXT",
+   "originApp": "com.ohos.sceneboard",
+   "source": "rule"
+  },
+  {
+   "handle": "<NUM_1>",
+   "type": "NUM",
+   "originApp": "com.ohos.contacts",
+   "source": "image"
+  }
+ ]
+}

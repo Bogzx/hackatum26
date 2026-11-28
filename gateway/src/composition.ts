@@ -11,7 +11,7 @@ import { loadScript } from './adapters/scriptPlanner';
 import type { GatewayApp } from './http/server';
 import { plan, type PlanDeps } from './planner/plan';
 import type { LlmClient } from './ports';
-import { PROMPT_VERSION } from './prompt/v6';
+import { PROMPT_VERSION } from './prompt/v7';
 import type { Settings } from './settings';
 
 const PUBLIC_DIR = resolve(import.meta.dirname, '..', 'public');
