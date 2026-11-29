@@ -3,6 +3,7 @@
 # Sizes: rounded file/directory measurements only; blank = unverified file size.
 # E6 source: 0578aabd04bd3e7827000100a686c4aa4bd5ddc3:eval/gates/e6.md; scored at a8fa3d9; one candidate, one seed, scored once.
 # E6 x: g.ms network file only, decimal MB; prior table extra. Hollow target is pre-training, missed.
+# Small reviewers source: 0d10ef0:eval/gates/small-models.md; scored at 5fd5a84; model alone, one seed each.
 system,kind,size_mb,accuracy,low,high,size_basis
 newmean-nano-screen,measured_accuracy,2.6,84.2,81.3,87.3,"file bytes, rounded MB"
 newmean-large-screen,measured_accuracy,20.7,78.7,75.4,82.2,"file bytes, rounded MB"
@@ -14,5 +15,8 @@ gliner2-screen,measured_accuracy,,65.3,61.5,69.1,unverified file size; report us
 distilbert-ner-screen,measured_accuracy,,60.5,57.6,63.6,unverified file size; report uses parameter storage
 gliner-edge-label,measured_accuracy,,49.4,45.8,53.4,unverified file size; report uses parameter storage
 e6-logit-alone,measured_accuracy,0.838792,56.6,55.1,58.1,g.ms network file bytes; prior table extra
+trees-alone,measured_accuracy,0.099806,56.4,54.9,57.9,hash-checked model file bytes
+e9-alone,measured_accuracy,0.092632,55.3,53.8,56.9,hash-checked model file bytes
+bx-alone,measured_accuracy,0.083788,57.0,55.6,58.4,bx.packed.npz file bytes
 string-only identity,identity,,50,50,50,any size; mathematical identity
 E6 pre-training target,target,0.26,84,,,target only; no measured point
