@@ -353,10 +353,14 @@ class Mrz {
     return named + value.substring(i);
   }
 
-  // A value the zone holds no match for, but one of whose words is within two letters of a zone name word after
-  // transliteration (OSTERGAARD for OESTERGAARD): the same name, read differently by one of the two reads.
+  // A value the zone holds no match for, but one of whose words the zone lacks is within two letters of a zone
+  // name word after transliteration (OSTERGAARD for OESTERGAARD): the same name, read differently by one of the
+  // two reads.
   nearName(value: string): boolean {
     return zoneWords(value).some((w: string) => {
+      if (this.inZone(w)) {
+        return false;
+      }
       const t = transliterated(w, false);
       return t.length >= 4 && this.names.some((n: string) => n.length >= 4 && editDistance(t, n) <= 2);
     });
@@ -368,8 +372,9 @@ class Mrz {
       if (this.names.indexOf(t) >= 0) {
         return true;
       }
+      // A word the zone cuts to one letter would confirm any name with that initial.
       const last = this.names.length > 0 ? this.names[this.names.length - 1] : '';
-      if (this.cut && last.length > 0 && t.startsWith(last)) {
+      if (this.cut && last.length >= 2 && t.startsWith(last)) {
         return true;
       }
     }
