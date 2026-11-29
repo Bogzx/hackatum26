@@ -1,2 +1,4 @@
 # A golden 9 recording used as test data: its "cacheKey" is the SHA-256 of a planner request, not a secret.
 7fce743f98405b4027f741c10dbd9f701c44382e:scripts/e2e/testdata/golden9-session-word-parts.jsonl:generic-api-key:1
+# A golden 9 session cut as video test data (video/lib/fixtures): its "cacheKey" is the SHA-256 of a planner request, not a secret. Removed from the file in a later commit.
+590f27e71dc34d547a834bfc4528b9e4f3c5f72a:video/lib/fixtures/g9-step3.jsonl:generic-api-key:2

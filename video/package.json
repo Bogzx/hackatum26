@@ -10,7 +10,7 @@
     "puppeteer-core": "25.19.0"
   },
   "scripts": {
-    "test": "node --test lib/plan.test.mjs lib/scenes.test.mjs",
+    "test": "node --test lib/plan.test.mjs lib/scenes.test.mjs lib/cloudview.test.mjs",
     "render": "./render.sh --silent"
   }
 }

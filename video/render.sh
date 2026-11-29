@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the video and renders it to out/demo.mp4, capped and at low priority.
-#   ./render.sh [--final] [--silent] [--emulator] [--invoice] [--no-shade] [--ask-first-app]
+#   ./render.sh [--final] [--silent] [--pitch]
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 export HYPERFRAMES_NO_TELEMETRY=1 DO_NOT_TRACK=1

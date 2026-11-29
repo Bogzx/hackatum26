@@ -1,5 +1,6 @@
 /* House Rules' own colours (device/entry color.json), the panel's blue for tags, the launcher icon's indigo.
-   1920x1080, one type family (Noto Sans) plus a mono for tags. */
+   1920x1080, one type family (Noto Sans) plus a mono for tags. The film's chrome: beat layers, the device, the
+   window, headline, captions, facts and the cloud view. Pixel positions match build.mjs (SCREEN, PANEL). */
 :root {
   --ground: #f4f5f2;
   --surface: #ffffff;
@@ -12,41 +13,78 @@
   --danger-soft: #fce9e7;
   --tag: #1d4ed8;
   --indigo: #1e1b4b;
+  --shadow: 0 40px 80px -24px rgba(23, 32, 28, 0.35), 0 14px 30px -12px rgba(23, 32, 28, 0.25);
 }
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--ground); }
 #root { position: relative; width: 1920px; height: 1080px; background: var(--ground); color: var(--ink); font-family: 'Noto Sans'; }
 .icon { display: block; width: 100%; height: 100%; }
 
-/* Split beats: headline, brand, two boxes. */
-.caption { position: absolute; left: 60px; top: 40px; width: 1500px; font-size: 46px; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; }
-.brand { position: absolute; right: 60px; top: 46px; display: flex; align-items: center; gap: 14px; font-size: 28px; font-weight: 600; color: var(--ink); }
-.brand .icon { width: 44px; height: 44px; }
-.slot-title { position: absolute; top: 126px; font-size: 24px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
-.phone-title { left: 60px; }
-.panel-title { left: 560px; }
-.box { position: absolute; object-fit: contain; overflow: hidden; }
-.box.phone { left: 60px; top: 170px; width: 440px; height: 700px; }
-.box.panel { left: 560px; top: 170px; width: 1300px; height: 700px; }
+/* Layers: each beat's content and overlay, and the shared device, fill the frame; cams carry the camera moves. */
+.beat, .rig, .cam { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+.side { position: absolute; inset: 0; }
+.hold { position: absolute; overflow: hidden; }
+.zoom { position: absolute; inset: 0; }
+.zoom > video, .zoom > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+
+/* Split beats: headline and brand over the right column. */
+.headline { position: absolute; left: 650px; top: 52px; width: 960px; }
+.headline p { font-size: 46px; font-weight: 700; line-height: 1.15; letter-spacing: -0.015em; white-space: nowrap; }
+.brand { position: absolute; right: 64px; top: 60px; display: flex; align-items: center; gap: 12px; font-size: 24px; font-weight: 600; color: var(--ink); }
+.brand .icon { width: 40px; height: 40px; }
+.eyebrow { position: absolute; left: 650px; top: 134px; display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.12em; }
+.eyebrow::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+
+/* The phone: a device frame around the emulator recording. */
+.device-glow { position: absolute; left: -96px; top: -60px; width: 840px; height: 1200px; background: radial-gradient(closest-side, rgba(11, 107, 87, 0.12), rgba(11, 107, 87, 0)); }
+.device { position: absolute; left: 84px; top: 52px; width: 480px; height: 936px; border-radius: 58px; background: #101613; box-shadow: var(--shadow), inset 0 0 0 2px #2a332e, inset 0 0 0 5px #101613, inset 0 0 0 6px #3a443e; }
+.device::before, .device::after { content: ''; position: absolute; right: -5px; width: 5px; border-radius: 0 3px 3px 0; background: #2a332e; }
+.device::before { top: 190px; height: 84px; }
+.device::after { top: 300px; height: 130px; }
+.hold.screen { left: 96px; top: 64px; width: 456px; height: 912px; border-radius: 46px; }
+.device-title { position: absolute; left: 84px; top: 1004px; width: 480px; text-align: center; font-size: 17px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.14em; }
+
+/* The laptop: a plain window, its recording cropped to the part with text. */
+.win { position: absolute; left: 650px; top: 168px; width: 1206px; height: 660px; border-radius: 18px; background: #1d2026; box-shadow: var(--shadow), inset 0 0 0 1px rgba(255, 255, 255, 0.06); padding: 15px 18px; display: flex; gap: 8px; }
+.win i { width: 11px; height: 11px; border-radius: 50%; background: #4a4f58; }
+.hold.win-screen { left: 650px; top: 208px; width: 1206px; height: 620px; border-radius: 0 0 18px 18px; }
+.win-screen video { object-fit: cover; object-position: top; }
+
+/* Footage boxes that are not in the device or window: stand-ins and statement boxes. */
+.box { position: absolute; overflow: hidden; }
+.box.phone { left: 96px; top: 64px; width: 456px; height: 912px; border-radius: 46px; background: var(--surface); }
+.box.panel { left: 650px; top: 168px; width: 1206px; height: 660px; }
 .box.full { left: 0; top: 0; width: 1920px; height: 1080px; background: var(--ink); }
+.hold.full { left: 0; top: 0; width: 1920px; height: 1080px; background: var(--ink); }
 .placeholder img { width: 100%; height: 100%; object-fit: contain; }
 .todo { position: absolute; left: 0; top: 0; padding: 4px 10px; background: #ffe08a; color: var(--ink); font-size: 16px; }
 .todo b { font-family: 'JetBrains Mono'; font-weight: 500; }
 
-/* Lower thirds: what is true about the footage (scripted model, speed, made-up data). */
-.labels { position: absolute; left: 60px; right: 60px; bottom: 22px; display: flex; flex-wrap: wrap; gap: 10px; }
-.labels span { padding: 6px 14px; border-left: 4px solid var(--accent); background: var(--surface); font-size: 20px; line-height: 1.3; color: var(--muted); }
+/* Facts about the footage (scripted or live, speed, made-up data), grouped in one quiet block. */
+.facts { position: absolute; left: 60px; right: 60px; bottom: 30px; display: flex; }
+.facts.split { left: 650px; right: 64px; }
+.facts > div { padding: 9px 16px; border-radius: 12px; background: rgba(255, 255, 255, 0.92); box-shadow: 0 1px 0 rgba(23, 32, 28, 0.06); font-size: 18px; line-height: 1.35; color: var(--muted); }
+/* Each fact carries its separator on its left; the line's first one is pushed outside the block and clipped. */
+.fx { overflow: hidden; }
+.facts p { display: flex; flex-wrap: wrap; align-items: center; row-gap: 4px; margin-left: -23px; }
+.fact { position: relative; padding-left: 23px; }
+.fact::before { content: '·'; position: absolute; left: 8px; color: #a3aba6; }
+.fact.speed { display: inline-flex; align-items: center; gap: 6px; margin-left: 23px; margin-right: -9px; padding: 2px 10px; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 600; }
+.fact.speed::before { content: none; }
+.fact.speed + .fact::before { content: none; }
+.ff { width: 14px; height: 14px; fill: currentColor; }
 
-/* Burned-in captions of the voice line. */
-.sub { position: absolute; left: 0; right: 0; top: 886px; text-align: center; }
-.sub span { display: inline-block; padding: 8px 22px; border-radius: 10px; background: rgba(23, 32, 28, 0.88); color: #fff; font-size: 36px; font-weight: 600; line-height: 1.25; }
+/* Burned-in captions of the voice line: two lines at most, on a soft scrim. */
+.sub { position: absolute; left: 160px; right: 160px; top: 884px; text-align: center; }
+.sub.side { left: 650px; right: 64px; top: 852px; }
+.sub span { display: inline-block; max-width: 1180px; padding: 9px 22px 11px; border-radius: 14px; background: rgba(23, 32, 28, 0.86); color: #fff; font-size: 34px; font-weight: 600; line-height: 1.3; letter-spacing: -0.005em; box-shadow: 0 10px 30px -12px rgba(23, 32, 28, 0.5); }
 
 /* Callouts drawn over the footage. */
 .callout { position: absolute; inset: 0; pointer-events: none; }
 .callout svg { position: absolute; inset: 0; width: 1920px; height: 1080px; }
-.callout .ring, .callout .link { fill: none; stroke: #e8590c; stroke-width: 5; stroke-dasharray: 1; stroke-linecap: round; }
+.callout .ring, .callout .link { fill: none; stroke: #e8590c; stroke-width: 5; stroke-dasharray: 1 1.2; stroke-dashoffset: 1.1; stroke-linecap: round; }
 .callout .link { stroke-width: 4; }
-.call-label { position: absolute; padding: 8px 16px; border-radius: 8px; background: #e8590c; color: #fff; font-size: 28px; font-weight: 700; white-space: nowrap; }
+.call-label { position: absolute; padding: 8px 16px; border-radius: 10px; background: #e8590c; color: #fff; font-size: 26px; font-weight: 700; white-space: nowrap; }
 
 /* Cards. */
 .full .todo { top: 80px; left: 460px; }
@@ -65,51 +103,41 @@ html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--
 .tag { display: inline-flex; align-items: baseline; padding: 1px 9px; border-radius: 6px; background: var(--tag); color: #fff; font-family: 'JetBrains Mono'; font-weight: 500; font-size: 0.85em; white-space: nowrap; }
 .tag small { font-size: 0.65em; margin-left: 2px; }
 
-/* Scene: title and close. */
-.scene { position: absolute; inset: 0; }
-.sc-title, .sc-close { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-.sc-title-icon { width: 200px; height: 200px; }
-.sc-title-name { margin-top: 40px; font-size: 96px; font-weight: 700; letter-spacing: -0.02em; }
-.sc-title-q { margin-top: 24px; font-size: 48px; color: var(--muted); }
-.sc-close-icon { width: 150px; height: 150px; }
-.sc-close-name { margin-top: 30px; font-size: 88px; font-weight: 700; letter-spacing: -0.02em; }
-.sc-close-line { margin-top: 16px; font-size: 40px; color: var(--muted); }
-.sc-close-url { margin-top: 48px; font-family: 'JetBrains Mono'; font-size: 34px; color: var(--accent); }
-.sc-close-built { margin-top: 14px; font-size: 26px; color: var(--muted); }
+/* A statement box beside the phone. */
+.box.note { display: flex; flex-direction: column; justify-content: center; gap: 40px; padding: 0 40px 0 80px; }
+.nt-line { display: flex; align-items: center; gap: 26px; font-size: 52px; font-weight: 700; line-height: 1.15; letter-spacing: -0.015em; }
+.nt-line i { flex: none; position: relative; width: 52px; height: 52px; border-radius: 50%; background: var(--accent); }
+.nt-line i::after { content: ''; position: absolute; left: 18px; top: 11px; width: 12px; height: 23px; border: solid #fff; border-width: 0 6px 6px 0; transform: rotate(45deg); }
+.nt-line:nth-child(2) span { color: var(--accent); }
 
-/* Scene: the explainer. Two zones, phone | cloud, the layer inside the phone zone. */
-.sc-ex { position: absolute; inset: 0; }
-.ex-zone { position: absolute; top: 60px; height: 800px; border-radius: 28px; }
-.ex-zone span { position: absolute; left: 32px; top: 22px; font-size: 24px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
-.ex-zone-phone { left: 60px; width: 1100px; background: var(--accent-soft); }
-.ex-zone-cloud { left: 1200px; width: 660px; background: #e8ebf4; }
-.ex-phone { position: absolute; left: 120px; top: 130px; width: 380px; height: 700px; border: 14px solid var(--ink); border-radius: 48px; background: var(--surface); overflow: hidden; }
-.ex-screen { position: absolute; inset: 0; padding: 40px 24px; }
-.ex-app { font-size: 20px; color: var(--muted); }
-.ex-from { margin-top: 18px; font-size: 26px; font-weight: 700; }
-.ex-bubble { margin-top: 18px; padding: 16px 18px; border-radius: 18px; background: #eef0ee; font-size: 25px; line-height: 1.45; }
-.ex-v { padding: 0 3px; border-radius: 4px; }
-.ex-form { opacity: 0; }
-.ex-form label { display: block; margin-top: 30px; font-size: 20px; color: var(--muted); }
-.ex-field { margin-top: 8px; height: 58px; padding: 12px 14px; border: 3px solid var(--line); border-radius: 10px; font-size: 25px; }
-.ex-typed { display: inline-block; clip-path: inset(0 100% 0 0); }
-.ex-layer { position: absolute; left: 560px; top: 130px; width: 560px; height: 700px; padding: 26px; border-radius: 22px; background: var(--surface); border: 3px solid var(--accent); }
-.ex-layer-head { display: flex; align-items: center; gap: 14px; font-size: 32px; font-weight: 700; }
-.ex-layer-head .icon { width: 52px; height: 52px; }
-.ex-chip { margin-top: 22px; font-size: 34px; }
-.ex-check { margin-top: 18px; font-size: 24px; font-weight: 600; }
-.ex-check b { display: inline-block; width: 34px; text-align: center; }
-.ex-ok { color: var(--accent); margin-top: 26px; }
-.ex-no { color: var(--danger); }
-.ex-vault { position: absolute; left: 26px; right: 26px; bottom: 26px; padding: 18px 20px; border-radius: 14px; background: var(--indigo); color: #fff; }
-.ex-vault-head { font-size: 22px; font-weight: 600; opacity: 0.8; }
-.ex-vault-row { margin-top: 12px; font-size: 25px; font-family: 'JetBrains Mono'; }
-.ex-cloud { position: absolute; left: 1260px; top: 130px; width: 540px; }
-.ex-cloud-head { font-size: 32px; font-weight: 700; }
-.ex-packet { margin-top: 26px; padding: 20px 22px; border-radius: 16px; background: var(--surface); font-size: 26px; line-height: 1.5; }
-.ex-reply { margin-top: 30px; padding: 16px 20px; border-radius: 16px; background: var(--ink); color: #fff; font-size: 26px; }
-.ex-flow { position: absolute; inset: 0; width: 1920px; height: 1080px; }
-.ex-flow path { fill: none; stroke: var(--ink); stroke-width: 4; stroke-dasharray: 1; stroke-dashoffset: 1; stroke-linecap: round; marker-end: none; }
-.ex-flow .ex-out { stroke: var(--tag); }
-.ex-w { padding: 0 2px; border-radius: 4px; }
-.ex-step { position: absolute; left: 26px; top: 100px; font-size: 26px; font-weight: 600; color: var(--muted); opacity: 0; }
+/* The real run in the check-in picture (layout "checkin"): the recording fills the phone's screen, cropped by
+   width, and the cloud view sits in the cloud box's body (600x616), in the drawn scenes' light style. */
+.hold.checkin video { object-fit: cover; object-position: 50% var(--crop-y); }
+.cv { position: absolute; inset: 0; }
+.cv-ticks { position: absolute; right: 0; top: 10px; display: flex; gap: 5px; }
+.cv-ticks i { width: 24px; height: 6px; border-radius: 3px; background: rgba(29, 78, 216, 0.15); }
+.cv-empty { position: absolute; left: 0; top: 0; font-size: 22px; color: var(--muted); opacity: 0; }
+.cv-frame { position: absolute; inset: 0; opacity: 0; }
+.cv-step { position: absolute; left: 0; top: 0; font-family: 'JetBrains Mono'; font-size: 20px; line-height: 26px; color: var(--muted); }
+.cv-step b { color: var(--ink); font-weight: 500; }
+.cv-h { font-size: 14px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 8px; }
+.cv-screen { position: absolute; left: 0; right: 0; top: 42px; height: 430px; padding: 14px 16px; border-radius: 12px; background: var(--surface); overflow: hidden; }
+.cv-row { font-size: 19px; line-height: 1.5; color: var(--muted); padding: 0 8px; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cv-hit { color: var(--ink); }
+.cv-new { box-shadow: inset 3px 0 0 var(--tag); color: var(--ink); }
+.cv-more { font-size: 15px; line-height: 1.6; padding: 0 8px; color: #8a948f; }
+.cv-fields { position: absolute; left: 0; right: 0; top: 42px; display: grid; gap: 8px; }
+.cv-fr { height: 66px; padding: 7px 16px; border-radius: 12px; background: var(--surface); }
+.cv-fr > small { display: block; font-size: 15px; line-height: 20px; color: var(--muted); }
+.cv-fr > span { display: block; font-family: 'JetBrains Mono'; font-size: 24px; line-height: 32px; white-space: nowrap; }
+.cv-reply { position: absolute; left: 0; top: 492px; max-width: 600px; padding: 12px 20px; border-radius: 14px; background: var(--ink); color: #fff; font-size: 24px; line-height: 1.45; white-space: pre-wrap; opacity: 0; }
+.cv-search { position: absolute; left: 0; right: 0; top: 42px; padding: 26px 28px 28px; border-radius: 16px; background: var(--surface); color: var(--ink); box-shadow: 0 30px 60px -20px rgba(23, 32, 28, 0.35); opacity: 0; }
+.cv-search-h { font-size: 15px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em; }
+.cv-field { margin-top: 14px; display: flex; align-items: center; gap: 14px; height: 66px; padding: 0 18px; border: 2px solid var(--line); border-radius: 14px; background: #f7f8f6; }
+.cv-lens { width: 28px; height: 28px; fill: none; stroke: var(--muted); stroke-width: 4; stroke-linecap: round; }
+.cv-q { font-family: 'JetBrains Mono'; font-size: 30px; font-weight: 500; letter-spacing: 0.02em; }
+.cv-result { margin-top: 18px; font-size: 30px; font-weight: 700; opacity: 0; }
+.cv-result b { color: var(--accent); font-size: 1.2em; }
+.cv-also { display: flex; flex-wrap: wrap; gap: 2px 22px; margin-top: 10px; font-size: 18px; line-height: 1.6; color: var(--muted); opacity: 0; }
+.cv-also i { font-style: normal; white-space: nowrap; }
+.cv-also b { color: var(--accent); margin-left: 4px; }
