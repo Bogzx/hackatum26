@@ -151,8 +151,14 @@ Tried live on 2026-11-29 on the freeze build (one run each, 0 private values in 
 
 Say "from the chat" when the details are in a chat. Without it, "order Jonas's party food in Demo Shop" and "pay the
 landlord right now" stopped with "the task gives no items" and "no recipient or IBAN", because the cloud sees the name
-as a tag. "pay the landlord's rent from the chat right now and confirm the transfer" has not been run to the bank's
-review screen: the driver did not answer the approval banner.
+as a tag.
+
+Do not type or suggest tasks that say "confirm", "place the order" or "send it". Live on 2026-11-29, "pay the landlord's
+rent from the chat right now and confirm the transfer" ended with the agent tapping Confirm transfer (the demo bank
+showed "Demo only. No money was sent."). The prompt's rule against tapping pay or send has an exception for a task
+that asks for it, and this one did. Nothing in the code stops that tap.
+The golden wording "pay the landlord's invoice from the chat" stops at the review screen. The shop task "... and place
+the order" stopped short by the model's own choice, once.
 
 Do not offer Bluetooth or Wi-Fi tasks on the emulator. "my headphones won't connect, switch Bluetooth on" ended with the
 switch off: the tap worked (3 taps, each flipped it), but the emulator has no radios and turns Bluetooth and Wi-Fi off

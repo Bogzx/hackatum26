@@ -168,7 +168,9 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
   should change is a product decision that is still open.
 - Prompt `plan-v11` (#524) tells the model never to tap call, send, pay, buy or delete unless the task asked for it. This
   fixed a run where the model started a call on "dial ... but don't call yet" (the emulator has no SIM). It is a prompt rule,
-  not a code guard: the model can still be wrong.
+  not a code guard: the model can still be wrong. It failed once live on 2026-11-29: with the task "pay the landlord's
+  rent from the chat right now and confirm the transfer" the agent tapped Confirm transfer on the demo bank's review
+  screen (0 private values in the recording). No code refuses a tap on a final confirm control.
 - Saved details, such as a name read from an ID photo (on the emulator the photo is a generated specimen card put in
   Downloads, not taken with a camera), get one question per app. The first question in an app names
   every saved detail not yet decided for that app, whatever document or import it came from (saved details carry no
