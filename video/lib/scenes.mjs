@@ -223,12 +223,12 @@ function checkinPhone(extra = '') {
     ([k, v], i) =>
       `<label style="top:${128 + 104 * i}px">${k}</label><div class="lk-field lk-f${i}" style="top:${152 + 104 * i}px"><span class="lk-v lk-v${i}">${v}</span></div>`,
   ).join('');
-  return `<div class="lk-phone"><div class="lk-screen">
+  return phoneBox(`<div class="lk-screen">
   <p class="lk-status">09:41</p>
   <p class="lk-app">Demo Check-in</p><p class="lk-sub">Guest details</p>${fields}
   <p class="lk-btn">Continue</p>
   <div class="lk-scan" data-layout-allow-occlusion></div>${extra}
-</div></div>`;
+</div>`);
 }
 
 function checkinCloud(values, stamp, extra = '') {
@@ -236,14 +236,54 @@ function checkinCloud(values, stamp, extra = '') {
     ([k, v, n], i) =>
       `<div class="lk-row lk-r${i}" style="top:${110 + 104 * i}px"><i class="lk-rbg"></i><small>${k}</small><span class="lk-rv">${values ? v : tag('DETAIL', n)}</span></div>`,
   ).join('');
-  return `<div class="lk-cloud">
-  <p class="lk-cloud-head"><span class="lk-c1">Cloud model</span><span class="lk-c2">Someone else's server</span></p>
-  ${rows}
-  <p class="lk-stamp">${stamp}</p>${extra}
-</div>`;
+  return cloudBox('<span class="lk-c1">Cloud model</span><span class="lk-c2">Someone else\'s server</span>', `${rows}
+  <p class="lk-stamp">${stamp}</p>${extra}`);
 }
 
+// The boxes of the check-in picture. leak, leakSent, ourWay and checkinFrame all build from these, so the real run's
+// beats show the same picture as the drawn ones.
+const phoneBox = (screen) => `<div class="lk-phone">${screen}</div>`;
+const cloudBox = (head, body, cls = '') => `<div class="lk-cloud${cls}">
+  <p class="lk-cloud-head">${head}</p>
+  ${body}
+</div>`;
 const AGENT = '<div class="lk-agent"><span class="lk-dot"></span>AI agent reading the screen</div>';
+const ZONE = '<div class="ow-zone"><span>On your phone</span></div>';
+const LOCK = '<svg class="ow-lock" viewBox="0 0 24 24"><path class="ow-shackle" d="M8 11V8a4 4 0 0 1 8 0v3"/><rect x="5" y="11" width="14" height="10" rx="2"/></svg>';
+const GATE = `<p class="ow-gate-label">Private values become tags</p>
+  <div class="ow-gate"><svg class="ow-arrow" viewBox="0 0 24 32" aria-hidden="true"><path d="M12 3v25M5 21l7 7 7-7"/></svg></div>`;
+const layerBox = (inner) => `<div class="ow-layer">
+  <p class="ow-head">${ICON}<span>House Rules</span></p>
+  ${inner}
+</div>`;
+// rows: [kind, n, value], one vault row each (.ow-vr0, .ow-vr1, ...; the value is .ow-vv).
+const vaultBox = (rows) =>
+  `<div class="ow-vault"><p class="ow-vault-head">${LOCK}Vault · stays on the phone</p>${rows.map(([kind, n, v], i) => `<p class="ow-vrow ow-vr${i}">${tag(kind, n)}<span class="ow-vv">${v}</span></p>`).join('')}</div>`;
+
+// The check-in picture as a frame for the real run's beats (build.mjs's `checkin` layout): the same boxes, classes
+// and frame positions as leak, leakSent and ourWay, with slots to fill.
+//   phone: HTML for the phone's inner area (CHECKIN.phone), e.g. the recording; it is clipped to the screen.
+//   cloud: HTML for the cloud box under its title (CHECKIN.cloud).
+//   title: the cloud box's title.
+//   vault: [kind, n, value] rows; with it, House Rules sits in the gap with its gate and the vault, as in ourWay.
+//   agent: the "AI agent reading the screen" pill above the phone.
+//   calm: the cloud box green, as ourWay leaves it once it holds only tags.
+// Everything is visible as built; a beat animates it in with its own tweens if it wants to.
+export function checkinFrame({ phone = '', cloud = '', title = 'Cloud model', vault, agent = false, calm = false } = {}) {
+  return `<div class="sc-lk sc-ow lk-frame">
+${vault ? ZONE : ''}
+${phoneBox(`<div class="lk-slot">${phone}</div>`)}
+${agent ? AGENT : ''}
+${vault ? layerBox(`${GATE}\n  ${vaultBox(vault)}`) : ''}
+${cloudBox(`<span>${title}</span>`, `<div class="lk-cloud-body">${cloud}</div>`, calm ? ' lk-calm' : '')}
+</div>`;
+}
+// Frame pixels of checkinFrame's slots (scenes.css: .lk-phone border-box 440x780 at 130,80 with a 16 px frame; the
+// cloud box 680x770 at 1090,90 with a 4 px border, body inset 36 px under a 110 px title band).
+export const CHECKIN = {
+  phone: { x: 146, y: 96, w: 408, h: 748, radius: 38 },
+  cloud: { x: 1130, y: 204, w: 600, h: 616 },
+};
 
 // Without protection: the agent fills the form, reads the screen and sends it to the cloud as it is, values and all.
 // With sent, the cloud starts full and is named for what it is while the voice lists what it holds.
@@ -308,23 +348,17 @@ ${checkinCloud(true, 'Sent as it is')}
 // and the real value drops into the vault. The model answers with a tag, House Rules checks the kind of field, and
 // the real values are typed into the form.
 function ourWay(beat, at) {
-  const lock = '<svg class="ow-lock" viewBox="0 0 24 24"><path class="ow-shackle" d="M8 11V8a4 4 0 0 1 8 0v3"/><rect x="5" y="11" width="14" height="10" rx="2"/></svg>';
-  const vault = GUEST.map(([, v, n], i) => `<p class="ow-vrow ow-vr${i}">${tag('DETAIL', n)}<span class="ow-vv">${v}</span></p>`).join('');
   const chips = GUEST.map(([, v], i) => {
     const [x, y] = FIELD_TEXT(i);
     return `<span class="ow-chip ow-c${i}" style="left:${x}px;top:${y}px">${v}</span><span class="ow-back ow-b${i}" style="left:${x}px;top:${y}px">${v}</span>`;
   }).join('');
   const html = `<div class="sc-lk sc-ow">
-<div class="ow-zone"><span>On your phone</span></div>
+${ZONE}
 ${checkinPhone()}
 ${AGENT}
-<div class="ow-layer">
-  <p class="ow-head">${ICON}<span>House Rules</span></p>
-  <p class="ow-gate-label">Private values become tags</p>
-  <div class="ow-gate"><svg class="ow-arrow" viewBox="0 0 24 32" aria-hidden="true"><path d="M12 3v25M5 21l7 7 7-7"/></svg></div>
+${layerBox(`${GATE}
   <div class="ow-check"><p>${tag('DETAIL', 1)} → “Surname”</p><p class="ow-ok">${CHECK} a name into a name field</p></div>
-  <div class="ow-vault"><p class="ow-vault-head">${lock}Vault · stays on the phone</p>${vault}</div>
-</div>
+  ${vaultBox(GUEST.map(([, v, n]) => ['DETAIL', n, v]))}`)}
 ${checkinCloud(false, 'Values as tags', `<p class="ow-reply">type ${tag('DETAIL', 1)} into “Surname”</p>`)}
 <svg class="lk-flow" viewBox="0 0 1920 1080" aria-hidden="true"><path class="ow-path" pathLength="1" d="M1126 779 C1060 779 1066 445 1001 445"/></svg>
 ${chips}

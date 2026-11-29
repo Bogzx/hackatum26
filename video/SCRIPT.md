@@ -1,6 +1,6 @@
 # Voice script
 
-Generated from `storyboard.json` by `node build.mjs --script`; edit the storyboard, not this file. 142 s planned,
+Generated from `storyboard.json` by `node build.mjs --script`; edit the storyboard, not this file. 130 s planned,
 at about 150 words a minute. The words also appear on screen as captions, so read them as written.
 
 | Time | File | s | Line |
@@ -12,12 +12,11 @@ at about 150 words a minute. The words also appear on screen as captions, so rea
 | 0:36-0:53 | `voice/competition.m4a` | 17 | Others take four routes. Trust the cloud, like Apple and Google: their cloud still needs your data. Allow only some agents: those you allow see everything. Stop and ask you: then you do the work. Find and hide, like Presidio: whatever it misses, leaks. |
 | 0:53-1:07 | `voice/answer.m4a` | 14 | House Rules answers all four. Hidden values stay on the phone. The agent gets tags; the phone checks every field. During a task, it decides by itself. And it starts by hiding everything. |
 | 1:07-1:21 | `voice/how.m4a` | 14 | Inside, every word starts hidden. Common words come back. Then the phone hides again what looks private in context, with rules and a small model. We also found a formula for it, in our paper. |
-| 1:21-1:29 | `voice/judge.m4a` | 8 | For real, on the Oniro emulator: a judge types made-up details, and a specimen ID card lands on the phone. |
-| 1:29-1:39 | `voice/read.m4a` | 10 | The phone reads the card, line by line. The photo is never sent, and the seven details are saved encrypted. |
-| 1:39-1:55 | `voice/fill.m4a` | 16 | I ask the agent to check me in. The model answers in tags; the phone types the real values. The form gets my real details. No request holds any card value. |
-| 1:55-2:06 | `voice/results.m4a` | 11 | In 11 live runs on a simulated phone, no private value reached the cloud. On a frozen test set, about one in ten harmless words were hidden. |
-| 2:06-2:17 | `voice/limit.m4a` | 11 | Only our own test agent uses House Rules so far, with no interface for others. On the retail Mate, a laptop starts it. And detection has gaps. |
-| 2:17-2:22 | `voice/close.m4a` | 5 | House Rules, the protection layer between your apps and the agent. |
+| 1:21-1:27 | `voice/read.m4a` | 6 | For real, on the Oniro emulator. The phone reads the card; the photo never leaves. |
+| 1:27-1:43 | `voice/fill.m4a` | 16 | Then I ask the agent to check me in. A live model answers in tags; the phone types the real values. No request holds any card value. |
+| 1:43-1:54 | `voice/results.m4a` | 11 | In 11 live runs on a simulated phone, no private value reached the cloud. On a frozen test set, about one in ten harmless words were hidden. |
+| 1:54-2:05 | `voice/limit.m4a` | 11 | Only our own test agent uses House Rules so far, with no interface for others. On the retail Mate, a laptop starts it. And detection has gaps. |
+| 2:05-2:10 | `voice/close.m4a` | 5 | House Rules, the protection layer between your apps and the agent. |
 
 ## How to record
 

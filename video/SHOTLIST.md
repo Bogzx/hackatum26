@@ -13,9 +13,8 @@ The film uses one example, a hotel check-in from an ID card (owner's pick, 2026-
 | `ourway` | drawn (`ourWay`), labelled Illustration | the same form: tags go out, the values drop into a vault on the phone, the cloud gets tags in place of the values, a value is typed back only into a field of its kind |
 | `competition`, `answer` | drawn (`approaches`, `answer`) | four approaches with their weak point, then House Rules' answer to each (`tiles` in the storyboard) |
 | `how` | drawn (`how`), labelled Illustration | every word hidden, common words back, rules and the small model hide again; then, once, the formula from `paper/formula.typ`, shown as the paper's |
-| `judge` | `judge-phone`, `judge-laptop` | the specimen card arriving in Download; the make-id prompt with the judge's made-up details |
-| `read` | `read-phone` | Add from photo: the lines read on the phone, "The photo is never sent.", Save 7 of 7 |
-| `fill` | `fill-phone`, `fill-cloud.jsonl` | the fields typed with real values, the review screen; beside it the requests the cloud received, redrawn from the run's session file |
+| `read` | `read-phone`, `fill-cloud.jsonl` (layout `checkin`) | in the phone box of `ourway`: Add from photo, the lines read on the phone, Save 7 of 7; the 7 details in the vault (`vault` in the storyboard); the cloud box empty, since the first request comes after the read |
+| `fill` | `fill-phone`, `fill-cloud.jsonl` (layout `checkin`) | in the phone box: the fields typed with real values, the review screen; in the cloud box: the requests the cloud received, redrawn from the run's session file; once, the search of all requests for the card's values (0 matches) |
 | `results`, `limit`, `close` | drawn | the numbers from README.md at aa9d25a; the limits from docs/KNOWN.md |
 
 There is no real "before" footage: with House Rules off, golden 9 imported 0 details, the agent failed at step 3 and
@@ -24,36 +23,31 @@ the recordings held none of the card's values (the ID values stay in the vault, 
 
 ## The takes (2026-11-29 05:00-05:16 EET, freeze `e6dfa15`, emulator instance 11)
 
-Phone takes over VNC during `scripts/e2e-emulator.sh`, golden 9 `--live`, judge Brennecke (made-up: surname
-Brennecke, given names Ottilie Maren, born 07.11.1988, Utopian, document CF91WRTKW, address Lindenhof 12a, 80331
-Musterstadt). `judge-laptop` is an HTML typed replay of a real make-id run's output, labelled as such on screen.
+Phone takes over VNC during `scripts/e2e-emulator.sh`, golden 9 `--live`, guest Brennecke (made-up: surname
+Brennecke, given names Ottilie Maren, born 07.11.1988, Utopian, document CF91WRTKW, expiry 05.04.2034, address
+Lindenhof 12a, 80331 Musterstadt). The card image (`my-id.png`) was drawn by `fixtures/checkin/tools/make-id.mjs` and
+pushed to the emulator before the take; the film does not show that step (owner, 2026-11-29: "no creation of new id
+is needed"), and the read beat labels the card a specimen of a made-up person.
+
+`read` and `fill` use the layout `checkin`: the phone box, cloud box and vault of `ourway`, filled with the real run,
+so the real check-in sits in the same picture as the drawn one.
 
 The files in `footage/` are links into the freeze checkout (`../hackatum26-video-freeze`):
 
 | File | Source | What the film keeps |
 |---|---|---|
-| `judge-phone` | `video/footage/raw/g9.mp4` | 14-21 s: Add from photo until my-id.png is selected |
-| `judge-laptop` | `video/footage/raw/judge-laptop.mp4` | the whole take |
-| `read-phone` | `video/footage/raw/g9.mp4` | 21-33 s: the lines read, Saved 7 details |
+| `read-phone` | `video/footage/raw/g9.mp4` | 22.5-29.5 s and 32.9-34 s: the lines read, then the save (tap at 33.15 s, when the vault fills) |
 | `fill-phone` | `video/footage/raw/g9.mp4` | 44-49.85 s and 52.6-79 s: Demo Check-in start, typing, review. The House Rules question at 49.85-52.6 s is cut (owner, 2026-11-29: no question in our demo parts) |
 | `fill-cloud.jsonl` | `dist/e2e/20261129T030615Z/golden9/golden9-session.jsonl` | every request; `clock` ties it to the phone take |
 
 `footage/edits.json` is gitignored, so here it is as the 2026-11-29 renders used it (seconds of the take; a part
-`[from, to, speed]` keeps its own speed; zoom modes: box (default), `device`):
+`[from, to, speed]` keeps its own speed; `vault` is the take second at which the phone saves the details and the
+vault fills; no zooms in the `checkin` layout):
 
 ```json
 {
-  "judge-phone": { "cuts": [[14, 21]] },
-  "read-phone": {
-    "cuts": [[21, 33]],
-    "zooms": [{ "at": 24.5, "until": 31.4, "rect": [0, 0.12, 1, 0.58], "mode": "device", "scale": 1.1, "to": [330, 450], "duration": 0.8 }]
-  },
-  "fill-phone": {
-    "cuts": [[44, 49.85], [52.6, 79]],
-    "zooms": [
-      { "at": 74.5, "rect": [0.02, 0.17, 0.8, 0.38], "duration": 1.0 }
-    ]
-  },
+  "read-phone": { "cuts": [[22.5, 29.5], [32.9, 34]], "vault": 33.15 },
+  "fill-phone": { "cuts": [[44, 49.85], [52.6, 79]] },
   "fill-cloud": { "clock": [["2026-11-29T03:07:00.184Z", 46.3], ["2026-11-29T03:07:07.099Z", 54.77]] }
 }
 ```

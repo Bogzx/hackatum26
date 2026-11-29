@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { changedRows, cloudSteps, searchRequests, takeTime } from './cloudview.mjs';
+import { changedRows, cloudSteps, cloudView, requestTime, searchRequests, takeTime } from './cloudview.mjs';
 import { beatTime } from './plan.mjs';
 
 // Step 3 of the golden 9 run (check-in from the ID card), cut from the gateway's session file.
@@ -28,6 +28,17 @@ test('a phone take that lost time keeps each request at its own moment on both s
   assert.equal(takeTime(clock, '2026-11-29T03:06:56.000Z'), 42);
   assert.equal(takeTime(clock, '2026-11-29T03:07:01.000Z'), 47);
   assert.equal(takeTime(clock, '2026-11-29T03:07:08.000Z'), 55.5);
+});
+
+test('a request made after the shown part of the phone take is not in the beat, so an earlier beat shows no request yet', () => {
+  const clock = [['2026-11-29T03:07:00.000Z', 46]];
+  const fit = { cuts: [[22.5, 29.5], [32.9, 34]], speed: 1.4 };
+  assert.equal(requestTime(fit, clock, '2026-11-29T03:06:39.000Z'), 2.5 / 1.4);
+  assert.equal(requestTime(fit, clock, '2026-11-29T03:06:56.000Z'), Infinity);
+  const steps = cloudSteps(pair);
+  const later = steps.map(() => Infinity);
+  const { js } = cloudView('v', steps, later, later, 0, 6);
+  assert.ok(!js.some((line) => line.includes('.cv-f') || line.includes('.cv-t')), js.join('\n'));
 });
 
 // Steps 4 and 5 of the same run: the model typed the surname, so the next screen holds its tag.

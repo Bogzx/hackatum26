@@ -149,37 +149,10 @@
       "slots": []
     },
     {
-      "id": "judge",
-      "seconds": 8,
-      "layout": "split",
-      "voice": "For real, on the Oniro emulator: a judge types made-up details, and a specimen ID card lands on the phone.",
-      "caption": "A judge's made-up details become a card",
-      "labels": [
-        "Made-up data only",
-        "Oniro Emulator",
-        "The card is not taken with a camera: a generated specimen put in Downloads",
-        "Laptop: a typed replay of a real make-id run's output"
-      ],
-      "slots": [
-        {
-          "file": "judge-phone",
-          "title": "It lands on the phone",
-          "describe": "Emulator: the new card in the Download folder (Files or the picker's list)",
-          "standin": "specimen-id.png"
-        },
-        {
-          "file": "judge-laptop",
-          "title": "The judge types",
-          "describe": "Laptop terminal: node fixtures/checkin/tools/make-id.mjs asks surname, given names, date of birth and address, then says it drew the card and pushed it to the emulator",
-          "standin": "laptop-make-id.png"
-        }
-      ]
-    },
-    {
       "id": "read",
-      "seconds": 10,
-      "layout": "split",
-      "voice": "The phone reads the card, line by line. The photo is never sent, and the seven details are saved encrypted.",
+      "seconds": 6,
+      "layout": "checkin",
+      "voice": "For real, on the Oniro emulator. The phone reads the card; the photo never leaves.",
       "caption": "Read on the phone, never sent",
       "labels": [
         "Oniro Emulator",
@@ -188,53 +161,117 @@
       "slots": [
         {
           "file": "read-phone",
-          "title": "On the phone",
-          "describe": "g9: pick my-id.png in Add from photo, the lines read one by one, 'The photo is never sent.', 'Saved 7 details'",
+          "title": "Your phone",
+          "describe": "g9: Add from photo reads my-id.png line by line, \"The photo is never sent.\", Save 7 of 7",
           "standin": "phone-my-details.jpeg"
         },
         {
-          "file": "read-note",
-          "note": [
-            [
-              1,
-              "Read on this phone"
-            ],
-            [
-              3.5,
-              "The photo is never sent"
-            ],
-            [
-              6.5,
-              "7 details saved, encrypted"
-            ]
-          ]
+          "file": "fill-cloud",
+          "cloud": true,
+          "title": "Cloud model",
+          "describe": "The g9 session file (gateway recording): each request's screen text with tags and the model's action. No request comes while the card is read: the first one is at second 42.4 of the take"
         }
+      ],
+      "vault": [
+        [
+          "DETAIL",
+          1,
+          "BRENNECKE"
+        ],
+        [
+          "DETAIL",
+          2,
+          "OTTILIE MAREN"
+        ],
+        [
+          "DETAIL",
+          3,
+          "07.11.1988"
+        ],
+        [
+          "DETAIL",
+          4,
+          "UTOPIAN"
+        ],
+        [
+          "DETAIL",
+          5,
+          "CF91WRTKW"
+        ],
+        [
+          "DETAIL",
+          6,
+          "05.04.2034"
+        ],
+        [
+          "DETAIL",
+          7,
+          "Lindenhof 12a, 80331 Musterstadt"
+        ]
       ]
     },
     {
       "id": "fill",
       "seconds": 16,
-      "layout": "split",
-      "voice": "I ask the agent to check me in. The model answers in tags; the phone types the real values. The form gets my real details. No request holds any card value.",
+      "layout": "checkin",
+      "voice": "Then I ask the agent to check me in. A live model answers in tags; the phone types the real values. No request holds any card value.",
       "caption": "Form: real details. Cloud: tags.",
       "labels": [
-        "Oniro Emulator, Demo Check-in app",
-        "Live model (DeepSeek), one run",
+        "Oniro Emulator",
+        "Live model, one run",
+        "Made-up data",
         "Right: redrawn from this run's recorded requests"
       ],
       "slots": [
         {
           "file": "fill-phone",
-          "title": "On the phone",
+          "title": "Your phone",
           "describe": "g9 from Demo Check-in's start screen: the fields typed with real values, the review screen",
           "standin": "phone-my-details.jpeg"
         },
         {
           "file": "fill-cloud",
           "cloud": true,
-          "title": "In the cloud",
-          "describe": "The g9 session file (gateway recording): each request's screen text with tags and the model's action"
+          "title": "Cloud model",
+          "describe": "The g9 session file (gateway recording): each request's screen text with tags and the model's action. No request comes while the card is read: the first one is at second 42.4 of the take"
         }
+      ],
+      "vault": [
+        [
+          "DETAIL",
+          1,
+          "BRENNECKE"
+        ],
+        [
+          "DETAIL",
+          2,
+          "OTTILIE MAREN"
+        ],
+        [
+          "DETAIL",
+          3,
+          "07.11.1988"
+        ],
+        [
+          "DETAIL",
+          4,
+          "UTOPIAN"
+        ],
+        [
+          "DETAIL",
+          5,
+          "CF91WRTKW"
+        ],
+        [
+          "DETAIL",
+          6,
+          "05.04.2034"
+        ],
+        [
+          "DETAIL",
+          7,
+          "Lindenhof 12a, 80331 Musterstadt"
+        ]
       ],
       "callouts": [
         {

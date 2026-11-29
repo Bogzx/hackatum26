@@ -92,11 +92,6 @@ test('the captions show every spoken word once, in order, and end when the line 
   }
 });
 
-test('the ID-scan judge beat uses its own recordings, not the Demo Chat ones', () => {
-  const judge = resolveBeats(storyboard).find((b) => b.id === 'judge');
-  assert.deepEqual(judge.slots.map((s) => s.file), ['judge-phone', 'judge-laptop']);
-});
-
 test('the pitch cut is about a minute, ends on the limits and the close, and names only beats that exist', () => {
   const ids = new Set(storyboard.beats.map((b) => b.id));
   assert.ok(storyboard.cuts.pitch.every((id) => ids.has(id)));

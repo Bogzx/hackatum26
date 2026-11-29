@@ -110,39 +110,30 @@ html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--
 .nt-line i::after { content: ''; position: absolute; left: 18px; top: 11px; width: 12px; height: 23px; border: solid #fff; border-width: 0 6px 6px 0; transform: rotate(45deg); }
 .nt-line:nth-child(2) span { color: var(--accent); }
 
-/* The cloud view: what the cloud received, redrawn from the recorded requests. */
-.box.cloud { border-radius: 22px; background: #0f1729; color: #e8ecf6; box-shadow: var(--shadow), inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
-.cloud .tag { background: #2563eb; }
+/* The real run in the check-in picture (layout "checkin"): the recording fills the phone's screen, cropped by
+   width, and the cloud view sits in the cloud box's body (600x616), in the drawn scenes' light style. */
+.hold.checkin video { object-fit: cover; object-position: 50% var(--crop-y); }
 .cv { position: absolute; inset: 0; }
-.cv-head { position: absolute; left: 34px; right: 34px; top: 24px; display: flex; align-items: center; justify-content: space-between; }
-.cv-title { display: flex; align-items: center; gap: 14px; font-size: 30px; font-weight: 700; letter-spacing: -0.01em; }
-.cv-icon { width: 38px; height: 38px; fill: #7dd3fc; }
-.cv-ticks { display: flex; gap: 6px; margin-top: 46px; }
-.cv-ticks i { width: 28px; height: 6px; border-radius: 3px; background: rgba(125, 211, 252, 0.18); }
-.cv-task { position: absolute; left: 86px; top: 68px; font-size: 19px; color: #93a4c6; }
-.cv-frame { position: absolute; left: 34px; right: 34px; top: 24px; height: 530px; padding-top: 92px; opacity: 0; display: grid; grid-template-columns: 1.3fr 1fr; grid-template-rows: 438px; gap: 22px; }
-.cv-step { position: absolute; right: 0; top: 0; font-family: 'JetBrains Mono'; font-size: 20px; color: #93a4c6; }
-.cv-step b { color: #fff; font-weight: 500; }
-.cv-h { font-size: 15px; font-weight: 700; color: #7f92b8; text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 10px; }
-.cv-screen { min-height: 0; padding: 16px 18px; border-radius: 14px; background: #17223b; overflow: hidden; }
-.cv-row { font-size: 20px; line-height: 1.52; color: #c6d0e6; padding: 0 8px; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cv-hit { color: #fff; }
-.cv-new { box-shadow: inset 3px 0 0 #60a5fa; color: #fff; }
-.cv-more { font-size: 16px; line-height: 1.6; padding: 0 8px; color: #6b7da3; }
-.cv-reply { padding: 16px 20px; border-radius: 14px; background: #17223b; align-self: start; }
-.cv-action { font-family: 'JetBrains Mono'; font-size: 25px; line-height: 1.55; color: #fff; white-space: pre-wrap; }
-.cv-saved { position: absolute; left: 34px; right: 34px; bottom: 22px; }
-.cv-saved .cv-h { margin-bottom: 6px; }
-.cv-saved p:last-child { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 18px; color: #c6d0e6; }
-.cv-pair .tag { margin-right: 6px; }
-.cv-search { position: absolute; left: 34px; right: 34px; top: 124px; padding: 30px 36px 32px; border-radius: 20px; background: #ffffff; color: var(--ink); box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.6); opacity: 0; }
-.cv-search-h { font-size: 17px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em; }
-.cv-field { margin-top: 14px; display: flex; align-items: center; gap: 16px; height: 76px; padding: 0 22px; border: 2px solid var(--line); border-radius: 14px; background: #f7f8f6; }
-.cv-lens { width: 32px; height: 32px; fill: none; stroke: var(--muted); stroke-width: 4; stroke-linecap: round; }
-.cv-q { font-family: 'JetBrains Mono'; font-size: 34px; font-weight: 500; letter-spacing: 0.02em; }
-.cv-result { margin-top: 20px; font-size: 34px; font-weight: 700; opacity: 0; }
+.cv-ticks { position: absolute; right: 0; top: 10px; display: flex; gap: 5px; }
+.cv-ticks i { width: 24px; height: 6px; border-radius: 3px; background: rgba(29, 78, 216, 0.15); }
+.cv-empty { position: absolute; left: 0; top: 0; font-size: 22px; color: var(--muted); opacity: 0; }
+.cv-frame { position: absolute; inset: 0; opacity: 0; }
+.cv-step { position: absolute; left: 0; top: 0; font-family: 'JetBrains Mono'; font-size: 20px; line-height: 26px; color: var(--muted); }
+.cv-step b { color: var(--ink); font-weight: 500; }
+.cv-h { font-size: 14px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 8px; }
+.cv-screen { position: absolute; left: 0; right: 0; top: 42px; height: 430px; padding: 14px 16px; border-radius: 12px; background: var(--surface); overflow: hidden; }
+.cv-row { font-size: 19px; line-height: 1.5; color: var(--muted); padding: 0 8px; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cv-hit { color: var(--ink); }
+.cv-new { box-shadow: inset 3px 0 0 var(--tag); color: var(--ink); }
+.cv-more { font-size: 15px; line-height: 1.6; padding: 0 8px; color: #8a948f; }
+.cv-reply { position: absolute; left: 0; top: 492px; max-width: 600px; padding: 12px 20px; border-radius: 14px; background: var(--ink); color: #fff; font-size: 24px; line-height: 1.45; white-space: pre-wrap; opacity: 0; }
+.cv-search { position: absolute; left: 0; right: 0; top: 42px; padding: 26px 28px 28px; border-radius: 16px; background: var(--surface); color: var(--ink); box-shadow: 0 30px 60px -20px rgba(23, 32, 28, 0.35); opacity: 0; }
+.cv-search-h { font-size: 15px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em; }
+.cv-field { margin-top: 14px; display: flex; align-items: center; gap: 14px; height: 66px; padding: 0 18px; border: 2px solid var(--line); border-radius: 14px; background: #f7f8f6; }
+.cv-lens { width: 28px; height: 28px; fill: none; stroke: var(--muted); stroke-width: 4; stroke-linecap: round; }
+.cv-q { font-family: 'JetBrains Mono'; font-size: 30px; font-weight: 500; letter-spacing: 0.02em; }
+.cv-result { margin-top: 18px; font-size: 30px; font-weight: 700; opacity: 0; }
 .cv-result b { color: var(--accent); font-size: 1.2em; }
-.cv-also { margin-top: 10px; font-size: 19px; color: var(--muted); opacity: 0; }
+.cv-also { display: flex; flex-wrap: wrap; gap: 2px 22px; margin-top: 10px; font-size: 18px; line-height: 1.6; color: var(--muted); opacity: 0; }
 .cv-also i { font-style: normal; white-space: nowrap; }
 .cv-also b { color: var(--accent); margin-left: 4px; }
-.cv-also span { margin: 0 10px; color: #a3aba6; }

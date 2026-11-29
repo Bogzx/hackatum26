@@ -90,6 +90,16 @@
 .sc-ow .lk-stamp { border-color: var(--accent); color: var(--accent); }
 .lk-sent .lk-stamp { top: auto; bottom: 40px; }
 
+/* checkinFrame: the same picture with slots for the real run (lib/scenes.mjs CHECKIN has the slots' frame pixels).
+   Everything shows as built, since a footage beat may not animate it in; the vault sits under the gate, as the frame
+   has no field-check card, so seven rows fit. */
+.lk-slot { position: absolute; inset: 0; overflow: hidden; background: var(--ink); }
+.lk-slot > video, .lk-slot > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.lk-cloud-body { position: absolute; left: 36px; right: 36px; top: 110px; bottom: 36px; }
+.lk-calm { border-color: var(--accent); background: #eef6f2; }
+.lk-frame .lk-agent, .lk-frame .ow-vrow { opacity: 1; }
+.lk-frame .ow-vault { top: 266px; height: 476px; }
+
 /* Scene: how it hides (the form's words), then the formula from the paper, once. */
 .sc-hw, .hw-part1, .hw-part2 { position: absolute; inset: 0; }
 .hw-w { display: inline-block; padding: 0 2px; margin: 0 -2px; border-radius: 4px; }

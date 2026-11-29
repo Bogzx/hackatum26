@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { CUES, cue, scene, sentenceTimes } from './scenes.mjs';
+import { CUES, checkinFrame, cue, scene, sentenceTimes } from './scenes.mjs';
 
 const storyboard = JSON.parse(readFileSync(new URL('../storyboard.json', import.meta.url), 'utf8'));
 
@@ -50,4 +50,12 @@ test("a scene's animation touches only its own beat's elements, never the same c
       }
     }
   }
+});
+
+test("the real run's check-in frame is the same picture as the drawn one: the same boxes, in the same order", () => {
+  const boxes = (html) => [...html.matchAll(/class="(ow-zone|lk-phone|lk-agent|ow-layer|ow-gate|ow-vault|lk-cloud)[ "]/g)].map((m) => m[1]);
+  const ourWay = storyboard.beats.find((b) => b.scene === 'ourWay');
+  const frame = checkinFrame({ phone: '<video></video>', cloud: '<p>requests</p>', vault: [['DETAIL', 1, 'BRENNECKE']], agent: true });
+  assert.deepEqual(boxes(frame), boxes(scene('ourWay', ourWay, 0).html));
+  assert.match(frame, /<span class="ow-vv">BRENNECKE<\/span>/);
 });

@@ -5,8 +5,8 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSyn
 import { dirname, isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beatSeconds, beatTime, captionChunks, finalProblems, fitClip, resolveBeats, round } from './lib/plan.mjs';
-import { cloudSteps, cloudView, searchRequests, takeTime } from './lib/cloudview.mjs';
-import { ICON, scene } from './lib/scenes.mjs';
+import { cloudSteps, cloudView, requestTime, searchRequests } from './lib/cloudview.mjs';
+import { CHECKIN, checkinFrame, ICON, scene } from './lib/scenes.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const FPS = 30;
@@ -17,7 +17,17 @@ const MARGIN = 24;
 const SCREEN = [96, 64, 456, 912];
 const PANEL = [650, 168, 1206, 660];
 const WINDOW_BAR = 40;
-const BOXES = { phone: SCREEN, panel: PANEL, win: [PANEL[0], PANEL[1] + WINDOW_BAR, PANEL[2], PANEL[3] - WINDOW_BAR], full: [0, 0, 1920, 1080] };
+const SLOT = CHECKIN.phone;
+const BOXES = {
+  phone: SCREEN,
+  panel: PANEL,
+  win: [PANEL[0], PANEL[1] + WINDOW_BAR, PANEL[2], PANEL[3] - WINDOW_BAR],
+  full: [0, 0, 1920, 1080],
+  checkin: [SLOT.x, SLOT.y, SLOT.w, SLOT.h],
+};
+// In the check-in picture a phone recording fills the screen by its width; this share of what does not fit is cut at
+// the top, so the emulator's status bar goes and the app's bottom buttons stay.
+const CROP_Y = 0.53;
 // Beat seams: the outgoing beat blurs out over OUT seconds, the next one sharpens in over IN.
 const OUT = 0.3;
 const IN = 0.5;
@@ -112,6 +122,9 @@ function addBeat(p, prev, next) {
   // Cameras: every layer of this beat that moves with a stage zoom.
   const cams = [`#${id}-cam`, `#${id}-ocam`];
   if (p.rig) cams.push(`#${p.rig.id}-cam`);
+  // The check-in picture: the recording in the phone, the cloud view (or a note) in the cloud box.
+  const checkin = beat.layout === 'checkin';
+  const cloud = { body: [], title: undefined, firstAsk: undefined };
 
   if (beat.layout === 'scene') {
     const made = scene(beat.scene, beat, at);
@@ -143,10 +156,11 @@ function addBeat(p, prev, next) {
   beat.slots.forEach((slot, i) => {
     const media = clips[i];
     const mid = `${id}-media-${i}`;
-    const box = beat.layout === 'full' ? 'full' : i === 0 ? 'phone' : 'panel';
+    const box = beat.layout === 'full' ? 'full' : i === 0 ? (checkin ? 'checkin' : 'phone') : 'panel';
     const track = `data-track-index="${5 + i}"`;
     const into = box === 'panel' ? side : inner;
-    if (box === 'panel' && slot.title) side.push(clip(`title-${i}`, 'eyebrow', escape(slot.title), 4));
+    if (checkin && box === 'panel') cloud.title = slot.title;
+    else if (box === 'panel' && slot.title) side.push(clip(`title-${i}`, 'eyebrow', escape(slot.title), 4));
     if (box === 'phone' && slot.title) {
       const title = `<div id="${id}-title-${i}" class="clip device-title" ${timing()} data-track-index="4">${escape(slot.title)}</div>`;
       if (p.rig) p.rig.parts.push(title);
@@ -164,6 +178,7 @@ function addBeat(p, prev, next) {
     }
     if (slot.cloud) {
       // The cloud view, redrawn from this run's session file (footage/<file>.jsonl) and timed to the phone take.
+      if (!checkin) fail(`storyboard, ${id}: a cloud slot needs the "checkin" layout`);
       const src = join(ROOT, 'footage', `${slot.file}.jsonl`);
       if (!existsSync(src)) {
         missingFootage.push(slot.file);
@@ -174,13 +189,17 @@ function addBeat(p, prev, next) {
       const steps = cloudSteps(jsonl);
       const clock = edits[slot.file]?.clock;
       if (!clock?.length || !Array.isArray(clock[0]) || !fits[0]) fail(`footage/edits.json, ${slot.file}: needs "clock": [[utc, seconds into the phone take], ...]`);
-      const when = (utc) => (utc ? beatTime(fits[0], takeTime(clock, utc)) : undefined);
+      const when = (utc) => (utc ? requestTime(fits[0], clock, utc) : undefined);
       // A callout with "search" becomes a search of the recorded requests in the view, counted here.
       const finder = (beat.callouts ?? []).find((c) => c.search);
       const search = finder && { at: finder.at, ...searchRequests(jsonl, finder.search) };
-      const made = cloudView(mid, steps, steps.map((st) => when(st.at)), steps.map((st) => when(st.answeredAt)), at, seconds, search);
-      side.push(`<div id="${mid}" class="clip box panel cloud" ${timing()} ${track}>${made.html}</div>`);
+      const asked = steps.map((st) => when(st.at));
+      const made = cloudView(mid, steps, asked, steps.map((st) => when(st.answeredAt)), at, seconds, search);
+      cloud.body.push(`<div id="${mid}" class="cv-box">${made.html}</div>`);
+      cloud.firstAsk = asked[0];
       tweens.push(...made.js);
+      // Once the search has found none of the card's values, the cloud box turns calm, as in the drawn scene.
+      if (made.none) tweens.push(`tl.to('#${id}-frame .lk-cloud',{borderColor:'#0b6b57',backgroundColor:'#eef6f2',duration:0.5,ease:'power2.inOut'},${round(at + made.resultAt + 0.3)});`);
       return;
     }
     if (!media) {
@@ -198,10 +217,10 @@ function addBeat(p, prev, next) {
     const fit = slot.sound ? { kind: media.kind, cuts: [[0, media.seconds]], speed: 1, labels: [] } : fitClip(media, seconds, edits[slot.file]);
     if (fit.kind === 'invalid') fail(`footage/edits.json, ${slot.file}: ${fit.reason}`);
     fits[i] = fit;
-    if (fit.labels.length) speeds.push(`${box === 'phone' ? 'Phone' : box === 'panel' ? 'Laptop' : 'Video'}: ${fit.labels.join(', ')}`);
+    if (fit.labels.length) speeds.push(`${box === 'phone' || box === 'checkin' ? 'Phone' : box === 'panel' ? 'Laptop' : 'Video'}: ${fit.labels.join(', ')}`);
     const inPhone = box === 'phone' && p.rig;
     const holder = inPhone ? 'phone' : box === 'panel' ? 'win' : box;
-    rects[i] = box === 'panel' ? coverTop('win', media) : contained(holder, media);
+    rects[i] = box === 'panel' ? covered('win', media, 0) : checkin ? covered('checkin', media, CROP_Y) : contained(holder, media);
     let el;
     if (fit.kind === 'image') {
       const name = `${slot.file}.png`;
@@ -220,7 +239,13 @@ function addBeat(p, prev, next) {
     const zoom = `${id}-z${i}`;
     const wrapped = `<div class="zoom" id="${zoom}" data-layout-allow-overflow>${el}</div>`;
     if (inPhone) p.rig.parts.push(wrapped);
-    else if (box === 'panel') {
+    else if (checkin) {
+      const place = `left:${SLOT.x}px;top:${SLOT.y}px;width:${SLOT.w}px;height:${SLOT.h}px;border-radius:${SLOT.radius}px;--crop-y:${CROP_Y * 100}%`;
+      inner.push(`<div class="hold checkin" style="${place}">${wrapped}</div>`);
+      // The vault fills when the phone saves the details: edits.json "vault", seconds into the take.
+      const saved = edits[slot.file]?.vault;
+      if (saved !== undefined) tweens.push(`tl.fromTo('#${id}-frame .ow-vrow',{opacity:0,y:-10},{opacity:1,y:0,duration:0.3,stagger:0.05,ease:'power2.out'},${round(at + beatTime(fit, saved))});`);
+    } else if (box === 'panel') {
       side.push(clip(`win-${i}`, 'win', '<i></i><i></i><i></i>', 4));
       side.push(`<div class="hold win-screen">${wrapped}</div>`);
     } else inner.push(`<div class="hold ${box}">${wrapped}</div>`);
@@ -228,10 +253,19 @@ function addBeat(p, prev, next) {
       ...(slot.zooms ?? []),
       ...(edits[slot.file]?.zooms ?? []).map((z) => ({ ...z, at: beatTime(fit, z.at), until: z.until === undefined ? undefined : beatTime(fit, z.until) })),
     ];
+    if (checkin && moves.length) fail(`${slot.file}: the check-in picture has no camera moves; remove its zooms`);
     for (const move of moves) addZoom(move, { zoom, holder, rect: rects[i], at, seconds, cams, beatId: id });
   });
 
-  if (beat.slots.length && beat.layout !== 'split') tweens.push(`tl.fromTo('${beat.slots.map((_, i) => `#${id}-media-${i}`).join(',')}',{opacity:0},{opacity:1,duration:0.4,ease:'power2.out'},${at});`);
+  if (checkin) {
+    // The agent pill is up while the agent works: from the run's first request, if it comes within this beat.
+    const agent = cloud.firstAsk !== undefined && cloud.firstAsk < seconds;
+    const frame = checkinFrame({ cloud: cloud.body.join('\n'), title: cloud.title, vault: beat.vault, agent });
+    inner.unshift(`<div id="${id}-frame" class="clip checkin-frame" ${timing()} data-track-index="1">${frame}</div>`);
+    if (agent && cloud.firstAsk > 0) tweens.push(`tl.fromTo('#${id}-frame .lk-agent',{opacity:0,y:-10},{opacity:1,y:0,duration:0.4,ease:'power2.out'},${round(at + cloud.firstAsk)});`);
+  }
+
+  if (beat.slots.length && beat.layout !== 'split' && !checkin) tweens.push(`tl.fromTo('${beat.slots.map((_, i) => `#${id}-media-${i}`).join(',')}',{opacity:0},{opacity:1,duration:0.4,ease:'power2.out'},${at});`);
   if (side.length) {
     inner.push(`<div class="side" id="${id}-side">${side.join('\n')}</div>`);
     tweens.push(`tl.fromTo('#${id}-side',{opacity:0,y:30},{opacity:1,y:0,duration:0.8,ease:'expo.out'},${round(at + 0.1)});`);
@@ -348,12 +382,13 @@ function contained(box, { width, height }) {
   return { x: x + (w - width * scale) / 2, y: y + (h - height * scale) / 2, w: width * scale, h: height * scale };
 }
 
-// The same for object-fit: cover anchored at the top, which the laptop window uses (its lower part is empty).
-function coverTop(box, { width, height }) {
+// The same for object-fit: cover, with share py of the overflow cut at the top: 0 for the laptop window (its lower
+// part is empty), CROP_Y for the phone in the check-in picture.
+function covered(box, { width, height }, py) {
   const [x, y, w, h] = BOXES[box];
   if (!(width > 0 && height > 0)) return undefined;
   const scale = Math.max(w / width, h / height);
-  return { x: x + (w - width * scale) / 2, y, w: width * scale, h: height * scale };
+  return { x: x + (w - width * scale) / 2, y: y + (h - height * scale) * py, w: width * scale, h: height * scale };
 }
 
 // A ring around a value on the phone and/or its tag on the panel, a line joining them, and a label. Positions are

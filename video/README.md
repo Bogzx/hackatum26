@@ -3,7 +3,7 @@
 The story is House Rules, the on-device layer that strips personal data from what an AI agent's model sees. The agent
 is only the demo client, so the shots show what the cloud saw against what the phone kept.
 
-A demo video of about 140 s (150 s at most), built with [HyperFrames](https://github.com/heygen-com/hyperframes)
+A demo video of about 130 s (150 s at most), built with [HyperFrames](https://github.com/heygen-com/hyperframes)
 (Apache-2.0), which renders an HTML page to MP4 with headless Chrome and ffmpeg. `build.mjs` writes that page from
 `storyboard.json`, the recordings in `footage/` and the voice takes in `voice/`. A missing recording shows its stand-in
 from `standins/` marked STAND-IN.
@@ -18,8 +18,9 @@ One example runs through the film: a hotel check-in from an ID card, with a made
 5. `how`: every word starts hidden, common words come back, rules and the small model on the phone hide again what
    looks private in context; then, once, the formula we derived in our paper (`paper/formula.typ`). The phone runs
    the rules and the small model, not the formula.
-6. `judge`, `read`, `fill`: the real run on the Oniro emulator. The phone side is unedited footage (cut and sped up,
-   and labelled so); the cloud side is redrawn from that run's recorded requests (`footage/fill-cloud.jsonl`).
+6. `read` and `fill`: the real run on the Oniro emulator with a live model, in the same picture as `ourway` (layout
+   `checkin`). The phone box holds unedited footage (cut and sped up, and labelled so), the vault the 7 details read
+   from the card, and the cloud box is redrawn from that run's recorded requests (`footage/fill-cloud.jsonl`).
 7. `results`, `limit`, `close`.
 
 What is drawn rather than filmed is in `lib/scenes.mjs` and carries the label "Illustration". The numbers come from
