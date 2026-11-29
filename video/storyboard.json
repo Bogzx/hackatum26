@@ -5,8 +5,7 @@
     "photo": "vault",
     "shade": true,
     "ask": true,
-    "explainer": "tags",
-    "problem": "invoice"
+    "explainer": "tags"
   },
   "cuts": {
     "pitch": [
@@ -66,23 +65,7 @@
             0.24
           ]
         }
-      ],
-      "variantOf": "problem",
-      "variant": {
-        "id": {
-          "voice": "Without protection, the cloud gets your ID as it is: name, number, address, birth date.",
-          "caption": "Without protection, the cloud gets your ID",
-          "describe": [
-            "Golden 9 with Blindfold off: Add from photo with the specimen judge, then 'check me in at the hotel' filling Demo Check-in",
-            "Panel, same run: red header 'House Rules off: raw values were sent', the check-in form with the judge's raw name, number, address and birth date"
-          ],
-          "labels": [
-            "Demo apps, made-up data",
-            "The card is not taken with a camera: a generated specimen put in Downloads",
-            "Built at hackaTUM 2026: House Rules and the demo apps. Not ours: Oniro, HarmonyOS, the stock apps, the DeepSeek model."
-          ]
-        }
-      }
+      ]
     },
     {
       "id": "explainer",
@@ -141,29 +124,35 @@
       ],
       "callouts": [
         {
-          "at": 3,
-          "text": "The plumber's number, as a tag",
+          "at": 0.6,
+          "text": "Name and number, sent as tags",
           "phone": [
-            0.1,
-            0.45,
-            0.8,
-            0.1
+            0.05,
+            0.185,
+            0.68,
+            0.045
           ],
           "panel": [
-            0.19,
+            0.03,
             0.525,
-            0.06,
-            0.025
+            0.26,
+            0.09
           ]
         },
         {
-          "at": 7.5,
-          "text": "Typed back only into Phone number",
+          "at": 7.0,
+          "text": "Typed back only into the phone field",
+          "phone": [
+            0.03,
+            0.44,
+            0.9,
+            0.06
+          ],
           "panel": [
+            0.04,
+            0.755,
             0.1,
-            0.505,
-            0.15,
-            0.08
+            0.045
           ]
         }
       ]
@@ -205,19 +194,19 @@
       ],
       "callouts": [
         {
-          "at": 2,
-          "text": "Typed back on the phone",
+          "at": 3.2,
+          "text": "Each value next to the tag the cloud saw",
           "phone": [
             0.03,
-            0.5,
+            0.495,
             0.94,
-            0.18
+            0.4
           ],
           "panel": [
-            0.1,
-            0.505,
-            0.15,
-            0.08
+            0.04,
+            0.32,
+            0.21,
+            0.28
           ]
         }
       ]
@@ -298,7 +287,8 @@
           "labels": [
             "Type made-up data only",
             "Oniro Emulator",
-            "The card is not taken with a camera: a generated specimen put in Downloads"
+            "The card is not taken with a camera: a generated specimen put in Downloads",
+            "Laptop: a typed replay of a real make-id run's output"
           ],
           "slots": [
             {
@@ -321,7 +311,8 @@
           "labels": [
             "Type made-up data only",
             "Oniro Emulator",
-            "The card is not taken with a camera: a generated specimen put in Downloads"
+            "The card is not taken with a camera: a generated specimen put in Downloads",
+            "Laptop: a typed replay of a real make-id run's output"
           ],
           "slots": [
             {
@@ -392,7 +383,7 @@
       "callouts": [
         {
           "at": 7.5,
-          "text": "Ctrl+F for the surname: 0 results"
+          "text": "Panel text searched for the surname: 0 matches"
         }
       ]
     },

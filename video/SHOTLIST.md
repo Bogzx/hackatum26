@@ -145,25 +145,39 @@ look at the callout frames, and move the numbers if a ring misses its value.
 
 The attack take may join two runs. If it does, give the cuts in `edits.json`, so the screen says "waiting time cut".
 
+## Takes filmed 2026-11-29 05:00-05:16 EET (freeze e6dfa15, emulator instance 11)
+
+Phone takes over VNC during `scripts/e2e-emulator.sh`: golden 2 and 3 scripted, golden 7 and 9 `--live` (judge
+Brennecke). Panel takes replay each stored session. `judge-laptop` is an HTML typed replay of a real make-id run's
+output, labelled as such. The photo beat's proof is a text search of the panel page with every request expanded
+(0 matches for all 7 card values), not a filmed Find bar. The renders used `--emulator` (no Mate take). The cuts
+(`footage/edits.json`, gitignored with the takes):
+
+```json
+{
+  "problem-phone": { "cuts": [[26, 29], [52, 56]] },
+  "problem-panel": { "cuts": [[1, 8]] },
+  "plumber-phone": { "cuts": [[19, 22], [40, 42], [46, 50], [52, 54]] },
+  "plumber-panel": { "cuts": [[1, 6], [7.5, 13.5]] },
+  "vault-phone": { "cuts": [[2, 5], [17, 20]] },
+  "vault-panel": { "cuts": [[0, 6]] },
+  "attack-phone": { "cuts": [[6, 9], [18, 20], [26, 32.5]] },
+  "attack-panel": { "cuts": [[0, 2], [3, 14]] },
+  "judge-phone": { "cuts": [[16, 21]] },
+  "photo-phone": { "cuts": [[22, 30], [34, 35], [50, 51.5], [74, 75.5]] },
+  "photo-panel": { "cuts": [[0, 5], [7, 13]] }
+}
+```
+
+The problem-beat takes of the ID task with Blindfold off were tried and not kept: with Blindfold off, golden 9 imported 0 details, the agent failed
+at step 3 and the recordings held none of the card's values (the ID values stay in the vault, not on a screen), so
+the "cloud gets your ID" beat has no footage to back it.
+
 ## Optional takes for the pitch cut (after 05:00; the owner decides whether they ship)
 
 `./render.sh --pitch` makes a 60 s cut (title, problem, explainer, judge, photo, results, limits, close) for Mada's
 pitch parts 2-3 (PR #547). `--deny-explainer` swaps the explainer for one that shows every word hidden first, then the
-common words back (how `core/src/masker.ts:1-4` decides). `--problem-id` makes the problem beat the same ID task with
-protection off; it needs these takes:
-
-| File | Who | Where | What must be visible |
-|---|---|---|---|
-| `problem-phone` | device-b | emulator, golden 9 with Blindfold **off**, the same specimen judge (Brennecke) | Add from photo, then "check me in at the hotel"; Demo Check-in filled. The phone looks the same as with Blindfold on |
-| `problem-panel` | gateway | panel, same run | the red header "House Rules off: raw values were sent" and the form twin with the raw surname, given names, birth date and address |
-
-These replace the bank takes of the same name, so film them only once the owner picks `--problem-id`, or save the
-bank takes under another name first.
-
-Optional count callouts, **only if counted from these two takes and the Blindfold-on photo-panel take**: "4 of 4
-fields received" on `problem-panel` and "0 of 4" on `photo-panel`, as `callouts` in `storyboard.json`. Count the
-judge's four values (surname, given names, birth date, address) in each run's raw request with Ctrl+F first; if a
-count is not exactly that, leave the callout out.
+common words back (how `core/src/masker.ts:1-4` decides).
 
 ## What depends on unfinished work (state on 2026-11-29, 01:00 EET)
 
