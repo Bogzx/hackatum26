@@ -106,8 +106,9 @@ over-masking the rules already cause, it catches none of the floor's 11 leaks.
   The factorized model misses the target we fixed before training, at most 0.26 MB and at least 84% on node
   pairs, on both counts: its network alone is a 0.84 MB file, and it ranks 56.6% [55.1, 58.1] of the node pairs
   correctly. Scored once on the test set, with the rules at `a8fa3d9`, floor plus model
-  leaks 6 where the floor leaks 11, and hides 74 of 584 harmless words where the floor hides 57. The identity,
-  the benchmark and the measurements above do not depend on it.
+  leaks 6 where the floor leaks 11, at 17 more words hidden. Three reviewers of about 100 KB, scored once
+  each, leak 8, 8 and 9 at the floor's own budget, where the 7.4 MB reviewer frozen for the product leaks the
+  floor's 11. The identity and the benchmark do not depend on any of them.
 ] else [
   #tbd[the factorized model against the target fixed before training: at most 0.26 MB and at least 84% on
   node pairs]
@@ -121,6 +122,5 @@ figure. The real screens came from the
 Oniro emulator, training and offline scoring ran on host machines, and there are no physical-phone
 measurements. One agent, ours, was run against the layer, compiled into the same
 app. The restore policy was measured inside a bounded search and not against a language model that was given
-injected text. The report (`paper.pdf`) has the method, the tables and the full list of limits.
-`paper/NUMBERS.md` gives the file or command behind every number, and `python3 paper/repro/check.py`
+injected text. `paper/NUMBERS.md` gives the file or command behind every number, and `python3 paper/repro/check.py`
 re-measures the rows a clone can re-measure.

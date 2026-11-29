@@ -64,7 +64,8 @@
   We split the remaining decision into two log-odds terms: a prior for the word, and a context score from a
   small network that is not told which word it scores. For one word on two screens the word term cancels, and
   a deterministic string-only detector scores exactly 50%. #abstract-pairs
-  Yet at the floor's own over-masking the language model catches none of the 11 leaks.
+  Yet at the floor's own over-masking neither the language model nor the reviewer we froze for the product
+  catches any of the 11 leaks.
 ]
 #let abstract-meets = [
   #abstract-common
@@ -90,16 +91,15 @@
 // Shown when `small-outcome` is "holds". Its E6 sentence is the measured miss.
 #let abstract-small-holds = [
   #abstract-setting
-  A small model on the phone, the reviewer, decides those words. We built three of about 100 KB: boosted
-  trees over the fields the phone already hands a reviewer (99.9 KB), a two-layer transformer with 4-bit
-  weights that runs as plain code (92.6 KB), and a byte-level model with no vocabulary (83.8 KB). Each was scored once
-  on the frozen sets: #tbd[their leaks and node-pair accuracy].
+  A small model on the phone, the reviewer, decides those words. We built three: boosted trees (99.8 KB), a
+  two-layer transformer with 4-bit weights (92.6 KB), and a byte-level model with no vocabulary (83.8 KB). Scored once each on the frozen sets and held to the floor's over-masking, they leak 8,
+  8 and 9 of the 160 values, where the floor and the 7.4 MB reviewer we froze for the product leak 11: two or
+  three values, one seed each. Alone they rank 55.3% to 57.0% of the node pairs correctly.
   The analysis behind them splits the decision into a prior for the word and a score for its context. For one
   word on two screens the word term cancels, and a deterministic string-only detector scores exactly 50%.
   #abstract-pairs
   A factorized model built on that split missed its target, fixed before training: its network alone is
   0.84 MB against at most 0.26 MB, and it ranks 56.6% [55.1, 58.1] of the node pairs against at least 84%.
-  It takes the floor's leaks from 11 to 6 by hiding 17 more of 584 harmless words.
 ]
 // Added to the E6 abstract when `small-outcome` is "fails".
 #let abstract-small-fails = [
@@ -184,7 +184,9 @@ Our contributions:
   Two small reviewers that still see the word stand next to it: 100 KB of boosted trees and a 93 KB
   transformer. On development data the trees leak none of 63 values in each of three seeds, where a
   transformer of the 4×128 shape trained on the same rows leaks 1. The small transformer leaks between 0 and 3 over three seeds
-  of two recipes, where its 7.4 MB teacher leaks 1. Neither is scored on the frozen sets yet (@small).
+  of two recipes, where its 7.4 MB teacher leaks 1. Scored once on the frozen test set, the two and a third,
+  byte-level model leak 8, 8 and 9 of the 160 values at the floor's over-masking, where the floor leaks 11
+  (@small-frozen).
 + *The layer it runs in.* An on-device layer designed so that an agent sees the screen only through it, with
   its one client in this build compiled into the same app: the default-deny floor, a
   composition in which the model can only add masking, a policy for typing values back, and the cost of
@@ -398,8 +400,11 @@ it matched over-masking (@method).
 
 @formula extends the rule in three steps: a weight for the word that depends on the kind of slot, what the
 phone has itself seen of the word, and a threshold that depends on what hiding costs in that kind of slot. Its
-constants were fitted on devhard (@devhard) and frozen before its one scoring on the frozen sets, which has not
-been run yet. On devhard only the first step lowered leaks, and the other two are switched off in that scoring.
+constants were fitted on devhard (@devhard) and frozen before its one scoring on the frozen sets. On devhard
+only the first step lowered leaks, and the other two are switched off in that scoring. Matched at the floor's
+budget of 57 harmless words, floor plus the rule leaks 8 of the 160 values and floor plus the factorized
+model as trained 9, so the registered test, strictly fewer, passes by one value. One value on one scoring is
+within the noise of this set (@formula-frozen).
 
 = Measuring the two terms <method>
 
@@ -668,6 +673,7 @@ it is not a held-out estimate.
     [Qwen3-8B judge, any context], [16.38 GB], [11], [6],
     [hand context rules (R0)], [rules], [11], [6],
     [the earlier trained model (@unfact)], [7.4 MB], [11], [6],
+    [the reviewer frozen for the product (@unfact)], [7.4 MB], [11], [6],
     [other systems#super[a]], [0.3 to 501 MB], [11], [6],
     table.hline(stroke: 0.7pt),
   ),
@@ -841,6 +847,14 @@ where the floor leaks 11, with 78 harmless words hidden against 57, and held to 
 the floor. It failed the bar and was not shipped as the trained detector. On the pairs set
 the model alone gets 55.3% [53.8, 56.8] of the node pairs right, far below the 84.2 of the 2.6 MB tagger.
 
+*The reviewer frozen for the product.* A later model of the same shape, R2 in the repository, was frozen as
+the product's reviewer and scored once on the test set at the freeze commit `5fd5a84`, by the owner of the
+set. It changes nothing. At the threshold in its manifest, floor plus model leaks 11 of the 160 values and 6 of
+the 26 common-word names, exactly the floor's counts, and hides 58 of the 584 harmless words, one more than
+the floor. Held to the floor's budget of 57 it is the floor, with the same 11 leaks (@tab-matched). It failed
+its gate on both bars: fewer leaks than the floor at the floor's own budget, and at most 8, three fewer than
+floor plus R0 at that budget. The layer ships the floor alone. The record is `eval/gates/gate2.md`.
+
 How a model of this shape does on layouts it was not trained on, with and without its structural tokens, and
 how that changes with the number of template families at equal training volume, is measured on development
 data in @covers.
@@ -906,8 +920,9 @@ unchanged at both commits it was scored at (@unfact). At its own threshold it re
 leaks of 179 for 24 extra words at `a765ea7`. At the freeze commit `5fd5a84`, where the floor's counts are the
 same as at `a8fa3d9`, it leaks 7 of the 160 with 78 words hidden: 4 leaks removed for 21 extra words, next to
 the factorized model's 5 for 17. That is the same floor, but each model's input was encoded at its own commit
-and the two budgets were set differently, so the two rows are not one experiment. The factorized model was
-not scored at the floor's own budget.
+and the two budgets were set differently, so the two rows are not one experiment. At the floor's own budget
+of 57 the factorized model was scored later, from the same per-candidate file: floor plus model leaks 9 of the
+160 and 4 of the 26 common-word names (`eval/gates/formula.md`).
 
 *On the pairs.* The context-only and full models score 56.4% [55.0, 57.9] and 56.6% [55.1, 58.1] on node
 pairs. These are descriptive scores; the individual intervals do not estimate the paired gain. Exact prior
@@ -1132,16 +1147,18 @@ between the models; in Messaging the seen model hides none of 3 and the unseen o
 #claim[On development data, 100 KB of boosted trees leak no more than the 7.4 MB model they would replace, in
   each of three seeds. A
   93 KB transformer run as plain code keeps most of that model's AUC on unseen templates and leaks between 0
-  and 3 of 63 values depending on the seed, where that model leaks 1. Neither has been scored on the frozen
-  sets or run on a phone.]
+  and 3 of 63 values depending on the seed, where that model leaks 1. Scored once on the frozen test set, the
+  two and a byte-level model of 84 KB leak 8, 8 and 9 of the 160 values at the floor's over-masking, where the
+  floor leaks 11. None has run on a phone.]
 
 The model on top of the floor reviews the floor's candidates, and we call it the reviewer. The unfactorized
 reviewer of @unfact has 1.85 million parameters in a 7.4 MB file and runs through an inference runtime. This
 section asks how small a reviewer can be made, by two routes: compressing that transformer, and replacing it
 with boosted trees over the fields the phone already hands a reviewer. Both routes keep the candidate's word
 in the input, so neither is the factorized model of @model, whose results are separate (@tab-model).
-Everything in this section was measured on development data: generated screens, the development set of 33
-real screens, and devhard (@devhard). No model here has read the test set or the pairs set.
+Everything before @small-frozen was measured on development data: generated screens, the development set of
+33 real screens, and devhard (@devhard). No model here read the test set or the pairs set before its one
+scoring there.
 
 == Compressing the transformer
 
@@ -1357,38 +1374,71 @@ were not timed the same way: the trees with their features over generated screen
 the development set's screens, and the reference transformer through ONNX without its encoder (10.8 ms per
 screen). Neither small reviewer has an ArkTS port.
 
+== On the frozen sets <small-frozen>
+
+Each small reviewer got what the unfactorized model got (@app-r1b): one candidate written down before it was
+scored, named with the hash of its file, with its thresholds set on the development set at the freeze commit
+`5fd5a84`, and one scoring on the test set and the pairs set by the owner of those sets (@tab-small-frozen).
+The trees' candidate is their seed 0, rebuilt on the rules of the freeze commit, and the transformer's is the
+distilled student's third seed. On the development set, at the floor's own over-masking, floor plus trees had
+leaked 2 of the 63 values where the floor leaks 3, and none when allowed 17 more harmless words.
+
 #figure(
   table(
-    columns: (1fr, auto, auto, auto, auto),
-    align: (left, right, right, right, right),
+    columns: (1fr, auto, auto, auto, auto, auto, auto),
+    align: (left, right, right, right, right, right, right),
     stroke: none,
-    inset: (x: 6pt, y: 3.2pt),
+    inset: (x: 4.5pt, y: 3.2pt),
     table.hline(stroke: 0.7pt),
-    table.header([*Floor plus*], [*Size*], [*Leaked (179)*], [*Common-word names (26)*], [*Node pairs (545)*]),
+    table.header([*Floor plus*], [*Size*], [*Leaked (160)*], [*Hidden (584)*], [*Names (26)*],
+      [*At 57*], [*Pairs*]),
     table.hline(stroke: 0.4pt),
-    [boosted trees], [99.9 KB], [TBD], [TBD], [TBD],
-    [transformer 2×32, 4-bit], [92.6 KB], [TBD], [TBD], [TBD],
-    [byte-level model], [83.8 KB], [TBD], [TBD], [TBD],
+    [nothing (the floor alone)], [rules], [11], [57], [6], [11], [52.0],
     table.hline(stroke: 0.4pt),
-    [unfactorized model, as scored (@unfact)], [7.4 MB], [12], [7], [55.3],
+    [boosted trees], [99.8 KB], [9], [57], [4], [8], [56.4],
+    [transformer 2×32, 4-bit], [92.6 KB], [8], [58], [4], [8], [55.3],
+    [byte-level model#super[a]], [83.8 KB], [3], [87], [2], [9], [57.0],
+    [#h(0.8em)at its floor-budget threshold], [], [9], [58], [5], [], [],
+    table.hline(stroke: 0.4pt),
+    [the product's reviewer (@unfact)], [7.4 MB], [11], [58], [6], [11], [56.1],
+    [the factorized model (@e6)#super[b]], [0.84 MB], [6], [74], [2], [9], [56.6],
     table.hline(stroke: 0.7pt),
   ),
-  caption: [The small reviewers on the frozen sets. Every cell marked TBD is unmeasured; this table is a plan,
-    not a result. Leaks are floor plus model at the floor's own over-masking, node pairs the model alone, in
-    percent. The last row repeats the earlier unfactorized model's result at `a765ea7`, where floor plus model
-    was the floor.],
+  caption: [The small reviewers on the frozen sets, each scored once at the freeze commit `5fd5a84`. Leaked
+    counts the test set's 160 values that are not only a clock time, hidden its 584 harmless words and names its
+    26 common-word names, for floor plus model at the model's registered threshold, which was set on the
+    development set. "At 57" is the leaks of floor plus model matched on the test set itself at the floor's 57
+    hidden words, as in @tab-matched. Pairs is node-pair accuracy of the model alone, in percent; the floor's
+    cell is the floor, and the intervals are in the text and in @tab-pairs. #super[a] Its registered threshold is the one for the development set's floor
+    plus 17 words; the row under it is its threshold for the floor's budget, which was not the registered one.
+    #super[b] Scored at `a8fa3d9`, where the floor's counts are the same, at its registered budget of 17 more
+    words; its size is the network's file without the prior table.],
 ) <tab-small-frozen>
 
-@tab-small-frozen is the plan for the test. Each small reviewer gets what the unfactorized model got
-(@app-r1b): one candidate written down before it is scored, and one scoring on the test set and the pairs set
-by the owner of those sets. For the trees the candidate is named, with the hash of its file, and was rebuilt
-on the rules of the freeze commit (`5fd5a84`) with its threshold set on the development set. There, at the
-floor's own over-masking, floor plus trees leaks 2 of the 63 values where the floor leaks 3, and allowed 17
-more harmless words it leaks none.
-For the transformer the candidate is the distilled student's third seed, also named with the hash of its
-file, with its two thresholds set on the development set at the freeze commit. Until that table is filled, this
-section claims only what its first line says, on development data, about files 75 to 80 times smaller than the
-model they would replace.
+All three leak fewer values than the floor. The trees, at their registered threshold, hide exactly the
+floor's 57 harmless words and leak 9 of the 160 values where the floor leaks 11, and 4 of the 26 common-word
+names where it leaks 6. The 4-bit transformer leaks 8 and 4 with 58 words hidden, one more than the floor.
+The byte-level model was registered at the development set's floor plus 17 words. On the test set that
+threshold hides 87 words, 30 more than the floor, and leaks 3; at its threshold for the floor's budget it
+leaks 9 with 58 hidden. Matched on the test set at the floor's 57 words, the three leak 8, 8 and 9. At that
+budget the 7.4 MB reviewer frozen for the product leaks the floor's 11 (@unfact), and the 0.84 MB factorized
+model 9.
+
+That is two or three values of 160, from one scoring of one seed each. The trees hide the names "Grace
+Field" and "Sunny Day", and the transformer those two and the street address. Both still leak four names,
+the three sensitive phrases and the identifier. A budget set on the development set does not carry over:
+the trees' threshold for 17 more words hides 95 of the 584 harmless words on the test set, with 4 values
+leaked, and the transformer's 82, with 5.
+
+On the pairs set the three alone rank 56.4% [54.9, 57.9], 55.3% [53.8, 56.9] and 57.0% [55.6, 58.4] of the
+node pairs correctly. That is where the factorized model (56.6% [55.1, 58.1]) and the product's reviewer
+(56.1% [54.5, 57.6]) are, and
+far below the 2.6 MB tagger's 84.2%. Like those two, the small reviewers score only the floor's candidates,
+and a pair in which neither member has one ties. They lower the leak count by a little and do not separate
+the pairs. The record is `eval/gates/small-models.md`.
+
+The files are 75 to 80 times smaller than the model they would replace. That model, the reviewer frozen for
+the product, tied the floor at the floor's budget (@unfact), so the layer ships with no trained reviewer.
 
 = On the phone <phone>
 
@@ -1462,12 +1512,18 @@ correctly against 84% (@e6). On top of the floor it removed five of the floor's 
 harmless words. That is one candidate and one seed, and its ablations are one seed each on development data. It also does not run on
 the phone yet: the app builds the input of the unfactorized model. The other trained model that was scored on
 the test set, the unfactorized one, missed its bar: at the floor's budget it added nothing to the rules
-(@results).
+(@results). The reviewer of the same shape that was frozen for the product did no better: scored once on the
+test set at the freeze commit, it tied the floor at the floor's budget and failed its gate, so the layer
+ships the floor alone (@unfact).
 
-*The small reviewers are development results.* The 93 KB transformer and the 100 KB trees of @small were chosen
-and scored on development data, on a real-screen set of 63 values whose thresholds were set on that same set,
-on which the small transformer's leaks move between 0 and 3 from seed to seed. They have not been scored on the frozen
-sets, and they have not run on a phone.
+*The small reviewers gain two or three values.* The 100 KB trees, the 93 KB transformer and the 84 KB
+byte-level model of @small were chosen on development data and scored once each on the frozen sets, one seed
+each, with thresholds set on the development set. At the floor's over-masking they leak 8 or 9 of the 160
+values where the floor leaks 11, a difference that carries no interval. A budget set on the development set
+does not carry over to the test set: the byte-level model's registered threshold hides 87 of its 584 harmless
+words and the trees' threshold for 17 more words 95, where the floor hides 57. On the development set the
+small transformer's leaks move between 0 and 3 of 63 from seed to seed. None of the three has run on a
+phone.
 
 *One assumption carries the formula.* The sum of a word term and a context term is exact only if word and
 context are independent given the label. Where they interact, the sum is an approximation. The pair identity
@@ -1508,7 +1564,8 @@ apps, and the bound on the restore policy.
 #claim[The identity and the benchmark hold, and the factorized model built on them missed its target.
   Reviewers of about 100 KB
   #if small-outcome == "holds" [
-    were chosen on development data and held on the frozen sets.
+    were chosen on development data and, scored once on the frozen test set, leak two or three fewer of its
+    160 values than the floor.
   ] else if small-outcome == "fails" [
     were chosen on development data and did not hold on the frozen sets.
   ] else [
@@ -1536,7 +1593,12 @@ exactly. The other result is on development data. There, 100 KB of boosted trees
 7.4 MB model they would replace, in each of three seeds, and a 93 KB transformer that runs as plain code leaks between 0 and 3 of 63
 over three seeds of two recipes, where its 7.4 MB teacher leaks 1 (@small).
 #if small-outcome == "holds" [
-  Scored once on the frozen sets, they held: #tbd[their leaks and node-pair accuracy].
+  Scored once on the frozen sets, each leaks fewer values than the floor. Held to the floor's 57 hidden words,
+  the trees, the transformer and a byte-level model of 84 KB leak 8, 8 and 9 of the 160 values, where the
+  floor and the 7.4 MB reviewer frozen for the product leak 11 and the factorized model 9. Alone they rank
+  55.3% to 57.0% of the node pairs correctly, where the factorized model ranks 56.6%. That is two or three
+  values, from one seed and one scoring each, with thresholds that do not carry a budget over from the
+  development set (@small-frozen).
 ] else if small-outcome == "fails" [
   Scored once on the frozen sets, they did not hold: #tbd[their leaks and node-pair accuracy].
 ] else [
@@ -1544,7 +1606,7 @@ over three seeds of two recipes, where its 7.4 MB teacher leaks 1 (@small).
 ]
 
 Still open are #if small-outcome == "pending" [that scoring, ] further seeds of the factorized model and of its
-ablations, a score for it at the floor's own budget, the adapter that lets the phone build the
+ablations, further seeds of the small reviewers, the adapter that lets the phone build the
 word-blind input, and a run on a physical phone. The sets are small, and one AI agent labelled them with no human audit (@limits).
 
 #bibliography("refs.bib", style: "ieee")
@@ -1557,7 +1619,7 @@ word-blind input, and a run on a physical phone. The sets are small, and one AI 
 #include "theory.typ"
 
 // An extension of the rule of the theory section. Its constants are frozen (ml/formula/constants.json,
-// ml/formula/PREREG.md); its score on the frozen sets is pending. Code: ml/formula/.
+// ml/formula/PREREG.md); its one score on the frozen sets is recorded in eval/gates/formula.md. Code: ml/formula/.
 #include "formula.typ"
 
 = The layer in detail <app-layer>
