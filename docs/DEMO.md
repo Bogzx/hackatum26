@@ -103,8 +103,9 @@ On stage:
    in a row, each new card's details replace the previous judge's under the same labels (#527, merged); the review row
    says it replaces the saved value. While the card is being read, the list may show the raw misread (GROBKOPF) for a
    few seconds; the review then corrects it to GROßKOPF from the machine-readable lines, with the check mark. Tell the
-   judge the phone corrects it. After Save the phone is back on the task screen, the task text is kept, and one line
-   reads "ID read on the phone: 7 details saved" (the number of details saved, no values).
+   judge the phone corrects it. After Save the phone shows "Saved 7 details"; tap Done to get back to the task screen.
+   The task text is kept, and one line reads "ID read on the phone: 7 details saved" (the number of details saved, no
+   values).
 
    The other way in, if "+" is not there (an older build on the phone): House Rules app (it opens on "Vault · Open"),
    tap Open, which leads to My details, then Add from photo, and the same picker steps. Afterwards open Agent
