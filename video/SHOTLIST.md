@@ -48,12 +48,19 @@ Order on screen: `judge` (5 s) then `photo` (11 s). All on the emulator and the 
 1. `judge-laptop`: the judge types made-up surname, given names, birth date and address into the laptop prompt
    (`node fixtures/checkin/tools/make-id.mjs`, idcard's); a specimen card with them is drawn and pushed to the emulator's Download folder.
    `judge-phone`: the emulator with the card in Download.
-2. `photo-phone`: My details, Add from photo, pick the card. The phone draws a box over each line as it is read, each
-   kept line gets its label, one plain line says it was read on this phone and the photo is never sent. Only say that:
-   not "0 bytes uploaded".
+2. `photo-phone`: My details, Add from photo, pick the card. While it reads (#533), the phone draws a box on the card
+   for each line and lists each line's text in the lower half, under "Reading the photo on this phone · N lines read"
+   and "The photo is never sent." Keep the whole reading in the take (the build speeds it up and says so); the voice
+   over it is "The card is read on this phone, line by line; the photo is never sent." Then the kept fields with their
+   labels. Only say what the screen says: not "0 bytes uploaded".
 3. Same take: Agent Assistant, "check me in at the hotel"; Demo Check-in fills with the judge's real values.
 4. `photo-panel`: the twin of the form with `<DETAIL_n>` tags; open "Show the raw request", the judge presses Ctrl+F
    for their surname: 0 results (desktop Chrome, screen recording, by hand).
+The judge in the footage (made-up, no ß, Ø, Å or Ş: the phone misreads those letters; since #540 it puts ß back, the others stay
+misread or disputed, see docs/KNOWN.md): surname
+Brennecke, given names Ottilie Maren, born 07.11.1988, address Lindenhof 12a, 80331 Musterstadt, the same as the
+laptop stand-in. For a second take with another made-up person, Add from photo replaces the saved details that have
+the same label (#527), so the check-in form gets the new person; check that before filming the second take.
 Start the laptop terminal, emulator and panel recordings together and give the same cuts in `edits.json`. The
 scan boxes and labels depend on agent-ui's PhotoImportScreen change; until it merges, film what is on main.
 
@@ -142,7 +149,7 @@ The attack take may join two runs. If it does, give the cuts in `edits.json`, so
 
 | Shot or line | Needs | If it is not on `main` at 05:00 |
 |---|---|---|
-| "line by line" (photo voice) and the boxes in `photo-phone` | agent-ui's scan-screen PR (PhotoImportScreen) | `./render.sh --no-scan-ui`; film what Add from photo shows on `main` |
+| "line by line" (photo voice) and the boxes in `photo-phone` | on `main` since #533 (e5792f7) | `./render.sh --no-scan-ui` only if it breaks |
 | `judge-laptop` | idcard's make-id PR | film golden 9 with a specimen from `make-specimens.mjs`, or `./render.sh --invoice` |
 | `photo-*` | golden 9 passing on the emulator | `./render.sh --invoice`; film golden 6 as `photo-phone` and `photo-panel` |
 | "It only asks me before an IBAN, a card number, a password or a saved detail first goes into an app" | on `main` (core/src/restore.ts:194-216, claims audit 2026-11-29) | `./render.sh --ask-first-app` only if that changes |
