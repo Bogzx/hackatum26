@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Brings up the Blindfold demo on this machine: an Oniro emulator instance, the seven apps installed with the
 # accessibility extension on, a fresh chat, the gateway with its panel on http://127.0.0.1:8110/, and the agent app
-# in front. Needs the toolchain from the README (oniro-app with SDK, command-line tools and emulator; Node 24; JDK).
+# in front. Needs the toolchain from the README (oniro-app with SDK, command-line tools and emulator; Node 24; JDK 17,
+# only to build the HAPs).
 #
 #   scripts/demo.sh [--instance N] [--memory SIZE] [--build] [--planner deepseek|script] [--seed TEXT]
 #                   [--keep-sessions]
