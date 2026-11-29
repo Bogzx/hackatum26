@@ -27,7 +27,7 @@ build had 0 errors.
 Live spend $0.0228 (21 calls, cap $0.03). Device test suites after the goldens: 73 run, 0 failures, 0 errors
 (AgentScreenBus 21, HouseRules 18, UserChannelForeground 8, PhotoImport 19, PhotoJunk 3, PhotoText 4).
 
-## The dev2 stage emulator at the freeze (`e6dfa15`)
+## The stage emulator at the freeze (`e6dfa15`)
 
 2026-11-29 05:00-05:08. Instance 1 restarted at 3072M and `scripts/demo.sh --planner deepseek` brought up the install and the
 gateway (plan-v11, spent $0 of a $1.00 cap): 24 s, extension connected, banners on.
@@ -131,8 +131,9 @@ import (out of memory); at 3072M no import failed, and the file picker opened in
 idcard's table, scripted golden 9 on a build with #522 and #523 before their merge (run 20261128T232326Z). 7 of 12 came
 out with every field exact. The failures were OCR letter misreads: ß as B (JÖRG WEIß), Ø and Å as O and A (SØREN
 ØSTERGÅRD), Ş as S (AYŞE ÇELIK), Ị and Ễ as I and Ê (THỊ LAN NGUYỄN), and for one person a document number read with O for
-0, which make-id no longer prints. Live (deepseek-flash, cap $0.05, $0.0133): 12 PASS, 1 of them a false leak flag on a
-word inside a bundle name, all fields exact; one owner question in every run.
+0, which make-id no longer prints. Live (deepseek-flash, cap $0.05, $0.0133, 12 model calls), 3 of the 12 people: person 12 PASS;
+person 1 failed only on a false leak flag (a word inside a bundle name), all fields exact; person 6 gave the same
+fields as its scripted run. One owner question in every run.
 
 ## Agent Assistant icon on the Mate
 
