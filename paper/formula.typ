@@ -8,7 +8,8 @@
 
 #claim[Three small corrections to the sum, each derived from one stated assumption and fitted on development
 data only. One survives: the word's weight should depend on the kind of slot it sits in. The other two add
-nothing on our data and are dropped.]
+nothing on our data and are dropped. Scored once on the frozen sets, the rule leaks one value fewer than E6
+at the same over-masking: 8 of 160 against 9.]
 
 The model of @theory-model adds a word term and a context term and hides a candidate when the sum passes one
 threshold. We change it in three steps. The word's weight may depend on the kind of slot it sits in; the phone may
@@ -25,7 +26,7 @@ equals the threshold is hidden.
 
 This is a proposed extension. The frozen-set application (`ml/formula/apply.py`) implements the slot weights and
 the cost shift with $Lambda_d = 0$; the history term is not applied there, and the fitted $eta = 0$ makes the cost
-shift zero. The frozen-set result is pending (end of this appendix).
+shift zero. Its one frozen-set score is at the end of this appendix (@formula-frozen).
 
 #table(
   columns: (1.1fr, 4fr), inset: (x: 5pt, y: 3pt), stroke: none,
@@ -186,5 +187,36 @@ of 584. The primary endpoint is values leaked excluding clock-time-only dates (o
 for the rule is success, and a tie is no improvement. All values, free text, the 0.5 threshold and the pairs set
 are reported as descriptive.
 
-#tbd[the one pre-registered score: frozen sets at B = 57, values leaked excl. clock times (of 160), floor + the
-rule against floor + E6; then all values, free text, t = 0.5 and the pairs set]
+== The frozen-set score <formula-frozen>
+
+Masker ran the registered commands once, at 02:06 EET on 29 November, at the scoring core `a8fa3d9` with the
+formula code and constants of `5ce4aa1` (`eval/gates/formula.md`). The registered test passes by one value: at
+the floor's 57 harmless words, floor + the rule leaks 8 of the 160 values and floor + E6 leaks 9. That is one
+value of 160 on one scoring. Our evaluation notes (`docs/EVAL.md`) count a difference of one or two values on
+this set as within noise, so the result shows that the rule did not do worse than E6 and met its registered
+criterion. It does not show a gain of a known size. The timing of the constants against E6's frozen
+aggregates is stated under Fitting and selection. In the table, _primary_ is values leaked excluding
+clock-time-only dates, _names_ are common-word names leaked, and _hidden_ is harmless words hidden.
+
+#block(breakable: false, table(
+  columns: (2.2fr, 1.8fr, 1fr, 1fr, 1fr, 1fr, 1fr), inset: (x: 4pt, y: 3pt), stroke: none,
+  align: (left, left, right, right, right, right, right),
+  table.hline(stroke: 0.5pt),
+  table.header([*Frozen set*], [*Threshold*], [*Primary*], [*All*], [*Free text*], [*Names*], [*Hidden*]),
+  table.hline(stroke: 0.3pt),
+  [], [], [of 160], [of 179], [of 79], [of 26], [of 584],
+  table.hline(stroke: 0.3pt),
+  [floor alone], [--], [11], [30], [11], [6], [57],
+  [floor + E6 as trained], [0.908, matched], [9], [28], [9], [4], [57],
+  [*floor + the rule*], [*0.979, matched*], [*8*], [*27*], [*8*], [*3*], [*57*],
+  table.hline(stroke: 0.3pt),
+  [floor + E6 as trained], [0.5], [8], [27], [8], [3], [59],
+  [floor + the rule], [0.5], [7], [26], [7], [2], [74],
+  table.hline(stroke: 0.5pt),
+))
+
+At the matched points the two systems leak the same values except one: the rule hides a name that E6 leaks.
+The rows at 0.5 are descriptive; there the rule hides 74 harmless words, 17 more than the floor. On the pairs
+set the two are identical in every column: node pairs 56.6 [55.1, 58.1] for each model alone, and 64.1
+[62.1, 66.1] with the floor. As registered, the score tests the complete refitted rule against E6 as trained,
+not the slot weights on their own.

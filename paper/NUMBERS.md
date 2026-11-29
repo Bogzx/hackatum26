@@ -695,6 +695,13 @@ machine only. Rows proposed by r3-prior for r5-arch.
 | realdev at the floor's budget 51: floor; floor + E6; floor + rule (of 63 excl. clock times); personal candidates on realdev | 3/63; 2/63; 1/63; 9 of 444 | `ml/formula/RESULTS.md` "Check on realdev" | formula |
 | Registered frozen score: scoring core; budget (the floor's harmless words hidden at that core); primary endpoint | `a8fa3d9`; 57 of 584; values leaked excluding clock-time-only dates, of 160, strictly fewer than floor + E6 | `ml/formula/PREREG.md` "The command", "The test"; row "E6, frozen set: the floor at `a8fa3d9`" above | formula |
 | Timing against E6: E6's frozen and pairs aggregates shared; on main; constants committed; gap; grid in our notes (not in git) | 21:53 EET; 21:54 (`eval/gates/e6.md`, merge `0578aab`); 22:26 (`f7f3553`); 32 minutes; 20:40 | `ml/formula/PREREG.md` "Timing and exposure" (21:53, 20:40); `git log --first-parent main --format=%ci -- eval/gates/e6.md` (21:54:10); `git log -1 --format=%ci f7f3553` (22:26:49) | formula |
+| Frozen score of the rule: date; core; code and constants | 2026-11-29 02:06 EET; `a8fa3d9`; `5ce4aa1` | `eval/gates/formula.md`:1, :21-22 | formula |
+| Frozen set, matched at 57 of 584: floor + E6 (t); floor + the rule (t); primary, values leaked excl. clock times | 9/160 (t = 0.9083531145135755, 0.908); 8/160 (t = 0.9788579504119117, 0.979); success by one value | `eval/gates/formula.md`:3-4, :53-54 | formula (`formula-frozen`, claim) |
+| Frozen set, matched at 57: all types; free text; common-word names, for floor + E6 and floor + the rule; floor alone | 28/179, 9/79, 4/26 and 27/179, 8/79, 3/26; floor 11/160, 30/179, 11/79, 6/26, 57/584 | `eval/gates/formula.md`:52-54 | formula |
+| Frozen set at t = 0.5 (descriptive): floor + E6; floor + the rule; the rule's harmless words over the floor | 8/160, 27/179, 8/79, 3/26, 59/584; 7/160, 26/179, 7/79, 2/26, 74/584; 74 - 57 = 17 | `eval/gates/formula.md`:55-56 | formula |
+| Matched points: values leaked by one and not the other | one name hidden by the rule and leaked by E6; every other leak the same | `eval/gates/formula.md`:58-60 | formula |
+| Pairs set: node pairs, model alone, E6 and the rule; with the floor | 56.6 [55.1, 58.1] each; 64.1 [62.1, 66.1] each; identical in every column | `eval/gates/formula.md`:66-71 | formula |
+| One or two values on the test set: noise statement | within noise | `docs/EVAL.md`:239 | formula |
 
 
 ## E8b attacker table replay

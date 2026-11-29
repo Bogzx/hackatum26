@@ -87,6 +87,24 @@ realdev has 9 personal candidates; one value is 1.6 points.
 | 51 (the floor's, main 15d1b0c) | 3/63, 2/7 word-names | 2/63, 1/7 | **1/63, 0/7** |
 | 68 (d2's: floor + 17) | 3/63, 2/7 | 1/63, 0/7 | 1/63, 0/7 |
 
+## Frozen sets (scored once by masker, 2026-11-29 02:06 EET, `eval/gates/formula.md`)
+
+At core a8fa3d9 with code and constants 5ce4aa1, from E6's hash-verified per-candidate files, each system matched
+to the floor's 57 of 584 harmless words. Primary endpoint (values leaked excl. clock times, of 160): **floor + the
+rule 8, floor + E6 9: success by one value** (PREREG: strictly fewer). One value on one scoring; `docs/EVAL.md`
+counts one or two values on this set as within noise.
+
+| system | threshold | excl. clock (160) | all (179) | free text (79) | names (26) | harmless hidden (584) |
+|---|---|---|---|---|---|---|
+| floor | - | 11 | 30 | 11 | 6 | 57 |
+| floor + E6 | matched, t = 0.9083531145135755 | 9 | 28 | 9 | 4 | 57 |
+| floor + the rule | matched, t = 0.9788579504119117 | 8 | 27 | 8 | 3 | 57 |
+| floor + E6 | 0.5 | 8 | 27 | 8 | 3 | 59 |
+| floor + the rule | 0.5 | 7 | 26 | 7 | 2 | 74 |
+
+Pairs (descriptive): identical for both systems in every column; node pairs, model alone, 56.6 [55.1, 58.1];
+with the floor 64.1 [62.1, 66.1].
+
 ## Commands
 
 ```
