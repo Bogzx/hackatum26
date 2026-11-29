@@ -43,9 +43,11 @@ export class PhotoDraft {
   readonly checked: boolean;
   readonly box: ScanBox | undefined; // where the value is on the photo, when a line of the photo matched
   readonly labelBox: ScanBox | undefined; // where its label is printed, when a line of the photo matched
+  readonly disputed: boolean; // the machine-readable lines spell this name otherwise: the owner looks at it first
 
   constructor(key: string, label: string, value: string, keep: boolean, checked: boolean,
-    box: ScanBox | undefined = undefined, labelBox: ScanBox | undefined = undefined) {
+    box: ScanBox | undefined = undefined, labelBox: ScanBox | undefined = undefined,
+    disputed: boolean = false) {
     this.key = key;
     this.label = label;
     this.value = value;
@@ -53,6 +55,7 @@ export class PhotoDraft {
     this.checked = checked;
     this.box = box;
     this.labelBox = labelBox;
+    this.disputed = disputed;
   }
 
   saveable(): boolean {
@@ -177,8 +180,8 @@ export class PhotoImportModel {
     this.drafts = (fields as PhotoFieldsRead).fields.map((f: PhotoField) => {
       this.made += 1;
       const value = valueBoxOf(f, lines, width, height);
-      return new PhotoDraft(`photo${this.made}`, f.label, f.value, knownLabel(f.label), f.checked, value,
-        labelBoxOf(f, lines, width, height, value));
+      return new PhotoDraft(`photo${this.made}`, f.label, f.value, knownLabel(f.label) && !f.disputed, f.checked, value,
+        labelBoxOf(f, lines, width, height, value), f.disputed);
     });
     this.already = this.saver === undefined ? [] : await this.saver.saved();
     if (visit !== this.visit) {
@@ -190,18 +193,18 @@ export class PhotoImportModel {
 
   setLabel(key: string, label: string): void {
     this.drafts = this.drafts.map((d: PhotoDraft) => d.key === key ?
-      new PhotoDraft(d.key, label.slice(0, MAX_LABEL_CHARS), d.value, d.keep, d.checked, d.box, d.labelBox) : d);
+      new PhotoDraft(d.key, label.slice(0, MAX_LABEL_CHARS), d.value, d.keep, d.checked, d.box, d.labelBox, d.disputed) : d);
   }
 
   // An edited value is no longer what the zone confirmed.
   setValue(key: string, value: string): void {
     this.drafts = this.drafts.map((d: PhotoDraft) => d.key === key && d.value !== value ?
-      new PhotoDraft(d.key, d.label, value.slice(0, MAX_SECRET_CHARS), d.keep, false, d.box, d.labelBox) : d);
+      new PhotoDraft(d.key, d.label, value.slice(0, MAX_SECRET_CHARS), d.keep, false, d.box, d.labelBox, false) : d);
   }
 
   toggle(key: string): void {
     this.drafts = this.drafts.map((d: PhotoDraft) => d.key === key ?
-      new PhotoDraft(d.key, d.label, d.value, !d.keep, d.checked, d.box, d.labelBox) : d);
+      new PhotoDraft(d.key, d.label, d.value, !d.keep, d.checked, d.box, d.labelBox, d.disputed) : d);
   }
 
   // Saving this field replaces a saved detail with the same label and another value.
