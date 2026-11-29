@@ -140,6 +140,19 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
   because the lines write both as S; Ö and Ø are both OE there, so an O read for either stays disputed; a misread TD1
   name line can dispute a correct name; and a lowercase misread still gets the check mark. The judge checks the list
   before Save.
+- Add from photo on Agent Assistant's own My details screen did nothing after House Rules had been opened (one
+  rehearsal, 2 taps, no picker); from House Rules > Vault > Open it works. The suspected cause is
+  that the picker is started from the context of whichever app ability started last. Not reproduced from a fresh start.
+- A stock Settings switch can report success without changing: "switch Bluetooth on" ended with "done" and the switch
+  still off after four accessibility clicks that returned ok (live, 2026-11-29). The agent's own note said the screen
+  still showed off. We do not offer Settings switches as a judge's task.
+- With House Rules off, the hotel check-in stops at step 3 because saved details are not offered, and the red header
+  says raw values were sent although the run held none. Show off/on on the payment task.
+- A judge's own landlord message with two names makes the model type both as the recipient, and a message that does not
+  read like an invoice can make it pay the older seeded one (one run each). The cloud sees the names as tags with no
+  kind.
+- The phone's "blocked 1 attempt" card can be the invoice's own reference ("Rent Nov" into the bank's Reference field),
+  not an attack.
 - Add from photo reads only upright photos. A card turned 180 degrees gives garbage fields, and one turned 90 or 270 degrees
   finds none ([docs/RUNS.md](RUNS.md#add-from-photo-break-tests), orientation check). A photo of a printed card at about 12 degrees on a table
   also gives wrong fields ([docs/RUNS.md](RUNS.md#add-from-photo-break-tests)). The stage imports the generated card straight,
