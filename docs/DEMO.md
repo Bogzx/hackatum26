@@ -73,20 +73,22 @@ Before the demo:
    (`.agents/reports/device-a11y-idbreak.md`). The file picker opened in about 2 s in 18 of 18 cold tries at 2048M and
    3072M. Keep at least 3.2 GB of RAM free on the laptop for a 3072M emulator, besides the browser and the panel.
 2. Run `scripts/demo.sh --reset` before handing the phone over: the Agent Assistant task box keeps the last task.
-3. Clear old cards from the emulator's Download folder (`hdc shell rm` of the old files), so the picker shows only the new
-   card. make-id (lands with #523) writes `my-id.png` and replaces only an earlier `my-id.png`.
+3. make-id removes the cards it pushed before (it lists them in `Download/.make-id.txt`), so the picker shows only the
+   new card. Remove any other old files from the emulator's Download folder by hand (`hdc shell rm`), because make-id
+   leaves files it did not push.
 
 On stage:
 
 1. The judge runs make-id with their own made-up data. It draws the card and pushes `my-id.png` to Download in about 0.2 s
-   (lands with #523):
+   (#523, merged):
 
    ```bash
-   node fixtures/checkin/tools/make-id.mjs --surname "Grünberg-Okafor" --given "Jana Sophie" --birth 21.06.1991 \
-     --address "Lindenallee 7b, 80469 Musterstadt" --serial 127.0.0.1:55556
+   node fixtures/checkin/tools/make-id.mjs --serial 127.0.0.1:55556
    ```
 
-   With no flags it asks four questions in the terminal; type through them once by hand on the stage laptop before the demo.
+   It asks for surname, given names, date of birth (DD.MM.YYYY) and address, in a terminal or from piped input. It
+   also takes them as flags (`--surname`, `--given`, `--birth`, `--address`; see `fixtures/checkin/README.md`). It
+   rejects what the card cannot print, such as non-Latin letters.
 2. The presenter, not the judge, does the picker: House Rules app, My details, Add from photo, "My phone", Download. Tap
    the round selector on the file's row, then Done (it stays grey and reads "0 selected" until then). The newest file is
    on top. The phone reads the card on the device (6 to 8 s), and the judge checks the list of fields before tapping Save
