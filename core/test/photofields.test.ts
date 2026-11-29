@@ -19,6 +19,7 @@ import vision03Lines from './fixtures/photo-vision-03.json';
 import vision04Lines from './fixtures/photo-vision-04.json';
 import vision08Lines from './fixtures/photo-vision-08.json';
 import vision13Lines from './fixtures/photo-vision-13.json';
+import vision15Lines from './fixtures/photo-vision-15.json';
 import vision21Lines from './fixtures/photo-vision-21.json';
 
 function read(lines: ImageTextLine[]): PhotoFieldsRead {
@@ -173,12 +174,22 @@ describe('names checked against a valid machine-readable zone', () => {
     ]);
   });
 
-  it('umlauts, hyphens and a given name cut off at the end of the zone are confirmed after transliteration', () => {
+  it('umlauts and hyphens are confirmed after transliteration; a name the zone cuts to one letter is not', () => {
     const r = read(vision03Lines as ImageTextLine[]);
     expect(r.mrz).toBe('valid');
+    // The zone ends with KLAUS<D: one letter says nothing about DIETER.
     expect(names(r)).toEqual([
       ['Surname', 'SCHÄFER-LÜDENSCHEID', true, false],
-      ['Given names', 'KLAUS-DIETER', true, false],
+      ['Given names', 'KLAUS-DIETER', false, false],
+    ]);
+  });
+
+  it('a given name the full zone cuts short is confirmed by the letters the zone keeps', () => {
+    const r = read(vision15Lines as ImageTextLine[]);
+    expect(r.mrz).toBe('valid');
+    expect(names(r)).toEqual([
+      ['Surname', 'WOJCIECHOWSKA-KRAWCZYK', true, false],
+      ['Given names', 'MAŁGORZATA', true, false],
     ]);
   });
 
