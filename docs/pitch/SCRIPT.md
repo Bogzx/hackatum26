@@ -12,8 +12,8 @@ Rows 2 and 3 (Before / After) are not polished yet.
 │ 2   │ Before           │ 0:30 │ The same task with no protection: the panel shows the name, ID number and address         │
 │     │                  │      │ arriving in the cloud, in red. "That's now on someone else's server."                     │
 ├─────┼──────────────────┼──────┼───────────────────────────────────────────────────────────────────────────────────────────┤
-│ 3   │ After            │ 0:15 │ Same task, House Rules on: only placeholders. "Look: apply the system privacy layer, and  │
-│     │                  │      │ no data leaks at all. Problem solved."                                                    │
+│ 3   │ After            │ 0:15 │ Same task. "Look: apply the system privacy layer, and no data leaks at all.               │
+│     │                  │      │ Problem solved."                                                                          │
 ├─────┼──────────────────┼──────┼───────────────────────────────────────────────────────────────────────────────────────────┤
 │ 4   │ Competition      │ 0:25 │ "This is a hot topic. What other privacy layers are doing: Trust the cloud? The cloud     │
 │     │                  │      │ still sees everything. Allow only certain agents? The ones you allow see everything, and  │
