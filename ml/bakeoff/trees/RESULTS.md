@@ -1,8 +1,8 @@
 # Bake-off bet: gradient-boosted trees (worker tpl-comms)
 
-LightGBM on CPU over hand-built features of one candidate word and its screen. Status 2026-11-28 21:25 EET: dev
-numbers only. Neither the frozen set nor `eval/pairs` has been read or scored. Nothing here has run on a phone, and
-there is no ArkTS port.
+LightGBM on CPU over hand-built features of one candidate word and its screen. Status 2026-11-29: dev numbers above
+were selected on dev only; the frozen set and `eval/pairs` were scored once by masker at F (last section). Nothing here
+has run on a phone, and there is no ArkTS port.
 
 ## Result
 
@@ -196,8 +196,43 @@ ml/model/js/node_modules/.bin/tsx --test ml/bakeoff/trees/trees.test.ts      # 5
 cd ml/bakeoff/trees && python -m pytest -q test_gbdt.py                      # 5 passed (pod venv)
 ```
 
-## Pre-registration candidate (not yet frozen)
+## Pre-registered model, as frozen
 
-`s100pc`, seed 0. `model.bfgb` sha256 `5d7ca2a497f864749ad032d131f1a25b673e945b1c97833d66ea51cf4d93d6fb`, realdev
-threshold at `f1b50e2`, budget 105: `0.04673816318999104`. At the floor freeze the features and the model have to be
-rebuilt at the freeze commit, and the budget and threshold recomputed.
+`s100pc`, seed 0, rebuilt at the floor freeze F `5fd5a8476e76f70a8775f3eb2869878ca70e232f`: `model.bfgb` sha256
+`513f97e553101de0ea22a2d4ef55a150b5c1674fe90d3bd14ab55ab1f425aff8` (99,806 B). Thresholds set on realdev at F, full
+precision: floor budget (51/571) `0.8829465312219478` (primary), floor + 17 (68) `0.04800339247267528`. Recipe and
+hashes: `PREREG.md`.
+
+## Frozen sets (scored once by masker at F 5fd5a84, eval/gates/small-models.md)
+
+2026-11-29, scored by masker with `gate.sh` and the scorer at F; the numbers are copied from that record. The floor at F
+leaks 11/160 excl. clock times (30/179 all types), 6/26 common-word names, 57/584 harmless hidden.
+
+| Model | Threshold | Leaked, excl. clock times | All types | Free-text | Common-word names | Harmless hidden |
+|---|---|---|---|---|---|---|
+| floor | - | 11/160 | 30/179 | 11/79 | 6/26 | 57/584 |
+| **floor + trees** | **0.8829465312219478 (primary)** | **9/160** | 28/179 | 9/79 | 4/26 | 57/584 |
+| floor + trees | 0.04800339247267528 | 4/160 | 23/179 | 4/79 | 1/26 | 95/584 |
+
+Matched on the frozen set itself (descriptive; the thresholds above come from realdev):
+
+| Model | matched at 57 (floor) | matched at 74 (floor + 17) |
+|---|---|---|
+| floor + trees | 8/160 (t = 0.8061277525550362) | 5/160 (t = 0.14812968071844676) |
+
+A realdev budget does not carry over to the frozen set: the floor + 17 threshold hides 95 harmless words there.
+
+Non-clock leaks at the primary threshold: NAME Will Young, Mark Rich, May Green, Mrs Price; SENSITIVE "HIV test",
+"couples therapy", "parole officer"; ID "AB 12 34 56 C"; the Mannerheimintie address.
+
+Pairs set (pairwise accuracy is order-only; the model alone and floor + model at the primary threshold):
+
+| Model | all | node (545) | word (105) | L | R | S | unseen |
+|---|---|---|---|---|---|---|---|
+| floor | 54.2 [53.2, 55.2] | 52.0 [51.3, 52.8] | 65.2 [61.0, 70.0] | 55.2 | 50.0 | 50.0 | 50.0 |
+| trees alone | 56.8 [55.4, 58.2] | 56.4 [54.9, 57.9] | 58.6 [55.2, 62.4] | 57.1 | 58.1 | 52.4 | 50.0 |
+| floor + trees | 66.0 [64.0, 67.9] | 65.2 [63.2, 67.2] | 70.0 [65.2, 74.8] | 65.7 | 70.0 | 56.4 | 53.2 |
+
+The model sees only core's candidates, the words the floor leaves readable; a pair where neither member has a candidate
+ties at 0.5. Masker's prediction hashes: testset `b61ab8e37faed4b2d82fe9a2fb4cfc19b72e19c27c73572aab5875ae8eb129fa`,
+pairs `9d0ee7e6916fce4561da95071a792322c8959966ee7282519bc1696a0786f0a8`.
