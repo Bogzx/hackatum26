@@ -399,7 +399,7 @@
         [
           "43 of 408",
           "private values reached the cloud with House Rules on",
-          "379 of 408 with it off. Live model, simulated phone, 2026-11-28"
+          "379 of 408 with it off. Live model, simulated phone, 2026-11-28 morning, older prompt. Rerun 2026-11-29, prompt plan-v10: 0 of 23 in each of 11 runs"
         ],
         [
           "0 of 3",
@@ -412,7 +412,7 @@
           "Frozen test set, masker at commit 5fd5a84: synthetic values on real Oniro screens; 9.8% of harmless words hidden"
         ]
       ],
-      "source": "Numbers from README.md at commit a5f825f (github.com/Bogzx/hackatum26)"
+      "source": "Numbers from README.md at commit b9f4dfb (github.com/Bogzx/hackatum26)"
     },
     {
       "id": "limit",
