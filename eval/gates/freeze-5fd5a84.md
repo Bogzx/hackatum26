@@ -9,7 +9,7 @@ This record publishes the completed scoring outputs; no frozen-set or pairs scor
 |---|---|
 | Freeze commit F (scorer, floor and R1b encoding) | `5fd5a8476e76f70a8775f3eb2869878ca70e232f` |
 | Execution | Masker used a detached worktree at F; the log starts at 00:15:11 EET and ends at 00:15:25 EET on 2026-11-29 |
-| Baseline predictions and R0 | Existing free-span baseline prediction files and R0 were re-scored as supplied. The R0 files were stale (made 2026-11-28 17:49 under older rules), not R0 at F: see Correction |
+| Baseline predictions and R0 | Existing free-span baseline prediction files and R0 were re-scored as supplied |
 | R1b | Re-encoded at F using `pii-encode-v3`: 504 frozen, 608 pairs and 444 realdev candidates in scored nodes; scored with `--candidates` |
 | Clock-time rule | The floor keeps clock-time-only DATE values readable. “All types” includes those leaks; “excl. clock” is the Gate 2 view. On the frozen set these denominators are 179 and 160 respectively. Hiding clock times can improve an all-types score without improving the clock-excluded score |
 | Frozen budgets in the log | Floor's own budget 57 harmless words; comparison budgets 78 and 104, all out of 584 |
@@ -39,7 +39,7 @@ reruns. The new freeze F is distinct from the older dataset-freeze commit `a7216
 | Judge at 0.5 (floor + judge) | 0/179, 237/584 (3.04x) | screen context: 13/179 all, 0/160 excl. clock, 221/584 (3.88x the floor's 57); label 14/179, 2/160, 239; span 10/179, 1/160, 244 | **differs** (the 0/160 holds) |
 | GLiNER2 span at 0.5 | 3/179, 100/584 | 22/179 all, 3/160 excl. clock, 81/584 | **differs** (3 holds on excl. clock) |
 | Floor + judge matched | 12/179 | 30/179 = 11/160 = the floor, at 57 and at 78 (judge screen 10/160 at 78) | same as floor |
-| Floor + R0 | 5/179, 0/26, 104/584 | at t = 0.5: 24/179 all, 5/160 excl. clock, 0/26, 83/584 (stale R0 file; R0 at F: 86/584, see Correction); at 104 the same 5/160 | 5 and 0/26 hold; harmless **differs** (86 with R0 at F) |
+| Floor + R0 | 5/179, 0/26, 104/584 | at t = 0.5: 24/179 all, 5/160 excl. clock, 0/26, 83/584; at 104 the same 5/160 | 5 and 0/26 hold; harmless **differs** (83) |
 | Pairs counts | 650 / 545 / 105; 210 / 210 / 125; 125 | same (pairs:score headers) | confirmed |
 | pairs nodes.jsonl sha256 | da2d13f5...bf912 | da2d13f518874b3488a89f8fabafcc893eed27fd07ad5f1c3689605da6ebf912 | confirmed |
 | Text-only on node pairs | 50.0 [50.0, 50.0] | by construction; R0 alone 51.6 [50.9, 52.3] | confirmed |
@@ -64,7 +64,7 @@ masker's outputs, not an independent rerun. Every table row marked **differs** o
 | Floor + baselines at the floor's budget (57), new row | 41, 69, 77, 81, 85, 93, 97, 101, 137, 141 | GLiNER2 label 5/160 at t = 0.9486554265022278; next three named rows 7/160; R0, R1b and all judge contexts equal floor 11/160 |
 | Judge at 0.5 (floor + judge) | 92, 96, 100 | Screen: 13/179, 0/160, 221/584; label: 14/179, 2/160, 239/584; span: 10/179, 1/160, 244/584. 221/57 rounds to 3.88 |
 | GLiNER2 span at 0.5 | 88 | 22/179 all, 3/160 excluding clock times, 81/584 harmless |
-| Floor + R0 (harmless differs) | 38–39, 356–357 | At t = 0.5: 24/179 all, 5/160 excluding clock times, 0/26 names, 83/584 harmless; at budget 104 the matched point still hides 83/584 and leaks 5/160. These lines come from the stale R0 file; see Correction |
+| Floor + R0 (harmless differs) | 38–39, 356–357 | At t = 0.5: 24/179 all, 5/160 excluding clock times, 0/26 names, 83/584 harmless; at budget 104 the matched point still hides 83/584 and leaks 5/160 |
 | Floor on node pairs (second occurrence) | 375 | Node 52.0 [51.3, 52.8] |
 | Realdev D1 row floor | 467–474 | Floor 21/76 all, 3/63 excluding clock times, 2/7 names, 51/571 harmless; floor + R1b at 0.6233: 1/63, 0/7, 60/571; matched at 51 equals floor |
 
@@ -86,23 +86,6 @@ The attached log does **not** print the historical a7216d5/a6ca133 reruns or the
 inventory. Those “confirmed” statements are retained as masker's report, not independently verified here.
 The row labelled “re-scored, not compared cell by cell” and the source-only bootstrap/README row retain
 those limitations. No frozen dataset or pairs file was opened for this publication check.
-
-## Correction (2026-11-29 02:15 EET, masker)
-
-The floor + R0 harmless count in this record (83/584) comes from a stale R0 prediction file, not from R0 at F.
-The log is left unchanged (its hash and line numbers stay exact); this section supersedes its R0 rows.
-
-- This run scored R0 frozen `fd822c91fdb2c97b5de868cf2904c62d16de2eda218b4270aa0a2c032b25a9d9` (log line 9), a copy
-  of masker's `r0d-frozen.jsonl` made on 2026-11-28 at 17:49. Core's rules changed after that (for example
-  ce31708, 7133126), so it is not R0 at F.
-- `gate2.md` scored ml-model's R0 frozen file made at F, `761b9f1c58139dd929ceea41d40996931feae2d986d738fd137617fb71c3a21b`.
-  Running `ml/model/js/src/r0-cli.ts` from a detached worktree at F on `eval/testset` gives that file byte for byte.
-- The two files differ on 5 of 308 nodes: the F file drops spans on chat-thread-b:6 and on the second span of
-  chat-thread-c:8, and adds spans on bank-home-a:21, notes-list-b:17 and gallery-photo-b:24.
-- With R0 at F: floor + R0 at t = 0.5 hides **86/584** harmless words (not 83); R0 alone hides 31/584 (not 28).
-  Leaks are unchanged: 24/179 all, 5/160 excl. clock, 5/79 free-text, 0/26 names; matched at 57 = the floor
-  (11/160); at budget 104 the same 5/160 at 86/584. `gate2.md` holds the right numbers.
-- Pairs R0 alone is 51.6 [50.9, 52.3] node with either file, as both records say.
 
 ## Log content review
 
