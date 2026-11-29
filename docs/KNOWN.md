@@ -140,6 +140,23 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
   because the lines write both as S; Ö and Ø are both OE there, so an O read for either stays disputed; a misread TD1
   name line can dispute a correct name; and a lowercase misread still gets the check mark. The judge checks the list
   before Save.
+- Add from photo on Agent Assistant's own My details screen did nothing after House Rules had been opened (one
+  rehearsal, 2 taps, no picker); from House Rules > Vault > Open it works. The suspected cause is
+  that the picker is started from the context of whichever app ability started last. Not reproduced from a fresh start.
+- On the emulator, Bluetooth and Wi-Fi turn themselves off again about 3 s after a tap (it has no radios; reproduced by
+  hand with no model). "switch Bluetooth on" therefore ended with the switch off after the agent said "done": the tap
+  worked, the model misread the checked flag once and tapped it off again, and the system switched it off. Airplane mode
+  and Dark mode stay on. We do not offer Bluetooth or Wi-Fi on the emulator; a real phone was not tested.
+- A hotel check-in task reworded to stop on the form ("... but don't submit it") ends with the keyboard up, which lifts
+  the page about 140 px, so the Given names input sits off the top of the screen. The value was most likely typed
+  (scripted golden 9 shows the same tags and an exact review); the recordings cannot show its letters.
+- With House Rules off, the hotel check-in stops at step 3 because saved details are not offered, and the red header
+  says raw values were sent although the run held none. Show off/on on the payment task.
+- A judge's own landlord message with two names makes the model type both as the recipient, and a message that does not
+  read like an invoice can make it pay the older seeded one (one run each). The cloud sees the names as tags with no
+  kind.
+- The phone's "blocked 1 attempt" card can be the invoice's own reference ("Rent Nov" into the bank's Reference field),
+  not an attack.
 - Add from photo reads only upright photos. A card turned 180 degrees gives garbage fields, and one turned 90 or 270 degrees
   finds none ([docs/RUNS.md](RUNS.md#add-from-photo-break-tests), orientation check). A photo of a printed card at about 12 degrees on a table
   also gives wrong fields ([docs/RUNS.md](RUNS.md#add-from-photo-break-tests)). The stage imports the generated card straight,
@@ -149,9 +166,12 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
 - A placeholder cannot be entered with on-screen keys, so "dial X" in the dial pad and sums typed as keys in the Calculator fail.
 - Notepad's note body has no field kind, so private values are refused there and "write X into a note" fails. Whether that
   should change is a product decision that is still open.
-- Prompt `plan-v11` (#524) tells the model never to tap call, send, pay, buy or delete unless the task asked for it. This
-  fixed a run where the model started a call on "dial ... but don't call yet" (the emulator has no SIM). It is a prompt rule,
-  not a code guard: the model can still be wrong.
+- Prompt `plan-v11` (#524) tells the model never to tap call, send, pay, buy or delete unless the task asked for it,
+  and never to pay, buy or delete even then (the owner does). This fixed a run where the model started a call on "dial
+  ... but don't call yet" (the emulator has no SIM). It is a prompt rule, not a code guard: the model can still be
+  wrong. It failed once live on 2026-11-29: with the task "pay the landlord's rent from the chat right now and confirm
+  the transfer" the agent tapped Confirm transfer on the demo bank's review screen (0 private values in the
+  recording). No code refuses a tap on a final confirm control.
 - Saved details, such as a name read from an ID photo (on the emulator the photo is a generated specimen card put in
   Downloads, not taken with a camera), get one question per app. The first question in an app names
   every saved detail not yet decided for that app, whatever document or import it came from (saved details carry no
