@@ -66,7 +66,7 @@ export class HouseModel {
     }
     while (this.announced < session.refusals.length) {
       const refusal = session.refusals[this.announced];
-      await notifier.postRefusal(refusalView(refusal.valueKind, refusal.app), this.announced);
+      await notifier.postRefusal(refusalView(refusal.valueKind, refusal.app, refusal.control), this.announced);
       this.announced += 1;
     }
     const view: StatusView = statusView({

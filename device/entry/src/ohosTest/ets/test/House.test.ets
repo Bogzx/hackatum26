@@ -10,7 +10,7 @@ import { AgentCommand } from '../../../main/ets/ui/control/Protocol';
 import { HouseModel } from '../../../main/ets/ui/house/HouseModel';
 import { RefusalView, statusView, StatusView } from '../../../main/ets/ui/house/HouseStatus';
 import { PostOutcome, StatusNotifier } from '../../../main/ets/ui/house/StatusNotifier';
-import { approvalTitle, firstAppQuestion, orderedHidden, refusalReason } from '../../../main/ets/ui/session/Describe';
+import { approvalTitle, firstAppQuestion, orderedHidden, refusalReason, refusalTitle } from '../../../main/ets/ui/session/Describe';
 import { AgentSession } from '../../../main/ets/ui/session/AgentSession';
 import { FakeOwnerSecrets } from '../../../main/ets/vault/FakeOwnerSecrets';
 
@@ -143,6 +143,29 @@ export default function houseTest() {
       expect(rig.notifier.refusals.length).assertEqual(1);
     });
 
+    // A control only the owner presses is refused with no value involved: the shade must not say a value was blocked.
+    it('a_refused_confirm_button_is_posted_as_only_you_can_press_it_and_not_as_a_blocked_value', 0, async () => {
+      const rig = new Rig();
+      rig.session.task = 'pay';
+      rig.session.gateway = 'reachable';
+      rig.session.start();
+      const refusal: RefusalMessage = {
+        kind: 'refusal',
+        notice: {
+          handle: '', valueType: '', fieldKind: '', app: 'com.example.bank', code: 'owner_must_confirm',
+          control: 'Confirm transfer',
+          reason: 'owner_must_confirm: node 13 commits a payment, a purchase or a deletion; only the owner presses it'
+        }
+      };
+      rig.session.handle(refusal);
+      await rig.house.post();
+      expect(rig.notifier.refusals.length).assertEqual(1);
+      const view = rig.notifier.refusals[0];
+      expect(view.title.indexOf('Confirm transfer') >= 0).assertTrue();
+      expect((view.title + ' ' + view.body).toLowerCase().indexOf('blocked')).assertEqual(-1);
+      expect(view.body.indexOf('com.example.bank') >= 0).assertTrue();
+    });
+
     // The list of one task must not hide the first refusal of the next: a task with one refusal followed by one with
     // one is the case a length comparison cannot tell from "nothing new".
     it('the_first_refusal_of_the_next_task_is_posted_after_a_task_with_one_refusal', 0, async () => {
@@ -212,6 +235,16 @@ export default function houseTest() {
         displayReason: 'DE89 was read from a picture and fails the IBAN checksum'
       };
       expect(refusalReason(misread).indexOf('checksum') >= 0).assertTrue();
+    });
+
+    // The agent never presses Confirm transfer or Place order: the phone says the owner must, naming the button.
+    it('tells_the_owner_to_press_the_final_confirm_themselves_naming_the_button', 0, () => {
+      const notice: RefusalNotice = {
+        handle: '', valueType: '', fieldKind: '', app: 'bank', code: 'owner_must_confirm', control: 'Confirm transfer',
+        reason: 'owner_must_confirm: node 13 commits a payment, a purchase or a deletion; only the owner presses it'
+      };
+      expect(refusalTitle(notice).indexOf('Confirm transfer') >= 0).assertTrue();
+      expect(refusalReason(notice).indexOf('node')).assertEqual(-1);
     });
 
     // A task waiting on the owner is not "no task yet": the shade said so while the first-app question was open.

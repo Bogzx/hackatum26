@@ -49,14 +49,17 @@ export class LogEntry {
   }
 }
 
-// A blocked value as the shade may show it: kind and app only.
+// A refusal as the shade may show it: the kind of value and the app only; for a control only the owner presses
+// (no value involved) the control's label and the app.
 export class RefusalNote {
   readonly valueKind: string;
   readonly app: string;
+  readonly control: string; // '' for a blocked value
 
-  constructor(valueKind: string, app: string) {
+  constructor(valueKind: string, app: string, control: string = '') {
     this.valueKind = valueKind;
     this.app = app;
+    this.control = control;
   }
 }
 
@@ -357,7 +360,8 @@ export class AgentSession {
     this.blocked += 1;
     const title = refusalTitle(notice);
     const app = this.appName(notice.app);
-    this.refusals.push(new RefusalNote(valueName(notice.valueType), app));
+    this.refusals.push(new RefusalNote(valueName(notice.valueType), app,
+      notice.code === 'owner_must_confirm' ? (notice.control ?? '') : ''));
     this.watcher();
     const own = this.ownBlocks.indexOf(blockKey(notice.handle, notice.app, notice.fieldKind));
     if (own >= 0) {
