@@ -852,7 +852,8 @@ set. It changes nothing. At the threshold in its manifest, floor plus model leak
 the 26 common-word names, exactly the floor's counts, and hides 58 of the 584 harmless words, one more than
 the floor. Held to the floor's budget of 57 it is the floor, with the same 11 leaks (@tab-matched). It failed
 its gate on both bars: fewer leaks than the floor at the floor's own budget, and at most 8, three fewer than
-floor plus R0 at that budget. The layer ships the floor alone. The record is `eval/gates/gate2.md`.
+floor plus R0 at that budget. R2 is not shipped. The record is `eval/gates/gate2.md`. What ships next to the
+floor is a smaller model, the 4-bit transformer of @small-frozen, as a 1.18 MB MindSpore Lite file.
 
 How a model of this shape does on layouts it was not trained on, with and without its structural tokens, and
 how that changes with the number of template families at equal training volume, is measured on development
@@ -1148,7 +1149,8 @@ between the models; in Messaging the seen model hides none of 3 and the unseen o
   93 KB transformer run as plain code keeps most of that model's AUC on unseen templates and leaks between 0
   and 3 of 63 values depending on the seed, where that model leaks 1. Scored once on the frozen test set, the
   two and a byte-level model of 84 KB leak 8, 8 and 9 of the 160 values when matched on that set to the
-  floor's over-masking, where the floor leaks 11. None has run on a phone.]
+  floor's over-masking, where the floor leaks 11. The transformer ships next to the floor as a 1.18 MB MindSpore
+  Lite file, at the owner's request and outside the gate. None has run on a physical phone.]
 
 The model on top of the floor reviews the floor's candidates, and we call it the reviewer. The unfactorized
 reviewer of @unfact has 1.85 million parameters in a 7.4 MB file and runs through an inference runtime. This
@@ -1371,7 +1373,8 @@ column of @tab-small.
 *Nothing ran on a phone.* Sizes are files of our own formats. Times are Node on a desktop, and the three
 were not timed the same way: the trees with their features over generated screens, the plain-code runner over
 the development set's screens, and the reference transformer through ONNX without its encoder (10.8 ms per
-screen). Neither small reviewer has an ArkTS port.
+screen). Neither small reviewer has an ArkTS port. The transformer later ran on the emulator through
+MindSpore Lite (@phone).
 
 == On the frozen sets <small-frozen>
 
@@ -1438,12 +1441,26 @@ only a little above chance, near the factorized model's level and far below the 
 
 The files of the trees, the 4-bit transformer and the byte-level model are about 1/75, 1/80 and 1/89 the
 size of the 7,439,536-byte file of the reviewer frozen for the product. That reviewer tied the floor at the
-floor's budget (@unfact), so the layer ships with no trained reviewer.
+floor's budget (@unfact) and is not shipped.
+
+*What ships.* After the freeze, at the owner's request (2026-11-29, 07:15 EET), the layer ships the 4-bit
+transformer next to the floor. It did not pass a gate: it is a row of this section's record and had no part
+in the gate of @unfact. The product does not run the 92.6 KB file of @tab-small-frozen as plain code: it runs
+an export of the same model to MindSpore Lite, a file of 1,179,072 bytes (1.18 MB), which gives the same
+verdicts as the model's own runner on all 504 candidates of the test set. Its threshold is the registered one,
+0.9951185266429342, set on the development set before the test set was scored. It is asked only about the
+words the rules let through, so it can only add masking. Scored through the shipped file at the freeze commit
+`5fd5a84`, floor plus model leaks 8 of the 160 values (27 of the 179 with clock times) and hides 58 of the 584
+harmless words, where the floor leaks 11 (30 of 179) and hides 57. On the development set it changes nothing:
+3 of 63 values leak and 51 of 571 harmless words are hidden, with it and without. The gain is 3 values of 160,
+on labels written by an AI agent with no human audit (@limits). A build without the model file masks with
+the floor alone. The record is `docs/EVAL.md`.
 
 = On the phone <phone>
 
 #claim[On the emulator the earlier 7.4 MB model costs about 9 ms per candidate and under half a second for a
-  full screen. Nothing was measured on a physical phone.]
+  full screen. The small transformer that ships takes a median of 75 ms per screen. Nothing was measured on a
+  physical phone.]
 
 @tab-phone gives the cost of a detector of this kind. The model measured is the earlier, unfactorized one;
 the timings depend on its shape, not on its weights. A screen with the maximum of 48 candidates takes
@@ -1455,8 +1472,11 @@ cause.
 The factorized model does not run on the phone or on the emulator: the app builds the unfactorized model's
 ids, and the adapter for the word-blind input is not written (@model).
 
-The small reviewers of @small were timed in Node on a desktop only. Their plain-code runners are not compiled
-for the phone.
+The plain-code runners of the small reviewers of @small were timed in Node on a desktop only and are not
+compiled for the phone. The 4-bit transformer that ships (@small-frozen) runs on the emulator through
+MindSpore Lite, from its 1.18 MB export. It loads in 5 ms. While the scripted demo tasks ran, a screen took a median of 75 ms and at
+most 89, about 2.8 ms per candidate. On 86 of 86 candidates the emulator's verdict is the one the exported
+file gives on a desktop, including the 24 nearest the threshold. This is the emulator, not a physical phone.
 
 The factorized model's network file is 838,792 bytes, and on a desktop it takes 0.16 ms per candidate on one thread through
 MindSpore Lite. #tbd[the factorized model on the emulator: time per candidate and memory, and whether at its
@@ -1513,8 +1533,8 @@ harmless words. That is one candidate and one seed, and its ablations are one se
 the phone yet: the app builds the input of the unfactorized model. The other trained model that was scored on
 the test set, the unfactorized one, missed its bar: at the floor's budget it added nothing to the rules
 (@results). The reviewer of the same shape that was frozen for the product did no better: scored once on the
-test set at the freeze commit, it tied the floor at the floor's budget and failed its gate, so the layer
-ships the floor alone (@unfact).
+test set at the freeze commit, it tied the floor at the floor's budget and failed its gate, and it is not
+shipped (@unfact).
 
 *The small reviewers gain two or three values.* The 100 KB trees, the 93 KB transformer and the 84 KB
 byte-level model of @small were selected on development data and scored once each on the frozen sets, one
@@ -1523,8 +1543,11 @@ thresholds matched on the frozen test set itself to 57 hidden words give 8, 8 an
 the floor's 11, a difference that carries no interval. A budget set on the development set
 does not carry over to the test set: the byte-level model's registered threshold hides 87 of its 584 harmless
 words and the trees' threshold for 17 more words 95, where the floor hides 57. On the development set the
-small transformer's leaks move between 0 and 3 of 63 from seed to seed. None of the three has run on a
-phone.
+small transformer's leaks move between 0 and 3 of 63 from seed to seed. The transformer ships next to the
+floor at the owner's request, outside the gate, as a 1.18 MB MindSpore Lite export and not as the 93 KB
+plain-code file: through the shipped file it leaks 8 of 160 where the floor
+leaks 11, and it changes nothing on the development set (@small-frozen). None of the three has run on a
+physical phone; the transformer has run on the emulator (@phone).
 
 *One assumption carries the formula.* The sum of a word term and a context term is exact only if word and
 context are independent given the label. Where they interact, the sum is an approximation. The pair identity
@@ -1546,7 +1569,8 @@ pairs' labels follow from their slots, but which range a slot belongs to is a ju
 scorer reported as leaked. The floor's numbers describe the rules at one commit on this set.
 
 *One platform, one emulator.* The real-screen evaluation trees came from the Oniro emulator. Training and
-offline scoring ran on host CPUs and GPUs; the earlier model's device timing used the emulator. No
+offline scoring ran on host CPUs and GPUs; the device timings of the earlier model and of the shipped one
+used the emulator. No
 physical-phone performance measurement is reported. The word lists cover English, German and Polish; the pairs set's unseen split adds names from
 a few other languages, and nothing else was tested. There was no user study.
 
@@ -1600,7 +1624,10 @@ over three seeds of two recipes, where its 7.4 MB teacher leaks 1 (@small).
   floor and the 7.4 MB reviewer frozen for the product leak 11 and the factorized model 9. Alone they rank
   55.3% to 57.0% of the node pairs correctly, where the factorized model ranks 56.6%. That is two or three
   values, from one seed and one scoring each, with thresholds that do not carry a budget over from the
-  development set (@small-frozen).
+  development set (@small-frozen). The layer ships the transformer next to the floor, as a 1.18 MB MindSpore
+  Lite export, at the owner's request and outside the gate: through that file it leaks 8 of the 160 values and
+  hides 58 of the 584 harmless words, where the floor leaks 11 and hides 57. On the emulator a screen takes a
+  median of 75 ms.
 ] else if small-outcome == "fails" [
   Scored once on the frozen sets, they did not hold: #tbd[their leaks and node-pair accuracy].
 ] else [
