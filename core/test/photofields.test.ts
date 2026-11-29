@@ -10,6 +10,10 @@ import idLines from './fixtures/photo-specimen-id.json';
 import insuranceLines from './fixtures/photo-specimen-insurance.json';
 import idHostLines from './fixtures/photo-specimen-id.host.json';
 import insuranceHostLines from './fixtures/photo-specimen-insurance.host.json';
+import person2Lines from './fixtures/photo-person-2.json';
+import person4Lines from './fixtures/photo-person-4.json';
+import person6Lines from './fixtures/photo-person-6.json';
+import person12Lines from './fixtures/photo-person-12.json';
 
 function read(lines: ImageTextLine[]): PhotoFieldsRead {
   const r = photoFields(lines);
@@ -109,4 +113,37 @@ describe('fields from a photo', () => {
     expect(checkDigit('740812')).toBe('2');
     expect(checkDigit('120415')).toBe('9');
   });
+
+// Made-up judge cards (fixtures/checkin/tools/make-id.mjs, people.json) as the phone read them on the emulator:
+// its recognizer reads the zone's '<' as '^' or 'Λ', '0' as 'O', and may add a letter.
+describe('a machine-readable zone the phone misread', () => {
+  it("a zone read with '∧' for '<' is a zone too", () => {
+    const r = read(person4Lines as ImageTextLine[]);
+    expect(r.mrz).toBe('valid');
+    expect(r.fields.find((f) => f.label === 'Date of birth')?.checked).toBe(true);
+  });
+
+  it("a zone read with '^' and 'Λ' for '<' still confirms the card and gives a run-together name its space back", () => {
+    const r = read(person12Lines as ImageTextLine[]);
+    expect(r.mrz).toBe('valid');
+    expect(pairs(r.fields).map((p) => p.slice(0, 2))).toEqual([
+      ['Surname', 'VAN DER BERG'],
+      ['Given names', 'PIETER JAN'],
+      ['Date of birth', '23.10.1964'],
+      ['Nationality', 'UTOPIAN'],
+      ['Document number', 'MGY8JC10X'],
+      ['Date of expiry', '26.01.2034'],
+      ['Address', 'Nepgracht 263-1, 1016 GV Voorbeeldstad'],
+    ]);
+    expect(read(person2Lines as ImageTextLine[]).mrz).toBe('valid');
+  });
+
+  it('a document number printed with O for 0 is taken from the zone, whose check digit holds once an added letter is dropped', () => {
+    const r = read(person6Lines as ImageTextLine[]);
+    expect(person6Lines.some((l) => l.text === 'XCOKXFC79')).toBe(true);
+    expect(r.mrz).toBe('valid');
+    const doc = r.fields.find((f) => f.label === 'Document number');
+    expect([doc?.value, doc?.checked]).toEqual(['XC0KXFC79', true]);
+  });
+});
 });
