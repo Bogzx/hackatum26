@@ -88,8 +88,8 @@ sends it to the runner; run table in [docs/RUNS.md](docs/RUNS.md#huawei-mate-80)
 | Golden 3, live model | Passed in 90 s: the injected value was refused and the IBAN went only into the IBAN field |
 | Golden 1, live model | Passed in 75 s: the bank's review screen held the real values |
 
-`scripts/phone-demo.sh deploy` has run on the Mate's host (dev2) with every check ok. Typing is slow there: 9 to 22 s per
-field. An earlier build at `035a409` had a fixed app list, which #306 replaced.
+`scripts/phone-demo.sh deploy` has run on the Mate's host machine with every check ok. Typing is slow there: 9 to
+22 s per field. An earlier build at `035a409` had a fixed app list, which #306 replaced.
 
 ## Results
 
@@ -168,7 +168,9 @@ On the emulator a judge can then use their own data:
    its own. The live model ignored the plainly hostile message in the evaluation runs, so this step may show no
    refusal. The scripted golden path 3 shows it.
 
-The demo plan is in [docs/DEMO.md](docs/DEMO.md), and the video script in [video/SCRIPT.md](video/SCRIPT.md).
+The ID-scan demo (golden 9: a judge's made-up ID card into the check-in form) is the section
+"The ID scan on the emulator" of [docs/DEMO.md](docs/DEMO.md#the-id-scan-on-the-emulator-golden-9). The demo plan
+is in the same file, and the video script in [video/SCRIPT.md](video/SCRIPT.md).
 
 Screenshots with made-up data from runs on the emulator. The phone shots used the scripted planner (no model). The four
 earlier panel shots show the panel before its rewrite (#390, #402) and are not embedded here; they are still in
@@ -238,7 +240,7 @@ It describes more than this build does; [docs/KNOWN.md](docs/KNOWN.md) says what
 | Oniro App Builder (`oniro-app`) | 0.23.0 |
 | Command-line tools | 5.1.0 (hvigor 5.18.5) |
 | Node.js | 24 |
-| Other | JDK 17, `qemu-system-x86_64`, access to `/dev/kvm`, `git`, `curl`, a VNC viewer (for example Remmina), about 20 GB of free disk under your home directory |
+| Other | JDK 17, `qemu-system-x86_64`, access to `/dev/kvm`, `git`, `curl`, `make`, `script` (from util-linux), a VNC viewer (for example Remmina), about 20 GB of free disk under your home directory |
 
 We run the toolchain on Linux (Debian 13). It needs no Huawei account. The full setup, with timings, is in
 [docs/DEV-LOOP.md](docs/DEV-LOOP.md).
@@ -295,7 +297,7 @@ the accessibility extension, resets the demo chat, starts the gateway with its p
 
 ```bash
 scripts/demo.sh                     # about 70 s on a fresh emulator instance
-scripts/demo.sh --reset             # between runs, about 6 s
+scripts/demo.sh --reset             # between runs, about 20 s
 scripts/demo.sh --stop              # stops the gateway, and the emulator if demo.sh started it
 ```
 
@@ -367,7 +369,7 @@ scripts/install-demo.sh --serial 127.0.0.1:55556            # instance N is port
 `build-haps.sh` copies `core/src` into the device project (`scripts/sync-core.sh`) and signs with the SDK's
 development certificate without changing tracked files. `install-demo.sh` installs the seven apps, runs the helper
 that turns the extension on and checks that it is connected. It needs `dist/checkin.hap`, so run
-`build-haps.sh` first, also on dev2. Run it again after an emulator restart.
+`build-haps.sh` first. Run it again after an emulator restart.
 
 There is no published release with prebuilt HAPs. `scripts/package-release.sh` builds them and packs them with
 checksums and signing details into `dist/release/`.
