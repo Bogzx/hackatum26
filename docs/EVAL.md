@@ -137,7 +137,11 @@ The `.ms` gives the same frozen verdicts as the model's own runner on all 504 ca
 ("Dawn Rivers") flips (score 0.99511874 against threshold 0.99511853, float rounding), and the floor already hides it,
 so the counts do not change. The gain is 3 values of 160, from labels written by an AI agent that no person checked.
 What it still misses on the frozen set: Will Young, Mark Rich, May Green, Mrs Price, "HIV test", "couples therapy",
-"parole officer" and "AB 12 34 56 C". Emulator timings and goldens with the model: TODO.
+"parole officer" and "AB 12 34 56 C". On the emulator the model loads in 5 ms and a screen takes a median of 75 ms
+(max 89), about 2.8 ms per candidate, while the scripted goldens run. The phone's scores equal the exported `.ms` on
+86 of 86 candidates, including the 24 nearest the threshold (largest difference 9.5e-5). One realdev candidate sits
+2.8e-8 from the threshold: the phone and the `.ms` hide it, the ONNX file does not. Goldens 1, 3, 7 and 9 pass
+scripted with the model, 0 private values in the recordings.
 
 ### The floor over time (test set)
 
