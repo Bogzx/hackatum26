@@ -1,6 +1,6 @@
-# Pitch (draft)
+# Pitch
 
-Draft of 2026-11-28, for the Huawei challenge at hackaTUM 2026. The product is House Rules, the protection layer.
+Written 2026-11-28, for the Huawei challenge at hackaTUM 2026. The product is House Rules, the protection layer.
 Agent Assistant is the demo client we built on it. Blindfold on/off is the masking switch, and the code and bundle
 names still say Blindfold. Claims under "What works today" are backed by the repository or by the run reports of that
 date. Everything under "Roadmap" is not built or not on `main` yet.
