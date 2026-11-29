@@ -112,6 +112,11 @@ On stage:
 4. The judge presses Ctrl+F on the panel for their surname, given names, date of birth and address. Expected: no matches.
    The panel header says that the saved details went to the cloud only as tags.
 
+A talking point if there are two judges in a row (`.agents/reports/gateway-two-judges.md`, rehearsal 3, two made-up
+judges with different names, birthdays, document numbers and addresses): the two judges gave the cloud identical
+requests for 9 of 10 steps. The second judge's run came from the reply cache until the last screen. The tenth request
+differed in one number, the width of one box (see [KNOWN.md](KNOWN.md)). Do not say the requests were fully identical.
+
 If a judge asks what "Hotel TEXT 2 (demo)" is: free text the layer could not tell apart from a name, so it masked it.
 That is over-masking of the demo hotel's own data and a known limit.
 

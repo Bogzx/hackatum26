@@ -163,6 +163,11 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
   never fits "Phone number".
 - In the plan-v10 live rerun of 2026-11-29 (2 runs per row, [eval/RESULTS.md](../eval/RESULTS.md)), the `check` task ("check the chat and pay the invoice") failed in both runs with House Rules off: the simulated chat holds three payment requests, two of them leftovers from emulator seeding that the real Demo Chat does not have, and plan-v10 fails an ambiguous task by design. The model asked which to pay, or paid the 120.00 one. This is a fixture problem, not a masking one; it passed 2 of 2 with House Rules on. Cleaning the fixture is core's, after the event.
 - Masked payments leave the optional payment reference empty: the reference ("Rent Nov") is masked, and the phone refuses a masked text value in a message field (10 of 10 masked payment runs in the same rerun). Recipient, IBAN and amount are filled. Whether that field should take a masked value is open.
+- A masked value keeps the size of the real text's box on the screen the cloud sees, so the cloud learns roughly how
+  long a value is. In rehearsal 3 the address box was 227 px wide for one made-up judge and 236 px for the other, and it
+  was the only difference between their two requests for the last screen
+  (`.agents/reports/gateway-two-judges.md`). Other boxes on that screen had equal widths. A fix would be in core or the
+  device, after the event.
 - A word on the common-word list passes even when it is private in context. The words that pass can reveal what a
   message is about.
 - Some names still reach the cloud. Runs of capitalised words in running text are now masked even when the words are
