@@ -119,6 +119,26 @@ Clock times: since #337 the floor keeps clock times readable, so "all types" cou
 test set). "Excl. clock times" cuts each date value's clock times out and leaves 160 values; it is the view the model
 bars use. A baseline that hides clock times scores better on "all types" for that reason only.
 
+### The shipped model: floor + E9 through the exported `pii.ms`
+
+E9 (2 layers, 32 wide, 4-bit weights, 1.18 MB `pii.ms`) was a paper row (`eval/gates/small-models.md`) with the
+threshold 0.9951185266429342, fixed on realdev before the frozen set was scored. It ships at the owner's request
+(2026-11-29 07:15), not through Gate 2. Scored at `5fd5a84` through the exported `.ms` (MindSpore Lite 2.3.1 on the
+host), with core's encoder and `--candidates`:
+
+| Set | System | Excl. clock times | All types | Free-text | Common-word names | Harmless hidden |
+|---|---|---|---|---|---|---|
+| frozen | floor | 11/160 | 30/179 | 11/79 | 6/26 | 57/584 |
+| frozen | floor + E9 | 8/160 | 27/179 | 8/79 | 4/26 | 58/584 |
+| realdev | floor | 3/63 | 21/76 | 3/40 | 2/7 | 51/571 |
+| realdev | floor + E9 | 3/63 | 21/76 | 3/40 | 2/7 | 51/571 |
+
+The `.ms` gives the same frozen verdicts as the model's own runner on all 504 candidates; on realdev one candidate
+("Dawn Rivers") flips (score 0.99511874 against threshold 0.99511853, float rounding), and the floor already hides it,
+so the counts do not change. The gain is 3 values of 160, from labels written by an AI agent that no person checked.
+What it still misses on the frozen set: Will Young, Mark Rich, May Green, Mrs Price, "HIV test", "couples therapy",
+"parole officer" and "AB 12 34 56 C". Emulator timings and goldens with the model: TODO.
+
 ### The floor over time (test set)
 
 | Commit | Change | Values leaked | Harmless words hidden |

@@ -42,8 +42,15 @@ What the layer does on `main`:
   (#168, #179, #180). This needs the screen capture permission.
 - A switch, **House Rules on/off** (called Blindfold in the code), turns masking off, to compare what the cloud receives.
 
-No trained PII model ships on `main`. The phone side that would run one through MindSpore Lite is there and can only
-add masking (#151, #170); without a model file the rules work alone.
+A small PII model ships: E9, a 2-layer transformer, 32 wide, with 4-bit weights (1.18 MB `pii.ms` on MindSpore Lite).
+It is asked only about the words the rules let through, so it can only add masking. Its threshold, 0.9951185266429342,
+was fixed on realdev before the frozen set was scored. Through the shipped `pii.ms`, at the feature freeze `5fd5a84`,
+the frozen set leaks 8 of 160 values excluding clock times (27 of 179 of all types) and hides 58 of 584 harmless
+words, against 11 of 160 (30 of 179) and 57 of 584 for the rules alone. realdev is unchanged: 3 of 63 and 51 of 571.
+The gain is 3 values out of 160, on labels written by an AI agent that no person audited. The model file is not in
+git; see [Build and run](#build-and-run). It is a paper-registered row (`eval/gates/small-models.md`), not part of
+Gate 2's verdict, and it ships at the owner's request (2026-11-29 07:15). On the emulator: TODO (vision's run: loads,
+ms per candidate, goldens). Without the model file the rules work alone.
 
 Names: the project was first called Blindfold. The code, the bundle names, the switch, the setup helper app and the
 screenshots still use that name. The phone has two separate icons, House Rules (switch, saved values, status
@@ -93,7 +100,9 @@ sends it to the runner; run table in [docs/RUNS.md](docs/RUNS.md#huawei-mate-80)
 
 ## Results
 
-At the feature freeze, commit `5fd5a84`, the rules-only masker gives:
+At the feature freeze, commit `5fd5a84`, the rules-only masker gives the numbers below. Adding the shipped model E9
+(see the top of this file) changes only the frozen set, to 8 of 160 and 58 of 584; realdev stays 3 of 63 and 51 of
+571. The rules alone give:
 
 - on the [frozen test set](eval/testset/README.md) of synthetic values on real Oniro screens, 30 of 179 private values
   let through (11 of 160 once clock times, which stay readable on purpose, are excluded) and 57 of 584 harmless words
@@ -365,6 +374,10 @@ oniro-app emulator start --instance 1 --wait-ready 300
 scripts/build-haps.sh                                       # dist/agent.hap, assistant.hap, helper.hap, chat.hap, bank.hap, shop.hap, checkin.hap
 scripts/install-demo.sh --serial 127.0.0.1:55556            # instance N is port 55555+N
 ```
+
+The PII model is not in git (`device/entry/src/main/resources/rawfile/ml` is gitignored). Before `build-haps.sh`, run
+`scripts/fetch-model.sh --release v0.1.0-hackatum` (or `--from DIR` for a folder holding `pii.ms` and `pii.json`). The
+release asset upload is pending; until it exists use `--from`. Without the model the phone masks with the rules only.
 
 `build-haps.sh` copies `core/src` into the device project (`scripts/sync-core.sh`) and signs with the SDK's
 development certificate without changing tracked files. `install-demo.sh` installs the seven apps, runs the helper

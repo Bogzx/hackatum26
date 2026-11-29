@@ -17,8 +17,12 @@ Being built, not on `main`:
 
 Partly built:
 
-- **On-device PII model.** The phone can run a MindSpore Lite detector on words the rules let through, and it can only
-  add masking (#151, #170). No trained model ships on `main`, so today the rules and word lists do all the masking.
+- **On-device PII model.** The phone runs a small MindSpore Lite detector, E9 (2 layers, 32 wide, 4-bit weights, 1.18 MB
+  `pii.ms`), on words the rules let through, and it can only add masking (#151, #170). The file is not in git: without
+  `scripts/fetch-model.sh` before the build, the rules and word lists do all the masking. The model removes 3 of the 11
+  non-clock leaks on the frozen set (8 of 160 at `5fd5a84`, 58 of 584 harmless hidden) and changes nothing on realdev.
+  Still missed on the frozen set: the names Will Young, Mark Rich, May Green and Mrs Price, the phrases "HIV test",
+  "couples therapy" and "parole officer", and the ID "AB 12 34 56 C". The labels are an AI agent's. Emulator run: TODO.
   With a random placeholder model it cost about 9.6 ms per candidate on the emulator, up to about 445 ms for a screen
   with 48 (#170).
 
