@@ -14,10 +14,10 @@ export const ICON = `<svg class="icon" viewBox="0 0 1024 1024" aria-hidden="true
 
 const tag = (kind, n) => `<span class="tag">${kind}<small>${n}</small></span>`;
 
-export function scene(name, beat, at, seconds) {
-  const scenes = { title, explainer, close };
+export function scene(name, beat, at) {
+  const scenes = { title, explainer, explainerDeny: (b, a) => explainer(b, a, true), close };
   if (!scenes[name]) throw new Error(`storyboard: unknown scene ${name}`);
-  return scenes[name](beat, at, seconds);
+  return scenes[name](beat, at);
 }
 
 function title(beat, at) {
@@ -54,7 +54,10 @@ function close(beat, at) {
 
 // Phone -> House Rules -> cloud and back. Timed to the voice line: "sits on the phone" (0-3 s), "leaves as tags,
 // real values stay in a vault" (3-7 s), "goes back only into a field of its kind" (7-11 s).
-function explainer(beat, at) {
+// With deny, it first shows how the masker decides (core/src/masker.ts:1-4): every word starts hidden, words on the
+// common-word list come back, and the name and number stay hidden and become tags.
+function explainer(beat, at, deny = false) {
+  const words = (text) => text.split(' ').map((w) => `<span class="ex-w">${w}</span>`).join(' ');
   const html = `<div class="sc-ex">
 <div class="ex-zone ex-zone-phone"><span>On the phone</span></div>
 <div class="ex-zone ex-zone-cloud"><span>In the cloud</span></div>
@@ -62,7 +65,7 @@ function explainer(beat, at) {
   <div class="ex-screen ex-chat">
     <p class="ex-app">Demo Chat</p>
     <p class="ex-from">Anna (neighbour)</p>
-    <div class="ex-bubble">The plumber who fixed our boiler: <span class="ex-v ex-v-name">${NAME}</span>, <span class="ex-v ex-v-phone">${PHONE}</span>. Say I sent you!</div>
+    <div class="ex-bubble">${words('The plumber who fixed our boiler:')} <span class="ex-v ex-v-name">${NAME}</span>, <span class="ex-v ex-v-phone">${PHONE}</span>. ${words('Say I sent you!')}</div>
   </div>
   <div class="ex-screen ex-form">
     <p class="ex-app">Contacts · New contact</p>
@@ -72,6 +75,7 @@ function explainer(beat, at) {
 </div>
 <div class="ex-layer">
   <div class="ex-layer-head">${ICON}<span>House Rules</span></div>
+  ${deny ? '<p class="ex-step ex-step-1">Every word starts hidden</p><p class="ex-step ex-step-2">Common words come back</p>' : ''}
   <div class="ex-chip ex-chip-name">${tag('TEXT', 1)}</div>
   <div class="ex-chip ex-chip-phone">${tag('PHONE', 1)}</div>
   <div class="ex-check ex-ok"><b><svg viewBox="0 0 24 24" width="28" height="28"><path d="M4 12.5l5 5L20 6" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg></b> ${tag('PHONE', 1)} into a phone field: typed</div>
@@ -99,8 +103,20 @@ function explainer(beat, at) {
     `tl.fromTo(${s('.ex-phone')},{opacity:0,x:-40},{opacity:1,x:0,duration:0.6,ease:'power2.out'},${t(0.1)});`,
     `tl.fromTo(${s('.ex-layer')},{opacity:0,y:30},{opacity:1,y:0,duration:0.6,ease:'power2.out'},${t(0.8)});`,
     `tl.fromTo(${s('.ex-cloud')},{opacity:0,x:40},{opacity:1,x:0,duration:0.6,ease:'power2.out'},${t(1.3)});`,
-    // The layer finds the private values.
-    `tl.to(${s('.ex-v')},{backgroundColor:'rgba(255,214,102,0.9)',duration:0.3,stagger:0.25},${t(2.2)});`,
+    ...(deny
+      ? [
+          // Every word is hidden, then the common ones come back; the name and number stay hidden.
+          `tl.fromTo(${s('.ex-step-1')},{opacity:0},{opacity:1,duration:0.3},${t(1.6)});`,
+          `tl.to(${s('.ex-w, .ex-v')},{backgroundColor:'#55605a',color:'rgba(0,0,0,0)',duration:0.3},${t(1.7)});`,
+          `tl.to(${s('.ex-step-1')},{opacity:0,duration:0.2},${t(2.3)});`,
+          `tl.fromTo(${s('.ex-step-2')},{opacity:0},{opacity:1,duration:0.3},${t(2.4)});`,
+          `tl.to(${s('.ex-w')},{backgroundColor:'rgba(0,0,0,0)',color:'#17201c',duration:0.2,stagger:0.05},${t(2.4)});`,
+          `tl.to(${s('.ex-step-2')},{opacity:0,duration:0.2},${t(2.95)});`,
+        ]
+      : [
+          // The layer finds the private values.
+          `tl.to(${s('.ex-v')},{backgroundColor:'rgba(255,214,102,0.9)',duration:0.3,stagger:0.25},${t(2.2)});`,
+        ]),
     // They become tags; the real values drop into the vault.
     `tl.fromTo(${s('.ex-chip')},{opacity:0,x:-160,scale:0.8},{opacity:1,x:0,scale:1,duration:0.6,stagger:0.2,ease:'power3.out'},${t(3.0)});`,
     `tl.fromTo(${s('.ex-vault')},{opacity:0},{opacity:1,duration:0.4},${t(3.4)});`,

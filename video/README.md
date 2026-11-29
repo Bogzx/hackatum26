@@ -31,7 +31,8 @@ npm test                      # the editing decisions (lengths, speed labels, fi
 node build.mjs --script       # rewrite SCRIPT.md after changing storyboard.json
 ```
 
-Options: `--emulator` (golden 7 was filmed on the emulator, not the Mate), `--invoice` (the photo beat shows the
+Options: `--pitch` (a 60 s cut for the pitch), `--deny-explainer` (the explainer first hides every word, then brings
+the common words back), `--problem-id` (the problem beat is the ID check-in with protection off), `--emulator` (golden 7 was filmed on the emulator, not the Mate), `--invoice` (the photo beat shows the
 invoice photo instead of the ID), `--no-scan-ui` (the phone does not draw a box per line while reading the card), `--no-shade` (no notification and vault screen: show My details), `--ask-first-app`
 (the "asks only once" behaviour is not on `main`), `--silent` (no voice takes required).
 
