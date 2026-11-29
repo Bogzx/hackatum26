@@ -404,7 +404,7 @@ constants were fitted on devhard (@devhard) and frozen before its one scoring on
 only the first step lowered leaks, and the other two are switched off in that scoring. Matched at the floor's
 budget of 57 harmless words, floor plus the rule leaks 8 of the 160 values and floor plus the factorized
 model as trained 9, so the registered test, strictly fewer, passes by one value. One value on one scoring is
-within the noise of this set (@formula).
+within the noise of this set (@formula-frozen).
 
 = Measuring the two terms <method>
 
