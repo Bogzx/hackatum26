@@ -2,8 +2,10 @@
 
 How to put House Rules and its demo client, Agent Assistant, on a phone and see it work, from a clean machine. Every
 command and time on the emulator path below ran on 2026-11-29 between 08:16 and 08:40 EET, on a clone of `main` at
-`7e1a210` and the release HAPs `blindfold-017687f-e9` (built from `017687f`), on Debian 13 x86_64. Where a step was not
-run, it says so.
+`7e1a210` and the earlier release HAPs `blindfold-017687f-e9` (built from `017687f`), on Debian 13 x86_64. The release now
+holds `blindfold-71f98a5-e9` instead, built from `main` at `71f98a5` with the E9 model and the "+" photo button. That
+zip was then installed on a fresh emulator and golden 9 passed scripted with 0 of the card's values in the recordings
+(2026-11-29); the times below are from the `017687f` run. Where a step was not run, it says so.
 
 | Device | Does it work? | What you need |
 |---|---|---|
@@ -52,11 +54,11 @@ our connection.
 
 ```bash
 git clone https://github.com/Bogzx/hackatum26.git && cd hackatum26          # 10 s
-curl -LO https://github.com/Bogzx/hackatum26/releases/download/v0.1.0-hackatum/blindfold-017687f-e9-haps.zip
-curl -LO https://github.com/Bogzx/hackatum26/releases/download/v0.1.0-hackatum/blindfold-017687f-e9-haps.zip.sha256
-sha256sum -c blindfold-017687f-e9-haps.zip.sha256 && unzip blindfold-017687f-e9-haps.zip
-(cd blindfold-017687f-e9 && sha256sum -c SHA256SUMS)                        # 9 lines, each OK
-mkdir -p dist && cp blindfold-017687f-e9/*.hap dist/
+curl -LO https://github.com/Bogzx/hackatum26/releases/download/v0.1.0-hackatum/blindfold-71f98a5-e9-haps.zip
+curl -LO https://github.com/Bogzx/hackatum26/releases/download/v0.1.0-hackatum/blindfold-71f98a5-e9-haps.zip.sha256
+sha256sum -c blindfold-71f98a5-e9-haps.zip.sha256 && unzip blindfold-71f98a5-e9-haps.zip
+(cd blindfold-71f98a5-e9 && sha256sum -c SHA256SUMS)                        # 9 lines, each OK
+mkdir -p dist && cp blindfold-71f98a5-e9/*.hap dist/
 ```
 
 The zip holds seven HAPs: `agent.hap` (House Rules and its accessibility extension), `assistant.hap` (the Agent
@@ -66,11 +68,11 @@ Assistant icon), `helper.hap` (turns the extension on), and the demo apps `chat.
 
 The clone and the `curl` lines work only once the repository and the release are public. We fetched the zip from the
 release while it was still a draft, with
-`gh release download v0.1.0-hackatum -R Bogzx/hackatum26 -p 'blindfold-017687f-e9-haps.zip*'`, and have not run the
+`gh release download v0.1.0-hackatum -R Bogzx/hackatum26 -p 'blindfold-71f98a5-e9-haps.zip*'`, and have not run the
 `curl` lines.
 
-The release HAPs come from `017687f` and the gateway from `main`. The two speak the same wire protocol: every run
-below used exactly that pair.
+The release HAPs come from `71f98a5` and the gateway from `main`. The runs below used the earlier `017687f` HAPs with
+the gateway from `main` at `7e1a210`; the `71f98a5` HAPs were checked with golden 9, scripted.
 
 ### 1.3 Emulator and install
 
