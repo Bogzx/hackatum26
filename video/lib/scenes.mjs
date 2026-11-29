@@ -214,7 +214,12 @@ const FIELD_TEXT = (i) => [184, 260 + 104 * i];
 const ROW_TEXT = (i) => [1148, 236 + 104 * i];
 const GATE_IN = [830, 251];
 const GATE_OUT = [830, 321];
-const VAULT_ROW = (i) => [675, 583 + 48 * i];
+// The value text of vault row i when the vault box sits at `top` in the House Rules box (ourWay 430, the frame
+// FRAME_VAULT_TOP), measured in the browser: rows are 38.5 px apart. VAULT_MID is the middle of the row's first
+// line in the value column, where a chip lands.
+const VAULT_TEXT = (i, top = 430) => [771, Math.round(top + 147 + 38.5 * i)];
+const VAULT_MID = (i, top) => [VAULT_TEXT(i, top)[0] + 109, VAULT_TEXT(i, top)[1] + 14];
+const FRAME_VAULT_TOP = 396;
 const YELLOW = 'rgba(255,214,102,0.9)';
 
 // The scan line sweeps over the form's text on purpose (the agent reading the screen), so it may cover it.
@@ -261,22 +266,106 @@ const vaultBox = (rows) =>
   `<div class="ow-vault"><p class="ow-vault-head">${LOCK}Vault · stays on the phone</p>${rows.map(([kind, n, v], i) => `<p class="ow-vrow ow-vr${i}">${tag(kind, n)}<span class="ow-vv">${v}</span></p>`).join('')}</div>`;
 
 // The check-in picture as a frame for the real run's beats (build.mjs's `checkin` layout): the same boxes, classes
-// and frame positions as leak, leakSent and ourWay, with slots to fill.
+// and frame positions as leak, leakSent and ourWay, with slots to fill. checkinTweens moves it; both take the same opts.
 //   phone: HTML for the phone's inner area (CHECKIN.phone), e.g. the recording; it is clipped to the screen.
 //   cloud: HTML for the cloud box under its title (CHECKIN.cloud).
 //   title: the cloud box's title.
 //   vault: [kind, n, value] rows; with it, House Rules sits in the gap with its gate and the vault, as in ourWay.
 //   agent: the "AI agent reading the screen" pill above the phone.
 //   calm: the cloud box green, as ourWay leaves it once it holds only tags.
-// Everything is visible as built; a beat animates it in with its own tweens if it wants to.
-export function checkinFrame({ phone = '', cloud = '', title = 'Cloud model', vault, agent = false, calm = false } = {}) {
+//   fill: {from, at, every = 0.4}: the vault fills from the phone, one row at a time, from its last row up: the last
+//     row's value leaves its start point at `at` s into the beat, each row above it `every` s later, and each lands
+//     in its row. `from` is one frame point [x, y] for every row (e.g. the card on the phone) or one point per vault
+//     row, in the vault's order (each value's place on the card).
+//   steps: [{at, tag: [kind, n], field, check, to: [x, y]}]: one field check each, as in ourWay: at `at` s the card
+//     "<tag> -> field" comes up under the gate with its tick line `check`, then the value of the vault row with that
+//     tag flies to frame point `to` (the phone's field) and lands there; the card stays until the next step.
+// Without fill and steps everything is visible as built; with them, checkinTweens brings the rows and cards in.
+export function checkinFrame(opts = {}) {
+  const { phone = '', cloud = '', title = 'Cloud model', vault, agent = false, calm = false, fill, steps = [] } = opts;
+  const rows = stepRows(opts);
+  const starts = fillStarts(opts);
+  const cards = steps.map(({ tag: [kind, n], field, check }, k) => `<div class="ow-check lk-st${k}"><p>${tag(kind, n)} → “${field}”</p><p class="ow-ok">${CHECK} ${check}</p></div>`);
+  const chips = [
+    ...starts.map(([x, y], i) => `<span class="ow-chip lk-fc${i}" style="left:${x}px;top:${y}px">${vault[i][2]}</span>`),
+    ...steps.map((_, k) => {
+      const [x, y] = VAULT_TEXT(rows[k], FRAME_VAULT_TOP);
+      return `<span class="ow-back lk-sc${k}" style="left:${x}px;top:${y}px">${vault[rows[k]][2]}</span>`;
+    }),
+  ];
   return `<div class="sc-lk sc-ow lk-frame">
 ${vault ? ZONE : ''}
 ${phoneBox(`<div class="lk-slot">${phone}</div>`)}
 ${agent ? AGENT : ''}
-${vault ? layerBox(`${GATE}\n  ${vaultBox(vault)}`) : ''}
+${vault ? layerBox([GATE, ...cards, vaultBox(vault)].join('\n  ')) : ''}
 ${cloudBox(`<span>${title}</span>`, `<div class="lk-cloud-body">${cloud}</div>`, calm ? ' lk-calm' : '')}
+${chips.join('\n')}
 </div>`;
+}
+
+// The GSAP lines that move checkinFrame(opts): scope is a selector for the element that holds the frame (e.g.
+// '#fill-frame'), at the beat's start in seconds on the film's timeline.
+export function checkinTweens(scope, at, opts = {}) {
+  const { vault = [], fill, steps = [] } = opts;
+  const rows = stepRows(opts);
+  const starts = fillStarts(opts);
+  const s = (sel) => `'${sel.split(',').map((part) => `${scope} ${part.trim()}`).join(', ')}'`;
+  const t = (x) => Math.round((at + x) * 1000) / 1000;
+  const js = [];
+  if (fill) {
+    // Bottom row first: the vault is below and right of the card, so the value in flight is always the one further
+    // down and moves away from those still waiting, and it lands above the rows already in, never across them.
+    // Chips pop to 0.9: the card's lines are 27 px apart and a chip is 27 px tall.
+    starts.forEach(([fx, fy], i) => {
+      const [vx, vy] = VAULT_MID(i, FRAME_VAULT_TOP);
+      const go = fill.at + (starts.length - 1 - i) * (fill.every ?? 0.4);
+      js.push(
+        `tl.fromTo(${s(`.lk-fc${i}`)},{opacity:0,x:0,y:0,xPercent:-50,yPercent:-50,scale:0.8},{opacity:1,scale:0.9,duration:0.2,ease:'power2.out'},${t(go)});`,
+        `tl.to(${s(`.lk-fc${i}`)},{x:${vx - fx},y:${vy - fy},scale:0.7,duration:0.6,ease:'power2.inOut'},${t(go + 0.2)});`,
+        // The chip is gone as it lands, then its row comes in: the two never show over each other.
+        `tl.to(${s(`.lk-fc${i}`)},{opacity:0,duration:0.1},${t(go + 0.72)});`,
+        `tl.fromTo(${s(`.ow-vr${i}`)},{opacity:0,y:-10},{opacity:1,y:0,duration:0.3,ease:'power2.out'},${t(go + 0.82)});`,
+      );
+    });
+  }
+  steps.forEach((step, k) => {
+    const i = rows[k];
+    const [vx, vy] = VAULT_TEXT(i, FRAME_VAULT_TOP);
+    const [tx, ty] = step.to;
+    const fly = step.at + 0.9;
+    js.push(
+      `tl.fromTo(${s(`.lk-st${k}`)},{opacity:0,y:12},{opacity:1,y:0,duration:0.5,ease:'expo.out'},${t(step.at)});`,
+      `tl.fromTo(${s(`.lk-st${k} .ow-ok`)},{opacity:0},{opacity:1,duration:0.3},${t(step.at + 0.5)});`,
+      `tl.fromTo(${s(`.lk-st${k} .ow-ok .ck`)},{scale:0.4},{scale:1,duration:0.4,ease:'back.out(1.6)'},${t(step.at + 0.5)});`,
+      // The value lifts out of its vault row (hidden there while it flies) and lands in the phone's field.
+      `tl.fromTo(${s(`.ow-vr${i}`)},{backgroundColor:'rgba(255,255,255,0.22)'},{backgroundColor:'rgba(255,255,255,0)',duration:0.6,immediateRender:false},${t(fly)});`,
+      `tl.set(${s(`.lk-sc${k}`)},{opacity:1},${t(fly)});`,
+      `tl.set(${s(`.ow-vr${i} .ow-vv`)},{opacity:0},${t(fly)});`,
+      `tl.fromTo(${s(`.lk-sc${k}`)},{x:0,y:0,xPercent:0,yPercent:0},{x:${tx + 4 - vx},y:${ty - vy},xPercent:-50,yPercent:-50,duration:0.7,ease:'power2.inOut',immediateRender:false},${t(fly)});`,
+      `tl.to(${s(`.lk-sc${k}`)},{opacity:0,duration:0.2},${t(fly + 0.7)});`,
+      `tl.to(${s(`.ow-vr${i} .ow-vv`)},{opacity:1,duration:0.25,ease:'power2.out'},${t(fly + 0.7)});`,
+    );
+    if (k + 1 < steps.length) js.push(`tl.to(${s(`.lk-st${k}`)},{opacity:0,y:-8,duration:0.25,ease:'power2.in'},${t(steps[k + 1].at - 0.25)});`);
+  });
+  return js;
+}
+
+// Where each vault row's value starts when the vault fills: fill.from for every row, or its own point; a named error
+// when the points and the rows don't pair up. No fill: no starts.
+function fillStarts({ vault = [], fill }) {
+  if (!fill) return [];
+  if (!Array.isArray(fill.from[0])) return vault.map(() => fill.from);
+  if (fill.from.length !== vault.length) throw new Error(`checkinFrame: fill has ${fill.from.length} start points for ${vault.length} vault rows`);
+  return fill.from;
+}
+
+// The vault row each step's value comes from, or a named error for a step whose tag is not in the vault.
+function stepRows({ vault = [], steps = [] }) {
+  return steps.map(({ tag: [kind, n] }, k) => {
+    const i = vault.findIndex(([vk, vn]) => vk === kind && vn === n);
+    if (i < 0) throw new Error(`checkinFrame: step ${k} uses ${kind} ${n}, which is not in the vault`);
+    return i;
+  });
 }
 // Frame pixels of checkinFrame's slots (scenes.css: .lk-phone border-box 440x780 at 130,80 with a 16 px frame; the
 // cloud box 680x770 at 1090,90 with a 4 px border, body inset 36 px under a 110 px title band).
@@ -387,7 +476,7 @@ ${chips}
     ...GUEST.flatMap((_, i) => {
       const [fx, fy] = FIELD_TEXT(i);
       const [rx, ry] = ROW_TEXT(i);
-      const [vx, vy] = VAULT_ROW(i);
+      const [vx, vy] = VAULT_MID(i);
       const go = out + i * STEP;
       return [
         `tl.set(${s(`.ow-c${i}`)},{opacity:1},${t(go)});`,
@@ -399,7 +488,7 @@ ${chips}
         `tl.fromTo(${s(`.lk-r${i} .lk-rv`)},{opacity:0,x:${ox - rx},y:${oy - ry},xPercent:-50,yPercent:-50,filter:'blur(6px)'},{opacity:1,filter:'blur(0px)',duration:0.25,ease:'power2.out'},${t(go + 0.45)});`,
         `tl.fromTo(${s(`.lk-r${i} .lk-rv`)},{x:${ox - rx},y:${oy - ry},xPercent:-50,yPercent:-50},{x:0,y:0,xPercent:0,yPercent:0,duration:0.6,ease:'power3.inOut',immediateRender:false},${t(go + 0.7)});`,
         `tl.fromTo(${s(`.lk-r${i} .lk-rbg, .lk-r${i} small`)},{opacity:0},{opacity:1,duration:0.3},${t(go + 1.3)});`,
-        `tl.to(${s(`.ow-c${i}`)},{x:${vx + 204 - fx},y:${vy + 12 - fy},scale:0.6,duration:0.4,ease:'power2.in'},${t(go + 0.8)});`,
+        `tl.to(${s(`.ow-c${i}`)},{x:${vx - fx},y:${vy - fy},scale:0.6,duration:0.4,ease:'power2.in'},${t(go + 0.8)});`,
         `tl.to(${s(`.ow-c${i}`)},{opacity:0,duration:0.15},${t(go + 1.05)});`,
         `tl.fromTo(${s(`.ow-vr${i}`)},{opacity:0,y:-10},{opacity:1,y:0,duration:0.3,ease:'power2.out'},${t(go + 1.05)});`,
       ];
@@ -416,14 +505,14 @@ ${chips}
     `tl.fromTo(${s('.ow-ok .ck')},{scale:0.4},{scale:1,duration:0.4,ease:'back.out(1.6)'},${t(ok)});`,
     ...[1, 0, 2, 3, 4].flatMap((i, k) => {
       const [fx, fy] = FIELD_TEXT(i);
-      const [vx, vy] = VAULT_ROW(i);
+      const [vx, vy] = VAULT_TEXT(i);
       const go = typeAt + k * 0.25;
       return [
         `tl.fromTo(${s(`.ow-vr${i}`)},{backgroundColor:'rgba(255,255,255,0.22)'},{backgroundColor:'rgba(255,255,255,0)',duration:0.6,immediateRender:false},${t(go)});`,
         // The value lifts out of its vault slot (so it never shows twice there) and the slot refills once it lands.
         `tl.set(${s(`.ow-b${i}`)},{opacity:1},${t(go)});`,
         `tl.set(${s(`.ow-vr${i} .ow-vv`)},{opacity:0},${t(go)});`,
-        `tl.fromTo(${s(`.ow-b${i}`)},{x:${vx + 96 - fx},y:${vy - fy}},{x:0,y:0,duration:0.45,ease:'power2.inOut',immediateRender:false},${t(go)});`,
+        `tl.fromTo(${s(`.ow-b${i}`)},{x:${vx - fx},y:${vy - fy}},{x:0,y:0,duration:0.45,ease:'power2.inOut',immediateRender:false},${t(go)});`,
         `tl.set(${s(`.ow-b${i}`)},{opacity:0},${t(go + 0.45)});`,
         `tl.to(${s(`.ow-vr${i} .ow-vv`)},{opacity:1,duration:0.25,ease:'power2.out'},${t(go + 0.45)});`,
         `tl.set(${s(`.lk-v${i}`)},{opacity:1},${t(go + 0.45)});`,

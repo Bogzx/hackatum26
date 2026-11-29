@@ -10,13 +10,13 @@ at about 150 words a minute. The words also appear on screen as captions, so rea
 | 0:13-0:21 | `voice/before.m4a` | 8 | For a hotel check-in, someone else's server would get your name, birth date, ID number and home address. |
 | 0:21-0:36 | `voice/ourway.m4a` | 15 | Same check-in, now with House Rules. The cloud gets tags, not your details. The values stay in the phone's vault. They go back only where they belong: names only into name fields. |
 | 0:36-0:53 | `voice/competition.m4a` | 17 | Others take four routes. Trust the cloud, like Apple and Google: their cloud still needs your data. Allow only some agents: those you allow see everything. Stop and ask you: then you do the work. Find and hide, like Presidio: whatever it misses, leaks. |
-| 0:53-1:07 | `voice/answer.m4a` | 14 | House Rules answers all four. Hidden values stay on the phone. The agent gets tags; the phone checks every field. During a task, it decides by itself. And it starts by hiding everything. |
-| 1:07-1:21 | `voice/how.m4a` | 14 | Inside, every word starts hidden. Common words come back. Then the phone hides again what looks private in context, with rules and a small model. We also found a formula for it, in our paper. |
-| 1:21-1:27 | `voice/read.m4a` | 6 | For real, on the Oniro emulator. The phone reads the card; the photo never leaves. |
-| 1:27-1:43 | `voice/fill.m4a` | 16 | Then I ask the agent to check me in. A live model answers in tags; the phone types the real values. No request holds any card value. |
+| 0:53-1:06 | `voice/answer.m4a` | 13 | House Rules answers all four. Hidden values stay on the phone. The agent gets tags; the phone checks every field. During a task, it decides by itself. And it starts by hiding everything. |
+| 1:06-1:18 | `voice/how.m4a` | 12 | Every word starts hidden. Common words come back. Then the phone hides again and looks private in context, with rules and a small model. We also found a formula for it. |
+| 1:18-1:25 | `voice/read.m4a` | 7 | For real, on the Oniro emulator. The phone reads the card; the values go into the vault. |
+| 1:25-1:43 | `voice/fill.m4a` | 18 | Then I ask the agent to check me in, into a hotel. A live model sees the tags, not values, and answers with a tag. The phone checks the field, and then types the real value. No request holds any card value. |
 | 1:43-1:54 | `voice/results.m4a` | 11 | In 11 live runs on a simulated phone, no private value reached the cloud. On a frozen test set, about one in ten harmless words were hidden. |
-| 1:54-2:05 | `voice/limit.m4a` | 11 | Only our own test agent uses House Rules so far, with no interface for others. On the retail Mate, a laptop starts it. And detection has gaps. |
-| 2:05-2:10 | `voice/close.m4a` | 5 | House Rules, the protection layer between your apps and the agent. |
+| 1:54-2:05 | `voice/limit.m4a` | 11 | Any agent can plug into House Rules, through one small interface. It only sees tags, never your values. Detection still has gaps. |
+| 2:05-2:10 | `voice/close.m4a` | 5 | House Rules, the protection layer between your app and the agent. |
 
 ## How to record
 

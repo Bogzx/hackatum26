@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { beatSeconds, beatTime, captionChunks, finalProblems, fitClip, resolveBeats } from './plan.mjs';
+import { beatSeconds, beatTime, captionChunks, captionTimes, finalProblems, fitClip, placeVoice, resolveBeats } from './plan.mjs';
 
 const storyboard = JSON.parse(readFileSync(new URL('../storyboard.json', import.meta.url), 'utf8'));
 const video = (seconds) => ({ kind: 'video', seconds });
@@ -99,4 +99,34 @@ test('the pitch cut is about a minute, ends on the limits and the close, and nam
   const total = pitch.reduce((sum, b) => sum + b.seconds, 0);
   assert.ok(total >= 55 && total <= 65, `${total}s`);
   assert.deepEqual(pitch.slice(-2).map((b) => b.id), ['limit', 'close']);
+});
+
+test('each sentence of the voice starts when the picture shows what it names, not as soon as the last one ends', () => {
+  // The fill line as recorded: four sentences, said faster than the beat plans them.
+  const placed = placeVoice([0, 4.3, 10, 14.7], [0, 2.43, 6.27, 9.13], 11.4);
+  assert.equal(placed.kind, 'ok');
+  assert.deepEqual(placed.parts.map((p) => p.at), [0, 4.3, 10, 14.7]);
+  assert.deepEqual(placed.parts.map((p) => [p.from, p.to]), [[0, 2.43], [2.43, 6.27], [6.27, 9.13], [9.13, 11.4]]);
+  assert.equal(placed.end, 16.97);
+});
+
+test('a sentence said slower than planned is not talked over by the next one', () => {
+  const placed = placeVoice([0, 1], [0, 2], 3);
+  assert.deepEqual(placed.parts.map((p) => p.at), [0, 2]);
+  assert.equal(placed.end, 3);
+});
+
+test('a voice take whose sentences do not match the line is refused, not placed wrong', () => {
+  assert.equal(placeVoice([0, 2, 4], [0, 2], 5).kind, 'invalid');
+  assert.equal(placeVoice([0, 2], [0, 6], 5).kind, 'invalid');
+});
+
+test('captions follow the placed voice: a sentence is captioned while it is said and stays up through the pause after it', () => {
+  const { parts } = placeVoice([0, 4.3], [0, 2.4], 5);
+  const shown = captionTimes('Then I ask the agent to check me in. A live model sees tags.', parts);
+  assert.deepEqual(shown.map((c) => c.text), ['Then I ask the agent', 'to check me in.', 'A live model sees tags.']);
+  assert.equal(shown[0].from, 0);
+  assert.equal(shown[1].to, 4.3);
+  assert.equal(shown[2].from, 4.3);
+  assert.equal(shown[2].to, 6.9);
 });

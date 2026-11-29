@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { CUES, checkinFrame, cue, scene, sentenceTimes } from './scenes.mjs';
+import { CUES, checkinFrame, checkinTweens, cue, scene, sentenceTimes } from './scenes.mjs';
 
 const storyboard = JSON.parse(readFileSync(new URL('../storyboard.json', import.meta.url), 'utf8'));
 
@@ -55,7 +55,43 @@ test("a scene's animation touches only its own beat's elements, never the same c
 test("the real run's check-in frame is the same picture as the drawn one: the same boxes, in the same order", () => {
   const boxes = (html) => [...html.matchAll(/class="(ow-zone|lk-phone|lk-agent|ow-layer|ow-gate|ow-vault|lk-cloud)[ "]/g)].map((m) => m[1]);
   const ourWay = storyboard.beats.find((b) => b.scene === 'ourWay');
-  const frame = checkinFrame({ phone: '<video></video>', cloud: '<p>requests</p>', vault: [['DETAIL', 1, 'BRENNECKE']], agent: true });
+  const vault = [['DETAIL', 1, 'BRENNECKE']];
+  const frame = checkinFrame({ phone: '<video></video>', cloud: '<p>requests</p>', vault, agent: true });
+  const moving = checkinFrame({ vault, agent: true, fill: { from: [350, 400], at: 1 }, steps: [RUN_STEP] });
   assert.deepEqual(boxes(frame), boxes(scene('ourWay', ourWay, 0).html));
+  assert.deepEqual(boxes(moving), boxes(frame));
   assert.match(frame, /<span class="ow-vv">BRENNECKE<\/span>/);
+});
+
+const RUN_STEP = { at: 2, tag: ['DETAIL', 1], field: 'Surname', check: 'a name into a name field', to: [300, 500] };
+
+test("the vault fills from each value's own place on the card, bottom row first, so no value flies across another", () => {
+  const vault = [['DETAIL', 1, 'BRENNECKE'], ['DETAIL', 2, 'OTTILIE MAREN'], ['DETAIL', 4, 'UTOPIAN']];
+  const from = [[290, 230], [300, 257], [426, 284]];
+  const opts = { vault, fill: { from, at: 4.3, every: 0.15 } };
+  const html = checkinFrame(opts);
+  const lines = checkinTweens('#read-frame', 78, opts);
+  const landX = from.map(([x, y], i) => {
+    assert.match(html, new RegExp(`class="ow-chip lk-fc${i}" style="left:${x}px;top:${y}px">${vault[i][2]}<`));
+    const move = lines.find((l) => l.startsWith(`tl.to('#read-frame .lk-fc${i}',{x:`));
+    return x + Number(move.match(/\{x:(-?[\d.]+)/)[1]);
+  });
+  assert.equal(new Set(landX).size, 1);
+  const leaves = from.map((_, i) => Number(lines.find((l) => l.startsWith(`tl.fromTo('#read-frame .lk-fc${i}',`)).match(/,([\d.]+)\);$/)[1]));
+  assert.deepEqual(leaves, [82.6, 82.45, 82.3]);
+  assert.throws(() => checkinFrame({ vault, fill: { from: from.slice(0, 2), at: 1 } }), /fill has 2 start points for 3 vault rows/);
+});
+test('a field check whose tag is not in the vault is refused, not drawn with a value from another row', () => {
+  const opts = { vault: [['DETAIL', 2, 'OTTILIE MAREN']], steps: [RUN_STEP] };
+  assert.throws(() => checkinFrame(opts), /step 0 uses DETAIL 1, which is not in the vault/);
+  assert.throws(() => checkinTweens('#fill-frame', 0, opts), /not in the vault/);
+});
+
+test("the real run's frame moves only its own elements, never another beat's frame", () => {
+  const opts = { vault: [['DETAIL', 1, 'BRENNECKE'], ['DETAIL', 2, 'OTTILIE MAREN']], fill: { from: [350, 400], at: 1 }, steps: [RUN_STEP, { ...RUN_STEP, at: 5 }] };
+  for (const line of checkinTweens('#fill-frame', 87, opts)) {
+    for (const [, sel] of line.matchAll(/tl\.\w+\('([^']*)'/g)) {
+      for (const part of sel.split(',')) assert.ok(part.trim().startsWith('#fill-frame '), `"${part.trim()}" in ${line}`);
+    }
+  }
 });

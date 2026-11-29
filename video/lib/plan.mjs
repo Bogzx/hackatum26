@@ -111,3 +111,33 @@ export function beatTime(fit, seconds) {
   }
   return at;
 }
+
+// Places each sentence of a voice take at the time the picture plans it (planned: seconds into the beat, one per
+// sentence), so the words land with what they name. starts: where each sentence begins in the take (seconds, the
+// first 0); seconds: the take's length. A sentence that runs past the next one's planned time pushes it later.
+export function placeVoice(planned, starts, seconds) {
+  if (starts.length !== planned.length) return { kind: 'invalid', reason: `${starts.length} sentence starts for ${planned.length} sentences` };
+  if (starts[0] !== 0 || starts.some((s, i) => i > 0 && !(s > starts[i - 1])) || !(starts.at(-1) < seconds)) {
+    return { kind: 'invalid', reason: `sentence starts ${JSON.stringify(starts)} do not rise from 0 within the ${seconds}s take` };
+  }
+  const parts = [];
+  starts.forEach((from, i) => {
+    const to = i + 1 < starts.length ? starts[i + 1] : seconds;
+    const prev = parts.at(-1);
+    parts.push({ from, to, at: round(Math.max(planned[i], prev ? prev.at + prev.to - prev.from : 0)) });
+  });
+  const last = parts.at(-1);
+  return { kind: 'ok', parts, end: round(last.at + last.to - last.from) };
+}
+
+// The captions of a voice line placed in parts (placeVoice; one part: the whole line), in seconds into the beat: each
+// sentence's captions run over its own part, and the last one stays up until the next sentence starts, so a line
+// said just before a pause can still be read.
+export function captionTimes(text, parts) {
+  const texts = parts.length === 1 ? [text] : text.split(/(?<=[.!?])\s+/);
+  return parts.flatMap((part, i) => {
+    const chunks = captionChunks(texts[i], part.to - part.from).map((c) => ({ ...c, from: round(part.at + c.from), to: round(part.at + c.to) }));
+    if (parts[i + 1]) chunks.at(-1).to = parts[i + 1].at;
+    return chunks;
+  });
+}

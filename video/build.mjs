@@ -4,9 +4,9 @@ import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { beatSeconds, beatTime, captionChunks, finalProblems, fitClip, resolveBeats, round } from './lib/plan.mjs';
+import { beatSeconds, beatTime, captionTimes, finalProblems, fitClip, placeVoice, resolveBeats, round } from './lib/plan.mjs';
 import { cloudSteps, cloudView, requestTime, searchRequests } from './lib/cloudview.mjs';
-import { CHECKIN, checkinFrame, ICON, scene } from './lib/scenes.mjs';
+import { CHECKIN, checkinFrame, checkinTweens, ICON, scene, sentenceTimes } from './lib/scenes.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const FPS = 30;
@@ -42,6 +42,8 @@ const BUILD = out ? (isAbsolute(out) ? out : join(process.cwd(), out)) : join(RO
 
 const storyboard = readJson(join(ROOT, 'storyboard.json'));
 const edits = existsSync(join(ROOT, 'footage/edits.json')) ? readJson(join(ROOT, 'footage/edits.json')) : {};
+// Where each sentence starts in each voice take (seconds into voice/<beat>.*), so it can be placed with its picture.
+const sentenceStarts = existsSync(join(ROOT, 'voice/sentences.json')) ? readJson(join(ROOT, 'voice/sentences.json')) : {};
 const overrides = {};
 const beats = resolveBeats(storyboard, overrides, args.has('--pitch') ? 'pitch' : undefined);
 
@@ -72,10 +74,14 @@ for (const beat of beats) {
   const ownSound = beat.slots.some((slot, i) => slot.sound && clips[i]);
   const spoken = voice && !ownSound ? trimVoice(beat.id, voice) : undefined;
   const voiceSeconds = spoken ? probeSeconds(spoken) : undefined;
-  const seconds = beatSeconds(beat, voiceSeconds, clips);
+  // Each sentence plays when the beat's picture plans it (sentenceTimes); without starts the take plays as one piece.
+  const starts = sentenceStarts[beat.id];
+  const placed = spoken && starts ? placeVoice(sentenceTimes(beat).map((s) => s.at), starts, voiceSeconds) : spoken && { kind: 'ok', parts: [{ from: 0, to: voiceSeconds, at: 0 }], end: voiceSeconds };
+  if (placed?.kind === 'invalid') fail(`voice/sentences.json, ${beat.id}: ${placed.reason}`);
+  const seconds = beatSeconds(beat, placed?.end, clips);
   if (!voice && !ownSound) missingVoice.push(beat.id);
   durations.push(seconds);
-  plans.push({ beat, clips, spoken, voiceSeconds, seconds, at: start });
+  plans.push({ beat, clips, spoken, voiceSeconds, parts: placed?.parts, seconds, at: start });
   start = round(start + seconds);
 }
 
@@ -124,7 +130,7 @@ function addBeat(p, prev, next) {
   if (p.rig) cams.push(`#${p.rig.id}-cam`);
   // The check-in picture: the recording in the phone, the cloud view (or a note) in the cloud box.
   const checkin = beat.layout === 'checkin';
-  const cloud = { body: [], title: undefined, firstAsk: undefined };
+  const cloud = { body: [], title: undefined, firstAsk: undefined, fill: undefined, steps: [] };
 
   if (beat.layout === 'scene') {
     const made = scene(beat.scene, beat, at);
@@ -148,7 +154,13 @@ function addBeat(p, prev, next) {
     inner.push(clip('lines', beat.stats ? 'card-stats' : 'card-lines', body));
     if (beat.source) inner.push(clip('source', 'card-source', escape(beat.source), 4));
     tweens.push(`tl.fromTo('#${id}-caption',{opacity:0,filter:'blur(8px)'},{opacity:1,filter:'blur(0px)',duration:0.4,ease:'power2.out'},${round(at + 0.1)});`);
-    tweens.push(`tl.fromTo('#${id}-lines > *',{opacity:0,y:24},{opacity:1,y:0,duration:0.7,stagger:0.35,ease:'expo.out'},${round(at + 0.4)});`);
+    // Each line comes in with the sentence of the voice that says it.
+    const items = beat.stats ?? beat.lines;
+    const said = sentenceTimes(beat);
+    if (said.length !== items.length) fail(`storyboard, ${id}: a card has one line per sentence of its voice (${items.length} lines, ${said.length} sentences)`);
+    said.forEach(({ at: when }, n) => {
+      tweens.push(`tl.fromTo('#${id}-lines > :nth-child(${n + 1})',{opacity:0,y:24},{opacity:1,y:0,duration:0.7,ease:'expo.out'},${round(at + Math.max(0.4, when))});`);
+    });
   }
 
   const rects = [];
@@ -198,6 +210,19 @@ function addBeat(p, prev, next) {
       cloud.body.push(`<div id="${mid}" class="cv-box">${made.html}</div>`);
       cloud.firstAsk = asked[0];
       tweens.push(...made.js);
+      // The field checks in the House Rules box: edits.json "gate", [{request: n, to: [x, y] in the phone take's
+      // pixels, where the value was typed}]. Each comes up when the model's answer came back, if that is in this beat.
+      for (const gate of edits[slot.file]?.gate ?? []) {
+        const step = steps[gate.request - 1];
+        const tag = step?.typed?.tag.match(/^<([A-Z]+)_(\d+)>$/);
+        if (!tag || !step.typed.saved) fail(`footage/edits.json, ${slot.file}: gate request ${gate.request} did not type a saved detail`);
+        const answer = when(step.answeredAt);
+        if (!(answer < seconds)) continue;
+        const what = step.typed.saved.toLowerCase();
+        const a = /^[aeiou]/.test(what) ? 'an' : 'a';
+        const check = `${a} ${what} into ${a} ${what} field`;
+        cloud.steps.push({ at: answer, tag: [tag[1], Number(tag[2])], field: step.typed.field, check, to: framePoint(rects[0], clips[0], gate.to) });
+      }
       // Once the search has found none of the card's values, the cloud box turns calm, as in the drawn scene.
       if (made.none) tweens.push(`tl.to('#${id}-frame .lk-cloud',{borderColor:'#0b6b57',backgroundColor:'#eef6f2',duration:0.5,ease:'power2.inOut'},${round(at + made.resultAt + 0.3)});`);
       return;
@@ -242,9 +267,13 @@ function addBeat(p, prev, next) {
     else if (checkin) {
       const place = `left:${SLOT.x}px;top:${SLOT.y}px;width:${SLOT.w}px;height:${SLOT.h}px;border-radius:${SLOT.radius}px;--crop-y:${CROP_Y * 100}%`;
       inner.push(`<div class="hold checkin" style="${place}">${wrapped}</div>`);
-      // The vault fills when the phone saves the details: edits.json "vault", seconds into the take.
-      const saved = edits[slot.file]?.vault;
-      if (saved !== undefined) tweens.push(`tl.fromTo('#${id}-frame .ow-vrow',{opacity:0,y:-10},{opacity:1,y:0,duration:0.3,stagger:0.05,ease:'power2.out'},${round(at + beatTime(fit, saved))});`);
+      // The vault fills from the card on the phone, each value from its own place: edits.json "vault", {at: seconds
+      // into the take, from: [[x, y] in the take's pixels, one per vault row], every: seconds between rows}.
+      const vault = edits[slot.file]?.vault;
+      if (vault !== undefined) {
+        if (!(vault.at >= 0 && vault.from?.every((p) => p.length === 2))) fail(`footage/edits.json, ${slot.file}: "vault" needs {at: seconds into the take, from: [[x, y], ...]}`);
+        cloud.fill = { from: vault.from.map((p) => framePoint(rects[i], media, p)), at: beatTime(fit, vault.at), every: vault.every };
+      }
     } else if (box === 'panel') {
       side.push(clip(`win-${i}`, 'win', '<i></i><i></i><i></i>', 4));
       side.push(`<div class="hold win-screen">${wrapped}</div>`);
@@ -260,8 +289,9 @@ function addBeat(p, prev, next) {
   if (checkin) {
     // The agent pill is up while the agent works: from the run's first request, if it comes within this beat.
     const agent = cloud.firstAsk !== undefined && cloud.firstAsk < seconds;
-    const frame = checkinFrame({ cloud: cloud.body.join('\n'), title: cloud.title, vault: beat.vault, agent });
-    inner.unshift(`<div id="${id}-frame" class="clip checkin-frame" ${timing()} data-track-index="1">${frame}</div>`);
+    const opts = { cloud: cloud.body.join('\n'), title: cloud.title, vault: beat.vault, agent, fill: cloud.fill, steps: cloud.steps };
+    inner.unshift(`<div id="${id}-frame" class="clip checkin-frame" ${timing()} data-track-index="1">${checkinFrame(opts)}</div>`);
+    tweens.push(...checkinTweens(`#${id}-frame`, at, opts));
     if (agent && cloud.firstAsk > 0) tweens.push(`tl.fromTo('#${id}-frame .lk-agent',{opacity:0,y:-10},{opacity:1,y:0,duration:0.4,ease:'power2.out'},${round(at + cloud.firstAsk)});`);
   }
 
@@ -281,10 +311,9 @@ function addBeat(p, prev, next) {
     tweens.push(`tl.fromTo('#${id}-facts > div',{opacity:0,y:10},{opacity:1,y:0,duration:0.6,ease:'expo.out'},${round(at + 0.6)});`);
   }
 
-  // Captions of the spoken line, timed to the take when there is one.
-  const spoken = voiceSeconds ?? Math.max(1, seconds - 0.4);
-  captionChunks(beat.voice, spoken).forEach((chunk, n) => {
-    const sid = `${id}-sub-${n}`;
+  // Captions of the spoken line, timed to the take when there is one: each sentence over its own placed part.
+  captionTimes(beat.voice, p.parts ?? [{ from: 0, to: Math.max(1, seconds - 0.4), at: 0 }]).forEach((chunk, n) => {
+      const sid = `${id}-sub-${n}`;
     top.push(
       `<div id="${sid}" class="clip sub${beat.layout === 'split' ? ' side' : ''}" data-start="${round(at + chunk.from)}" data-duration="${round(chunk.to - chunk.from)}" data-track-index="10"><span>${escape(chunk.text)}</span></div>`,
     );
@@ -293,7 +322,7 @@ function addBeat(p, prev, next) {
 
   content.push(`<div class="beat" id="${id}-b"><div class="cam" id="${id}-cam">\n${inner.join('\n')}\n</div></div>`);
   overlay.push(`<div class="beat" id="${id}-o"><div class="cam" id="${id}-ocam">${over.join('\n')}</div>\n${top.join('\n')}\n</div>`);
-  if (p.spoken) addAudio(id, p.spoken, at, p.voiceSeconds);
+  if (p.spoken) addAudio(id, p.spoken, at, p.voiceSeconds, p.parts);
 
   // The seams: blur in after the cut, blur out before the next one. The device leaves with the last beat it is in.
   const layers = `#${id}-b, #${id}-o`;
@@ -391,6 +420,11 @@ function covered(box, { width, height }, py) {
   return { x: x + (w - width * scale) / 2, y: y + (h - height * scale) * py, w: width * scale, h: height * scale };
 }
 
+// A point [x, y] of a recording, in frame pixels, for the recording placed at rect.
+function framePoint(rect, { width, height }, [x, y]) {
+  return [round(rect.x + (x / width) * rect.w), round(rect.y + (y / height) * rect.h)];
+}
+
 // A ring around a value on the phone and/or its tag on the panel, a line joining them, and a label. Positions are
 // fractions of the recording [x, y, w, h]; they hold for any recording of the same layout.
 function callout_(beat, callout, n, rects, at, seconds) {
@@ -446,12 +480,20 @@ function trimVoice(beatId, from) {
   return to;
 }
 
-function addAudio(beatId, from, at, seconds) {
+// The take is levelled as a whole, then each part plays at its own time (one part: the whole take at the beat start).
+function addAudio(beatId, from, at, seconds, parts = [{ from: 0, to: seconds, at: 0 }]) {
   const name = `${beatId}.wav`;
   ffmpeg(['-i', from, '-vn', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '48000', join(BUILD, 'media', name)]);
-  audio.push(
-    `<audio id="${beatId}-audio" src="media/${name}" data-start="${at}" data-duration="${round(seconds)}" data-track-index="20" data-volume="1"></audio>`,
-  );
+  parts.forEach((part, k) => {
+    const file = parts.length === 1 ? name : `${beatId}-${k}.wav`;
+    const length = round(Math.min(part.to, seconds) - part.from);
+    // Short fades, so a cut between two sentences said without a pause does not click.
+    const cut = `atrim=start=${part.from}:duration=${length},asetpts=PTS-STARTPTS,afade=t=in:d=0.015,afade=t=out:st=${round(length - 0.015)}:d=0.015`;
+    if (parts.length > 1) ffmpeg(['-i', join(BUILD, 'media', name), '-af', cut, join(BUILD, 'media', file)]);
+    audio.push(
+      `<audio id="${beatId}-audio${parts.length === 1 ? '' : `-${k}`}" src="media/${file}" data-start="${round(at + part.at)}" data-duration="${length}" data-track-index="20" data-volume="1"></audio>`,
+    );
+  });
 }
 
 function findClip(file) {

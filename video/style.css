@@ -63,7 +63,7 @@ html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--
 /* Facts about the footage (scripted or live, speed, made-up data), grouped in one quiet block. */
 .facts { position: absolute; left: 60px; right: 60px; bottom: 30px; display: flex; }
 .facts.split { left: 650px; right: 64px; }
-.facts > div { padding: 9px 16px; border-radius: 12px; background: rgba(255, 255, 255, 0.92); box-shadow: 0 1px 0 rgba(23, 32, 28, 0.06); font-size: 17px; line-height: 1.35; color: var(--muted); }
+.facts > div { padding: 9px 16px; border-radius: 12px; background: rgba(255, 255, 255, 0.92); box-shadow: 0 1px 0 rgba(23, 32, 28, 0.06); font-size: 18px; line-height: 1.35; color: var(--muted); }
 /* Each fact carries its separator on its left; the line's first one is pushed outside the block and clipped. */
 .fx { overflow: hidden; }
 .facts p { display: flex; flex-wrap: wrap; align-items: center; row-gap: 4px; margin-left: -23px; }
@@ -126,6 +126,10 @@ html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--
 .cv-hit { color: var(--ink); }
 .cv-new { box-shadow: inset 3px 0 0 var(--tag); color: var(--ink); }
 .cv-more { font-size: 15px; line-height: 1.6; padding: 0 8px; color: #8a948f; }
+.cv-fields { position: absolute; left: 0; right: 0; top: 42px; display: grid; gap: 8px; }
+.cv-fr { height: 66px; padding: 7px 16px; border-radius: 12px; background: var(--surface); }
+.cv-fr > small { display: block; font-size: 15px; line-height: 20px; color: var(--muted); }
+.cv-fr > span { display: block; font-family: 'JetBrains Mono'; font-size: 24px; line-height: 32px; white-space: nowrap; }
 .cv-reply { position: absolute; left: 0; top: 492px; max-width: 600px; padding: 12px 20px; border-radius: 14px; background: var(--ink); color: #fff; font-size: 24px; line-height: 1.45; white-space: pre-wrap; opacity: 0; }
 .cv-search { position: absolute; left: 0; right: 0; top: 42px; padding: 26px 28px 28px; border-radius: 16px; background: var(--surface); color: var(--ink); box-shadow: 0 30px 60px -20px rgba(23, 32, 28, 0.35); opacity: 0; }
 .cv-search-h { font-size: 15px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em; }

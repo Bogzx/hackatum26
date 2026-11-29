@@ -19,7 +19,7 @@ One example runs through the film: a hotel check-in from an ID card, with a made
    looks private in context; then, once, the formula we derived in our paper (`paper/formula.typ`). The phone runs
    the rules and the small model, not the formula.
 6. `read` and `fill`: the real run on the Oniro emulator with a live model, in the same picture as `ourway` (layout
-   `checkin`). The phone box holds unedited footage (cut and sped up, and labelled so), the vault the 7 details read
+   `checkin`). The phone box holds unedited footage at real speed (parts cut, and labelled so), the vault the 7 details read
    from the card, and the cloud box is redrawn from that run's recorded requests (`footage/fill-cloud.jsonl`).
 7. `results`, `limit`, `close`.
 
@@ -44,7 +44,7 @@ npm test                      # the editing decisions (lengths, speed labels, fi
 node build.mjs --script       # rewrite SCRIPT.md after changing storyboard.json
 ```
 
-Options: `--pitch` (a 63 s cut for the pitch: intro, before, ourway, fill, limit, close; no title, since the pitch is
+Options: `--pitch` (a 65 s cut for the pitch: intro, before, ourway, fill, limit, close; no title, since the pitch is
 presented live), `--silent` (no voice takes required).
 
 The first run downloads Chrome Headless Shell into `~/.local/share/hackatum26-video/hf`. HyperFrames refuses a cache

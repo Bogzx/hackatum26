@@ -13,9 +13,9 @@ The film uses one example, a hotel check-in from an ID card (owner's pick, 2026-
 | `ourway` | drawn (`ourWay`), labelled Illustration | the same form: tags go out, the values drop into a vault on the phone, the cloud gets tags in place of the values, a value is typed back only into a field of its kind |
 | `competition`, `answer` | drawn (`approaches`, `answer`) | four approaches with their weak point, then House Rules' answer to each (`tiles` in the storyboard) |
 | `how` | drawn (`how`), labelled Illustration | every word hidden, common words back, rules and the small model hide again; then, once, the formula from `paper/formula.typ`, shown as the paper's |
-| `read` | `read-phone`, `fill-cloud.jsonl` (layout `checkin`) | in the phone box of `ourway`: Add from photo, the lines read on the phone, Save 7 of 7; the 7 details in the vault (`vault` in the storyboard); the cloud box empty, since the first request comes after the read |
-| `fill` | `fill-phone`, `fill-cloud.jsonl` (layout `checkin`) | in the phone box: the fields typed with real values, the review screen; in the cloud box: the requests the cloud received, redrawn from the run's session file; once, the search of all requests for the card's values (0 matches) |
-| `results`, `limit`, `close` | drawn | the numbers from README.md at aa9d25a; the limits from docs/KNOWN.md |
+| `read` | `read-phone`, `fill-cloud.jsonl` (layout `checkin`) | in the phone box of `ourway`: the card on the phone and "The photo is never sent."; its 7 values move from the card into the vault as tagged rows (`vault` in the storyboard, DETAIL1-7); the cloud box empty, since the first request comes after the read |
+| `fill` | `fill-phone`, `fill-cloud.jsonl` (layout `checkin`) | 3-4 moments of the run, each held long enough to read, cut between ("parts cut"): in the cloud box the form's fields with the tags that request held and the model's real answer as one pill ("type DETAIL1 into ..."), with "Request N of 10"; in the gate box the step (tag to field, the kind check) and the real value landing in the phone's field; at the end the search of all 10 requests for the card's values (0 matches) |
+| `results`, `limit`, `close` | drawn | the numbers from README.md at aa9d25a; the interface from docs/AGENT-INTERFACE.md at 96a74b2; the gaps from docs/KNOWN.md:199 at 96a74b2 |
 
 There is no real "before" footage: with House Rules off, golden 9 imported 0 details, the agent failed at step 3 and
 the recordings held none of the card's values (the ID values stay in the vault, not on a screen). That is why
@@ -36,19 +36,23 @@ The files in `footage/` are links into the freeze checkout (`../hackatum26-video
 
 | File | Source | What the film keeps |
 |---|---|---|
-| `read-phone` | `video/footage/raw/g9.mp4` | 22.5-29.5 s and 32.9-34 s: the lines read, then the save (tap at 33.15 s, when the vault fills) |
-| `fill-phone` | `video/footage/raw/g9.mp4` | 44-49.85 s and 52.6-79 s: Demo Check-in start, typing, review. The House Rules question at 49.85-52.6 s is cut (owner, 2026-11-29: no question in our demo parts) |
+| `read-phone` | `video/footage/raw/g9.mp4` | 24.4-29.5 s at real speed: the card read line by line, "The photo is never sent." under it; the last frame holds. The values fly from the card into the vault from 28.7 s, one row every 0.15 s. "Save 7 of 7" and "Saved 7 details" are not kept (the latter's small text says "anywhere else it asks you first") |
+| `fill-phone` | `video/footage/raw/g9.mp4` | four parts at real speed, "parts cut": 46.0-49.85 s (requests 2-3: Start check-in, the empty form, `DETAIL2` into Given names), 54.3-59.85 s (requests 4-5: `DETAIL1` into Surname, BRENNECKE typed, then the form as the cloud sees it), 68.7-72.2 s (request 8: `DETAIL7` into Home address, the value lands at 70.73 s), 73.1-75.0 s (request 9: Review check-in); the review screen then holds for the search. The House Rules question (49.97-52.47 s) is in no kept part (owner, 2026-11-29: no question in our demo parts) |
 | `fill-cloud.jsonl` | `dist/e2e/20261129T030615Z/golden9/golden9-session.jsonl` | every request; `clock` ties it to the phone take |
 
 `footage/edits.json` is gitignored, so here it is as the 2026-11-29 renders used it (seconds of the take; a part
-`[from, to, speed]` keeps its own speed; `vault` is the take second at which the phone saves the details and the
-vault fills; no zooms in the `checkin` layout):
+`[from, to, speed]` keeps its own speed; `vault` says when (take second) and from where (frame px) the values fly
+into the vault, one row every `every` s; `gate` names the request whose step the House Rules box shows and where its
+value lands on the phone (source px); no zooms in the `checkin` layout):
 
 ```json
 {
-  "read-phone": { "cuts": [[22.5, 29.5], [32.9, 34]], "vault": 33.15 },
-  "fill-phone": { "cuts": [[44, 49.85], [52.6, 79]] },
-  "fill-cloud": { "clock": [["2026-11-29T03:07:00.184Z", 46.3], ["2026-11-29T03:07:07.099Z", 54.77]] }
+  "read-phone": { "cuts": [[24.4, 29.5]], "vault": { "at": 28.7, "from": [171, 199], "every": 0.15 } },
+  "fill-phone": { "cuts": [[46.0, 49.85], [54.3, 59.85], [68.7, 72.2], [73.1, 75.0]] },
+  "fill-cloud": {
+    "clock": [["2026-11-29T03:07:00.184Z", 46.3], ["2026-11-29T03:07:07.099Z", 54.77]],
+    "gate": [{ "request": 8, "to": [150, 377] }]
+  }
 }
 ```
 
@@ -86,5 +90,5 @@ Rules for every take:
 
 ## The pitch cut
 
-`./render.sh --pitch` makes a 63 s cut (intro, before, ourway, fill, limit, close; no title) for use inside the live pitch,
+`./render.sh --pitch` makes a 65 s cut (intro, before, ourway, fill, limit, close; no title) for use inside the live pitch,
 where the speaker says the competition and the answer.

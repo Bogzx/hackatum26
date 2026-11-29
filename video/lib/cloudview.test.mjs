@@ -60,3 +60,30 @@ test('the model answer is typed out at the time it came back', () => {
   const [step] = cloudSteps(pair);
   assert.equal(step.answeredAt, '2026-11-29T03:07:07.880Z');
 });
+
+test('the cloud view names the form fields by the labels the phone shows, so the cloud box and the phone use the same words', () => {
+  const [step] = cloudSteps(sample);
+  assert.deepEqual(step.fields.map((f) => f.label), ['Given names', 'Surname', 'Date of birth', 'Nationality', 'Document number', 'Home address']);
+});
+
+test('a request that was the latest one only for a moment (it fell in a cut) does not flash; the one before stays until the next one shown', () => {
+  const steps = [...cloudSteps(sample), ...cloudSteps(pair)];
+  const asked = [0, 2, 2.5];
+  const { js } = cloudView('v', steps, asked, asked, 0, 6);
+  const frame = (i) => js.filter((line) => line.includes(`.cv-f${i}'`));
+  assert.deepEqual(frame(1), [], js.join('\n'));
+  assert.ok(js.some((line) => line.includes(".cv-t1'")), 'its tick still lights');
+  assert.ok(frame(0).some((line) => line.includes('{opacity:1},{opacity:0') && line.endsWith(',2.45);')), frame(0).join('\n'));
+  assert.ok(frame(2).some((line) => line.includes('{opacity:0},{opacity:1') && line.endsWith(',2.5);')), frame(2).join('\n'));
+});
+
+test('every element the cloud view animates is in its picture, so no animation of a request frame silently does nothing', () => {
+  const steps = [...cloudSteps(sample), ...cloudSteps(pair)];
+  const asked = [0, 2, 4];
+  const { html, js } = cloudView('v', steps, asked, asked, 0, 6, { at: 5, ...searchRequests(pair, ['BRENNECKE']) });
+  const frame = (i) => html.slice(html.indexOf(`cv-f${i}"`)).split('class="cv-frame ')[0];
+  for (const line of js) {
+    const [, n, inner] = line.match(/'#v \.cv-f(\d+) \.([\w-]+)'/) ?? [];
+    if (n !== undefined) assert.ok(frame(Number(n)).includes(inner), `${line} animates .${inner}, which frame ${n} does not hold`);
+  }
+});
