@@ -17,8 +17,8 @@ It asks for surname, given names, date of birth (DD.MM.YYYY) and address, or tak
 the card cannot print (non-Latin letters, names over 26/30 characters, an address with no house number or longer
 than two lines of 40) and picks a random document number and expiry. Names print in capitals as on a German ID
 card, with umlauts and ß; the machine-readable zone transliterates them per ICAO 9303 (Müller -> MUELLER, ß -> SS).
-Needs Node 22+, ImageMagick 7 and the Noto Sans fonts (`fonts-noto-core`, `fonts-noto-mono`); node may need a version manager's
-interactive shell. hdc comes from `--hdc`, `$HDC`, `oniro-app hdc --path` or
+Needs Node 22+, ImageMagick 7 and the Noto Sans fonts (`fonts-noto-core`, `fonts-noto-mono`); node may need a
+version manager's interactive shell. hdc comes from `--hdc`, `$HDC`, `oniro-app hdc --path` or
 `~/command-line-tools/sdk/default/openharmony/toolchains/hdc`.
 
 ```bash

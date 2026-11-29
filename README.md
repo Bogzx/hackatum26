@@ -169,7 +169,8 @@ On the emulator a judge can then use their own data:
    refusal. The scripted golden path 3 shows it.
 
 The ID-scan demo (golden 9: a judge's made-up ID card into the check-in form) is the section
-"The ID scan on the emulator" of [docs/DEMO.md](docs/DEMO.md#the-id-scan-on-the-emulator-golden-9). The demo plan is in the same file, and the video script in [video/SCRIPT.md](video/SCRIPT.md).
+"The ID scan on the emulator" of [docs/DEMO.md](docs/DEMO.md#the-id-scan-on-the-emulator-golden-9). The demo plan
+is in the same file, and the video script in [video/SCRIPT.md](video/SCRIPT.md).
 
 Screenshots with made-up data from runs on the emulator. The phone shots used the scripted planner (no model). The four
 earlier panel shots show the panel before its rewrite (#390, #402) and are not embedded here; they are still in
