@@ -29,7 +29,7 @@ simulated phone. It sits beside the plan-v3 run below, which it does not replace
 - **Coverage.** The budget stopped the harness after 22 of the 36 runs of the plan-v3 run: 2 runs for each of the five
   payment tasks and modes, 1 for `dark`. The other 14 did not run. The pilot (1 more `gp1` run) cost $0.0086 on top.
 - **The phone is simulated**, with the same simulator as before; its owner denies every approval and answers no question.
-- **Better than plan-v3:** with House Rules on, 0 of 23 private values (0 of 24 in the two `rent` runs) reached the cloud in each of the 11 runs (plan-v3
+- **Better than plan-v3:** with House Rules on, no private value reached the cloud in any of the 11 runs (8 runs counted 23 values, the two `rent` runs 24, and `dark` has none) (plan-v3
   sent 43 of 408: the three common-word names, now masked), and 11 of 11 runs succeeded (17 of 18 before).
 - **Worse than plan-v3, stated plainly:**
   1. With House Rules off, 9 of 11 runs succeeded (16 of 18 before). `check` failed both runs (3 of 3 before): run 1
