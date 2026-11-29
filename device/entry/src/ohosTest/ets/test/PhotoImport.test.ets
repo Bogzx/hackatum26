@@ -83,6 +83,10 @@ class ScriptedSource implements PhotoSource {
     this.result = result;
   }
 
+  setResult(result: ImageTextResult): void {
+    this.result = result;
+  }
+
   async pick(): Promise<PhotoPick> {
     return this.picked;
   }
@@ -127,6 +131,32 @@ function keyOf(m: PhotoImportModel, label: string): string {
 
 export default function photoImportTest() {
   describe('PhotoImport', () => {
+    // House Rules opened after Agent Assistant reconnected the shared picker to its own ability, so "Add from
+    // photo" on the other screen opened nothing. The screen in front passes its own picker.
+    it('the_screen_in_front_opens_the_picker_even_after_another_screen_connected_its_own', 0, async () => {
+      const store = new FakeOwnerSecrets();
+      const dead: PhotoPickCancelled = { kind: 'cancelled' };
+      const m = new PhotoImportModel();
+      m.connect(new ScriptedSource(dead, lines(SPECIMEN)), new StoreDetailSaver(store));
+      await m.start(new ScriptedSource(picked(), lines(SPECIMEN)));
+      expect(m.phase).assertEqual('review');
+    });
+
+    // Choose another photo calls start() with no picker: it must reuse the one the import started with, not the
+    // connected one of another screen.
+    it('choose_another_photo_reuses_the_picker_the_import_started_with', 0, async () => {
+      const store = new FakeOwnerSecrets();
+      const dead: PhotoPickCancelled = { kind: 'cancelled' };
+      const front = new ScriptedSource(picked(), lines([line('a landscape', [10, 10, 200, 40])]));
+      const m = new PhotoImportModel();
+      m.connect(new ScriptedSource(dead, lines(SPECIMEN)), new StoreDetailSaver(store));
+      await m.start(front);
+      expect(m.phase).assertEqual('nothing');
+      front.setResult(lines(SPECIMEN));
+      await m.start();
+      expect(m.phase).assertEqual('review');
+    });
+
     // Each screen connects the picker with its own context when it starts; the one connected last is used.
     it('the_picker_connected_last_is_the_one_an_import_uses', 0, async () => {
       const store = new FakeOwnerSecrets();

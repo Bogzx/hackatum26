@@ -1,6 +1,8 @@
 import { DetailsModel, detailsModel } from '../details/DetailsModel';
 import { DetailsScreen } from '../details/DetailsScreen';
 import { agentSession, AgentSession } from '../session/AgentSession';
+import { photoImport, PhotoImportModel } from '../../vault/PhotoImportModel';
+import { PhotoImportScreen } from '../../vault/PhotoImportScreen';
 import { Header } from './Header';
 import { Prompts } from './Prompts';
 import { ResultCard, StepLog } from './StepLog';
@@ -14,7 +16,16 @@ const PROBE_EVERY_MS = 5000;
 export struct AgentScreen {
   @Local session: AgentSession = agentSession;
   @Local details: DetailsModel = detailsModel;
+  @Local photo: PhotoImportModel = photoImport;
   private timer: number = -1;
+
+  // A photo saved from the task screen's "+": one line says so, without values.
+  @Monitor('photo.phase')
+  photoChanged(): void {
+    if (this.photo.phase === 'saved' && !this.details.open) {
+      this.session.photoNote = Strings.photoSaved(this.photo.saved);
+    }
+  }
 
   aboutToAppear(): void {
     this.session.checkGateway();
@@ -31,6 +42,8 @@ export struct AgentScreen {
     Stack() {
       if (this.details.open) {
         DetailsScreen()
+      } else if (this.photo.isOpen()) {
+        PhotoImportScreen()
       } else {
         Column() {
           Header()

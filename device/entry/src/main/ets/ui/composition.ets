@@ -37,12 +37,12 @@ function listen(event: string, on: boolean): void {
 export function connectUi(context: common.UIAbilityContext): void {
   pictureText.connect(new SystemCaptureAccess(context));
   houseIcon.connect(context);
-  // Like screen capture, with the context of the screen that starts now: the picker is opened from it.
-  photoImport.connect(new PickedPhotoSource(context), new StoreDetailSaver(new AssetOwnerSecrets(OWNER_SPACE)));
   if (connected) {
     return;
   }
   connected = true;
+  // Only the saver matters: each screen opens the picker from its own ability (`photoImport.start`).
+  photoImport.connect(new PickedPhotoSource(context), new StoreDetailSaver(new AssetOwnerSecrets(OWNER_SPACE)));
   const secrets = new AssetOwnerSecrets(OWNER_SPACE);
   agentSession.connect(new BusAgentControl(), new HttpGatewayProbe());
   detailsModel.connect(secrets);

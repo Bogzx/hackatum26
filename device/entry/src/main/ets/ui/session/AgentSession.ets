@@ -78,6 +78,7 @@ export class TypedBack {
 export class AgentSession {
   @Trace phase: Phase = 'idle';
   @Trace task: string = '';
+  @Trace photoNote: string = ''; // after a photo was saved from the task screen; cleared by the next task
   @Trace blindfold: boolean = true;
   private taskBlindfold: boolean = true; // the mode the running task started with
   @Trace gatewayUrl: string = DEFAULT_GATEWAY;
@@ -190,6 +191,7 @@ export class AgentSession {
       return;
     }
     this.entries = [];
+    this.photoNote = '';
     this.detailsMissing = false;
     this.hidden = undefined;
     this.typedBack = [];

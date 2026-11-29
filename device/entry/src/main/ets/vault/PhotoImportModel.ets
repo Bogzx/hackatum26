@@ -98,12 +98,13 @@ export class PhotoImportModel {
   @Trace readMs: number = 0;
   @Trace retake: boolean = false; // nothing was confirmed: the owner is told to take a straight, sharp photo
   private source: PhotoSource | undefined = undefined;
+  private current: PhotoSource | undefined = undefined; // the picker the open import started with
   private saver: PhotoDetailSaver | undefined = undefined;
   private visit: number = 0; // answers that arrive after the screen was closed are dropped
   private made: number = 0;
   private already: SavedDetail[] = []; // the details saved when the photo was read
 
-  // Called once by the composition, before the screen is shown.
+  // Called by the composition. `source` is the default picker; a screen passes its own to `start`.
   connect(source: PhotoSource, saver: PhotoDetailSaver): void {
     this.source = source;
     this.saver = saver;
@@ -113,8 +114,11 @@ export class PhotoImportModel {
     return this.phase !== 'closed';
   }
 
-  async start(): Promise<void> {
-    const source = this.source;
+  // `from`: the picker of the screen in front (it opens from that screen's ability). Without it, the picker this
+  // import started with (Choose another photo), else the connected one.
+  async start(from: PhotoSource | undefined = undefined): Promise<void> {
+    const source = from ?? this.current ?? this.source;
+    this.current = source;
     if (source === undefined) {
       return;
     }

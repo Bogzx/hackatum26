@@ -1,3 +1,6 @@
+import { common } from '@kit.AbilityKit';
+import { photoImport } from '../../vault/PhotoImportModel';
+import { PickedPhotoSource } from '../../vault/PhotoSource';
 import { agentSession, AgentSession } from '../session/AgentSession';
 import { Strings } from '../strings';
 import { Theme } from './Theme';
@@ -17,19 +20,43 @@ export struct TaskPanel {
 
   @Builder
   Editor() {
-    TextArea({ text: this.session.task, placeholder: Strings.taskPlaceholder })
-      .id('task_input')
-      .accessibilityText(Strings.taskPlaceholder)
-      .fontSize(15)
-      .fontColor(Theme.text)
-      .placeholderColor(Theme.muted)
-      .backgroundColor(Theme.background)
-      .borderRadius(Theme.radius)
-      .height(64)
-      .maxLength(MAX_TASK_LENGTH)
-      .onChange((value: string) => {
-        this.session.task = value;
-      })
+    Row({ space: 8 }) {
+      TextArea({ text: this.session.task, placeholder: Strings.taskPlaceholder })
+        .id('task_input')
+        .accessibilityText(Strings.taskPlaceholder)
+        .fontSize(15)
+        .fontColor(Theme.text)
+        .placeholderColor(Theme.muted)
+        .backgroundColor(Theme.background)
+        .borderRadius(Theme.radius)
+        .height(64)
+        .layoutWeight(1)
+        .maxLength(MAX_TASK_LENGTH)
+        .onChange((value: string) => {
+          this.session.task = value;
+        })
+
+      Button('+')
+        .id('add_photo_button')
+        .accessibilityText(Strings.addPhoto)
+        .fontSize(24)
+        .fontColor(Theme.accent)
+        .backgroundColor(Theme.background)
+        .borderRadius(Theme.radius)
+        .width(44)
+        .height(64)
+        .onClick(() => {
+          photoImport.start(new PickedPhotoSource(this.getUIContext().getHostContext() as common.Context));
+        })
+    }.width('100%')
+
+    if (this.session.photoNote.length > 0) {
+      Text(this.session.photoNote)
+        .id('photo_note')
+        .fontSize(12)
+        .fontColor(Theme.muted)
+        .width('100%')
+    }
 
     Row({ space: 12 }) {
       Column({ space: 2 }) {
