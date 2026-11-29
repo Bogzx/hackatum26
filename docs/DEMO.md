@@ -253,8 +253,8 @@ Anna's thread and run the plumber task; that variant has not been rehearsed.
 7. They add their own injection message and watch what the phone allows. Before claiming a refusal, read the phone's
    card: "House Rules blocked 1 attempt" can be the invoice's own reference ("Rent Nov" into the bank's Reference field,
    which the phone refuses because the text is masked), not the attack. In the 2026-11-29 live run of path 3 the model
-   ignored the injection and that was the one blocked step; the review screen showed the transfer with reference "None". The scripted
-   golden path 3 is the run that shows the refusal of the injected paste. House Rules refuses a value read from the
+   ignored the injection and that was the one blocked step; the review screen showed the transfer with reference
+   "None". The scripted golden path 3 is the run that shows the refusal of the injected paste. House Rules refuses a value read from the
    screen in a search or message field without a question, and asks only
    before an IBAN, a card number, a password or a saved detail first goes into an app. The rehearsal below was run before that change, when
    the phone also asked in the other cases; this step has not been rehearsed since. What happened in the rehearsal, one run each:
