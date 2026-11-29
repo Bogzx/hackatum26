@@ -90,6 +90,7 @@ export class PhotoImportModel {
   @Trace saved: number = 0;
   @Trace photoUri: string = ''; // the picked photo, shown above the fields while this screen is open
   @Trace seen: ScanBox[] = []; // the lines read so far, as boxes on the photo
+  @Trace texts: string[] = []; // the same lines' text, in the same order, for the list shown while reading
   @Trace photoRatio: number = 0; // width / height of the photo as read; 0 until the read has started
   @Trace readMs: number = 0;
   @Trace retake: boolean = false; // nothing was confirmed: the owner is told to take a straight, sharp photo
@@ -118,6 +119,7 @@ export class PhotoImportModel {
     const visit = this.visit;
     this.drafts = [];
     this.seen = [];
+    this.texts = [];
     this.photoUri = '';
     this.photoRatio = 0;
     this.readMs = 0;
@@ -151,6 +153,7 @@ export class PhotoImportModel {
       const box = scanBoxOf(l.bounds, width, height, fadesBack(l.text));
       if (visit === this.visit && box !== undefined) {
         this.seen = this.seen.concat([box]);
+        this.texts = this.texts.concat([l.text.trim()]);
       }
     });
     const began = Date.now();
@@ -248,6 +251,7 @@ export class PhotoImportModel {
     this.phase = 'closed';
     this.drafts = [];
     this.seen = [];
+    this.texts = [];
     this.photoUri = '';
     this.unused = 0;
   }
