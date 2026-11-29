@@ -1,21 +1,34 @@
-// Assembles footage/ and voice/ into a HyperFrames project in .build/.
-//   node build.mjs [--final] [--silent] [--pitch] [--script]
+// Assembles footage/ and voice/ into a HyperFrames project in .build/ (or --out=<dir>).
+//   node build.mjs [--final] [--silent] [--pitch] [--script] [--out=<dir>]
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beatSeconds, beatTime, captionChunks, finalProblems, fitClip, resolveBeats, round } from './lib/plan.mjs';
-import { cloudSteps, cloudView } from './lib/cloudview.mjs';
+import { cloudSteps, cloudView, searchRequests } from './lib/cloudview.mjs';
 import { ICON, scene } from './lib/scenes.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
-const BUILD = join(ROOT, '.build');
 const FPS = 30;
-// The footage boxes in frame pixels [x, y, w, h]; style.css places .box.phone and .box.panel the same way.
-const BOXES = { phone: [60, 30, 510, 1020], panel: [620, 170, 1240, 690], full: [0, 0, 1920, 1080] };
-const args = new Set(process.argv.slice(2));
+// Frame pixels [x, y, w, h]; style.css places .device, .screen, .win and .box the same way. A zoomed device keeps
+// MARGIN pixels from every edge of the frame.
+const DEVICE = [84, 52, 480, 936];
+const MARGIN = 24;
+const SCREEN = [96, 64, 456, 912];
+const PANEL = [650, 168, 1206, 660];
+const WINDOW_BAR = 40;
+const BOXES = { phone: SCREEN, panel: PANEL, win: [PANEL[0], PANEL[1] + WINDOW_BAR, PANEL[2], PANEL[3] - WINDOW_BAR], full: [0, 0, 1920, 1080] };
+// Beat seams: the outgoing beat blurs out over OUT seconds, the next one sharpens in over IN.
+const OUT = 0.3;
+const IN = 0.5;
+// The fast-forward mark on a speed label.
+const FF = '<svg class="ff" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l9 7-9 7zM12 5l9 7-9 7z"/></svg>';
+const flags = process.argv.slice(2);
+const out = flags.find((f) => f.startsWith('--out='))?.slice(6);
+const args = new Set(flags.filter((f) => !f.startsWith('--out=')));
 const known = ['--final', '--silent', '--pitch', '--script'];
-for (const arg of args) if (!known.includes(arg)) fail(`unknown argument ${arg}; known: ${known.join(' ')}`);
+for (const arg of args) if (!known.includes(arg)) fail(`unknown argument ${arg}; known: ${known.join(' ')} --out=<dir>`);
+const BUILD = out ? (isAbsolute(out) ? out : join(process.cwd(), out)) : join(ROOT, '.build');
 
 const storyboard = readJson(join(ROOT, 'storyboard.json'));
 const edits = existsSync(join(ROOT, 'footage/edits.json')) ? readJson(join(ROOT, 'footage/edits.json')) : {};
@@ -28,7 +41,8 @@ if (args.has('--script')) {
   process.exit(0);
 }
 
-// Only the files this script writes are removed; .build/ holds nothing else.
+// Only the files this script writes are removed; the build folder holds nothing else.
+if (existsSync(BUILD) && !existsSync(join(BUILD, 'package.json'))) fail(`${BUILD} exists and is not a build folder`);
 rmSync(BUILD, { recursive: true, force: true });
 for (const dir of ['media', 'fonts']) mkdirSync(join(BUILD, dir), { recursive: true });
 copyFileSync(join(ROOT, 'node_modules/gsap/dist/gsap.min.js'), join(BUILD, 'gsap.min.js'));
@@ -36,11 +50,12 @@ writeFileSync(join(BUILD, 'package.json'), '{"name":"house-rules-video-build","p
 
 const missingFootage = [];
 const missingVoice = [];
-const elements = [];
 const tweens = [];
 const durations = [];
-let start = 0;
 
+// Pass 1: what each beat holds and how long it lasts.
+const plans = [];
+let start = 0;
 for (const beat of beats) {
   const clips = beat.slots.map((slot) => findClip(slot.file));
   const voice = findMedia(join(ROOT, 'voice'), beat.id, ['wav', 'm4a', 'mp3']);
@@ -50,19 +65,27 @@ for (const beat of beats) {
   const seconds = beatSeconds(beat, voiceSeconds, clips);
   if (!voice && !ownSound) missingVoice.push(beat.id);
   durations.push(seconds);
-  addBeat(beat, clips, seconds, start, voiceSeconds);
-  if (voiceSeconds) addAudio(beat.id, spoken, start, voiceSeconds);
+  plans.push({ beat, clips, spoken, voiceSeconds, seconds, at: start });
   start = round(start + seconds);
 }
 
-// A wipe in the accent colour over every cut between beats.
-let cut = 0;
-durations.slice(0, -1).forEach((d, i) => {
-  cut = round(cut + d);
-  elements.push(`<div id="wipe-${i}" class="clip wipe" data-start="${round(cut - 0.35)}" data-duration="0.7" data-track-index="30"><i></i></div>`);
-  tweens.push(`tl.fromTo('#wipe-${i} i',{x:-2700},{x:2000,duration:0.7,ease:'power2.inOut'},${round(cut - 0.35)});`);
+// Beats in a row that show the phone recording share one device, so the phone stays put while the rest changes.
+const phoneShown = (p) => p.beat.layout === 'split' && p.beat.slots[0] && !p.beat.slots[0].note && !p.beat.slots[0].cloud && p.clips[0]?.kind === 'video';
+const rigs = [];
+plans.forEach((p, i) => {
+  if (!phoneShown(p)) return;
+  if (i > 0 && phoneShown(plans[i - 1])) rigs.at(-1).beats.push(p);
+  else rigs.push({ id: `rig-${rigs.length}`, beats: [p], parts: [] });
+  p.rig = rigs.at(-1);
 });
-writeFileSync(join(BUILD, 'index.html'), page(elements, start));
+
+// Pass 2: three layers per beat (content, the shared device, then captions and callouts on top).
+const content = [];
+const overlay = [];
+const audio = [];
+plans.forEach((p, i) => addBeat(p, plans[i - 1], plans[i + 1]));
+for (const rig of rigs) addRig(rig);
+writeFileSync(join(BUILD, 'index.html'), page([...content, ...rigs.map((r) => r.html), ...overlay, ...audio], start));
 
 const problems = finalProblems(beats, {
   missingFootage,
@@ -71,55 +94,72 @@ const problems = finalProblems(beats, {
   maxSeconds: storyboard.maxSeconds,
   silent: args.has('--silent'),
 });
-console.log(`built .build/index.html: ${start}s, ${missingFootage.length} placeholders, ${missingVoice.length} beats without voice`);
+console.log(`built ${BUILD}/index.html: ${start}s, ${missingFootage.length} placeholders, ${missingVoice.length} beats without voice`);
 for (const p of problems) console.log(`  ${p.kind} ${p.file ?? p.beat ?? p.seconds ?? ''}`);
 if (args.has('--final') && problems.length) fail('not final: fix the lines above, or render a draft without --final');
 
-function addBeat(beat, clips, seconds, at, voiceSeconds) {
-  const labels = [...beat.labels];
-  const text = (id, cls, html, track = 3) =>
-    elements.push(
-      `<div id="${beat.id}-${id}" class="clip ${cls}" data-start="${at}" data-duration="${seconds}" data-track-index="${track}">${html}</div>`,
-    );
+function addBeat(p, prev, next) {
+  const { beat, clips, seconds, at, voiceSeconds } = p;
+  const id = beat.id;
+  const inner = [];
+  const side = [];
+  const top = [];
+  const over = [];
+  const facts = [...beat.labels];
+  const speeds = [];
+  const timing = (s = at, d = seconds) => `data-start="${round(s)}" data-duration="${round(d)}"`;
+  const clip = (el, cls, html, track = 3) => `<div id="${id}-${el}" class="clip ${cls}" ${timing()} data-track-index="${track}">${html}</div>`;
+  // Cameras: every layer of this beat that moves with a stage zoom.
+  const cams = [`#${id}-cam`, `#${id}-ocam`];
+  if (p.rig) cams.push(`#${p.rig.id}-cam`);
 
   if (beat.layout === 'scene') {
     const made = scene(beat.scene, beat, at);
-    elements.push(
-      `<div id="${beat.id}-scene" class="clip scene" data-start="${at}" data-duration="${seconds}" data-track-index="1">${made.html}</div>`,
-    );
+    inner.push(`<div id="${id}-scene" class="clip scene" ${timing()} data-track-index="1">${made.html}</div>`);
     tweens.push(...made.js);
   }
   if (beat.layout === 'split') {
-    text('caption', 'caption', escape(beat.caption), 1);
-    text('brand', 'brand', `${ICON}<span>House Rules</span>`, 2);
-    tweens.push(`tl.fromTo('#${beat.id}-caption',{opacity:0,y:16},{opacity:1,y:0,duration:0.35,ease:'power2.out'},${at});`);
+    // One line: long headlines get a smaller size (Noto Sans Bold is about 0.55 em a character).
+    const words = escape(beat.caption).split(' ').map((w) => `<span class="w">${w}</span>`).join(' ');
+    const size = Math.max(36, Math.min(46, Math.floor(980 / (beat.caption.length * 0.55))));
+    inner.push(clip('head', 'headline', `<p style="font-size:${size}px">${words}</p>`, 1));
+    inner.push(clip('brand', 'brand', `${ICON}<span>House Rules</span>`, 2));
+    tweens.push(`tl.fromTo('#${id}-head .w',{opacity:0,filter:'blur(8px)'},{opacity:1,filter:'blur(0px)',duration:0.3,stagger:0.06,ease:'power2.out'},${round(at + 0.15)});`);
+    tweens.push(`tl.fromTo('#${id}-brand',{opacity:0},{opacity:1,duration:0.5,ease:'power2.out'},${round(at + 0.2)});`);
   }
   if (beat.layout === 'card') {
-    text('caption', 'card-title', escape(beat.caption), 1);
+    inner.push(clip('caption', 'card-title', escape(beat.caption), 1));
     const body = beat.stats
       ? beat.stats.map(([big, what, note]) => `<div class="stat"><b>${escape(big)}</b><p>${escape(what)}</p><small>${escape(note)}</small></div>`).join('')
       : beat.lines.map((line) => `<p>${escape(line)}</p>`).join('');
-    text('lines', beat.stats ? 'card-stats' : 'card-lines', body);
-    if (beat.source) text('source', 'card-source', escape(beat.source), 4);
-    tweens.push(`tl.fromTo('#${beat.id}-caption',{opacity:0,y:16},{opacity:1,y:0,duration:0.4,ease:'power2.out'},${at});`);
-    tweens.push(`tl.fromTo('#${beat.id}-lines > *',{opacity:0,y:24},{opacity:1,y:0,duration:0.5,stagger:0.35,ease:'power2.out'},${at + 0.3});`);
+    inner.push(clip('lines', beat.stats ? 'card-stats' : 'card-lines', body));
+    if (beat.source) inner.push(clip('source', 'card-source', escape(beat.source), 4));
+    tweens.push(`tl.fromTo('#${id}-caption',{opacity:0,filter:'blur(8px)'},{opacity:1,filter:'blur(0px)',duration:0.4,ease:'power2.out'},${round(at + 0.1)});`);
+    tweens.push(`tl.fromTo('#${id}-lines > *',{opacity:0,y:24},{opacity:1,y:0,duration:0.7,stagger:0.35,ease:'expo.out'},${round(at + 0.4)});`);
   }
 
   const rects = [];
   const fits = [];
   beat.slots.forEach((slot, i) => {
+    const media = clips[i];
+    const mid = `${id}-media-${i}`;
     const box = beat.layout === 'full' ? 'full' : i === 0 ? 'phone' : 'panel';
-    if (box !== 'full' && slot.title) text(`title-${i}`, `slot-title ${box}-title`, escape(slot.title), 4);
-    const clip = clips[i];
-    const id = `${beat.id}-media-${i}`;
-    const timing = `data-start="${at}" data-duration="${seconds}" data-track-index="${5 + i}"`;
+    const track = `data-track-index="${5 + i}"`;
+    const into = box === 'panel' ? side : inner;
+    if (box === 'panel' && slot.title) side.push(clip(`title-${i}`, 'eyebrow', escape(slot.title), 4));
+    if (box === 'phone' && slot.title) {
+      const title = `<div id="${id}-title-${i}" class="clip device-title" ${timing()} data-track-index="4">${escape(slot.title)}</div>`;
+      if (p.rig) p.rig.parts.push(title);
+      else inner.push(title);
+    }
     if (slot.note) {
       // A plain statement box beside the phone: [[seconds into the beat, text], ...].
-      const lines = slot.note.map(([, line], n) => `<p class="nt-line nt-l${n}">${escape(line)}</p>`).join('');
-      elements.push(`<div id="${id}" class="clip box ${box} note" ${timing}>${lines}</div>`);
-      slot.note.forEach(([when], n) =>
-        tweens.push(`tl.fromTo('#${id} .nt-l${n}',{opacity:0,x:40},{opacity:1,x:0,duration:0.5,ease:'power3.out'},${round(at + when)});`),
-      );
+      const lines = slot.note.map(([, line], n) => `<p class="nt-line nt-l${n}"><i></i><span>${escape(line)}</span></p>`).join('');
+      side.push(`<div id="${mid}" class="clip box panel note" ${timing()} ${track}>${lines}</div>`);
+      slot.note.forEach(([when], n) => {
+        tweens.push(`tl.fromTo('#${mid} .nt-l${n}',{opacity:0,x:36,filter:'blur(6px)'},{opacity:1,x:0,filter:'blur(0px)',duration:0.7,ease:'expo.out'},${round(at + when)});`);
+        tweens.push(`tl.fromTo('#${mid} .nt-l${n} i',{scale:0},{scale:1,duration:0.5,ease:'back.out(1.7)'},${round(at + when + 0.1)});`);
+      });
       return;
     }
     if (slot.cloud) {
@@ -127,19 +167,23 @@ function addBeat(beat, clips, seconds, at, voiceSeconds) {
       const src = join(ROOT, 'footage', `${slot.file}.jsonl`);
       if (!existsSync(src)) {
         missingFootage.push(slot.file);
-        elements.push(`<div id="${id}" class="clip box ${box} placeholder" ${timing}><div class="todo"><b>STAND-IN ${escape(slot.file)}</b></div></div>`);
+        side.push(`<div id="${mid}" class="clip box panel placeholder" ${timing()} ${track}><div class="todo"><b>STAND-IN ${escape(slot.file)}</b></div></div>`);
         return;
       }
-      const steps = cloudSteps(readFileSync(src, 'utf8'));
+      const jsonl = readFileSync(src, 'utf8');
+      const steps = cloudSteps(jsonl);
       const clock = edits[slot.file]?.clock;
       if (!clock || !fits[0]) fail(`footage/edits.json, ${slot.file}: needs "clock": [utc, seconds into the phone take]`);
-      const times = steps.map((st) => beatTime(fits[0], clock[1] + (Date.parse(st.at) - Date.parse(clock[0])) / 1000));
-      const made = cloudView(id, steps, times, at, seconds);
-      elements.push(`<div id="${id}" class="clip box ${box} cloud" ${timing}>${made.html}</div>`);
+      const when = (utc) => (utc ? beatTime(fits[0], clock[1] + (Date.parse(utc) - Date.parse(clock[0])) / 1000) : undefined);
+      // A callout with "search" becomes a search of the recorded requests in the view, counted here.
+      const finder = (beat.callouts ?? []).find((c) => c.search);
+      const search = finder && { at: finder.at, ...searchRequests(jsonl, finder.search) };
+      const made = cloudView(mid, steps, steps.map((st) => when(st.at)), steps.map((st) => when(st.answeredAt)), at, seconds, search);
+      side.push(`<div id="${mid}" class="clip box panel cloud" ${timing()} ${track}>${made.html}</div>`);
       tweens.push(...made.js);
       return;
     }
-    if (!clip) {
+    if (!media) {
       missingFootage.push(slot.file);
       const standin = slot.standin && [join(ROOT, 'standins', slot.standin), join(ROOT, '../docs/img', slot.standin)].find(existsSync);
       let picture = '';
@@ -148,68 +192,179 @@ function addBeat(beat, clips, seconds, at, voiceSeconds) {
         picture = `<img src="media/${slot.standin}" alt="">`;
         rects[i] = contained(box, probeSize(standin));
       }
-      elements.push(
-        `<div id="${id}" class="clip box ${box} placeholder" ${timing}>${picture}<div class="todo"><b>STAND-IN ${escape(slot.file)}</b></div></div>`,
-      );
+      into.push(`<div id="${mid}" class="clip box ${box} placeholder" ${timing()} ${track}>${picture}<div class="todo"><b>STAND-IN ${escape(slot.file)}</b></div></div>`);
       return;
     }
-    rects[i] = contained(box, clip);
-    const fit = slot.sound ? { kind: clip.kind, cuts: [[0, clip.seconds]], speed: 1, labels: [] } : fitClip(clip, seconds, edits[slot.file]);
+    const fit = slot.sound ? { kind: media.kind, cuts: [[0, media.seconds]], speed: 1, labels: [] } : fitClip(media, seconds, edits[slot.file]);
     if (fit.kind === 'invalid') fail(`footage/edits.json, ${slot.file}: ${fit.reason}`);
     fits[i] = fit;
-    if (fit.labels.length) labels.push(`${box === 'phone' ? 'Phone' : 'Panel'}: ${fit.labels.join(', ')}`);
+    if (fit.labels.length) speeds.push(`${box === 'phone' ? 'Phone' : box === 'panel' ? 'Laptop' : 'Video'}: ${fit.labels.join(', ')}`);
+    const inPhone = box === 'phone' && p.rig;
+    const holder = inPhone ? 'phone' : box === 'panel' ? 'win' : box;
+    rects[i] = box === 'panel' ? coverTop('win', media) : contained(holder, media);
+    let el;
     if (fit.kind === 'image') {
       const name = `${slot.file}.png`;
-      ffmpeg(['-i', clip.path, '-frames:v', '1', join(BUILD, 'media', name)]);
-      elements.push(`<img id="${id}" class="clip box ${box}" src="media/${name}" ${timing} alt="">`);
-      return;
+      ffmpeg(['-i', media.path, '-frames:v', '1', join(BUILD, 'media', name)]);
+      el = `<img id="${mid}" class="clip" src="media/${name}" ${timing()} ${track} alt="">`;
+    } else {
+      const name = `${slot.file}.mp4`;
+      encodeClip(media.path, join(BUILD, 'media', name), fit, seconds, media.height < 1000 ? 2 : 1);
+      el = `<video id="${mid}" class="clip" src="media/${name}" muted playsinline ${timing()} ${track}></video>`;
+      if (slot.sound) {
+        if (media.hasAudio) addAudio(id, media.path, at, Math.min(media.seconds, seconds));
+        else fail(`footage/${slot.file} has no sound, and its sound is the intro line`);
+      }
     }
-    const name = `${slot.file}.mp4`;
-    encodeClip(clip.path, join(BUILD, 'media', name), fit, seconds);
-    elements.push(`<video id="${id}" class="clip box ${box}" src="media/${name}" muted playsinline ${timing}></video>`);
-    for (const zoom of slot.zooms ?? []) addZoom(id, zoom, at, box, rects[i]);
-    if (slot.sound) {
-      if (clip.hasAudio) addAudio(beat.id, clip.path, at, Math.min(clip.seconds, seconds));
-      else fail(`footage/${slot.file} has no sound, and its sound is the intro line`);
-    }
+    // The recording sits in an untimed holder (a clip's wrapper must not be timed), inside a zoom wrapper.
+    const zoom = `${id}-z${i}`;
+    const wrapped = `<div class="zoom" id="${zoom}">${el}</div>`;
+    if (inPhone) p.rig.parts.push(wrapped);
+    else if (box === 'panel') {
+      side.push(clip(`win-${i}`, 'win', '<i></i><i></i><i></i>', 4));
+      side.push(`<div class="hold win-screen">${wrapped}</div>`);
+    } else inner.push(`<div class="hold ${box}">${wrapped}</div>`);
+    const moves = [
+      ...(slot.zooms ?? []),
+      ...(edits[slot.file]?.zooms ?? []).map((z) => ({ ...z, at: beatTime(fit, z.at), until: z.until === undefined ? undefined : beatTime(fit, z.until) })),
+    ];
+    for (const move of moves) addZoom(move, { zoom, holder, rect: rects[i], at, seconds, cams, beatId: id, media: el, over });
   });
 
-  if (beat.slots.length) tweens.push(`tl.fromTo('${beat.slots.map((_, i) => `#${beat.id}-media-${i}`).join(',')}',{opacity:0,scale:0.98},{opacity:1,scale:1,duration:0.4,ease:'power2.out'},${at});`);
-  (beat.callouts ?? []).forEach((callout, n) => addCallout(beat, callout, n, rects, at, seconds));
+  if (beat.slots.length && beat.layout !== 'split') tweens.push(`tl.fromTo('${beat.slots.map((_, i) => `#${id}-media-${i}`).join(',')}',{opacity:0},{opacity:1,duration:0.4,ease:'power2.out'},${at});`);
+  if (side.length) {
+    inner.push(`<div class="side" id="${id}-side">${side.join('\n')}</div>`);
+    tweens.push(`tl.fromTo('#${id}-side',{opacity:0,y:30},{opacity:1,y:0,duration:0.8,ease:'expo.out'},${round(at + 0.1)});`);
+  }
+  (beat.callouts ?? []).forEach((callout, n) => {
+    if (!callout.search || !beat.slots.some((s) => s.cloud)) over.push(callout_(beat, callout, n, rects, at, seconds));
+  });
 
-  if (beat.layout === 'full') text('lower', 'lower', escape(beat.caption), 1);
-  if (labels.length) {
-    text('labels', `labels${beat.layout === 'split' ? ' side' : ''}`, labels.map((l) => `<span>${escape(l)}</span>`).join(''), 9);
-    tweens.push(`tl.fromTo('#${beat.id}-labels span',{opacity:0,x:-20},{opacity:1,x:0,duration:0.4,stagger:0.15},${at + 0.5});`);
+  if (beat.layout === 'full') top.push(clip('lower', 'lower', escape(beat.caption), 1));
+  if (facts.length || speeds.length) {
+    const items = [...speeds.map((s) => `<span class="fact speed">${FF}${escape(s)}</span>`), ...facts.map((f) => `<span class="fact">${escape(f)}</span>`)];
+    top.push(clip('facts', `facts${beat.layout === 'split' ? ' split' : ''}`, `<div><div class="fx"><p>${items.join('')}</p></div></div>`, 9));
+    tweens.push(`tl.fromTo('#${id}-facts > div',{opacity:0,y:10},{opacity:1,y:0,duration:0.6,ease:'expo.out'},${round(at + 0.6)});`);
   }
 
   // Captions of the spoken line, timed to the take when there is one.
   const spoken = voiceSeconds ?? Math.max(1, seconds - 0.4);
-  captionChunks(beat.voice, spoken).forEach((chunk, n) =>
-    elements.push(
-      `<div id="${beat.id}-sub-${n}" class="clip sub${beat.layout === 'split' ? ' side' : ''}" data-start="${round(at + chunk.from)}" data-duration="${round(chunk.to - chunk.from)}" data-track-index="10"><span>${escape(chunk.text)}</span></div>`,
-    ),
-  );
+  captionChunks(beat.voice, spoken).forEach((chunk, n) => {
+    const sid = `${id}-sub-${n}`;
+    top.push(
+      `<div id="${sid}" class="clip sub${beat.layout === 'split' ? ' side' : ''}" data-start="${round(at + chunk.from)}" data-duration="${round(chunk.to - chunk.from)}" data-track-index="10"><span>${escape(chunk.text)}</span></div>`,
+    );
+    tweens.push(`tl.fromTo('#${sid} span',{opacity:0},{opacity:1,duration:0.12,ease:'power1.out'},${round(at + chunk.from)});`);
+  });
+
+  content.push(`<div class="beat" id="${id}-b"><div class="cam" id="${id}-cam">\n${inner.join('\n')}\n</div></div>`);
+  overlay.push(`<div class="beat" id="${id}-o"><div class="cam" id="${id}-ocam">${over.join('\n')}</div>\n${top.join('\n')}\n</div>`);
+  if (p.spoken) addAudio(id, p.spoken, at, p.voiceSeconds);
+
+  // The seams: blur in after the cut, blur out before the next one. The device leaves with the last beat it is in.
+  const layers = `#${id}-b, #${id}-o`;
+  if (prev) tweens.push(`tl.fromTo('${layers}',{opacity:0,filter:'blur(10px)',scale:0.985},{opacity:1,filter:'blur(0px)',scale:1,duration:${IN},ease:'power3.out'},${at});`);
+  if (next) {
+    const leaving = p.rig && next.rig !== p.rig ? `${layers}, #${p.rig.id}` : layers;
+    tweens.push(`tl.fromTo('${leaving}',{opacity:1,filter:'blur(0px)',scale:1},{opacity:0,filter:'blur(10px)',scale:1.015,duration:${OUT},ease:'power2.in',immediateRender:false},${round(at + seconds - OUT)});`);
+  }
 }
 
-// Zooms the recording in its own box onto [x, y, w, h] (fractions of the recording) from zoom.at to zoom.until, so
-// a value can be read; the box keeps its place and nothing in the footage changes. Scale and clip are set together
-// from one progress value, so the box edges stay still during the move.
-function addZoom(id, zoom, at, box, rect) {
+// The device that holds the phone recording across its beats: a frame (timed over the run), the screen with each
+// beat's recording, and the titles under it. It rises in when the run starts.
+function addRig(rig) {
+  const first = rig.beats[0];
+  const last = rig.beats.at(-1);
+  const from = first.at;
+  const length = round(last.at + last.seconds - from);
+  const timing = `data-start="${round(from)}" data-duration="${length}"`;
+  rig.html = `<div class="rig" id="${rig.id}"><div class="cam" id="${rig.id}-cam">
+<div id="${rig.id}-glow" class="clip device-glow" ${timing} data-track-index="2"></div>
+<div id="${rig.id}-frame" class="clip device" ${timing} data-track-index="2"></div>
+<div class="hold screen">${rig.parts.filter((x) => x.startsWith('<div class="zoom"')).join('\n')}</div>
+${rig.parts.filter((x) => !x.startsWith('<div class="zoom"')).join('\n')}
+</div></div>`;
+  tweens.push(`tl.fromTo('#${rig.id}',{opacity:0,y:90},{opacity:1,y:0,duration:1.0,ease:'expo.out'},${round(from + 0.05)});`);
+}
+
+// A zoom on a recording, in one of three ways, from zoom.at to zoom.until (seconds into the beat):
+//  - in its own box (default): [x, y, w, h] (fractions of the recording) fills the box; the box stays put;
+//  - "device": the phone grows by zoom.scale and moves so the rect's centre lands at zoom.to, never past the frame's
+//    margin (a scale that cannot fit stops the build); the rest stays;
+//  - "loupe": an enlarged copy of the rect, zoom.box [x, y, width] in frame pixels, over the rest of the beat, which
+//    fades; the device stays where it is.
+// Nothing in the footage changes. zoom.duration is the length of the move in (default 0.6 s).
+function addZoom(zoom, { zoom: wrapper, holder, rect, at, seconds, cams, beatId, media, over }) {
   if (!rect) return;
-  const [bx, by, bw, bh] = BOXES[box];
   const [x, y, w, h] = zoom.rect;
+  const move = zoom.duration ?? 0.6;
+  const t0 = round(at + zoom.at);
+  const t1 = zoom.until === undefined ? undefined : round(at + Math.min(zoom.until, seconds - OUT - 0.5));
+  const go = (targets, to, back = to) => {
+    const rest = '{x:0,y:0,scale:1}';
+    tweens.push(`tl.fromTo('${targets}',${rest},{...${to},duration:${move},ease:'power2.inOut'},${t0});`);
+    if (t1 !== undefined) tweens.push(`tl.fromTo('${targets}',${back},{x:0,y:0,scale:1,duration:0.6,ease:'power2.inOut',immediateRender:false},${t1});`);
+  };
+  const cx = rect.x + (x + w / 2) * rect.w;
+  const cy = rect.y + (y + h / 2) * rect.h;
+  const rig = cams.find((c) => c.includes('rig-'));
+  if (zoom.mode === 'device') {
+    const s = zoom.scale;
+    const [dx, dy, dw, dh] = DEVICE;
+    const room = (size, frame) => frame - 2 * MARGIN - s * size;
+    if (room(dw, 1920) < 0 || room(dh, 1080) < 0) {
+      fail(`footage/edits.json, ${beatId}: a device zoom of ${s} leaves the frame; at most ${round(Math.min((1920 - 2 * MARGIN) / dw, (1080 - 2 * MARGIN) / dh))}`);
+    }
+    // Keep the whole device inside the frame's margin, as close to zoom.to as that allows.
+    const keep = (want, from, size, frame) => Math.min(frame - MARGIN - s * (from + size), Math.max(MARGIN - s * from, want));
+    const to = `{x:${round(keep(zoom.to[0] - s * cx, dx, dw, 1920))},y:${round(keep(zoom.to[1] - s * cy, dy, dh, 1080))},scale:${s}}`;
+    tweens.push(`gsap.set('${rig}',{transformOrigin:'0 0'});`);
+    go(rig, to);
+    fade(`${rig} .device-title`, t0, move, t1);
+    return;
+  }
+  if (zoom.mode === 'loupe') {
+    // The same recording again, scaled so the rect is zoom.box wide, with lines back to where it sits on the phone.
+    const [lx, ly, lw] = zoom.box;
+    const [bx, by, bw, bh] = BOXES[holder];
+    const s = lw / (w * rect.w);
+    const lh = round(s * h * rect.h);
+    const sx = rect.x + x * rect.w;
+    const sy = rect.y + y * rect.h;
+    const id = `${wrapper}-loupe`;
+    const inner = `left:0;top:0;width:${bw}px;height:${bh}px;transform-origin:0 0;transform:translate(${round(-s * (sx - bx))}px,${round(-s * (sy - by))}px) scale(${round(s)})`;
+    const wedge = [
+      `<rect class="lp-src" x="${round(sx)}" y="${round(sy)}" width="${round(w * rect.w)}" height="${round(h * rect.h)}" rx="10"/>`,
+      `<path class="lp-line" d="M${round(sx + w * rect.w)},${round(sy)} L${lx},${ly}"/>`,
+      `<path class="lp-line" d="M${round(sx + w * rect.w)},${round(sy + h * rect.h)} L${lx},${ly + lh}"/>`,
+    ].join('');
+    over.push(`<div class="loupe-g" id="${id}"><svg viewBox="0 0 1920 1080">${wedge}</svg>
+<p class="loupe-label" style="left:${lx}px;top:${ly - 40}px">On the phone, enlarged</p>
+<div class="loupe" style="left:${lx}px;top:${ly}px;width:${lw}px;height:${lh}px"><div class="zoom" style="${inner}">${media.replace(/ id="[^"]*"/, ` id="${id}-media"`)}</div></div></div>`);
+    tweens.push(`tl.fromTo('#${id}',{opacity:0},{opacity:1,duration:${move},ease:'power2.out'},${t0});`);
+    tweens.push(`tl.fromTo('#${id} .loupe',{scale:0.94,y:24},{scale:1,y:0,duration:${move + 0.2},ease:'expo.out'},${t0});`);
+    if (t1 !== undefined) tweens.push(`tl.fromTo('#${id}',{opacity:1},{opacity:0,duration:0.25,ease:'power2.in',immediateRender:false},${t1});`);
+    // The rest comes back once the enlarged copy has gone, so the two never show through each other.
+    fade(`#${beatId}-cam`, t0, move, t1, 0.25);
+    return;
+  }
+  const [bx, by, bw, bh] = BOXES[holder];
   const rx = rect.x - bx + x * rect.w;
   const ry = rect.y - by + y * rect.h;
   const scale = Math.min(bw / (w * rect.w), bh / (h * rect.h));
-  const tx = bw / 2 - scale * (rx + (w * rect.w) / 2);
-  const ty = bh / 2 - scale * (ry + (h * rect.h) / 2);
-  const geo = [bw, bh, scale, tx, ty].map(round).join(',');
-  const v = `z${id.replace(/\W/g, '')}`;
-  tweens.push(`const ${v}={k:0};`);
-  const update = `onUpdate:()=>zoomTo('#${id}',[${geo}],${v}.k)`;
-  tweens.push(`tl.fromTo(${v},{k:0},{k:1,duration:0.6,ease:'power2.inOut',${update}},${round(at + zoom.at)});`);
-  if (zoom.until) tweens.push(`tl.to(${v},{k:0,duration:0.5,ease:'power2.inOut',${update}},${round(at + zoom.until)});`);
+  // Centre the rect, but never pull an edge of the recording inside the box (no empty band at a side).
+  const fit = (want, from, size, box) => (scale * size < box ? want : Math.min(-scale * from, Math.max(box - scale * (from + size), want)));
+  const tx = fit(bw / 2 - scale * (rx + (w * rect.w) / 2), rect.x - bx, rect.w, bw);
+  const ty = fit(bh / 2 - scale * (ry + (h * rect.h) / 2), rect.y - by, rect.h, bh);
+  const to = `{x:${round(tx)},y:${round(ty)},scale:${round(scale)}}`;
+  tweens.push(`gsap.set('#${wrapper}',{transformOrigin:'0 0'});`);
+  go(`#${wrapper}`, to);
+}
+
+// Fades something out for a zoom and back once it is over.
+function fade(sel, t0, move, t1, back = 0.1) {
+  tweens.push(`tl.fromTo('${sel}',{opacity:1},{opacity:0,duration:${round(move * 0.7)},ease:'power2.in'},${t0});`);
+  if (t1 !== undefined) tweens.push(`tl.fromTo('${sel}',{opacity:0},{opacity:1,duration:0.6,ease:'power2.out',immediateRender:false},${round(t1 + back)});`);
 }
 
 // Where a recording of this size sits inside its box (object-fit: contain), in frame pixels.
@@ -220,9 +375,17 @@ function contained(box, { width, height }) {
   return { x: x + (w - width * scale) / 2, y: y + (h - height * scale) / 2, w: width * scale, h: height * scale };
 }
 
+// The same for object-fit: cover anchored at the top, which the laptop window uses (its lower part is empty).
+function coverTop(box, { width, height }) {
+  const [x, y, w, h] = BOXES[box];
+  if (!(width > 0 && height > 0)) return undefined;
+  const scale = Math.max(w / width, h / height);
+  return { x: x + (w - width * scale) / 2, y, w: width * scale, h: height * scale };
+}
+
 // A ring around a value on the phone and/or its tag on the panel, a line joining them, and a label. Positions are
 // fractions of the recording [x, y, w, h]; they hold for any recording of the same layout.
-function addCallout(beat, callout, n, rects, at, seconds) {
+function callout_(beat, callout, n, rects, at, seconds) {
   const place = (frac, rect) => rect && frac && { x: rect.x + frac[0] * rect.w, y: rect.y + frac[1] * rect.h, w: frac[2] * rect.w, h: frac[3] * rect.h };
   const rings = [place(callout.phone, rects[0]), place(callout.panel, rects[1])].filter(Boolean);
   const id = `${beat.id}-call-${n}`;
@@ -242,21 +405,22 @@ function addCallout(beat, callout, n, rects, at, seconds) {
   const anchor = rings.at(-1);
   const label = anchor
     ? `left:${Math.round(Math.min(anchor.x, 1500))}px;top:${Math.round(anchor.y + anchor.h + pad + 14)}px`
-    : 'right:60px;top:112px';
-  elements.push(
-    `<div id="${id}" class="clip callout" data-start="${round(at + callout.at)}" data-duration="${round(until - callout.at)}" data-track-index="${11 + n}"><svg viewBox="0 0 1920 1080">${shapes.join('')}</svg><p class="call-label" style="${label}">${escape(callout.text)}</p></div>`,
-  );
+    : `right:${1920 - PANEL[0] - PANEL[2]}px;top:${PANEL[1] - 52}px`;
   const t = round(at + callout.at);
   tweens.push(`tl.fromTo('#${id} .ring, #${id} .link',{strokeDashoffset:1},{strokeDashoffset:0,duration:0.6,stagger:0.2,ease:'power2.inOut'},${t});`);
-  tweens.push(`tl.fromTo('#${id} .call-label',{opacity:0,y:10},{opacity:1,y:0,duration:0.35,ease:'power2.out'},${t + 0.4});`);
+  tweens.push(`tl.fromTo('#${id} .call-label',{opacity:0,y:10},{opacity:1,y:0,duration:0.5,ease:'expo.out'},${round(t + 0.4)});`);
+  return `<div id="${id}" class="clip callout" data-start="${t}" data-duration="${round(until - callout.at)}" data-track-index="${11 + n}"><svg viewBox="0 0 1920 1080">${shapes.join('')}</svg><p class="call-label" style="${label}">${escape(callout.text)}</p></div>`;
 }
 
-// One H.264 file per slot at the beat's exact length: kept parts joined, sped up, last frame held, a keyframe each
-// second so the renderer can seek.
-function encodeClip(from, to, fit, seconds) {
-  const parts = fit.cuts.map(([a, b], i) => `[0:v]trim=${a}:${b},setpts=PTS-STARTPTS[p${i}]`);
+// One H.264 file per slot at the beat's exact length: kept parts at their speeds joined, last frame held, a keyframe
+// each second so the renderer can seek. A small recording (the phone's 360x720) is scaled up with lanczos, so the
+// browser does not blur it when it is zoomed.
+function encodeClip(from, to, fit, seconds, upscale = 1) {
+  const speeds = fit.speeds ?? fit.cuts.map(() => fit.speed);
+  const parts = fit.cuts.map(([a, b], i) => `[0:v]trim=${a}:${b},setpts=(PTS-STARTPTS)/${speeds[i]}[p${i}]`);
   const joined = fit.cuts.map((_, i) => `[p${i}]`).join('') + `concat=n=${fit.cuts.length}:v=1:a=0`;
-  const finish = `setpts=PTS/${fit.speed},fps=${FPS},tpad=stop_mode=clone:stop_duration=${seconds},trim=0:${seconds},scale='min(1920,iw)':'min(1720,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=yuv420p`;
+  const size = upscale > 1 ? `scale=iw*${upscale}:ih*${upscale}:flags=lanczos` : `scale='min(1920,iw)':'min(1720,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2`;
+  const finish = `fps=${FPS},tpad=stop_mode=clone:stop_duration=${seconds},trim=0:${seconds},${size},format=yuv420p`;
   ffmpeg([
     '-i', from,
     '-filter_complex', `${parts.join(';')};${joined},${finish}[v]`,
@@ -276,7 +440,7 @@ function trimVoice(beatId, from) {
 function addAudio(beatId, from, at, seconds) {
   const name = `${beatId}.wav`;
   ffmpeg(['-i', from, '-vn', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '48000', join(BUILD, 'media', name)]);
-  elements.push(
+  audio.push(
     `<audio id="${beatId}-audio" src="media/${name}" data-start="${at}" data-duration="${round(seconds)}" data-track-index="20" data-volume="1"></audio>`,
   );
 }
@@ -338,7 +502,7 @@ function page(children, seconds) {
   };
   for (const weight of [400, 600, 700]) for (const subset of ['latin', 'latin-ext']) font('Noto Sans', 'noto-sans', subset, weight);
   font('JetBrains Mono', 'jetbrains-mono', 'latin', 500);
-  const style = readFileSync(join(ROOT, 'style.css'), 'utf8');
+  const style = ['style.css', 'scenes.css'].filter((f) => existsSync(join(ROOT, f))).map((f) => readFileSync(join(ROOT, f), 'utf8')).join('\n');
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -356,15 +520,6 @@ ${children.join('\n')}
 <script>
 window.__timelines = window.__timelines || {};
 const tl = gsap.timeline({ paused: true });
-// Scale k of the way to a zoom; the clip keeps the drawn part inside the box.
-function zoomTo(sel, [bw, bh, scale, tx, ty], k) {
-  const s = 1 + (scale - 1) * k, x = tx * k, y = ty * k;
-  const el = document.querySelector(sel);
-  el.style.transformOrigin = '0 0';
-  el.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')';
-  const c = (v) => Math.max(0, v) + 'px';
-  el.style.clipPath = 'inset(' + c(-y / s) + ' ' + c(bw - (bw - x) / s) + ' ' + c(bh - (bh - y) / s) + ' ' + c(-x / s) + ')';
-}
 ${tweens.join('\n')}
 window.__timelines.main = tl;
 </script>

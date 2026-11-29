@@ -1,0 +1,146 @@
+/* Scene: title and close. */
+.scene { position: absolute; inset: 0; }
+.sc-title, .sc-close { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.sc-title-icon { width: 200px; height: 200px; }
+.sc-title-name { margin-top: 40px; font-size: 96px; font-weight: 700; letter-spacing: -0.02em; }
+.sc-title-q { margin-top: 24px; font-size: 48px; color: var(--muted); }
+.sc-close-icon { width: 150px; height: 150px; }
+.sc-close-name { margin-top: 30px; font-size: 88px; font-weight: 700; letter-spacing: -0.02em; }
+.sc-close-name span { display: inline-block; }
+.sc-close-line { margin-top: 16px; font-size: 40px; color: var(--muted); }
+.sc-close-url { margin-top: 48px; font-family: 'JetBrains Mono'; font-size: 34px; color: var(--accent); }
+.sc-close-built { margin-top: 14px; font-size: 26px; color: var(--muted); }
+
+/* Scene: what others do, then House Rules' answer on the same four tiles. */
+.sc-ap { position: absolute; inset: 0; }
+.ap-head { position: absolute; left: 120px; top: 70px; display: flex; align-items: center; gap: 18px; font-size: 44px; font-weight: 700; }
+.ap-head .icon { width: 64px; height: 64px; }
+.ap-grid { position: absolute; left: 120px; top: 170px; width: 1680px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; }
+.ap-tile { height: 560px; padding: 34px 30px; border-radius: 22px; background: var(--surface); border: 4px solid var(--line); box-shadow: 0 18px 40px rgba(23, 32, 28, 0.06); }
+.ap-name { font-size: 38px; font-weight: 700; line-height: 1.2; }
+.ap-name small { display: block; margin-top: 8px; font-size: 22px; font-weight: 600; line-height: 1.3; color: var(--muted); }
+.ap-weak, .ap-ours { display: flex; gap: 10px; align-items: flex-start; }
+.ap-weak { margin-top: 26px; font-size: 28px; line-height: 1.4; color: var(--danger); }
+.ap-wtext { background: linear-gradient(var(--danger), var(--danger)) no-repeat 0 58% / var(--k, 0%) 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.ap-ours { margin-top: 30px; font-size: 30px; line-height: 1.4; font-weight: 600; color: var(--accent); }
+.ap-x, .ap-ours .ck { width: 28px; height: 28px; margin-top: 6px; flex: none; fill: none; stroke: currentColor; stroke-width: 3.5; stroke-linecap: round; }
+
+/* Tile icons, drawn on as each tile comes in. Drawn strokes here and below hide behind a gap longer than the path
+   (dash 1, gap 1.2, offset 1.1), so a round cap leaves no dot before the draw. */
+.ap-icon { width: 72px; height: 72px; margin-bottom: 18px; }
+.ap-icon svg { width: 72px; height: 72px; fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.ap-icon svg > * { stroke-dasharray: 1 1.2; stroke-dashoffset: 1.1; }
+
+/* The check-in scenes (leak, leakSent, ourWay): phone x 130-570, House Rules x 640-1020, cloud x 1090-1770.
+   lib/scenes.mjs moves values between them in the same frame pixels (FIELD_TEXT, ROW_TEXT, GATE, VAULT_ROW). */
+.sc-lk { position: absolute; inset: 0; }
+.lk-phone { position: absolute; left: 130px; top: 80px; width: 440px; height: 780px; border: 16px solid var(--ink); border-radius: 54px; background: var(--surface); overflow: hidden; box-shadow: 0 30px 60px rgba(23, 32, 28, 0.14); }
+.lk-screen { position: absolute; inset: 0; }
+.lk-screen > * { position: absolute; left: 24px; }
+.lk-status { top: 14px; font-size: 15px; font-weight: 600; }
+.lk-app { top: 42px; font-size: 28px; font-weight: 700; }
+.lk-sub { top: 82px; font-size: 19px; color: var(--muted); }
+.lk-screen label { font-size: 18px; color: var(--muted); }
+.lk-field { width: 360px; min-height: 52px; padding: 11px 12px; border: 2px solid var(--line); border-radius: 10px; font-size: 21px; font-weight: 600; line-height: 1.3; background: #fff; }
+.lk-v { display: inline-block; }
+.lk-btn { top: 680px; width: 360px; height: 52px; border-radius: 26px; background: var(--accent); color: #fff; font-size: 20px; font-weight: 600; line-height: 52px; text-align: center; }
+.lk-scan { left: 0; right: 0; top: 120px; height: 6px; background: linear-gradient(90deg, transparent, #e8590c, transparent); box-shadow: 0 0 24px #e8590c; opacity: 0; }
+.lk-agent { position: absolute; left: 130px; top: 26px; display: flex; align-items: center; gap: 10px; padding: 6px 16px; border-radius: 22px; background: #fff; border: 2px solid #e8590c; font-size: 22px; font-weight: 600; color: #c2470a; opacity: 0; }
+.lk-dot { width: 12px; height: 12px; border-radius: 50%; background: #e8590c; }
+.lk-flow { position: absolute; inset: 0; width: 1920px; height: 1080px; pointer-events: none; }
+.lk-path, .ow-path { fill: none; stroke: #e8590c; stroke-width: 5; stroke-dasharray: 1 1.2; stroke-dashoffset: 1.1; stroke-linecap: round; }
+.ow-path { stroke: var(--accent); stroke-width: 4; }
+.lk-cloud { position: absolute; left: 1090px; top: 90px; width: 680px; height: 770px; border: 4px solid var(--line); border-radius: 28px; background: #e8ebf4; }
+.lk-cloud-head { position: absolute; left: 36px; top: 30px; height: 50px; font-size: 36px; font-weight: 700; }
+.lk-cloud-head span { position: absolute; left: 0; top: 0; white-space: nowrap; }
+.lk-c2 { opacity: 0; color: var(--danger); }
+.lk-row { position: absolute; left: 36px; width: 608px; height: 92px; padding: 10px 18px; }
+.lk-rbg { position: absolute; inset: 0; border-radius: 12px; background: var(--surface); }
+.lk-row > small { position: relative; display: block; font-size: 17px; line-height: 22px; color: var(--muted); }
+.lk-rv { position: relative; display: inline-block; padding: 0 4px; margin-left: -4px; border-radius: 6px; font-family: 'JetBrains Mono'; font-size: 28px; line-height: 40px; white-space: nowrap; transform-origin: 0 0; }
+.lk-stamp { position: absolute; right: 30px; top: 22px; padding: 6px 18px; border: 5px solid var(--danger); border-radius: 12px; color: var(--danger); font-size: 34px; font-weight: 700; text-transform: uppercase; opacity: 0; }
+
+/* Scene: ourWay adds House Rules in the gap, on the phone's side. */
+.ow-zone { position: absolute; left: 100px; top: 14px; width: 952px; height: 862px; border-radius: 36px; background: #e6ece8; }
+.ow-zone span { position: absolute; left: 560px; top: 40px; font-size: 20px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.ow-layer { position: absolute; left: 640px; top: 100px; width: 380px; height: 760px; border: 3px solid var(--accent); border-radius: 26px; background: var(--surface); box-shadow: 0 24px 50px rgba(11, 107, 87, 0.14); }
+.ow-head { position: absolute; left: 24px; top: 20px; display: flex; align-items: center; gap: 14px; font-size: 30px; font-weight: 700; }
+.ow-head .icon { width: 46px; height: 46px; }
+.ow-gate { position: absolute; left: 20px; top: 100px; width: 334px; height: 120px; border: 2px dashed var(--accent); border-radius: 18px; background: var(--accent-soft); }
+.ow-gate span { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font-size: 17px; font-weight: 600; color: var(--accent); }
+.ow-check { position: absolute; left: 20px; top: 250px; width: 334px; padding: 16px 18px; border-radius: 16px; background: var(--ground); border: 2px solid var(--line); font-size: 21px; font-weight: 600; opacity: 0; }
+.ow-check p + p { margin-top: 10px; font-size: 19px; }
+.ow-check .ck { width: 26px; height: 26px; }
+.ow-ok { display: flex; align-items: center; gap: 8px; color: var(--accent); white-space: nowrap; }
+.ck { width: 30px; height: 30px; flex: none; fill: none; stroke: currentColor; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.ow-vault { position: absolute; left: 14px; top: 430px; width: 346px; height: 312px; padding: 14px 16px; border-radius: 16px; background: var(--indigo); color: #fff; }
+.ow-vault-head { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 600; opacity: 0.85; }
+.ow-lock { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; }
+.ow-vrow { display: grid; grid-template-columns: 92px 1fr; align-items: baseline; margin-top: 10px; padding: 2px 4px; border-radius: 6px; font-size: 18px; font-weight: 600; line-height: 1.3; opacity: 0; }
+.ow-vrow .tag { justify-self: start; }
+.ow-reply { position: absolute; left: 36px; top: 664px; padding: 12px 20px; border-radius: 14px; background: var(--ink); color: #fff; font-size: 26px; opacity: 0; }
+.ow-chip, .ow-back { position: absolute; z-index: 5; padding: 0 4px; margin-left: -4px; border-radius: 6px; font-size: 21px; font-weight: 600; line-height: 1.3; white-space: nowrap; opacity: 0; }
+.ow-chip { background: rgba(255, 214, 102, 0.95); }
+.ow-back { background: #fff; box-shadow: 0 6px 18px rgba(23, 32, 28, 0.18); }
+.ow-sheet { left: 0 !important; right: 0; bottom: 0; padding: 26px 24px 30px; border-radius: 26px 26px 0 0; background: #fff; box-shadow: 0 -12px 40px rgba(23, 32, 28, 0.22); }
+.ow-sheet-head { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 600; color: var(--muted); }
+.ow-sheet-head .icon { width: 30px; height: 30px; }
+.ow-sheet-q { margin-top: 14px; font-size: 24px; font-weight: 700; line-height: 1.3; }
+.ow-sheet-btns { display: flex; gap: 12px; margin-top: 22px; }
+.ow-sheet-btns span { flex: 1; height: 50px; border-radius: 25px; border: 2px solid var(--line); font-size: 19px; font-weight: 600; line-height: 46px; text-align: center; }
+.ow-sheet-btns .ow-allow { border-color: var(--accent); background: var(--accent); color: #fff; }
+.sc-ow .lk-stamp { border-color: var(--accent); color: var(--accent); }
+.lk-sent .lk-stamp { top: auto; bottom: 40px; }
+
+/* Scene: how it hides (the form's words), then the rule from the paper. */
+.sc-hw, .hw-part1, .hw-part2 { position: absolute; inset: 0; }
+.hw-w { display: inline-block; padding: 0 2px; margin: 0 -2px; border-radius: 4px; }
+.hw-hint { top: 112px; font-size: 15px; color: var(--muted); }
+.hw-l { font-size: 17px; color: var(--muted); }
+.hw-field { width: 360px; min-height: 46px; padding: 9px 12px; border: 2px solid var(--line); border-radius: 10px; font-size: 20px; font-weight: 600; line-height: 1.3; }
+.hw-whole { position: absolute; left: 10px; right: 10px; top: 8px; bottom: 8px; border-radius: 6px; background: #55605a; opacity: 0; }
+.hw-part1 .lk-btn { top: 690px; }
+.hw-ring { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+.hw-ring rect, .hw-ring path { fill: none; stroke: #e8590c; stroke-width: 5; stroke-dasharray: 1 1.2; stroke-dashoffset: 1.1; stroke-linecap: round; }
+.hw-ring path { stroke-width: 4; }
+.hw-side { position: absolute; left: 680px; top: 170px; width: 1120px; }
+.hw-over { font-size: 22px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); opacity: 0; }
+.hw-dots { display: flex; gap: 10px; margin-top: 18px; opacity: 0; }
+.hw-dots i { width: 64px; height: 8px; border-radius: 4px; background: var(--line); }
+.hw-step { position: absolute; left: 0; top: 90px; font-size: 64px; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; opacity: 0; }
+.hw-s3 { font-size: 52px; }
+.hw-note { position: absolute; left: 680px; top: 572px; width: 1000px; font-size: 32px; font-weight: 600; line-height: 1.3; color: #c2470a; opacity: 0; }
+.hw-title { position: absolute; left: 210px; top: 54px; font-size: 48px; font-weight: 700; letter-spacing: -0.02em; }
+.hw-title span { display: inline-block; opacity: 0; }
+.hw-card { position: absolute; left: 210px; top: 140px; width: 1500px; height: 650px; border-radius: 18px; background: #fff; box-shadow: 0 24px 60px rgba(23, 32, 28, 0.12); opacity: 0; }
+.hw-claim { position: absolute; left: 60px; top: 36px; width: 1000px; }
+.hw-eq { position: absolute; left: 60px; top: 262px; width: 1380px; height: 77px; }
+.hw-eq img { display: block; width: 1380px; }
+.hw-mark { position: absolute; top: -14%; height: 128%; mix-blend-mode: multiply; }
+.hw-mark svg { display: block; width: 100%; height: 100%; overflow: visible; clip-path: inset(0 100% 0 0); }
+.hw-mark path { fill: none; stroke: #a9ddc9; stroke-width: 34; stroke-linecap: round; }
+.hw-dim { position: absolute; top: 0; height: 100%; background: #fff; opacity: 0; }
+.hw-lab { position: absolute; padding-left: 14px; border-left: 3px solid var(--accent); font-size: 26px; font-weight: 700; line-height: 1.25; color: var(--accent); white-space: nowrap; opacity: 0; }
+.hw-lab::before { content: ''; position: absolute; left: -3px; top: calc(-1 * var(--tick)); width: 3px; height: var(--tick); background: var(--accent); }
+.hw-lab small { display: block; font-size: 19px; font-weight: 600; color: var(--muted); }
+.hw-lab-dropped { width: 380px; border-left: 0; padding-left: 0; font-size: 19px; font-weight: 600; color: var(--muted); white-space: normal; }
+.hw-result { position: absolute; left: 60px; top: 532px; width: 1380px; font-size: 27px; font-weight: 600; line-height: 1.35; opacity: 0; }
+.hw-result b { color: var(--accent); }
+.hw-src { position: absolute; left: 60px; top: 606px; font-size: 18px; color: var(--muted); opacity: 0; }
+
+/* Scene: results you can count. */
+.sc-rs { position: absolute; inset: 0; }
+.rs-title { position: absolute; left: 160px; top: 80px; font-size: 80px; font-weight: 700; letter-spacing: -0.02em; }
+.rs-block { position: absolute; top: 220px; width: 770px; height: 590px; padding: 36px 40px; border-radius: 12px; background: var(--surface); border-top: 8px solid var(--accent); box-shadow: 0 18px 40px rgba(23, 32, 28, 0.06); }
+.rs-a { left: 160px; }
+.rs-b { left: 990px; border-top-color: var(--danger); }
+.rs-big { font-size: 40px; font-weight: 700; }
+.rs-big b { font-size: 104px; line-height: 1; color: var(--accent); margin-right: 8px; letter-spacing: -0.03em; }
+.rs-b .rs-big b { color: var(--danger); }
+.rs-what { margin-top: 10px; font-size: 28px; font-weight: 600; line-height: 1.3; }
+.rs-pills { margin-top: 40px; display: flex; gap: 12px; }
+.rs-pill { width: 48px; height: 72px; border-radius: 12px; background: var(--line); }
+.rs-dots { margin-top: 26px; display: grid; grid-template-columns: repeat(20, 22px); gap: 8px; }
+.rs-dot { width: 22px; height: 22px; border-radius: 50%; background: var(--accent); }
+.rs-note { position: absolute; left: 40px; right: 40px; bottom: 32px; font-size: 21px; line-height: 1.45; color: var(--muted); }
+.rs-source { position: absolute; left: 160px; top: 832px; font-size: 21px; color: var(--muted); }

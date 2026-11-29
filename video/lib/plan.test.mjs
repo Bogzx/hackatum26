@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { beatSeconds, captionChunks, finalProblems, fitClip, resolveBeats } from './plan.mjs';
+import { beatSeconds, beatTime, captionChunks, finalProblems, fitClip, resolveBeats } from './plan.mjs';
 
 const storyboard = JSON.parse(readFileSync(new URL('../storyboard.json', import.meta.url), 'utf8'));
 const video = (seconds) => ({ kind: 'video', seconds });
@@ -15,6 +15,22 @@ test('a sped-up recording is labelled with its speed, so the video does not pass
 test('cut waiting time is labelled, and the speed counts only the kept parts', () => {
   const fit = fitClip(video(80), 15, { cuts: [[0, 10], [50, 60]] });
   assert.deepEqual(fit.labels, ['1.4x speed', 'waiting time cut']);
+});
+
+test('a part kept at real speed stays real, the rest is sped up to fit, and the label says the speed varies', () => {
+  const fit = fitClip(video(80), 16, { cuts: [[44, 50], [50, 52.6, 1], [52.6, 79]] });
+  assert.deepEqual(fit.speeds, [2.5, 1, 2.5]);
+  assert.deepEqual(fit.labels, ['up to 2.5x speed']);
+});
+
+test('parts that follow each other with no gap are not labelled as cut waiting time', () => {
+  assert.deepEqual(fitClip(video(80), 40, { cuts: [[0, 20], [20, 40]] }).labels, []);
+});
+
+test('a moment after a part at its own speed lands at the right time in the beat', () => {
+  const fit = { cuts: [[44, 50], [50, 52.6], [52.6, 79]], speeds: [2.5, 1, 2.5] };
+  assert.equal(beatTime(fit, 51), 2.4 + 1);
+  assert.equal(Math.round(beatTime(fit, 62.6) * 1000) / 1000, 2.4 + 2.6 + 4);
 });
 
 test('a short recording plays at real speed with no label', () => {

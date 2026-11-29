@@ -1,12 +1,35 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { scene } from './scenes.mjs';
+import { CUES, cue, scene, sentenceTimes } from './scenes.mjs';
 
-const beat = { id: 'explainer', caption: '', lines: [] };
+const storyboard = JSON.parse(readFileSync(new URL('../storyboard.json', import.meta.url), 'utf8'));
 
-test('the default explainer does not hide every word first; only the deny variant does', () => {
-  const plain = scene('explainer', beat, 12, 11);
-  assert.doesNotMatch(plain.html + plain.js.join('\n'), /ex-step/);
-  const deny = scene('explainerDeny', beat, 12, 11);
-  assert.match(deny.html, /Every word starts hidden/);
+test('a scene acts when its caption says the words: cue times follow the even word spread of the captions', () => {
+  // 10 words over 10.4 s: captions spread 10 s, so the fifth word starts at 4 s.
+  const beat = { voice: 'one two three four Five, six seven eight nine ten.', seconds: 10.4 };
+  assert.equal(cue(beat, ['five six', 0.9]), 4);
+  assert.equal(cue(beat, ['not in the line', 0.5]), 5.2);
+});
+
+test("every cue phrase is in its beat's voice line, so no scene falls back to a guessed time", () => {
+  for (const beat of storyboard.beats.filter((b) => b.layout === 'scene' && CUES[b.scene])) {
+    const words = beat.voice.toLowerCase().replace(/[^a-z0-9' ]/g, ' ').split(/\s+/).join(' ');
+    for (const [name, [phrase]] of Object.entries(CUES[beat.scene])) {
+      const want = phrase.toLowerCase().replace(/[^a-z0-9' ]/g, ' ').split(/\s+/).join(' ');
+      assert.ok(` ${words} `.includes(` ${want} `), `${beat.id}: cue ${name} "${phrase}" is not in the voice line`);
+    }
+  }
+});
+
+test('the paper rule beat shows the equation from the paper, not a redrawn one', () => {
+  const how = storyboard.beats.find((b) => b.scene === 'how');
+  const made = scene('how', how, 0);
+  assert.match(made.html, /src="data:image\/png;base64,[A-Za-z0-9+/]{1000,}/);
+});
+
+test('a tile and its weak point come in with the sentence that names them', () => {
+  // 11 words over 5.9 s: the captions spread 5.5 s, 0.5 s a word.
+  const beat = { voice: 'Others take routes. Trust the cloud: it reads. Stop: you work.', seconds: 5.9 };
+  assert.deepEqual(sentenceTimes(beat), [{ at: 0 }, { at: 1.5, after: 3 }, { at: 4, after: 4.5 }]);
 });

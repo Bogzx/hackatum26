@@ -1,12 +1,11 @@
 {
-  "maxSeconds": 120,
+  "maxSeconds": 150,
   "variants": {},
   "cuts": {
     "pitch": [
       "intro",
       "before",
-      "judge",
-      "read",
+      "ourway",
       "fill",
       "limit",
       "close"
@@ -18,7 +17,7 @@
       "seconds": 8,
       "layout": "scene",
       "scene": "leak",
-      "voice": "AI agents can now use your phone for you. To fill in a form, the agent reads your screen, your ID card too.",
+      "voice": "AI agents can now fill in forms. They read your screen, and send it to the cloud.",
       "caption": "The agent reads your screen",
       "labels": [
         "Illustration",
@@ -32,7 +31,7 @@
       "seconds": 8,
       "layout": "scene",
       "scene": "leakSent",
-      "voice": "Without protection, a hotel check-in sends your name, birth date, ID number and home address to someone else's server.",
+      "voice": "For a hotel check-in, someone else's server now gets your name, birth date, ID number and home address.",
       "caption": "Without protection",
       "labels": [
         "Illustration",
@@ -41,26 +40,39 @@
       "slots": []
     },
     {
-      "id": "competition",
+      "id": "ourway",
       "seconds": 15,
       "layout": "scene",
+      "scene": "ourWay",
+      "voice": "Same check-in, now with House Rules. The cloud gets tags, not your details. The values stay in the phone's vault. They go back only where they belong. And it asks you once, before saved details go in.",
+      "caption": "With House Rules",
+      "labels": [
+        "Illustration",
+        "Made-up values"
+      ],
+      "slots": []
+    },
+    {
+      "id": "competition",
+      "seconds": 17,
+      "layout": "scene",
       "scene": "approaches",
-      "voice": "Others take four routes. Trust the cloud, like Apple and Google: their cloud still reads it. Allow only some agents: those still see everything. Stop and ask you: then you do the work. Find and hide, like Presidio: what it misses leaks.",
+      "voice": "Others take four routes. Trust the cloud, like Apple and Google: their cloud still needs your data. Allow only some agents: those you allow see everything. Stop and ask you: then you do the work. Find and hide, like Presidio: whatever it misses, leaks.",
       "caption": "What others do",
       "labels": [
-        "Sources in README.md, 'What is new'"
+        "Named examples: sources in README.md, 'What is new'"
       ],
       "slots": [],
       "tiles": [
         [
           "Trust the cloud<br><small>Apple PCC, Google Private AI Compute</small>",
-          "The cloud still reads the data",
-          "Hidden values stay in a vault on the phone; the cloud gets tags"
+          "Their cloud still needs the data",
+          "Values stay in a vault on the phone"
         ],
         [
           "Allow only some agents",
           "The agents you allow see everything",
-          "The agent gets the layout and safe words, not the values"
+          "The agent gets tags; the phone checks each field"
         ],
         [
           "Stop and ask you",
@@ -70,31 +82,31 @@
         [
           "Find and hide<br><small>Presidio, research agents</small>",
           "Whatever it misses, leaks",
-          "Everything starts hidden; only common words come back"
+          "Everything starts hidden"
         ]
       ]
     },
     {
       "id": "answer",
-      "seconds": 18,
+      "seconds": 14,
       "layout": "scene",
       "scene": "answer",
-      "voice": "House Rules turns each one around. Everything starts hidden on the phone. The agent still gets the layout and safe words. The phone decides which field each real value may go into. And it asks you once, only before an IBAN, a card, a password or a saved detail first goes into an app.",
+      "voice": "House Rules answers all four. Hidden values stay on the phone. The agent gets tags; the phone checks every field. It asks once per app, not at every step. And it starts by hiding everything.",
       "caption": "House Rules",
       "labels": [
-        "Illustration"
+        "Details in README.md, 'What is new'"
       ],
       "slots": [],
       "tiles": [
         [
           "Trust the cloud<br><small>Apple PCC, Google Private AI Compute</small>",
-          "The cloud still reads the data",
-          "Hidden values stay in a vault on the phone; the cloud gets tags"
+          "Their cloud still needs the data",
+          "Values stay in a vault on the phone"
         ],
         [
           "Allow only some agents",
           "The agents you allow see everything",
-          "The agent gets the layout and safe words, not the values"
+          "The agent gets tags; the phone checks each field"
         ],
         [
           "Stop and ask you",
@@ -104,20 +116,32 @@
         [
           "Find and hide<br><small>Presidio, research agents</small>",
           "Whatever it misses, leaks",
-          "Everything starts hidden; only common words come back"
+          "Everything starts hidden"
         ]
+      ]
+    },
+    {
+      "id": "how",
+      "seconds": 18,
+      "layout": "scene",
+      "scene": "how",
+      "voice": "Inside, every word starts hidden. Common words come back. Then the phone hides again what looks private in context, with rules and a small model. Our paper derives one rule for this: the word, weighted by where it sits, plus context, against a threshold.",
+      "caption": "How it hides",
+      "labels": [
+        "Illustration",
+        "Made-up values",
+        "Formula: our paper (paper/formula.typ), scored offline. The phone runs the rules and the small model."
       ],
-      "strip": "The phone, not the model, decides which field each real value may go into.",
-      "stripAt": 9.5
+      "slots": []
     },
     {
       "id": "judge",
       "seconds": 8,
       "layout": "split",
-      "voice": "Here it is for real. A judge types made-up details; a specimen card with them lands on the emulator.",
-      "caption": "For real: a judge's made-up details become a card",
+      "voice": "For real, on the Oniro emulator: a judge types made-up details, and a specimen ID card lands on the phone.",
+      "caption": "A judge's made-up details become a card",
       "labels": [
-        "Type made-up data only",
+        "Made-up data only",
         "Oniro Emulator",
         "The card is not taken with a camera: a generated specimen put in Downloads",
         "Laptop: a typed replay of a real make-id run's output"
@@ -141,12 +165,11 @@
       "id": "read",
       "seconds": 10,
       "layout": "split",
-      "voice": "The card is read on this phone, line by line. The photo is never sent, and the details are saved encrypted.",
+      "voice": "The phone reads the card, line by line. The photo is never sent, and the seven details are saved encrypted.",
       "caption": "Read on the phone, never sent",
       "labels": [
         "Oniro Emulator",
-        "Specimen card, made-up person",
-        "The card is not taken with a camera: a generated specimen put in Downloads"
+        "Specimen card, made-up person"
       ],
       "slots": [
         {
@@ -159,7 +182,7 @@
           "file": "read-note",
           "note": [
             [
-              1.0,
+              1,
               "Read on this phone"
             ],
             [
@@ -178,7 +201,7 @@
       "id": "fill",
       "seconds": 16,
       "layout": "split",
-      "voice": "Then I ask the agent to check me in. It asks me once before my saved details go into the app. The form gets my real details; the cloud gets tags. Searching every request: no matches.",
+      "voice": "I ask the agent to check me in. The phone asks me once, before my saved details go in. The form gets my real details; the cloud gets tags. No request holds any card value.",
       "caption": "Form: real details. Cloud: tags.",
       "labels": [
         "Oniro Emulator, Demo Check-in app",
@@ -201,27 +224,23 @@
       ],
       "callouts": [
         {
-          "at": 13.0,
-          "text": "All 10 requests searched for the card's values: 0 matches"
+          "at": 12,
+          "text": "All 10 requests searched for the card's values: 0 matches",
+          "search": [
+            "BRENNECKE",
+            "OTTILIE MAREN",
+            "07.11.1988",
+            "UTOPIAN",
+            "CF91WRTKW",
+            "05.04.2034",
+            "Lindenhof"
+          ]
         }
       ]
     },
     {
-      "id": "pipeline",
-      "seconds": 12,
-      "layout": "scene",
-      "scene": "explainerDeny",
-      "voice": "Under the hood: every word starts hidden, common words come back, then rules and a small model on the phone hide again what looks private in context. Real values wait in a vault.",
-      "caption": "How it hides",
-      "labels": [
-        "Illustration",
-        "Made-up values"
-      ],
-      "slots": []
-    },
-    {
       "id": "results",
-      "seconds": 9,
+      "seconds": 11,
       "layout": "scene",
       "scene": "results",
       "voice": "In 11 live runs on a simulated phone, no private value reached the cloud. On a frozen test set, 8 of 160 got through.",
@@ -241,13 +260,13 @@
     },
     {
       "id": "limit",
-      "seconds": 10,
+      "seconds": 11,
       "layout": "card",
-      "voice": "Limits: a test agent we built is the only one on it so far, and on the retail Mate it runs inside a test runner started from a laptop.",
+      "voice": "Only our own test agent uses House Rules so far, with no interface for others. On the retail Mate, a laptop starts it. And detection has gaps.",
       "caption": "Limits",
       "lines": [
         "A test agent we built is the only agent on House Rules today. A service for other agents is not built.",
-        "Retail HarmonyOS 7 (Mate 80) gives third-party apps no accessibility extension: there, a UiTest runner started from a laptop.",
+        "Retail HarmonyOS 7 (Mate 80) gives third-party apps no accessibility extension. There, House Rules runs inside a UiTest runner started from a laptop.",
         "Detection has gaps: 8 of 160 private test values got through with the rules and the small model (11 with rules alone; clock times aside)."
       ],
       "labels": [],
@@ -255,15 +274,15 @@
     },
     {
       "id": "close",
-      "seconds": 4,
+      "seconds": 5,
       "layout": "scene",
       "scene": "close",
-      "voice": "House Rules: the protection layer under the agent.",
+      "voice": "House Rules, the protection layer between your apps and the agent.",
       "caption": "House Rules",
       "labels": [],
       "slots": [],
       "lines": [
-        "The protection layer under the agent, on the phone",
+        "An on-device protection layer between your apps and an AI agent",
         "github.com/Bogzx/hackatum26",
         "Built at hackaTUM 2026"
       ]

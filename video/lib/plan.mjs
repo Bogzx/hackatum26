@@ -30,21 +30,29 @@ export function beatSeconds(beat, voiceSeconds, clips) {
 }
 
 // Fits the kept parts of a recording into the beat: speed up if too long, hold the last frame if too short.
-// Every change to the real timing comes back as a label for the screen.
+// A kept part may carry its own speed ([from, to, speed]), e.g. 1 so a question can be read; the other parts share
+// the time that is left. Every change to the real timing comes back as a label for the screen.
 export function fitClip(clip, seconds, edit = {}) {
   if (clip.kind === 'image') return { kind: 'image', labels: [] };
-  const cuts = edit.cuts ?? [[0, clip.seconds]];
-  for (const [from, to] of cuts) {
+  const parts = edit.cuts ?? [[0, clip.seconds]];
+  for (const [from, to, own] of parts) {
     if (!(from >= 0 && to > from && to <= clip.seconds + 0.05)) {
       return { kind: 'invalid', reason: `cut ${from}-${to} is outside the recording (${clip.seconds}s)` };
     }
+    if (own !== undefined && !(own >= 1)) return { kind: 'invalid', reason: `cut ${from}-${to}: speed ${own} is below 1` };
   }
-  const kept = cuts.reduce((sum, [from, to]) => sum + (to - from), 0);
-  const speed = kept > seconds + 0.05 ? Math.ceil((kept / seconds) * 10) / 10 : 1;
+  const fixed = parts.filter((p) => p[2] !== undefined).reduce((sum, [from, to, own]) => sum + (to - from) / own, 0);
+  const free = parts.filter((p) => p[2] === undefined).reduce((sum, [from, to]) => sum + (to - from), 0);
+  const room = seconds - fixed;
+  if (free > 0 && room <= 0) return { kind: 'invalid', reason: `the parts with their own speed fill the whole ${seconds}s beat` };
+  const shared = free > room + 0.05 ? Math.ceil((free / room) * 10) / 10 : 1;
+  const cuts = parts.map(([from, to]) => [from, to]);
+  const speeds = parts.map((p) => p[2] ?? shared);
+  const speed = Math.max(...speeds);
   const labels = [];
-  if (speed > 1) labels.push(`${speed}x speed`);
-  if (cuts.length > 1) labels.push('waiting time cut');
-  return { kind: 'video', cuts, speed, labels };
+  if (speed > 1) labels.push(speeds.every((s) => s === speed) ? `${speed}x speed` : `up to ${speed}x speed`);
+  if (cuts.some(([from], i) => i > 0 && from > cuts[i - 1][1] + 0.05)) labels.push('waiting time cut');
+  return { kind: 'video', cuts, speeds, speed, labels };
 }
 
 // What stands between this edit and a final render.
@@ -93,14 +101,15 @@ export function round(x) {
   return Math.round(x * 1000) / 1000;
 }
 
-// Where a moment of a recording (seconds into the take) lands in its beat, given the parts kept and the speed.
+// Where a moment of a recording (seconds into the take) lands in its beat, given the parts kept and their speeds.
 // A moment inside a cut-out stretch lands where the next kept part starts.
 export function beatTime(fit, seconds) {
-  let kept = 0;
-  for (const [from, to] of fit.cuts) {
-    if (seconds < from) return kept / fit.speed;
-    if (seconds <= to) return (kept + seconds - from) / fit.speed;
-    kept += to - from;
+  let at = 0;
+  for (const [i, [from, to]] of fit.cuts.entries()) {
+    const speed = fit.speeds?.[i] ?? fit.speed;
+    if (seconds < from) return at;
+    if (seconds <= to) return at + (seconds - from) / speed;
+    at += (to - from) / speed;
   }
-  return kept / fit.speed;
+  return at;
 }

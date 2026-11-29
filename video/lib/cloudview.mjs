@@ -3,13 +3,21 @@
 // added that the requests did not hold.
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const HAS_TAG = /<[A-Z]+_\d+>/;
+const ROWS = 12;
 // <DETAIL_3> -> a chip "DETAIL 3", like the panel's.
 export const chips = (text) =>
   esc(text).replace(/&lt;([A-Z]+)_(\d+)&gt;/g, (_, kind, n) => `<span class="tag">${kind}<small>${n}</small></span>`);
 
+const requests = (jsonl) =>
+  jsonl
+    .split('\n')
+    .filter(Boolean)
+    .map((l) => JSON.parse(l));
+
 export function cloudSteps(jsonl) {
-  const lines = jsonl.split('\n').filter(Boolean).map((l) => JSON.parse(l));
-  const replies = new Map(lines.filter((l) => l.kind === 'response').map((l) => [l.step, l.response]));
+  const lines = requests(jsonl);
+  const replies = new Map(lines.filter((l) => l.kind === 'response').map((l) => [l.step, l]));
   return lines
     .filter((l) => l.kind === 'request')
     .map((l) => {
@@ -25,7 +33,7 @@ export function cloudSteps(jsonl) {
         return before ? before.text : own;
       };
       const reply = replies.get(l.step);
-      const a = reply?.kind === 'action' ? reply.action : undefined;
+      const a = reply?.response?.kind === 'action' ? reply.response.action : undefined;
       const action = !a
         ? ''
         : a.type === 'type'
@@ -40,6 +48,7 @@ export function cloudSteps(jsonl) {
       return {
         step: l.step,
         at: l.at,
+        answeredAt: reply?.at,
         app: apps.get(r.screen.app) ?? r.screen.app.split('.').pop(),
         task: r.task,
         rows: nodes.map((n) => n.text || n.hint).filter((t, i, all) => t && t !== all[i - 1]),
@@ -50,38 +59,113 @@ export function cloudSteps(jsonl) {
     });
 }
 
-// One frame per request, shown from its time until the next one. times[i] is the beat time of request i.
-export function cloudView(id, steps, times, at, seconds) {
+// How many of the recorded requests contain each term, ignoring case: the check behind "0 matches".
+export function searchRequests(jsonl, terms) {
+  const sent = requests(jsonl)
+    .filter((l) => l.kind === 'request')
+    .map((l) => (typeof l.received === 'string' ? l.received : JSON.stringify(l.received)).toLowerCase());
+  return { total: sent.length, hits: terms.map((term) => ({ term, matches: sent.filter((s) => s.includes(term.toLowerCase())).length })) };
+}
+
+// Rows that were not on the previous request's screen of the same app: what the last action changed.
+export function changedRows(steps, i) {
+  const prev = steps[i - 1];
+  if (!prev || prev.app !== steps[i].app) return [];
+  const left = new Map();
+  for (const r of prev.rows) left.set(r, (left.get(r) ?? 0) + 1);
+  return steps[i].rows.flatMap((r, n) => {
+    const count = left.get(r) ?? 0;
+    if (count > 0) {
+      left.set(r, count - 1);
+      return [];
+    }
+    return [n];
+  });
+}
+
+// The answer split into letters and whole tags, so it can be typed out without the line reflowing.
+const typed = (text) =>
+  text
+    .split(/(<[A-Z]+_\d+>)/)
+    .filter(Boolean)
+    .map((part) => (/^<[A-Z]+_\d+>$/.test(part) ? `<span class="k">${chips(part)}</span>` : [...part].map((c) => `<span class="k">${esc(c)}</span>`).join('')))
+    .join('');
+
+const CLOUD = `<svg class="cv-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M14 36h21a9 9 0 0 0 1.6-17.9A12 12 0 0 0 13.3 21 7.5 7.5 0 0 0 14 36z"/></svg>`;
+const LENS = `<svg class="cv-lens" viewBox="0 0 48 48" aria-hidden="true"><circle cx="21" cy="21" r="12"/><path d="M30 30l10 10"/></svg>`;
+
+// One frame per request, shown from its time until the next one. asked[i] / answered[i] are the beat times of
+// request i and of the model's answer to it. search: { at, total, hits } from searchRequests, or undefined.
+export function cloudView(id, steps, asked, answered, at, seconds, search) {
+  const n = steps.length;
   const frames = steps
     .map((s, i) => {
-      const rows = s.rows
-        .slice(0, 12)
-        .map((r) => `<p class="${/<[A-Z]+_\d+>/.test(r) ? 'cv-row cv-hit' : 'cv-row'}">${chips(r)}</p>`)
+      const changed = new Set(changedRows(steps, i));
+      const last = Math.max(-1, ...changed);
+      const start = Math.max(0, Math.min(s.rows.length - ROWS, last - ROWS + 2));
+      const shown = s.rows.slice(start, start + ROWS);
+      const rows = shown
+        .map((r, k) => {
+          const cls = ['cv-row', HAS_TAG.test(r) ? 'cv-hit' : '', changed.has(start + k) ? 'cv-new' : ''].filter(Boolean).join(' ');
+          return `<p class="${cls}">${chips(r)}</p>`;
+        })
         .join('');
+      const more = s.rows.length - start - shown.length;
       return `<div class="cv-frame cv-f${i}">
-  <p class="cv-step">Request ${i + 1} of ${steps.length} · ${esc(s.app)}</p>
-  <div class="cv-screen"><p class="cv-h">Screen text it got</p>${rows}</div>
-  <div class="cv-reply"><p class="cv-h">The model's answer</p><p class="cv-action">${chips(s.action)}</p></div>
+  <p class="cv-step">Request <b>${i + 1}</b> of ${n}</p>
+  <div class="cv-screen"><p class="cv-h">Screen text it got · ${esc(s.app)}</p>${start ? `<p class="cv-more">… ${start} ${start === 1 ? 'row' : 'rows'} above</p>` : ''}${rows}${more > 0 ? `<p class="cv-more">… ${more} more</p>` : ''}</div>
+  <div class="cv-reply"><p class="cv-h">The model's answer</p><p class="cv-action">${typed(s.action)}</p></div>
 </div>`;
     })
     .join('');
   const saved = steps.at(-1).saved;
+  const ticks = steps.map((_, i) => `<i class="cv-t${i}"></i>`).join('');
+  const [first, ...rest] = search?.hits ?? [];
+  const also = rest.length ? `<p class="cv-also">${rest.map((h) => `<i>${esc(h.term)} <b>${h.matches}</b></i>`).join('<span>·</span>')}</p>` : '';
+  const finder = search
+    ? `<div class="cv-dim"></div><div class="cv-search">
+  <p class="cv-search-h">Search of this run's ${search.total} recorded requests</p>
+  <div class="cv-field">${LENS}<span class="cv-q">${[...first.term].map((c) => `<span class="q">${esc(c)}</span>`).join('')}</span></div>
+  <p class="cv-result"><b>${first.matches}</b> ${first.matches === 1 ? 'match' : 'matches'} in ${search.total} requests</p>
+  ${also}
+</div>`
+    : '';
   const html = `<div class="cv">
-<p class="cv-title">What the cloud received</p>
-<p class="cv-task">Task: ${esc(steps[0].task)}</p>
+<div class="cv-head"><p class="cv-title">${CLOUD}What the cloud received</p><div class="cv-ticks">${ticks}</div></div>
+<p class="cv-task">Task: “${esc(steps[0].task)}”</p>
 ${frames}
-<div class="cv-saved"><span>Saved details, sent only as tags:</span> ${saved.map((h) => `${chips(h.handle)} <em>${esc(h.label)}</em>`).join(' ')}</div>
+<div class="cv-saved"><p class="cv-h">Saved details, sent only as tags</p><p>${saved.map((h) => `<span class="cv-pair">${chips(h.handle)} ${esc(h.label)}</span>`).join('')}</p></div>
+${finder}
 </div>`;
   const js = [];
-  steps.forEach((_, i) => {
-    const from = times[i];
-    const to = i + 1 < steps.length ? times[i + 1] : seconds;
+  const sel = (s) => `'#${id} ${s}'`;
+  steps.forEach((s, i) => {
+    const from = asked[i];
+    const to = i + 1 < n ? asked[i + 1] : seconds;
+    const t = round(at + Math.max(0, from));
+    js.push(`tl.fromTo(${sel(`.cv-t${i}`)},{backgroundColor:'rgba(125,211,252,0.18)'},{backgroundColor:'#7dd3fc',duration:0.2},${t});`);
     if (to <= 0 || from >= seconds) return;
-    const s = `'#${id} .cv-f${i}'`;
-    js.push(`tl.fromTo(${s},{opacity:0},{opacity:1,duration:0.15},${at + Math.max(0, from)});`);
-    js.push(`tl.fromTo('#${id} .cv-f${i} .cv-hit',{backgroundColor:'rgba(29,78,216,0.18)'},{backgroundColor:'rgba(29,78,216,0)',duration:0.8},${at + Math.max(0, from)});`);
-    js.push(`tl.fromTo('#${id} .cv-f${i} .cv-action',{opacity:0,x:30},{opacity:1,x:0,duration:0.3},${at + Math.max(0, from) + 0.25});`);
-    if (to < seconds) js.push(`tl.to(${s},{opacity:0,duration:0.1},${at + to});`);
+    js.push(`tl.fromTo(${sel(`.cv-f${i}`)},{opacity:0},{opacity:1,duration:0.12},${t});`);
+    js.push(`tl.fromTo(${sel(`.cv-f${i} .cv-new`)},{backgroundColor:'rgba(56,130,246,0.45)'},{backgroundColor:'rgba(56,130,246,0.14)',duration:1.2,ease:'power2.out'},${t});`);
+    // The answer types out from the moment it came back, within this request's frame.
+    const typedAt = round(at + Math.min(Math.max(answered[i] ?? from, from + 0.15), to - 0.3));
+    const letters = Math.max(1, (s.action.match(/<[A-Z]+_\d+>|./gu) ?? []).length);
+    const each = round(Math.min(0.03, Math.max(0.008, (to - 0.3 - (typedAt - at)) / letters / 1.5)));
+    js.push(`tl.fromTo(${sel(`.cv-f${i} .k`)},{opacity:0},{opacity:1,duration:0.01,stagger:${each}},${typedAt});`);
+    if (to < seconds) js.push(`tl.to(${sel(`.cv-f${i}`)},{opacity:0,duration:0.1},${round(at + to - 0.05)});`);
   });
+  if (search) {
+    const t = round(at + search.at);
+    js.push(`tl.fromTo(${sel('.cv-dim')},{opacity:0},{opacity:1,duration:0.4,ease:'power2.out'},${t});`);
+    js.push(`tl.fromTo(${sel('.cv-search')},{opacity:0,y:40,scale:0.96},{opacity:1,y:0,scale:1,duration:0.6,ease:'expo.out'},${t});`);
+    js.push(`tl.fromTo(${sel('.cv-q .q')},{opacity:0},{opacity:1,duration:0.01,stagger:0.045},${round(t + 0.3)});`);
+    const shown = round(t + 0.3 + first.term.length * 0.045 + 0.2);
+    js.push(`tl.fromTo(${sel('.cv-result')},{opacity:0,y:12},{opacity:1,y:0,duration:0.45,ease:'expo.out'},${shown});`);
+    if (rest.length) js.push(`tl.fromTo(${sel('.cv-also')},{opacity:0},{opacity:1,duration:0.4,ease:'power2.out'},${round(shown + 0.35)});`);
+  }
   return { html, js };
+}
+
+function round(x) {
+  return Math.round(x * 1000) / 1000;
 }

@@ -3,17 +3,27 @@
 The story is House Rules, the on-device layer that strips personal data from what an AI agent's model sees. The agent
 is only the demo client, so the shots show what the cloud saw against what the phone kept.
 
-A demo video of under 120 s, built with [HyperFrames](https://github.com/heygen-com/hyperframes) (Apache-2.0), which renders an
-HTML page to MP4 with headless Chrome and ffmpeg. `build.mjs` writes that page from `storyboard.json`, the
-recordings in `footage/` and the voice takes in `voice/`. A missing recording shows its stand-in from `standins/`
-(screenshots of the panel over the gateway's recorded sample sessions, and earlier phone screenshots) marked STAND-IN.
+A demo video of about 140 s (150 s at most), built with [HyperFrames](https://github.com/heygen-com/hyperframes)
+(Apache-2.0), which renders an HTML page to MP4 with headless Chrome and ffmpeg. `build.mjs` writes that page from
+`storyboard.json`, the recordings in `footage/` and the voice takes in `voice/`. A missing recording shows its stand-in
+from `standins/` marked STAND-IN.
 
-What is drawn rather than filmed: the title, the explainer (phone, House Rules, cloud and back, with the demo chat's
-made-up plumber) and the close are in `lib/scenes.mjs`; the results and limits are cards from `storyboard.json`, whose
-numbers come from README.md at commit a5f825f. Every spoken line is also burned in as captions. Orange callouts ring a
-value on the phone and its tag on the panel (`callouts` in the storyboard). Colours are the app's own (device/entry
-color.json), the icon is the launcher icon redrawn as SVG, the type is Noto Sans and JetBrains Mono (OFL). There is
-no music.
+One example runs through the film: a hotel check-in from an ID card, with a made-up guest (Brennecke). In order:
+
+1. `intro` and `before`: an agent reads the check-in form and the values land on someone else's server (drawn).
+2. `ourway`: the same check-in with House Rules: tags go out, the values stay in a vault on the phone and are typed
+   back only into fields where they belong, and the phone asks once (drawn).
+3. `competition` and `answer`: what others do, and House Rules' answer to each weak point.
+4. `how`: every word starts hidden, common words come back, rules and the small model on the phone hide again what
+   looks private in context; then the decision rule from our paper (`paper/formula.typ`). The formula is the paper's,
+   scored offline; the phone runs the rules and the small model.
+5. `judge`, `read`, `fill`: the real run on the Oniro emulator. The phone side is unedited footage (cut and sped up,
+   and labelled so); the cloud side is redrawn from that run's recorded requests (`footage/fill-cloud.jsonl`).
+6. `results`, `limit`, `close`.
+
+What is drawn rather than filmed is in `lib/scenes.mjs` and carries the label "Illustration". The numbers come from
+README.md at commit aa9d25a. Every spoken line is also burned in as captions. Colours are the app's own (device/entry
+color.json), the icon is the launcher icon redrawn as SVG, the type is Noto Sans and JetBrains Mono (OFL).
 
 - Voice lines: [SCRIPT.md](SCRIPT.md)
 - What to record, and how: [SHOTLIST.md](SHOTLIST.md) (recorders in `tools/`)
@@ -26,12 +36,13 @@ Needs Node 22 or later, ffmpeg and ffprobe, and `unzip`. `systemd-run` is used t
 cd video
 npm ci
 ./render.sh --silent          # draft, placeholders allowed; writes out/demo.mp4
-./render.sh --final           # refuses stand-ins, missing voice takes, a total over 120 s
+./render.sh --final           # refuses stand-ins, missing voice takes, a total over maxSeconds (150 s)
 npm test                      # the editing decisions (lengths, speed labels, final checks)
 node build.mjs --script       # rewrite SCRIPT.md after changing storyboard.json
 ```
 
-Options: `--pitch` (a 60 s cut for the pitch), `--silent` (no voice takes required).
+Options: `--pitch` (a 63 s cut for the pitch: intro, before, ourway, fill, limit, close), `--silent` (no voice takes
+required).
 
 The first run downloads Chrome Headless Shell into `~/.local/share/hackatum26-video/hf`. HyperFrames refuses a cache
 under a directory other accounts can write to, which is the case for a group-writable `~/.cache`; set
@@ -39,13 +50,21 @@ under a directory other accounts can write to, which is the case for a group-wri
 
 ## What the build does to the recordings
 
-- Keeps the parts named in `footage/edits.json`, or the whole take.
+- Keeps the parts named in `footage/edits.json`, or the whole take. A part written `[from, to, speed]` keeps its own
+  speed (the fill beat plays the phone's question at 1x); the other parts share the time that is left.
 - Speeds a take up if it is longer than its beat, and holds its last frame if it is shorter.
-- Prints "2.2x speed" and "waiting time cut" on screen whenever it did either. Do not remove those labels.
+- Prints "2.2x speed" (or "up to 2.5x speed" when parts differ) and "waiting time cut" (when kept parts have a gap)
+  on screen. Do not remove those labels.
+- Zooms are also in `edits.json`: a box zoom inside the recording's frame (the default), `device` (the phone grows
+  beside the notes) and `loupe` (an enlarged copy of one part of the same recording, labelled "On the phone,
+  enlarged"). The footage itself is never changed.
+- Draws the cloud side from the run's session file (`lib/cloudview.mjs`). A callout with a `search` list becomes a
+  search of the recorded requests, counted at build time.
 - Cuts the silence before and after each voice take, normalises it to -16 LUFS, and times the captions to it. A beat
   grows to fit a long take.
 
-The phone and panel takes of a beat are fitted separately, so give them the same start and end, or set cuts for each.
+`node build.mjs --silent --out=<dir>` builds into another directory, so a second person can build without overwriting
+the shared `.build/`. There is no music.
 
 ## Measured on dev1 (2026-11-28)
 
