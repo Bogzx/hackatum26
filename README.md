@@ -51,9 +51,10 @@ The gain is 3 values out of 160, on labels written by an AI agent that no person
 git; see [Build and run](#build-and-run). It is a paper-registered row (`eval/gates/small-models.md`), not part of
 Gate 2's verdict, and it ships at the owner's request (2026-11-29 07:15). On the emulator (instance at 3072M, main
 `4f3b00b` plus the model): the model loads in 5 ms (hilog), and during the scripted goldens a screen took a median of
-75 ms (max 89) at about 2.8 ms per candidate. The phone's scores match the exported `.ms` that the 8 of 160 and 58 of
-584 are scored on, on 86 of 86 candidates, including the 24 nearest the threshold. Goldens 1, 3, 7 and 9 pass scripted
-with the model in, with 0 private values in the recordings. Without the model file the rules work alone.
+75 ms (max 89) at about 2.8 ms per candidate. The phone's verdicts match the exported `.ms` that the 8 of 160 and 58
+of 584 are scored on, on 86 of 86 candidates (scores within 9.5e-5), including the 24 nearest the threshold. Goldens
+1, 3, 7 and 9 pass scripted with the model in, with 0 private values in the recordings. Without the model file the
+rules work alone.
 
 Names: the project was first called Blindfold. The code, the bundle names, the switch, the setup helper app and the
 screenshots still use that name. The phone has two separate icons, House Rules (switch, saved values, status
@@ -380,9 +381,9 @@ scripts/install-demo.sh --serial 127.0.0.1:55556            # instance N is port
 
 The PII model is not in git (`device/entry/src/main/resources/rawfile/ml` is gitignored). Before `build-haps.sh`, run
 `scripts/fetch-model.sh --release v0.1.0-hackatum` (or `--from DIR` for a folder holding `pii.ms` and `pii.json`). The
-release asset upload is pending; until it exists use `--from`. Without the model the phone masks with the rules only.
-The HAP zip with the model in it is being attached to the draft release; until then, use `fetch-model.sh` and
-`build-haps.sh`.
+release `v0.1.0-hackatum` carries `pii.ms`, `pii.json` and `blindfold-4f3b00b-e9-haps.zip` (the HAPs with the model).
+While the release is a draft, `--release` needs a `gh` login that can read the repo; otherwise use `--from`. Without
+the model the phone masks with the rules only.
 
 `build-haps.sh` copies `core/src` into the device project (`scripts/sync-core.sh`) and signs with the SDK's
 development certificate without changing tracked files. `install-demo.sh` installs the seven apps, runs the helper
