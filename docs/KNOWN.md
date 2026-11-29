@@ -11,9 +11,10 @@ is no service, library or other interface for a third-party agent. Also not buil
 [design](idea/BLINDFOLD.md) describes them: wireframes sent from the phone and typed questions about hidden values. No
 release with prebuilt HAPs is published.
 
-Being built, not on `main`:
+Not run on the Mate yet:
 
-- Golden path 8, a dinner invitation into the Mate's stock Calendar.
+- Golden path 8, a dinner invitation into the Mate's stock Calendar. Its host e2e test is on `main`
+  (`gateway/test/e2e/golden-8.test.ts`, on the Mate's real Calendar dumps).
 
 Partly built:
 

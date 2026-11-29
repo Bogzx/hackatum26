@@ -7,12 +7,14 @@ only into a field where that kind of value belongs.
 Agent Assistant, a phone agent with a cloud planner, is the demo client we built to show the layer. The code and
 bundle names still say Blindfold, the project's first name.
 
-<img src="docs/img/hero-phone-panel.png" width="900" alt="Left, the phone's step log during a payment task: it typed the real name and IBAN into the bank form, and under each step it says the cloud saw only a placeholder such as IBAN_1. Right, the laptop panel: the bank screen as the cloud received it, with balances and dates as tags, and the line 'Refused by House Rules. The agent asked to type IBAN 2 into Search transactions. Nothing was typed.'">
+<img src="docs/img/hero-phone-panel.png" width="900" alt="Left, the phone's step log during a payment task: it typed the real name and IBAN into the bank form, and under each typing step it says the cloud saw only a placeholder such as IBAN_1. Right, the laptop panel: the bank screen as the cloud received it, with balances and dates as tags, and the line 'Refused by House Rules. The agent asked to type IBAN 2 into Search transactions. Nothing was typed.'">
 
-*Left: the phone types the real values, and each step says what the cloud saw instead. Right: the laptop panel
-shows the screen as the cloud received it, and House Rules refusing to type an IBAN into a search box. Two separate
-runs with made-up data on the Oniro emulator; the phone shot used the scripted planner, the panel shows a recorded
-session.*
+*Left: the phone types the real values, and each typing step says what the cloud saw instead. Right: the laptop
+panel shows the screen as the cloud received it, and House Rules refusing to type an IBAN into a search box. Two
+separate runs with made-up data on the Oniro emulator, both from earlier builds: the phone header still has the old
+name, and the panel's refusal reason comes from the older flow that asked the owner first. Today a value read from a
+screen is refused in a search box without a question. The phone shot used the scripted planner; the panel shows a
+recorded session.*
 
 | If you want to | Go to |
 |---|---|
@@ -67,7 +69,8 @@ flowchart LR
   accessibility extension, so there House Rules runs inside a UiTest package started from a laptop.
 - Everything else ran on the Oniro Emulator. The E9 model has run only on the emulator, not on the Mate.
 - Demo Chat, the bank, the shop and the check-in app are our own apps with made-up data. The bank sends no payment.
-- Without an API key, a scripted planner replays a recorded plan and the panel says so. The phone screenshots in
+- Without an API key, `scripts/demo.sh` starts a scripted planner that replays a recorded plan. The panel's header
+  does not say so; each step's note under "Show the raw request" reads "Scripted planner, no model". The phone screenshots in
   [docs/img](docs/img/README.md) were taken with it.
 - In the ID-card demo the "photo" is a generated specimen card placed in Downloads, not a camera shot.
 - The layer and the demo client ship in one app. There is no interface yet for plugging in another agent.
@@ -86,7 +89,7 @@ Everything open is in [docs/KNOWN.md](docs/KNOWN.md).
 | Notifications (`@kit.NotificationKit`) | The one question to the owner and the status in the shade | `device/entry/src/main/ets/ui/house/ApprovalBanner.ets`, `StatusNotifier.ets` |
 | File picker (`picker` in `@kit.CoreFileKit`) | Picks the ID photo for "Add from photo" | `device/entry/src/main/ets/vault/PhotoSource.ets` |
 | Input method (`@kit.IMEKit`) | Tells whether the soft keyboard is showing, so the agent can close it (with Back) before a tap | `device/entry/src/main/ets/agent/A11yRead.ets` |
-| UiTest (`Driver` in `@kit.TestKit`) | Reads and operates apps on the Huawei Mate 80, where third-party apps get no accessibility extension | `device/entry/src/ohosTest/ets/uitest/UiTestScreenReader.ets`, `UiTestActionPerformer.ets` |
+| UiTest (`Driver` in `@kit.TestKit`) | Reads and operates apps on the Huawei Mate 80, where third-party apps get no accessibility extension | `device/entry/src/ohosTest/ets/uitest/UiTestActionPerformer.ets`, `DriverLookupSource.ets`, `DumpLayoutSource.ets` |
 
 Permissions: the phone app asks for `INTERNET` (the cloud planner) and `CUSTOM_SCREEN_CAPTURE` (reading pictures)
 (`device/entry/src/main/module.json5`). The helper asks for `READ_ACCESSIBILITY_CONFIG` and
@@ -101,6 +104,7 @@ Permissions: the phone app asks for `INTERNET` (the cloud planner) and `CUSTOM_S
 | The same, rules + E9 (what ships) | 8 of 160 let through (27 of 179); 58 of 584 hidden | [docs/EVAL.md](docs/EVAL.md) |
 | realdev (development set), with or without E9 | 3 of 63 let through (21 of 76); 51 of 571 hidden | [docs/EVAL.md](docs/EVAL.md) |
 | Live agent, prompt `plan-v3`, simulated phone, 3 runs per task and mode | Private values that reached the cloud: 43 of 408 with House Rules on, 379 of 408 off. Payment tasks that succeeded: 14 of 15 on, 13 of 15 off | [eval/RESULTS.md](eval/RESULTS.md) |
+| Live agent rerun, prompt `plan-v10`, 2 runs per row (2026-11-29) | With House Rules on, 0 private values reached the cloud in 11 runs, and 11 of 11 succeeded. A small sample; with House Rules off, 9 of 11 succeeded | [eval/RESULTS.md](eval/RESULTS.md#plan-v10-rerun-2026-11-29-0037-eet) |
 | Huawei Mate 80, live model | Goldens 7, 3 and 1 passed in 124 s, 90 s and 75 s | [docs/RUNS.md](docs/RUNS.md#huawei-mate-80) |
 
 The test-set labels were written by an AI agent that also wrote the rules, and no person audited them. The 43 values
@@ -166,7 +170,7 @@ The headline is a real phone and stock apps.
 | Golden path | What it shows | Where it has passed |
 |---|---|---|
 | 7 (headline) | Save the plumber a neighbour recommended in Demo Chat into the stock Contacts app | Emulator, scripted and live. Huawei Mate 80, live (see below) |
-| 8 | Put a birthday dinner from a group chat into the stock Calendar of the Mate | Not on `main` (being built) |
+| 8 | Put a birthday dinner from a group chat into the stock Calendar of the Mate | Host e2e on `main` (`gateway/test/e2e/golden-8.test.ts`, on the Mate's real Calendar dumps); not run on the Mate yet |
 | 1 | Pay the invoice from the chat, stopping at the bank's review screen | Emulator; Mate, live |
 | 2 | The same with House Rules off: the cloud gets the raw values | Emulator |
 | 3 | An injected message asks for the IBAN in a search box or the chat; the phone stops it | Emulator; Mate, live |
@@ -452,7 +456,8 @@ typed there and the phone app shows the refusals.
 
 `scripts/demo.sh` starts the gateway on port 8110 and picks the planner:
 
-- Without a key it uses the scripted planner and the panel says "Scripted planner, no model". The script replays
+- Without a key it uses the scripted planner, and each step's note under "Show the raw request" in the panel reads
+  "Scripted planner, no model". The script replays
   golden path 1 whatever task is typed, with Blindfold on or off.
 - With `DEEPSEEK_API_KEY` in a `.env` file at the repository root (gitignored) or in the environment, it calls
   DeepSeek `deepseek-flash`. `--planner deepseek` asks for this explicitly. `SPEND_CAP_USD` caps the spend
@@ -549,8 +554,8 @@ how AI tools were used.
 - The chat, bank, shop and check-in apps are our own demo apps. All names, messages, account numbers and balances are
   made up. The bank app sends no payment anywhere and the shop places no order.
 - The chat app has a control, labelled DEMO, that adds an incoming message, so a judge can supply their own text.
-- A fake model replaces DeepSeek in tests. Without an API key, a scripted planner replays a recorded plan and labels
-  it "Scripted planner, no model".
+- A fake model replaces DeepSeek in tests. Without an API key, `scripts/demo.sh` starts a scripted planner that
+  replays a recorded plan; each step's note in the panel reads "Scripted planner, no model".
 - Golden paths run on the Oniro Emulator. Paths 1, 3 and 7 have also run on a Huawei Mate 80 through the UiTest
   runner. Contacts and Settings are the system's own apps.
 
