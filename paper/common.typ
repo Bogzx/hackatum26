@@ -23,7 +23,7 @@
 // The reviewers of about 100 KB (boosted trees, the compressed transformer, the byte-level model), each scored
 // once on the frozen sets. "pending" until those scores exist; then "holds" (the abstract of paper.typ leads
 // with them; the title does not change) or "fails" (the E6 abstract stays and gains one sentence on their result).
-#let small-outcome = "pending"
+#let small-outcome = "holds"
 
 // Figures arrive as paper/figs/<name>.py, which build.sh renders to figs/out/<name>.svg. Typst cannot ask
 // whether a file exists, so a figure is switched on by adding its name here once its script is on main.
