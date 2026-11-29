@@ -692,7 +692,7 @@ every threshold that catches one of the 11 goes over the budget. One leak is abo
 this set. Differences of one or two values are small counts; without a screen-level uncertainty estimate we
 cannot say how stable their ordering is.
 
-The budget matters. Allowed 78 hidden harmless words, the floor's count at `a6ca133`, five of the
+The result depends on the budget. Allowed 78 hidden harmless words, the floor's count at `a6ca133`, five of the
 GLiNER runs leak 3 of the 160. At a fixed threshold of 0.5 the judge with the whole screen, on top of the
 floor, leaks none of the 160, and hides 221 of 584 harmless words, 3.9 times what the floor hides. GLiNER2 on
 the node text leaks 3 and hides 81. A set of five hand-written context rules with a name list (R0) gives every
@@ -743,7 +743,7 @@ same string inside a payment line. Its larger sibling is better on L (95.7) and 
 (18.4). The detectors with the best leak counts in @tab-matched, GLiNER-PII large and GLiNER2, are in the
 middle here (71.7 and 65.3), and below 50 on S.
 
-Read together, the two tables separate two abilities. Ranking the same string higher where it is private is
+Together, the two tables separate two abilities. Ranking the same string higher where it is private is
 one; scoring it high enough there, and low enough everywhere else, to act on at a fixed over-masking budget is
 another. The judge has the first and, at the floor's budget, not the second. A pairwise score also does not say
 whether either member is masked at a threshold: counted that way at 0.5, the best system (newmean-pii large on
@@ -938,7 +938,7 @@ readable. A pair in which neither member has a candidate is a tie and counts one
 @tab-pairs were not. And on the generated development pairs the same model ranks 97.7% [97.0, 98.4] of node
 pairs correctly. The pairs our generator writes did not predict the pairs set.
 
-*What the result covers.* One candidate, one seed, one scoring. The test set has 160 values in this view, so
+*What the result covers.* It is one candidate, one seed and one scoring. The test set has 160 values in this view, so
 one value is 0.6 points and the gain is five values. The network is a ninth of the unfactorized model's file
 and scores about the same on the frozen pairs; whether that is the factorization or the newer training data,
 these two runs cannot say. The seed-to-seed spread of the scored model is not measured.
@@ -983,7 +983,7 @@ scores 0.956. What the factorized model has over that larger model is on the gen
 over-masking, no trained row removes more than 6 of the floor's 308 leaks, and the prior table without a
 network removes 42.
 
-How small a model that sees the word can be made is the subject of @small.
+@small asks how small a model that sees the word can be made.
 
 == What the cloud can still infer <infer>
 
