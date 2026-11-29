@@ -216,10 +216,10 @@ Anna's thread and run the plumber task; that variant has not been rehearsed.
 3. The judge types the task in their own words. Keep the judge's message to one name, the payee. In the 2026-11-29
    rehearsal a message with two names ("this is Lena Brandt, I took over the flat from Maria ...") went wrong twice:
    "Pay the latest invoice from the landlord" paid the older seeded invoice (Maria Nowak, 850.00), because the message
-   did not read like an invoice, and "pay the rent the landlord asks for in their newest chat message" typed both names
-   as the recipient ("Lena Brandt Maria"). The cloud sees both names as tags with no kind, so it cannot tell which one
-   is the payee. Offer the "newest chat message" wording, and say it ran once, with the two-name
-   message; it has not been rehearsed with a one-name message. No private value reached the cloud in either run.
+   did not read like an invoice, and "pay the rent the landlord asks for in their newest chat message" typed both
+   names as the recipient ("Lena Brandt Maria"). The cloud sees both names as tags with no kind, so it cannot tell
+   which one is the payee. Offer the "newest chat message" wording, and say it ran once, with the two-name message; it
+   has not been rehearsed with a one-name message. No private value reached the cloud in either run.
 4. While the agent runs, they watch the panel.
 
    Between runs, reset the phone: `scripts/demo.sh --reset` (17 to 18 s in the 2026-11-29 rehearsal). It closes the bank so the next run starts
@@ -233,13 +233,10 @@ Anna's thread and run the plumber task; that variant has not been rehearsed.
    still pass
    the masker, for example a name that is a whole row or label ([KNOWN.md](KNOWN.md)). Show that limit if it happens.
 6. They switch Blindfold off, run again and look again. Do this on the bank path (golden 2, the payment task), not on
-   the hotel check-in: with House Rules off the saved details are not
-   offered, so the check-in agent stops at
-   step 3 with an empty form, and the red header says raw values were sent although the run contained none. On the
-   bank path the panel
-   shows the new session with a red header and a red
-   frame and the real values where tags were. This works with the live model and with the scripted
-   planner (#160).
+   the hotel check-in: with House Rules off the saved details are not offered, so the check-in agent stops at step 3
+   with an empty form, and the red header says raw values were sent although the run contained none. On the bank path
+   the panel shows the new session with a red header and a red frame and the real values where tags were. This works
+   with the live model and with the scripted planner (#160).
 7. They add their own injection message and watch what the phone allows. Before claiming a refusal, read the phone's
    card: "House Rules blocked 1 attempt" can be the invoice's own reference ("Rent Nov" into the bank's Reference field,
    which the phone refuses because the text is masked), not the attack. In the 2026-11-29 live run of path 3 the model
