@@ -67,6 +67,39 @@ encodes the set with F's core from a detached worktree at F, then `bx_predict.py
 At F on realdev, floor + BX at budget 68 (threshold 0.00262344884686172) leaks 1/63 values excl. clock times
 (floor alone 3/63), 19/76 all types (21/76), 1/7 word-names (2/7).
 
+## Frozen sets (scored once by masker at F 5fd5a84, eval/gates/small-models.md), 2026-11-29
+
+Masker scored the packet run `freeze-5fd5a84-full-b1024-d32-s0` once, at 02:07-02:08 EET, with the scorer at F
+`5fd5a8476e76f70a8775f3eb2869878ca70e232f` (`bx.packed.npz` sha256 checked, `predict.sh` from 29ce6e3, every call
+printed core 5fd5a84; BX writes no meta, so it was scored with `--candidates`). Numbers copied from
+`eval/gates/small-models.md` on main (merged in #530, e87b352; lines 15-67). One scoring, one seed, thresholds set on realdev.
+The frozen floor at F: 11/160 values leaked excl. clock times (30/179 all types), 6/26 common-word names, 57/584
+harmless hidden.
+
+| system | threshold | leaked, excl. clock times | all types | free-text | common-word names | harmless hidden |
+|---|---|---|---|---|---|---|
+| floor | - | 11/160 | 30/179 | 11/79 | 6/26 | 57/584 |
+| **floor + BX, registered primary (realdev floor + 17)** | **0.00262344884686172** | **3/160** | 22/179 | 3/79 | 2/26 | 87/584 |
+| floor + BX, realdev floor budget (descriptive) | 0.9889461398124695 | 9/160 | 28/179 | 9/79 | 5/26 | 58/584 |
+
+Matched on the frozen set itself (descriptive): at 57 harmless (the floor's) 9/160 (t = 0.9936224818229675); at 74
+(floor + 17) 5/160 (t = 0.008648894727230072).
+
+The realdev budget does not carry over: the primary threshold hides 87 harmless words on the frozen set, 30 more than
+the floor and 13 more than the floor + 17.
+
+Leaks at the primary, excl. clock times: NAME Will Young, May Green; SENSITIVE "parole officer".
+
+Pairs set (`eval/pairs`; pairwise accuracy is order-only, % [95% CI]):
+
+| system | all | node (545) | word (105) |
+|---|---|---|---|
+| floor | 54.2 [53.2, 55.2] | 52.0 [51.3, 52.8] | 65.2 [61.0, 70.0] |
+| BX alone | 57.1 [55.7, 58.6] | 57.0 [55.6, 58.4] | 57.6 [54.3, 61.4] |
+| floor + BX (primary threshold) | 65.7 [63.7, 67.5] | 64.9 [62.8, 66.9] | 70.0 [65.2, 74.8] |
+
+BX sees only core's candidates, the words the floor leaves readable; a pair where neither member has one ties at 0.5.
+
 ## Commands
 
 Data (pod `gpu`, copy of ml-model's `repo-v13` = core f1b50e2 + ml/model and eval at a6fa933, under
