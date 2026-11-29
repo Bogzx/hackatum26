@@ -54,7 +54,7 @@ screens the prior cancels: $op("logit") p(w, c^+) - op("logit") p(w, c^-) = g_th
 reads only the string therefore scores exactly one half on such pairs, whatever its size, and a benchmark of
 such pairs measures what a detector takes from the screen.
 
-#slot("frontier1", placement: none, width: 72%, [Context separates identical words, and a larger deterministic detector that
+#slot("frontier1", placement: none, width: 67%, [Context separates identical words, and a larger deterministic detector that
   reads only the string still ties at exactly 50%. Left: systems with a measured file or directory size. Right:
   systems whose reported size is a parameter estimate, so only their accuracy is drawn. The dashed corner is
   the target fixed before training for the factorized model (E6), not a result. E6 is one seed scored once:
@@ -106,7 +106,9 @@ despite its strong ranking.
   pairs, on both counts: its network alone is a 0.84 MB file, and it ranks 56.6% [55.1, 58.1] of the node pairs
   correctly. Three reviewers of about 100 KB, scored once
   each, leak 8, 8 and 9 when matched descriptively on the frozen set to the floor's own budget, where the 7.4 MB reviewer frozen for the product leaks the
-  floor's 11. The identity and the benchmark do not depend on any of them.
+  floor's 11. One of them, a transformer with 4-bit weights, ships next to the rules as a 1.18 MB MindSpore
+  Lite file, at the owner's request and outside the gate: at its registered threshold it leaks 8 of 160 and
+  hides 58 of 584. The identity and the benchmark do not depend on any of them.
 ] else [
   #tbd[the factorized model against the target fixed before training: at most 0.26 MB and at least 84% on
   node pairs]
