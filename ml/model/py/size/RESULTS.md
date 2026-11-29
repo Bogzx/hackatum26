@@ -41,7 +41,7 @@ registered primary is the floor budget). Numbers are copied from the record, not
 | **floor + E9 (primary, floor budget)** | **0.9951185266429342** | **8/160** | 27/179 | 8/79 | 4/26 | 58/584 |
 | floor + E9 (floor + 17) | 0.020867286172992622 | 5/160 | 24/179 | 5/79 | 2/26 | 82/584 |
 
-Matched on the frozen set itself (descriptive; the thresholds come from realdev there, not from this set):
+Matched on the frozen set itself (descriptive; the fixed thresholds above come from realdev, while the thresholds below are selected on the frozen set):
 
 | Budget | Leaked, excl. clock times | Threshold |
 |---|---|---|
