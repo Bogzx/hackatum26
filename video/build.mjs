@@ -208,7 +208,7 @@ function addCallout(beat, callout, n, rects, at, seconds) {
   const anchor = rings.at(-1);
   const label = anchor
     ? `left:${Math.round(Math.min(anchor.x, 1500))}px;top:${Math.round(anchor.y + anchor.h + pad + 14)}px`
-    : 'right:60px;top:200px';
+    : 'right:60px;top:112px';
   elements.push(
     `<div id="${id}" class="clip callout" data-start="${round(at + callout.at)}" data-duration="${round(until - callout.at)}" data-track-index="${11 + n}"><svg viewBox="0 0 1920 1080">${shapes.join('')}</svg><p class="call-label" style="${label}">${escape(callout.text)}</p></div>`,
   );

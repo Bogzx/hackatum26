@@ -115,6 +115,7 @@ html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--
 .ex-flow .ex-out { stroke: var(--tag); }
 .ex-w { padding: 0 2px; border-radius: 4px; }
 .ex-step { position: absolute; left: 26px; top: 100px; font-size: 26px; font-weight: 600; color: var(--muted); opacity: 0; }
+.ex-step-3 { top: 250px; right: 26px; color: var(--accent); }
 
 /* Scene: what others do, then House Rules' answer on the same four tiles. */
 .sc-ap { position: absolute; inset: 0; }

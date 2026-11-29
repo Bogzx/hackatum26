@@ -1,6 +1,6 @@
 # Voice script
 
-Generated from `storyboard.json` by `node build.mjs --script`; edit the storyboard, not this file. 113 s planned,
+Generated from `storyboard.json` by `node build.mjs --script`; edit the storyboard, not this file. 115 s planned,
 at about 150 words a minute. The words also appear on screen as captions, so read them as written.
 
 | Time | File | s | Line |
@@ -12,10 +12,10 @@ at about 150 words a minute. The words also appear on screen as captions, so rea
 | 0:42-1:00 | `voice/answer.m4a` | 18 | House Rules turns each one around. Everything starts hidden on the phone. The agent still gets the layout and safe words. The phone decides which field each real value may go into. And it asks you once, only before an IBAN, a card, a password or a saved detail first goes into an app. |
 | 1:00-1:08 | `voice/judge.m4a` | 8 | The demo: a hotel check-in from an ID card. A judge types made-up details; a specimen card with them lands on the emulator. |
 | 1:08-1:20 | `voice/photo.m4a` | 12 | The card is read on this phone, line by line; the photo is never sent. The agent checks me in, and the cloud sees only tags. Surname search: no matches. |
-| 1:20-1:31 | `voice/pipeline.m4a` | 11 | Under the hood: every word starts hidden, common words come back, and rules hide again what looks private, like a name or a number. Real values wait in a vault. |
-| 1:31-1:39 | `voice/results.m4a` | 8 | On a simulated phone, 43 of 408 private values reached the cloud with House Rules on, and 379 with it off. |
-| 1:39-1:49 | `voice/limit.m4a` | 10 | Limits: a test agent we built is the only one on it so far, and on the retail Mate it runs inside a test runner started from a laptop. |
-| 1:49-1:53 | `voice/close.m4a` | 4 | House Rules: the protection layer under the agent. |
+| 1:20-1:32 | `voice/pipeline.m4a` | 12 | Under the hood: every word starts hidden, common words come back, then rules and a small model on the phone hide again what looks private in context. Real values wait in a vault. |
+| 1:32-1:41 | `voice/results.m4a` | 9 | In 11 live runs on a simulated phone, no private value reached the cloud. On a frozen test set, 8 of 160 got through. |
+| 1:41-1:51 | `voice/limit.m4a` | 10 | Limits: a test agent we built is the only one on it so far, and on the retail Mate it runs inside a test runner started from a laptop. |
+| 1:51-1:55 | `voice/close.m4a` | 4 | House Rules: the protection layer under the agent. |
 
 ## How to record
 

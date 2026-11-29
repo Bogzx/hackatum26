@@ -75,7 +75,7 @@ function explainer(beat, at, deny = false) {
 </div>
 <div class="ex-layer">
   <div class="ex-layer-head">${ICON}<span>House Rules</span></div>
-  ${deny ? '<p class="ex-step ex-step-1">Every word starts hidden</p><p class="ex-step ex-step-2">Common words come back</p>' : ''}
+  ${deny ? '<p class="ex-step ex-step-1">Every word starts hidden</p><p class="ex-step ex-step-2">Common words come back</p><p class="ex-step ex-step-3">Rules and a small model on the phone hide again what looks private</p>' : ''}
   <div class="ex-chip ex-chip-name">${tag('TEXT', 1)}</div>
   <div class="ex-chip ex-chip-phone">${tag('PHONE', 1)}</div>
   <div class="ex-check ex-ok"><b><svg viewBox="0 0 24 24" width="28" height="28"><path d="M4 12.5l5 5L20 6" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg></b> ${tag('PHONE', 1)} into a phone field: typed</div>
@@ -112,6 +112,8 @@ function explainer(beat, at, deny = false) {
           `tl.fromTo(${s('.ex-step-2')},{opacity:0},{opacity:1,duration:0.3},${t(2.4)});`,
           `tl.to(${s('.ex-w')},{backgroundColor:'rgba(0,0,0,0)',color:'#17201c',duration:0.2,stagger:0.05},${t(2.4)});`,
           `tl.to(${s('.ex-step-2')},{opacity:0,duration:0.2},${t(2.95)});`,
+          `tl.fromTo(${s('.ex-step-3')},{opacity:0},{opacity:1,duration:0.3},${t(3.0)});`,
+          `tl.to(${s('.ex-step-3')},{opacity:0,duration:0.2},${t(5.2)});`,
         ]
       : [
           // The layer finds the private values.
