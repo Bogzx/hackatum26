@@ -5,7 +5,7 @@ placeholders. The whole contract is `core/src/wire.ts`; a working agent in about
 [examples/minimal-agent/agent.mjs](../examples/minimal-agent/agent.mjs).
 
 ## Routes
-- `GET /api/health`: answer 200. The phone checks only the status code  to see the agent is reachable.
+- `GET /api/health`: answer 200. The phone checks only the status code to see the agent is reachable.
 - `POST /api/plan`: one call per step. The body is a `PlanRequest`, the reply is one action.
 
 Request (illustrative values, real shape: `PlanRequest` in core/src/wire.ts):
