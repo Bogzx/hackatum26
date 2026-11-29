@@ -63,6 +63,15 @@ function storeText(reason: SecretFailure): string {
 export struct PhotoImportScreen {
   @Local model: PhotoImportModel = photoImport;
   @Local sweep: number = 0;
+  private readScroller: ListScroller = new ListScroller();
+
+  // Keeps the newest line of the reading list in view.
+  @Monitor('model.texts')
+  onTexts(): void {
+    if (this.model.texts.length > 0) {
+      this.readScroller.scrollToIndex(this.model.texts.length - 1, true);
+    }
+  }
   @Local photoW: number = 336; // the photo's width on screen in vp, to size chips as fractions of it
 
   private ratio(): number {
@@ -223,10 +232,33 @@ export struct PhotoImportScreen {
           .fontColor(Theme.text)
       }
       Text(Copy.neverSent).id('photo_never_sent').fontSize(13).fontColor(Theme.muted)
+      // What the phone has read so far, as text, newest at the bottom, in the order of the boxes on the photo.
+      List({ scroller: this.readScroller, space: 3 }) {
+        ForEach(this.model.texts, (t: string, i: number) => {
+          ListItem() {
+            Text(t)
+              .fontFamily('monospace')
+              .fontSize(13)
+              .fontColor(i === this.model.texts.length - 1 ? Theme.text : Theme.muted)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .width('100%')
+              .transition(TransitionEffect.OPACITY.animation({ duration: 200 }))
+          }
+        }, (_t: string, i: number) => `read${i}`)
+      }
+      .id('photo_read_list')
+      .scrollBar(BarState.Off)
+      .enableScrollInteraction(false)
+      .layoutWeight(1)
+      .width('92%')
+      .padding({ left: 12, right: 12, top: 8, bottom: 8 })
+      .backgroundColor(Theme.surface)
+      .borderRadius(Theme.radius)
     }
     .width('100%')
     .layoutWeight(1)
-    .padding({ top: 4 })
+    .padding({ top: 4, bottom: 12 })
   }
 
   @Builder

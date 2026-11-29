@@ -204,6 +204,15 @@ export default function photoImportTest() {
       expect(over.x).assertEqual(label.x);
     })
 
+    // The reading screen lists each line as it is read, in the order of the boxes drawn on the photo.
+    it('the_lines_listed_while_reading_are_the_lines_boxed_on_the_photo_in_the_same_order', 0, async () => {
+      const m = await model(new ScriptedSource(picked(), lines(SPECIMEN)), new FakeOwnerSecrets());
+      expect(m.texts.join('|')).assertEqual(SPECIMEN.map((l: ImageTextLine) => l.text).join('|'));
+      expect(m.texts.length).assertEqual(m.seen.length);
+      m.close();
+      expect(m.texts.length).assertEqual(0);
+    })
+
     it('closing_drops_the_photo_and_its_boxes', 0, async () => {
       const m = await model(new ScriptedSource(picked(), lines(SPECIMEN)), new FakeOwnerSecrets());
       expect(m.photoUri.length > 0).assertTrue();
