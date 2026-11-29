@@ -56,7 +56,8 @@ Order on screen: `judge` (5 s) then `photo` (11 s). All on the emulator and the 
 3. Same take: Agent Assistant, "check me in at the hotel"; Demo Check-in fills with the judge's real values.
 4. `photo-panel`: the twin of the form with `<DETAIL_n>` tags; open "Show the raw request", the judge presses Ctrl+F
    for their surname: 0 results (desktop Chrome, screen recording, by hand).
-The judge in the footage (made-up, no ß, Ø, Å or Ş, which the phone misreads until vision's fix): surname
+The judge in the footage (made-up, no ß, Ø, Å or Ş: the phone misreads those letters; since #540 it puts ß back, the others stay
+misread or disputed, see docs/KNOWN.md): surname
 Brennecke, given names Ottilie Maren, born 07.11.1988, address Lindenhof 12a, 80331 Musterstadt, the same as the
 laptop stand-in. For a second take with another made-up person, Add from photo replaces the saved details that have
 the same label (#527), so the check-in form gets the new person; check that before filming the second take.
