@@ -61,10 +61,13 @@ mkdir -p dist && cp blindfold-017687f-e9/*.hap dist/
 
 The zip holds seven HAPs: `agent.hap` (House Rules and its accessibility extension), `assistant.hap` (the Agent
 Assistant icon), `helper.hap` (turns the extension on), and the demo apps `chat.hap`, `bank.hap`, `shop.hap` and
-`checkin.hap`, all with synthetic data. `INSTALL.txt` and `SIGNING.txt` are in it too. The clone and the `curl` lines work
-only once the repository and the release are public. We fetched the zip from the release while it was still a draft, with `gh release download v0.1.0-hackatum -R Bogzx/hackatum26 -p
-'blindfold-017687f-e9-haps.zip*'`. We have not run the `curl` lines. `dist/` is gitignored, and
+`checkin.hap`, all with synthetic data. `INSTALL.txt` and `SIGNING.txt` are in it too. `dist/` is gitignored, and
 `scripts/demo.sh` uses the HAPs there instead of building.
+
+The clone and the `curl` lines work only once the repository and the release are public. We fetched the zip from the
+release while it was still a draft, with
+`gh release download v0.1.0-hackatum -R Bogzx/hackatum26 -p 'blindfold-017687f-e9-haps.zip*'`, and have not run the
+`curl` lines.
 
 The release HAPs come from `017687f` and the gateway from `main`. The two speak the same wire protocol: every run
 below used exactly that pair.
