@@ -91,10 +91,11 @@
 // Shown when `small-outcome` is "holds". Its E6 sentence is the measured miss.
 #let abstract-small-holds = [
   #abstract-setting
-  A small model on the phone, the reviewer, decides those words. We built three: boosted trees (99.8 KB), a
-  two-layer transformer with 4-bit weights (92.6 KB), and a byte-level model with no vocabulary (83.8 KB). Scored once each on the frozen sets and held to the floor's over-masking, they leak 8,
-  8 and 9 of the 160 values, where the floor and the 7.4 MB reviewer we froze for the product leak 11: two or
-  three values, one seed each. Alone they rank 55.3% to 57.0% of the node pairs correctly.
+  We evaluated three small reviewers offline: boosted trees (99.8 KB), a two-layer transformer with 4-bit
+  weights (92.6 KB), and a byte-level model with no vocabulary (83.8 KB). Each was scored once on the frozen
+  sets. Matched descriptively on the frozen test set itself to the floor's over-masking, they leak 8, 8 and 9
+  of the 160 values, where the floor and the 7.4 MB reviewer frozen for the product leak 11: two or three
+  values, one seed each. Alone they rank 55.3% to 57.0% of the node pairs correctly.
   The analysis behind them splits the decision into a prior for the word and a score for its context. For one
   word on two screens the word term cancels, and a deterministic string-only detector scores exactly 50%.
   #abstract-pairs
@@ -185,8 +186,8 @@ Our contributions:
   transformer. On development data the trees leak none of 63 values in each of three seeds, where a
   transformer of the 4×128 shape trained on the same rows leaks 1. The small transformer leaks between 0 and 3 over three seeds
   of two recipes, where its 7.4 MB teacher leaks 1. Scored once on the frozen test set, the two and a third,
-  byte-level model leak 8, 8 and 9 of the 160 values at the floor's over-masking, where the floor leaks 11
-  (@small-frozen).
+  byte-level model leak 8, 8 and 9 of the 160 values when matched on that set to the floor's over-masking,
+  where the floor leaks 11 (@small-frozen).
 + *The layer it runs in.* An on-device layer designed so that an agent sees the screen only through it, with
   its one client in this build compiled into the same app: the default-deny floor, a
   composition in which the model can only add masking, a policy for typing values back, and the cost of
@@ -1148,8 +1149,8 @@ between the models; in Messaging the seen model hides none of 3 and the unseen o
   each of three seeds. A
   93 KB transformer run as plain code keeps most of that model's AUC on unseen templates and leaks between 0
   and 3 of 63 values depending on the seed, where that model leaks 1. Scored once on the frozen test set, the
-  two and a byte-level model of 84 KB leak 8, 8 and 9 of the 160 values at the floor's over-masking, where the
-  floor leaks 11. None has run on a phone.]
+  two and a byte-level model of 84 KB leak 8, 8 and 9 of the 160 values when matched on that set to the
+  floor's over-masking, where the floor leaks 11. None has run on a phone.]
 
 The model on top of the floor reviews the floor's candidates, and we call it the reviewer. The unfactorized
 reviewer of @unfact has 1.85 million parameters in a 7.4 MB file and runs through an inference runtime. This
@@ -1434,11 +1435,12 @@ On the pairs set the three alone rank 56.4% [54.9, 57.9], 55.3% [53.8, 56.9] and
 node pairs correctly. That is where the factorized model (56.6% [55.1, 58.1]) and the product's reviewer
 (56.1% [54.5, 57.6]) are, and
 far below the 2.6 MB tagger's 84.2%. Like those two, the small reviewers score only the floor's candidates,
-and a pair in which neither member has one ties. They lower the leak count by a little and do not separate
-the pairs. The record is `eval/gates/small-models.md`.
+and a pair in which neither member has one ties. They lower the leak count by a little and rank node pairs
+only a little above chance, at about the factorized model's level and far below the 2.6 MB tagger. The record is `eval/gates/small-models.md`.
 
-The files are 75 to 80 times smaller than the model they would replace. That model, the reviewer frozen for
-the product, tied the floor at the floor's budget (@unfact), so the layer ships with no trained reviewer.
+The files of the trees, the 4-bit transformer and the byte-level model are about 1/75, 1/80 and 1/89 the
+size of the 7,439,536-byte file of the reviewer frozen for the product. That reviewer tied the floor at the
+floor's budget (@unfact), so the layer ships with no trained reviewer.
 
 = On the phone <phone>
 
@@ -1517,9 +1519,10 @@ test set at the freeze commit, it tied the floor at the floor's budget and faile
 ships the floor alone (@unfact).
 
 *The small reviewers gain two or three values.* The 100 KB trees, the 93 KB transformer and the 84 KB
-byte-level model of @small were chosen on development data and scored once each on the frozen sets, one seed
-each, with thresholds set on the development set. At the floor's over-masking they leak 8 or 9 of the 160
-values where the floor leaks 11, a difference that carries no interval. A budget set on the development set
+byte-level model of @small were selected on development data and scored once each on the frozen sets, one
+seed each. Their fixed thresholds were set on development data; in a separate descriptive comparison,
+thresholds matched on the frozen test set itself to 57 hidden words give 8, 8 and 9 leaks of 160, against
+the floor's 11, a difference that carries no interval. A budget set on the development set
 does not carry over to the test set: the byte-level model's registered threshold hides 87 of its 584 harmless
 words and the trees' threshold for 17 more words 95, where the floor hides 57. On the development set the
 small transformer's leaks move between 0 and 3 of 63 from seed to seed. None of the three has run on a
@@ -1593,7 +1596,8 @@ exactly. The other result is on development data. There, 100 KB of boosted trees
 7.4 MB model they would replace, in each of three seeds, and a 93 KB transformer that runs as plain code leaks between 0 and 3 of 63
 over three seeds of two recipes, where its 7.4 MB teacher leaks 1 (@small).
 #if small-outcome == "holds" [
-  Scored once on the frozen sets, each leaks fewer values than the floor. Held to the floor's 57 hidden words,
+  Scored once on the frozen sets, each leaks fewer values than the floor. Matched on the test set itself to
+  the floor's 57 hidden words,
   the trees, the transformer and a byte-level model of 84 KB leak 8, 8 and 9 of the 160 values, where the
   floor and the 7.4 MB reviewer frozen for the product leak 11 and the factorized model 9. Alone they rank
   55.3% to 57.0% of the node pairs correctly, where the factorized model ranks 56.6%. That is two or three
