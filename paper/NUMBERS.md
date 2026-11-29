@@ -643,6 +643,18 @@ The gate record at `0578aabd04bd3e7827000100a686c4aa4bd5ddc3:eval/gates/e6.md` w
 |---|---|---|---|
 | E6 logit alone, node pairs and measured network size; single frozen evaluation | 56.6% [55.1, 58.1]; 838,792 bytes (0.838792 MB), network only; 1 candidate, 1 seed, scored 1 time | `eval/gates/e6.md` at `0578aab`, Pairs set / Model files; scorer `a8fa3d9` | figure 1 |
 
+## Small-reviewer measured points (figure 1)
+
+Models alone, each scored once by masker at freeze `5fd5a8476e76f70a8775f3eb2869878ca70e232f`.
+Sizes are the hash-checked model files, converted to decimal MB, not complete deployments. Intervals are the
+reported 95% bootstrap intervals over 545 node pairs; pairs with no core-selected candidate on either side tie.
+
+| Number | Value | Source | In the paper |
+|---|---|---|---|
+| Trees s100pc alone: node pairs and measured model file | 56.4% [54.9, 57.9]; 99,806 bytes (0.099806 MB) | `eval/gates/small-models.md` at `e87b352`, lines 13 and 62; `paper/data/make_frontier1.py` | figure 1; short figure 3 |
+| E9 s32-s2.q4 alone: node pairs and measured model file | 55.3% [53.8, 56.9]; 92,632 bytes (0.092632 MB) | `eval/gates/small-models.md` at `e87b352`, lines 14 and 64; `paper/data/make_frontier1.py` | figure 1; short figure 3 |
+| BX alone: node pairs and measured packed model file | 57.0% [55.6, 58.4]; 83,788 bytes (0.083788 MB) | `eval/gates/small-models.md` at `e87b352`, lines 15 and 66; `paper/data/make_frontier1.py` | figure 1; short figure 3 |
+
 ## E6 prior table size (figure 4 caption)
 
 From `ml/model/E6.md` (Sizes paragraph): the prior v1 table's values as int8 are 17,457 bytes, plus the word list. This is extra to the 838,792-byte network file `g.ms`; no file holds both. The JSON size of `pi-v1.json` (332,758 bytes in the brief) is in no committed file and is not used. Row proposed by tpl-health for r5-arch.
@@ -714,15 +726,3 @@ floor's recovery and harmless-word cost below. Values exclude clock-time-only da
 |---|---|---|---|
 | E8b realdev attacker tables: floor recovery and cost | 1/63 recovered; 0/60 hidden recovered; 51/571 harmless hidden | `ml/attack/results/realdev/tables.md`, tables 1 and 2; replay of adjacent `views.json.gz` and shared `ml/attack/results/replies.jsonl.gz` | reproducibility |
 | E8b devhard attacker tables: floor recovery and cost | 95/291 recovered; 0/190 hidden recovered; 1020/11420 harmless hidden | `ml/attack/results/devhard/tables.md`, tables 1 and 2; replay of adjacent `views.json.gz` and shared `ml/attack/results/replies.jsonl.gz` | reproducibility |
-
-## Small-reviewer measured points (figure 1)
-
-Models alone, each scored once by masker at freeze `5fd5a8476e76f70a8775f3eb2869878ca70e232f`.
-Sizes are the hash-checked model files, converted to decimal MB, not complete deployments. Intervals are the
-reported 95% bootstrap intervals over 545 node pairs; pairs with no core-selected candidate on either side tie.
-
-| Number | Value | Source | In the paper |
-|---|---|---|---|
-| Trees s100pc alone: node pairs and measured model file | 56.4% [54.9, 57.9]; 99,806 bytes (0.099806 MB) | `eval/gates/small-models.md` at `e87b352`, lines 13 and 62; `paper/data/make_frontier1.py` | figure 1; short figure 3 |
-| E9 s32-s2.q4 alone: node pairs and measured model file | 55.3% [53.8, 56.9]; 92,632 bytes (0.092632 MB) | `eval/gates/small-models.md` at `e87b352`, lines 14 and 64; `paper/data/make_frontier1.py` | figure 1; short figure 3 |
-| BX alone: node pairs and measured packed model file | 57.0% [55.6, 58.4]; 83,788 bytes (0.083788 MB) | `eval/gates/small-models.md` at `e87b352`, lines 15 and 66; `paper/data/make_frontier1.py` | figure 1; short figure 3 |
