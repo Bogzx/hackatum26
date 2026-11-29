@@ -30,14 +30,14 @@
 #v(0.8em)
 
 // Figure 1 is anchored before the abstract so that it takes the bottom of page 1 at full text width.
-#slot("frontier1", placement: bottom, [Context separates identical words, and a larger deterministic detector that
-  reads only the string still ties at exactly 50%. Node-pair accuracy with 95% bootstrap intervals (545 pairs;
-  all models alone; the whole screen as input, except GLiNER-PII edge with the label context and E6's word-blind
-  candidate context plus word prior). Left: systems with a measured file or directory size, which is not a
-  complete deployment. E6's 56.6% is at 838,792 bytes for the network only; its prior table is extra. E6 was scored
-  once, with one candidate and one seed; pairs without a candidate on either side tie. Right: systems whose reported size is a
-  parameter estimate, so only their accuracy is drawn (@method). The dashed corner is the target fixed before
-  training for the factorized model (E6): at most 0.26 MB and at least 84%. E6 missed both targets.])
+#slot("frontier1", placement: bottom, [Context separates identical words; a deterministic string-only score ties at
+  50%. Node-pair accuracy (545 pairs; 95% bootstrap intervals), models alone. Baseline inputs are whole screens
+  except GLiNER-PII edge (label context). Left: measured model-file or directory sizes, not complete deployments.
+  The three smallest points are trees (s100pc), E9 (s32-s2.q4) and BX. E6's 838,792 bytes cover its network only;
+  the prior table is extra. Each of these four models is one seed scored once; they score core-selected candidates,
+  and pairs with no candidate on either side tie. Right: accuracies for systems with unverified, parameter-based
+  size estimates (@method). The dashed corner marks E6's pre-training targets: at most 0.26 MB and at least 84%.
+  E6 missed both.])
 <fig-frontier>
 
 // The abstracts. Two flags in common.typ pick the one that is shown.

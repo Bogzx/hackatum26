@@ -33,7 +33,7 @@ for panel in (ax, unknown):
 labels = {
     'newmean-nano-screen': ('newmean nano', (18, -12)),
     'newmean-large-screen': ('newmean large', (8, -17)),
-    'privacyguard-screen': ('PrivacyGuard', (-8, 3)),
+    'privacyguard-screen': ('PrivacyGuard', (-8, -6)),
     'presidio-screen': ('Presidio', (-7, 13)),
     'e6-logit-alone': ('E6', (10, 5)),
 }
@@ -43,6 +43,11 @@ unknown_labels = {
     'gliner2-screen': ('GLiNER2', 67),
     'distilbert-ner-screen': ('DistilBERT', 59),
     'gliner-edge-label': ('GLiNER edge\n(label context)', 47.3),
+}
+small_labels = {
+    'trees-alone': ('Trees', '^', (.22, 74)),
+    'e9-alone': ('E9', 'v', (.4, 68)),
+    'bx-alone': ('BX', 's', (.015, 76)),
 }
 for row in rows:
     kind = row['kind']
@@ -60,6 +65,15 @@ for row in rows:
     error = [[y - float(row['low'])], [float(row['high']) - y]]
     if row['size_mb']:
         x = float(row['size_mb'])
+        if row['system'] in small_labels:
+            name, marker, position = small_labels[row['system']]
+            colour = style.C['ours']
+            ax.errorbar(x, y, yerr=error, color=colour, fmt=marker, markersize=3.5,
+                        markerfacecolor='white', capsize=2)
+            ax.annotate(f'{name}: {y:.1f}%', (x, y), xytext=position, textcoords='data',
+                        fontsize=8, color=colour, va='center',
+                        arrowprops={'arrowstyle': '-', 'color': colour, 'lw': .6})
+            continue
         name, offset = labels[row['system']]
         e6 = row['system'] == 'e6-logit-alone'
         colour = style.C['ours'] if e6 else style.C['model']
@@ -77,7 +91,7 @@ for row in rows:
         unknown.annotate(name, (.12, y), xytext=(.26, label_y), textcoords='data',
                          va='center', fontsize=8, color=colour,
                          arrowprops={'arrowstyle': '-', 'color': colour, 'lw': .5})
-ax.text(.016, 46, f'Any string-only score: exactly {identity:g}%', fontsize=8, color='#805600')
+ax.text(.016, 46, f'Any deterministic string-only score: exactly {identity:g}%', fontsize=8, color='#805600')
 unknown.set_xlabel('Accuracy only; no size coordinate', fontsize=7)
 style.save(fig, 'frontier1')
 plt.close(fig)
