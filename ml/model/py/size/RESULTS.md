@@ -27,6 +27,42 @@ harmless hidden, so the leak columns here are not comparable with that. `PREREG.
 - `npm run ci` in `ml/model/js` fails at typecheck in `src/rd-threshold-cli.ts` (not touched here); the size tests pass.
 - The pre-registered pick (rule, candidate and thresholds) is in `PREREG.md`.
 
+## Frozen sets (scored once by masker at F 5fd5a84, eval/gates/small-models.md), 2026-11-29
+
+Model `s32-s2.q4` (92,632 bytes, sha256 `b1c17fcdcb8f8294e196975c6a8101cfa464e508c23d8b854bb876701242c6e2`), scored
+once by masker on 2026-11-29 02:07-02:08 EET with PR #488 commit 68dc6b4. Thresholds are from realdev at F (the
+registered primary is the floor budget). Numbers are copied from the record, not recomputed. The frozen floor at F is
+11/160 excl. clock times (30/179 all types), 6/26 common-word names, 57/584 harmless hidden. Frozen test set:
+504 candidates; pairs: 608.
+
+| Row | Threshold | Leaked, excl. clock times | All types | Free-text | Common-word names | Harmless hidden |
+|---|---|---|---|---|---|---|
+| floor | - | 11/160 | 30/179 | 11/79 | 6/26 | 57/584 |
+| **floor + E9 (primary, floor budget)** | **0.9951185266429342** | **8/160** | 27/179 | 8/79 | 4/26 | 58/584 |
+| floor + E9 (floor + 17) | 0.020867286172992622 | 5/160 | 24/179 | 5/79 | 2/26 | 82/584 |
+
+Matched on the frozen set itself (descriptive; the thresholds come from realdev there, not from this set):
+
+| Budget | Leaked, excl. clock times | Threshold |
+|---|---|---|
+| matched at 57 (floor) | 8/160 | 0.9991485707412024 |
+| matched at 74 (floor + 17) | 6/160 | 0.17033078626722584 |
+
+Non-clock leaks at the primary threshold: NAME Will Young, Mark Rich, May Green, Mrs Price; SENSITIVE "HIV test",
+"couples therapy", "parole officer"; ID "AB 12 34 56 C".
+
+Pairs set (pairwise accuracy is order-only; candidates are the words the floor leaves readable, and a pair with no
+candidate on either side ties at 0.5):
+
+| Row | all | node (545) | word (105) | L | R | S | unseen |
+|---|---|---|---|---|---|---|---|
+| floor | 54.2 [53.2, 55.2] | 52.0 [51.3, 52.8] | 65.2 [61.0, 70.0] | 55.2 | 50.0 | 50.0 | 50.0 |
+| E9 alone | 54.6 [53.2, 56.1] | 55.3 [53.8, 56.9] | 51.0 [46.7, 54.8] | 54.8 | 57.6 | 52.4 | 50.0 |
+| floor + E9 | 61.8 [59.8, 63.8] | 61.0 [58.8, 63.1] | 66.2 [61.0, 71.4] | 56.7 | 68.1 | 56.4 | 50.8 |
+
+A realdev budget does not carry over exactly: the floor budget hides 58 harmless words on the frozen set (floor 57), and
+floor + 17 hides 82 (74 would be the matched budget). These rows are paper results only and play no part in Gate 2.
+
 ## Results
 
 <!-- table:begin -->
