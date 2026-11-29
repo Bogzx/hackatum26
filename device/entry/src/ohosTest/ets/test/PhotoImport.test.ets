@@ -127,6 +127,17 @@ function keyOf(m: PhotoImportModel, label: string): string {
 
 export default function photoImportTest() {
   describe('PhotoImport', () => {
+    // House Rules opened after Agent Assistant reconnected the shared picker to its own ability, so "Add from
+    // photo" on the other screen opened nothing. The screen in front passes its own picker.
+    it('the_screen_in_front_opens_the_picker_even_after_another_screen_connected_its_own', 0, async () => {
+      const store = new FakeOwnerSecrets();
+      const dead: PhotoPickCancelled = { kind: 'cancelled' };
+      const m = new PhotoImportModel();
+      m.connect(new ScriptedSource(dead, lines(SPECIMEN)), new StoreDetailSaver(store));
+      await m.start(new ScriptedSource(picked(), lines(SPECIMEN)));
+      expect(m.phase).assertEqual('review');
+    });
+
     // Each screen connects the picker with its own context when it starts; the one connected last is used.
     it('the_picker_connected_last_is_the_one_an_import_uses', 0, async () => {
       const store = new FakeOwnerSecrets();

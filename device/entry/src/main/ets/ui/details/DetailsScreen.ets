@@ -1,9 +1,11 @@
+import { common } from '@kit.AbilityKit';
 import { LengthMetrics } from '@kit.ArkUI';
 import { MAX_SECRET_CHARS, SECRET_KINDS, SecretFailure, SecretKind } from '../../vault/OwnerSecrets';
 import { PictureTextRow } from '../pictures/PictureTextRow';
 import { Strings } from '../strings';
 import { Theme } from '../view/Theme';
 import { photoImport, PhotoImportModel } from '../../vault/PhotoImportModel';
+import { PickedPhotoSource } from '../../vault/PhotoSource';
 import { PhotoImportScreen } from '../../vault/PhotoImportScreen';
 import { DetailRow, DetailsModel, detailsModel } from './DetailsModel';
 
@@ -239,7 +241,7 @@ export struct DetailsScreen {
           .fontColor(Theme.accent)
           .backgroundColor(Color.Transparent)
           .onClick(() => {
-            photoImport.start();
+            photoImport.start(new PickedPhotoSource(this.getUIContext().getHostContext() as common.Context));
           })
       }
       .alignItems(HorizontalAlign.Start)

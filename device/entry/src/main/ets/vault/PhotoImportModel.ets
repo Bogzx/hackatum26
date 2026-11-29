@@ -103,7 +103,7 @@ export class PhotoImportModel {
   private made: number = 0;
   private already: SavedDetail[] = []; // the details saved when the photo was read
 
-  // Called once by the composition, before the screen is shown.
+  // Called by the composition. `source` is the default picker; a screen passes its own to `start`.
   connect(source: PhotoSource, saver: PhotoDetailSaver): void {
     this.source = source;
     this.saver = saver;
@@ -113,8 +113,9 @@ export class PhotoImportModel {
     return this.phase !== 'closed';
   }
 
-  async start(): Promise<void> {
-    const source = this.source;
+  // `from`: the picker of the screen in front (it opens from that screen's ability); without it the connected one.
+  async start(from: PhotoSource | undefined = undefined): Promise<void> {
+    const source = from ?? this.source;
     if (source === undefined) {
       return;
     }

@@ -27,6 +27,12 @@ export class Strings {
   static readonly runningOn: string = 'House Rules on';
   static readonly runningOff: string = 'House Rules off';
   static readonly start: string = 'Start';
+  static readonly addPhoto: string = 'Add a photo';
+
+  static photoSaved(n: number): string {
+    return `ID read on the phone: ${n} ${n === 1 ? 'detail' : 'details'} saved`;
+  }
+
   static readonly cancel: string = 'Cancel';
   static readonly cancelling: string = 'Cancelling';
   static readonly needTask: string = 'Write a task first';
