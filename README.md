@@ -80,7 +80,7 @@ that nothing can be done about it at the event. On the Mate, House Rules therefo
 package, started from a laptop (`scripts/phone-runner.sh`). Masking still happens on the phone.
 
 Results from 2026-11-28, on `origin/main` at `91a2191`, with the live model and the phone's real app list (the host
-sends it to the runner; device-app's report `.agents/reports/device-app-v2.md`, STATUS 20:58 EET):
+sends it to the runner; run table in [docs/RUNS.md](docs/RUNS.md#huawei-mate-80)):
 
 | Run | Result |
 |---|---|

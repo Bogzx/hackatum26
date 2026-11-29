@@ -11,7 +11,7 @@ are in [video/SCRIPT.md](../video/SCRIPT.md) and [video/SHOTLIST.md](../video/SH
 State of the rehearsals:
 
 - Goldens 7, 3 and 1 passed live on the Mate at `91a2191` (124, 90 and 75 s) with the phone's real app list, and
-  `phone-demo.sh deploy` has run on the Mate's host (`.agents/reports/device-app-v2.md`).
+  `phone-demo.sh deploy` has run on the Mate's host ([docs/RUNS.md](RUNS.md#huawei-mate-80)).
 - Scripted golden paths 1, 2, 3, 6 and 7 passed on the emulator on a fresh build at `6116bf4` (#301). Golden 9 (ID scan,
   "Add from photo") passed on the emulator at `9c22768`, scripted and with the live model. On the emulator the "photo"
   is a generated specimen card placed in Downloads, not taken with a camera.
@@ -61,7 +61,7 @@ Emulator fallback: `scripts/demo.sh`, then type the same task in the phone app. 
 
 The stage version: the judge's own made-up ID card goes in through "Add from photo", and the agent fills the hotel
 check-in form from it while the panel shows only tags. Rehearsed end to end on 2026-11-29 on an emulator instance at
-3072M with a judge's data (`.agents/reports/device-a11y-stage.md`): Ctrl+F on the panel found 0 hits for all 13 typed
+3072M with a judge's data ([docs/RUNS.md](RUNS.md#id-scan-stage-rehearsals)): Ctrl+F on the panel found 0 hits for all 13 typed
 and generated values. The whole flow takes about 1.5 to 2 minutes. The emulator has no photo of a real card: the card is
 generated, not taken with a camera.
 
@@ -72,7 +72,7 @@ Before the demo:
    --instance N --memory 3072M` does the start, the install and the gateway in one go: it starts the gateway (port 8110)
    and its panel at <http://127.0.0.1:8110/>. A 2048M emulator that has been up for hours runs
    out of guest memory, and the system UI (sceneboard) is killed during the photo import
-   (`.agents/reports/device-a11y-idbreak.md`). The file picker opened in about 2 s in 18 of 18 cold tries at 2048M and
+   ([docs/RUNS.md](RUNS.md#add-from-photo-break-tests)). The file picker opened in about 2 s in 18 of 18 cold tries at 2048M and
    3072M. Keep at least 3.2 GB of RAM free on the laptop for a 3072M emulator, besides the browser and the panel.
 2. Run `scripts/demo.sh --reset` (with `--instance N`) before handing the phone over: the Agent Assistant task box keeps
    the last task. It took 17 to 18 s in the rehearsal.
@@ -110,9 +110,13 @@ On stage:
    (#482). The task finishes in about 40 s with the review screen showing the judge's real values; nothing is
    confirmed on the phone.
 4. The judge presses Ctrl+F on the panel for their surname, given names, date of birth and address. Expected: no matches.
-   The panel header says that the saved details went to the cloud only as tags.
+   Then search again for the last four digits of the document number and for each value without its spaces (an IBAN
+   without spaces, a surname without a hyphen): a value can be split differently on the screen. The panel header says that
+   the saved details went to the cloud only as tags. Chromium's Find searches the closed "Show the raw request" and
+   "Every request" sections; check that on the stage browser with a value you know is in a request before the demo,
+   because another browser may skip closed sections.
 
-A talking point if there are two judges in a row (`.agents/reports/gateway-two-judges.md`, rehearsal 3, two made-up
+A talking point if there are two judges in a row ([docs/RUNS.md](RUNS.md#two-judges-one-cloud-view), rehearsal 3, two made-up
 judges with different names, birthdays, document numbers and addresses): the two judges gave the cloud identical
 requests for 9 of 10 steps. The second judge's run came from the reply cache until the last screen. The tenth request
 differed in one number, the width of one box (see [KNOWN.md](KNOWN.md)). Do not say the requests were fully identical.
@@ -191,8 +195,10 @@ Anna's thread and run the plumber task; that variant has not been rehearsed.
    the phone app too: the task box is empty and Blindfold is back on, so type the task again (and switch Blindfold off
    for step 6). It also points the app back at the gateway on port 8110 after a scripted run on 8111. Do this after
    step 5 and again before step 7.
-5. They watch the phone twin and press Ctrl+F for their own IBAN and name. Find searches the collapsed raw request and
-   the collapsed list of every request, so it covers the whole task. Expected: no matches. Words on the common-word list can still pass
+5. They watch the phone twin and press Ctrl+F for their own IBAN and name, then for the last four digits and the value
+   without its spaces. Chromium's Find searches the collapsed raw request and the collapsed list of every request, so it
+   covers the whole task; check that on the stage browser first. Expected: no matches. Words on the common-word list can
+   still pass
    the masker, for example a name that is a whole row or label ([KNOWN.md](KNOWN.md)). Show that limit if it happens.
 6. They switch Blindfold off, run again and look again: the panel shows the new session with a red header and a red
    frame and the real values where tags were. This works with the live model and with the scripted
