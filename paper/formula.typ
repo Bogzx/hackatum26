@@ -12,7 +12,7 @@ nothing on our data and are dropped. Scored once on the frozen sets, the rule le
 at the same over-masking: 8 of 160 against 9.]
 
 The model of @theory-model adds a word term and a context term and hides a candidate when the sum passes one
-threshold. We change it in three steps. The word's weight may depend on the kind of slot it sits in; the phone may
+threshold. We change it in three places. The word's weight may depend on the kind of slot it sits in; the phone may
 add what it has itself seen of the word; and the threshold may depend on what hiding costs in that kind of slot.
 The decision becomes
 
@@ -70,7 +70,7 @@ harmless, every _input_ candidate personal), so each weight gets a Gaussian prio
 $delta_kappa tilde cal(N)(0, omega^2)$, and the fit is the maximum a posteriori of a logistic regression on
 $beta^top pi(w)$ per kind and $g_theta (c)$, with an intercept $b$.
 
-The pair identity changes in a way that can be checked. Within a pair the word is the same, so
+The pair identity changes, and the change can be checked. Within a pair the word is the same, so
 
 $ Delta = (beta_(kappa(c^+)) - beta_(kappa(c^-))) thin beta^top pi(w) + alpha (g_theta (c^+) - g_theta (c^-)). $
 <formula-pair>
@@ -79,8 +79,8 @@ When both screens put the word in the same kind of slot, the prior still cancels
 of that word's two scores follows the context alone. When they do not, a strong name prior now helps the private
 side if its slot weighs words more. The pairs scorer compares the minimum over a node's words, and the rule can
 change which word is that minimum, so for multiword nodes the argument does not hold; those pairs are reported as
-measured. A detector that reads only the string still has
-$Delta = 0$ and scores exactly one half (@theory-half).
+measured. A detector that reads only the string still has $Delta = 0$ and scores exactly one half
+(@theory-half).
 
 == Term 2: what the phone has seen
 
@@ -94,9 +94,9 @@ $ Lambda_d (w) = ln frac(nu thin sigma(pi_0 (w)) + k_d^+(w), nu thin sigma(-pi_0
 <formula-device>
 
 It is zero without observations. Positive observations raise it and negative observations lower it, and $nu$
-sets how strongly the initial prior holds against them. When
-$k_d^+ > 0$ and $k_d^- = 0$, $Lambda_d -> infinity$ as $nu -> 0$. This resembles a positive-only name-memory rule,
-but is not identical to the implemented memory: core captures only eligible names, remembers whole names in a
+sets how strongly the initial prior holds against them. When $k_d^+ > 0$ and $k_d^- = 0$,
+$Lambda_d -> infinity$ as $nu -> 0$. That limit looks like a name memory that only counts positive sightings,
+but it is not the memory the layer implements: core captures only eligible names, remembers whole names in a
 bounded store, and exempts control labels. With both positive and negative evidence the limit is finite.
 
 *Dropped.* On devhard, with the earlier screens of the same app taken from the training dumps of
@@ -108,7 +108,7 @@ leak count at the chosen $omega$. The frozen sets have no sessions, so the term 
 
 Bayes' decision rule with asymmetric costs hides a candidate when its posterior odds exceed
 $C_"hide" \/ C_"leak"$. Hiding a harmless word costs readability everywhere, and more where the planner needs the
-node to act. With $C_"hide" (kappa) = C_0 (1 + eta thin r_kappa)$ and $C_"leak"$ the same for every kind, the
+node in order to act. With $C_"hide" (kappa) = C_0 (1 + eta thin r_kappa)$ and $C_"leak"$ the same for every kind, the
 rule is @formula-rule with a per-kind shift $-ln(1 + eta thin r_kappa)$. The constant $C_0 \/ C_"leak"$ is what
 matched over-masking sets through $tau$, so $eta = 0$ is matched over-masking itself. Across 376 recorded agent
 sessions and 2,035 steps (no model calls), the acted-on subtree contains 359 of 3,045 row-text exposures (0.118),
@@ -124,13 +124,12 @@ offline measures that.
 All constants were fitted on development data; the frozen sets were not read. The timing matters, because the
 frozen score compares the rule with E6. E6's frozen-set and pairs aggregates were shared at 21:53 EET and were on
 main (`eval/gates/e6.md`, merge `0578aab`) from 21:54; the constants were committed at 22:26 (commit `f7f3553`),
-32 minutes later.
-We state that we had not read those aggregates when the constants were committed at 22:26. We read E6's
+32 minutes later. We state that we had not read those aggregates when the constants were committed at 22:26. We read E6's
 test-set text in the paper at about 22:30 and `eval/gates/e6.md` in full at about 22:50, both after that commit,
 and the rule and its constants did not change afterwards. Git cannot show what was read (`ml/formula/PREREG.md`,
-"Timing and exposure"). The grid and the selection rule are first in git together with
-the constants; our notes put the grid at 20:40, which git cannot confirm. They were the development search and are
-not extended after the frozen score. Each of devhard's five apps is scored by the fit on the other four, with
+"Timing and exposure"). The grid and the selection rule first appear in git together
+with the constants; our notes put the grid at 20:40, which git cannot confirm. They were the development search,
+and we do not extend them after the frozen score. Each of devhard's five apps is scored by the fit on the other four, with
 the repository's own scorer, at five over-masking budgets, from the floor's own (1020 harmless words hidden) up
 to 1420. The criterion is the mean number of values leaked (of 1,260). A term stays only if it lowers the mean against
 the rule without it, and ties go to the simpler rule. The grid was $omega in {0, 0.25, 0.5, 1, 2}$,
@@ -179,7 +178,7 @@ These points were written down before the frozen-set score.
 - *The frozen score tests the whole rule.* It compares the refitted rule with E6 as trained; it does not isolate
   the slot weights from one refitted weight, and no frozen term-level ablation is registered.
 
-The registration (`ml/formula/PREREG.md`) fixes the frozen score in advance. It was made after E6's frozen
+The registration (`ml/formula/PREREG.md`) fixed the frozen score in advance. We wrote it after E6's frozen
 aggregates were on main (Fitting and selection gives the times). Both rows are built from E6's
 hash-verified per-candidate file at the scoring core `a8fa3d9`: floor + E6 as trained, $sigma$ of E6's logit, and
 floor + the rule. Each is matched separately to the floor's own over-masking on the frozen set, 57 harmless words
@@ -192,8 +191,8 @@ are reported as descriptive.
 Masker ran the registered commands once, at 02:06 EET on 29 November, at the scoring core `a8fa3d9` with the
 formula code and constants of `5ce4aa1` (`eval/gates/formula.md`). The registered test passes by one value: at
 the floor's 57 harmless words, floor + the rule leaks 8 of the 160 values and floor + E6 leaks 9. That is one
-value of 160 on one scoring. Our evaluation notes (`docs/EVAL.md`) count a difference of one or two values on
-this set as within noise, so the result shows that the rule did not do worse than E6 and met its registered
+value of 160, from one scoring. Our evaluation notes (`docs/EVAL.md`) count a difference of one or two values on
+this set as within noise, so the result shows that the rule did no worse than E6 and met its registered
 criterion. It does not show a gain of a known size. The timing of the constants against E6's frozen
 aggregates is stated under Fitting and selection. In the table, _primary_ is values leaked excluding
 clock-time-only dates, _names_ are common-word names leaked, and _hidden_ is harmless words hidden.
