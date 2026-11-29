@@ -1596,7 +1596,7 @@ over three seeds of two recipes, where its 7.4 MB teacher leaks 1 (@small).
   Scored once on the frozen sets, each leaks fewer values than the floor. Held to the floor's 57 hidden words,
   the trees, the transformer and a byte-level model of 84 KB leak 8, 8 and 9 of the 160 values, where the
   floor and the 7.4 MB reviewer frozen for the product leak 11 and the factorized model 9. Alone they rank
-  55.3% to 57.0% of the node pairs correctly, no better than the factorized model. That is two or three
+  55.3% to 57.0% of the node pairs correctly, where the factorized model ranks 56.6%. That is two or three
   values, from one seed and one scoring each, with thresholds that do not carry a budget over from the
   development set (@small-frozen).
 ] else if small-outcome == "fails" [
