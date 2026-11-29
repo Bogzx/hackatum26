@@ -353,7 +353,7 @@
           "Rules plus the small model on the phone; 11 of 160 with rules alone. Frozen test set, synthetic values on real Oniro screens; 58 of 584 harmless words hidden"
         ]
       ],
-      "source": "Numbers from README.md at commit 4f3b00b and PR #562 (github.com/Bogzx/hackatum26)"
+      "source": "Numbers from README.md at commit aa9d25a (github.com/Bogzx/hackatum26)"
     },
     {
       "id": "limit",
