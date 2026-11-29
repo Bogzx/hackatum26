@@ -72,7 +72,7 @@ At F on realdev, floor + BX at budget 68 (threshold 0.00262344884686172) leaks 1
 Masker scored the packet run `freeze-5fd5a84-full-b1024-d32-s0` once, at 02:07-02:08 EET, with the scorer at F
 `5fd5a8476e76f70a8775f3eb2869878ca70e232f` (`bx.packed.npz` sha256 checked, `predict.sh` from 29ce6e3, every call
 printed core 5fd5a84; BX writes no meta, so it was scored with `--candidates`). Numbers copied from
-`eval/gates/small-models.md` (PR #530 head 0d10ef0, lines 15-67). One scoring, one seed, thresholds set on realdev.
+`eval/gates/small-models.md` on main (merged in #530, e87b352; lines 15-67). One scoring, one seed, thresholds set on realdev.
 The frozen floor at F: 11/160 values leaked excl. clock times (30/179 all types), 6/26 common-word names, 57/584
 harmless hidden.
 
