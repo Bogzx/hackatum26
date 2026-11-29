@@ -12,9 +12,9 @@ test('a sped-up recording is labelled with its speed, so the video does not pass
   assert.deepEqual(fit.labels, ['4x speed']);
 });
 
-test('cut waiting time is labelled, and the speed counts only the kept parts', () => {
+test('a cut in the middle of a recording is labelled, and the speed counts only the kept parts', () => {
   const fit = fitClip(video(80), 15, { cuts: [[0, 10], [50, 60]] });
-  assert.deepEqual(fit.labels, ['1.4x speed', 'waiting time cut']);
+  assert.deepEqual(fit.labels, ['1.4x speed', 'parts cut']);
 });
 
 test('a part kept at real speed stays real, the rest is sped up to fit, and the label says the speed varies', () => {
@@ -23,7 +23,7 @@ test('a part kept at real speed stays real, the rest is sped up to fit, and the 
   assert.deepEqual(fit.labels, ['up to 2.5x speed']);
 });
 
-test('parts that follow each other with no gap are not labelled as cut waiting time', () => {
+test('parts that follow each other with no gap are not labelled as cut', () => {
   assert.deepEqual(fitClip(video(80), 40, { cuts: [[0, 20], [20, 40]] }).labels, []);
 });
 
@@ -56,7 +56,14 @@ test('a final render is refused with a placeholder, a missing voice take or an o
     maxSeconds: 120,
     silent: false,
   });
-  assert.deepEqual(problems.map((p) => p.kind).sort(), ['intro_too_long', 'missing_footage', 'missing_voice', 'too_long']);
+  assert.deepEqual(problems.map((p) => p.kind).sort(), ['missing_footage', 'missing_voice', 'opening_too_long', 'too_long']);
+});
+
+test('a final render is refused when the first beat runs past 8 s, so the video gets to the point, whatever that beat is', () => {
+  const beats = resolveBeats(storyboard);
+  const check = (durations) => finalProblems(beats, { missingFootage: [], missingVoice: [], durations, maxSeconds: 1000, silent: true });
+  assert.deepEqual(check(beats.map((_, i) => (i === 0 ? 9 : 5))).map((p) => p.kind), ['opening_too_long']);
+  assert.deepEqual(check(beats.map((_, i) => (i === 0 ? 5 : 9))), []);
 });
 
 test('no planned beat asks the owner to speak faster than 3 words a second', () => {

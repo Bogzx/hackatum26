@@ -5,7 +5,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSyn
 import { dirname, isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beatSeconds, beatTime, captionChunks, finalProblems, fitClip, resolveBeats, round } from './lib/plan.mjs';
-import { cloudSteps, cloudView, searchRequests } from './lib/cloudview.mjs';
+import { cloudSteps, cloudView, searchRequests, takeTime } from './lib/cloudview.mjs';
 import { ICON, scene } from './lib/scenes.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -173,8 +173,8 @@ function addBeat(p, prev, next) {
       const jsonl = readFileSync(src, 'utf8');
       const steps = cloudSteps(jsonl);
       const clock = edits[slot.file]?.clock;
-      if (!clock || !fits[0]) fail(`footage/edits.json, ${slot.file}: needs "clock": [utc, seconds into the phone take]`);
-      const when = (utc) => (utc ? beatTime(fits[0], clock[1] + (Date.parse(utc) - Date.parse(clock[0])) / 1000) : undefined);
+      if (!clock?.length || !Array.isArray(clock[0]) || !fits[0]) fail(`footage/edits.json, ${slot.file}: needs "clock": [[utc, seconds into the phone take], ...]`);
+      const when = (utc) => (utc ? beatTime(fits[0], takeTime(clock, utc)) : undefined);
       // A callout with "search" becomes a search of the recorded requests in the view, counted here.
       const finder = (beat.callouts ?? []).find((c) => c.search);
       const search = finder && { at: finder.at, ...searchRequests(jsonl, finder.search) };
@@ -218,7 +218,7 @@ function addBeat(p, prev, next) {
     }
     // The recording sits in an untimed holder (a clip's wrapper must not be timed), inside a zoom wrapper.
     const zoom = `${id}-z${i}`;
-    const wrapped = `<div class="zoom" id="${zoom}">${el}</div>`;
+    const wrapped = `<div class="zoom" id="${zoom}" data-layout-allow-overflow>${el}</div>`;
     if (inPhone) p.rig.parts.push(wrapped);
     else if (box === 'panel') {
       side.push(clip(`win-${i}`, 'win', '<i></i><i></i><i></i>', 4));
@@ -228,7 +228,7 @@ function addBeat(p, prev, next) {
       ...(slot.zooms ?? []),
       ...(edits[slot.file]?.zooms ?? []).map((z) => ({ ...z, at: beatTime(fit, z.at), until: z.until === undefined ? undefined : beatTime(fit, z.until) })),
     ];
-    for (const move of moves) addZoom(move, { zoom, holder, rect: rects[i], at, seconds, cams, beatId: id, media: el, over });
+    for (const move of moves) addZoom(move, { zoom, holder, rect: rects[i], at, seconds, cams, beatId: id });
   });
 
   if (beat.slots.length && beat.layout !== 'split') tweens.push(`tl.fromTo('${beat.slots.map((_, i) => `#${id}-media-${i}`).join(',')}',{opacity:0},{opacity:1,duration:0.4,ease:'power2.out'},${at});`);
@@ -243,7 +243,7 @@ function addBeat(p, prev, next) {
   if (beat.layout === 'full') top.push(clip('lower', 'lower', escape(beat.caption), 1));
   if (facts.length || speeds.length) {
     const items = [...speeds.map((s) => `<span class="fact speed">${FF}${escape(s)}</span>`), ...facts.map((f) => `<span class="fact">${escape(f)}</span>`)];
-    top.push(clip('facts', `facts${beat.layout === 'split' ? ' split' : ''}`, `<div><div class="fx"><p>${items.join('')}</p></div></div>`, 9));
+    top.push(clip('facts', `facts${beat.layout === 'split' ? ' split' : ''}`, `<div><div class="fx" data-layout-allow-overflow><p>${items.join('')}</p></div></div>`, 9));
     tweens.push(`tl.fromTo('#${id}-facts > div',{opacity:0,y:10},{opacity:1,y:0,duration:0.6,ease:'expo.out'},${round(at + 0.6)});`);
   }
 
@@ -287,14 +287,12 @@ ${rig.parts.filter((x) => !x.startsWith('<div class="zoom"')).join('\n')}
   tweens.push(`tl.fromTo('#${rig.id}',{opacity:0,y:90},{opacity:1,y:0,duration:1.0,ease:'expo.out'},${round(from + 0.05)});`);
 }
 
-// A zoom on a recording, in one of three ways, from zoom.at to zoom.until (seconds into the beat):
+// A zoom on a recording, in one of two ways, from zoom.at to zoom.until (seconds into the beat):
 //  - in its own box (default): [x, y, w, h] (fractions of the recording) fills the box; the box stays put;
 //  - "device": the phone grows by zoom.scale and moves so the rect's centre lands at zoom.to, never past the frame's
-//    margin (a scale that cannot fit stops the build); the rest stays;
-//  - "loupe": an enlarged copy of the rect, zoom.box [x, y, width] in frame pixels, over the rest of the beat, which
-//    fades; the device stays where it is.
+//    margin (a scale that cannot fit stops the build); the rest stays.
 // Nothing in the footage changes. zoom.duration is the length of the move in (default 0.6 s).
-function addZoom(zoom, { zoom: wrapper, holder, rect, at, seconds, cams, beatId, media, over }) {
+function addZoom(zoom, { zoom: wrapper, holder, rect, at, seconds, cams, beatId }) {
   if (!rect) return;
   const [x, y, w, h] = zoom.rect;
   const move = zoom.duration ?? 0.6;
@@ -323,31 +321,6 @@ function addZoom(zoom, { zoom: wrapper, holder, rect, at, seconds, cams, beatId,
     fade(`${rig} .device-title`, t0, move, t1);
     return;
   }
-  if (zoom.mode === 'loupe') {
-    // The same recording again, scaled so the rect is zoom.box wide, with lines back to where it sits on the phone.
-    const [lx, ly, lw] = zoom.box;
-    const [bx, by, bw, bh] = BOXES[holder];
-    const s = lw / (w * rect.w);
-    const lh = round(s * h * rect.h);
-    const sx = rect.x + x * rect.w;
-    const sy = rect.y + y * rect.h;
-    const id = `${wrapper}-loupe`;
-    const inner = `left:0;top:0;width:${bw}px;height:${bh}px;transform-origin:0 0;transform:translate(${round(-s * (sx - bx))}px,${round(-s * (sy - by))}px) scale(${round(s)})`;
-    const wedge = [
-      `<rect class="lp-src" x="${round(sx)}" y="${round(sy)}" width="${round(w * rect.w)}" height="${round(h * rect.h)}" rx="10"/>`,
-      `<path class="lp-line" d="M${round(sx + w * rect.w)},${round(sy)} L${lx},${ly}"/>`,
-      `<path class="lp-line" d="M${round(sx + w * rect.w)},${round(sy + h * rect.h)} L${lx},${ly + lh}"/>`,
-    ].join('');
-    over.push(`<div class="loupe-g" id="${id}"><svg viewBox="0 0 1920 1080">${wedge}</svg>
-<p class="loupe-label" style="left:${lx}px;top:${ly - 40}px">On the phone, enlarged</p>
-<div class="loupe" style="left:${lx}px;top:${ly}px;width:${lw}px;height:${lh}px"><div class="zoom" style="${inner}">${media.replace(/ id="[^"]*"/, ` id="${id}-media"`)}</div></div></div>`);
-    tweens.push(`tl.fromTo('#${id}',{opacity:0},{opacity:1,duration:${move},ease:'power2.out'},${t0});`);
-    tweens.push(`tl.fromTo('#${id} .loupe',{scale:0.94,y:24},{scale:1,y:0,duration:${move + 0.2},ease:'expo.out'},${t0});`);
-    if (t1 !== undefined) tweens.push(`tl.fromTo('#${id}',{opacity:1},{opacity:0,duration:0.25,ease:'power2.in',immediateRender:false},${t1});`);
-    // The rest comes back once the enlarged copy has gone, so the two never show through each other.
-    fade(`#${beatId}-cam`, t0, move, t1, 0.25);
-    return;
-  }
   const [bx, by, bw, bh] = BOXES[holder];
   const rx = rect.x - bx + x * rect.w;
   const ry = rect.y - by + y * rect.h;
@@ -362,9 +335,9 @@ function addZoom(zoom, { zoom: wrapper, holder, rect, at, seconds, cams, beatId,
 }
 
 // Fades something out for a zoom and back once it is over.
-function fade(sel, t0, move, t1, back = 0.1) {
+function fade(sel, t0, move, t1) {
   tweens.push(`tl.fromTo('${sel}',{opacity:1},{opacity:0,duration:${round(move * 0.7)},ease:'power2.in'},${t0});`);
-  if (t1 !== undefined) tweens.push(`tl.fromTo('${sel}',{opacity:0},{opacity:1,duration:0.6,ease:'power2.out',immediateRender:false},${round(t1 + back)});`);
+  if (t1 !== undefined) tweens.push(`tl.fromTo('${sel}',{opacity:0},{opacity:1,duration:0.6,ease:'power2.out',immediateRender:false},${round(t1 + 0.1)});`);
 }
 
 // Where a recording of this size sits inside its box (object-fit: contain), in frame pixels.
@@ -407,7 +380,8 @@ function callout_(beat, callout, n, rects, at, seconds) {
     ? `left:${Math.round(Math.min(anchor.x, 1500))}px;top:${Math.round(anchor.y + anchor.h + pad + 14)}px`
     : `right:${1920 - PANEL[0] - PANEL[2]}px;top:${PANEL[1] - 52}px`;
   const t = round(at + callout.at);
-  tweens.push(`tl.fromTo('#${id} .ring, #${id} .link',{strokeDashoffset:1},{strokeDashoffset:0,duration:0.6,stagger:0.2,ease:'power2.inOut'},${t});`);
+  // The dash is shorter than its gap and starts past it, so the round cap leaves no dot before the line draws.
+  tweens.push(`tl.fromTo('#${id} .ring, #${id} .link',{strokeDashoffset:1.1},{strokeDashoffset:0,duration:0.6,stagger:0.2,ease:'power2.inOut'},${t});`);
   tweens.push(`tl.fromTo('#${id} .call-label',{opacity:0,y:10},{opacity:1,y:0,duration:0.5,ease:'expo.out'},${round(t + 0.4)});`);
   return `<div id="${id}" class="clip callout" data-start="${t}" data-duration="${round(until - callout.at)}" data-track-index="${11 + n}"><svg viewBox="0 0 1920 1080">${shapes.join('')}</svg><p class="call-label" style="${label}">${escape(callout.text)}</p></div>`;
 }
@@ -559,14 +533,14 @@ ${rows.join('\n')}
 - To redo one line, record that file again and overwrite it, then run \`./render.sh --final\`. Nothing else changes.
 
 The \`--pitch\` cut (about 60 s, for the pitch) uses only these files: ${storyboard.cuts.pitch.map((id) => `\`${id}\``).join(', ')}.
-
+${alternates.length ? `
 ## Lines for a different cut
 
 If a feature or a take is missing at the 05:00 freeze, the render flag in [SHOTLIST.md](SHOTLIST.md) switches the
 beat and its line. Record these too if the flag might be used:
 
 ${alternates.join('\n')}
-`;
+` : ''}`;
 }
 
 function clock(s) {

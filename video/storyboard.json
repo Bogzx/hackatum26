@@ -13,6 +13,20 @@
   },
   "beats": [
     {
+      "id": "title",
+      "seconds": 5,
+      "layout": "scene",
+      "scene": "title",
+      "voice": "This is House Rules, an on-device protection layer for AI agents.",
+      "caption": "House Rules",
+      "labels": [],
+      "slots": [],
+      "lines": [
+        "The layer between your apps and an AI agent, on Oniro",
+        "Built at hackaTUM 2026 for the Huawei Oniro challenge"
+      ]
+    },
+    {
       "id": "intro",
       "seconds": 8,
       "layout": "scene",
@@ -31,7 +45,7 @@
       "seconds": 8,
       "layout": "scene",
       "scene": "leakSent",
-      "voice": "For a hotel check-in, someone else's server now gets your name, birth date, ID number and home address.",
+      "voice": "For a hotel check-in, someone else's server would get your name, birth date, ID number and home address.",
       "caption": "Without protection",
       "labels": [
         "Illustration",
@@ -44,7 +58,7 @@
       "seconds": 15,
       "layout": "scene",
       "scene": "ourWay",
-      "voice": "Same check-in, now with House Rules. The cloud gets tags, not your details. The values stay in the phone's vault. They go back only where they belong. And it asks you once, before saved details go in.",
+      "voice": "Same check-in, now with House Rules. The cloud gets tags, not your details. The values stay in the phone's vault. They go back only where they belong: names only into name fields.",
       "caption": "With House Rules",
       "labels": [
         "Illustration",
@@ -77,7 +91,7 @@
         [
           "Stop and ask you",
           "Then you do the work",
-          "One question, only before an IBAN, card, password or saved detail first goes into an app"
+          "During a task, the phone decides by itself"
         ],
         [
           "Find and hide<br><small>Presidio, research agents</small>",
@@ -91,10 +105,10 @@
       "seconds": 14,
       "layout": "scene",
       "scene": "answer",
-      "voice": "House Rules answers all four. Hidden values stay on the phone. The agent gets tags; the phone checks every field. It asks once per app, not at every step. And it starts by hiding everything.",
+      "voice": "House Rules answers all four. Hidden values stay on the phone. The agent gets tags; the phone checks every field. During a task, it decides by itself. And it starts by hiding everything.",
       "caption": "House Rules",
       "labels": [
-        "Details in README.md, 'What is new'"
+        "Details in README.md, 'What is new' and 'What the layer does'"
       ],
       "slots": [],
       "tiles": [
@@ -111,7 +125,7 @@
         [
           "Stop and ask you",
           "Then you do the work",
-          "One question, only before an IBAN, card, password or saved detail first goes into an app"
+          "During a task, the phone decides by itself"
         ],
         [
           "Find and hide<br><small>Presidio, research agents</small>",
@@ -122,15 +136,15 @@
     },
     {
       "id": "how",
-      "seconds": 18,
+      "seconds": 14,
       "layout": "scene",
       "scene": "how",
-      "voice": "Inside, every word starts hidden. Common words come back. Then the phone hides again what looks private in context, with rules and a small model. Our paper derives one rule for this: the word, weighted by where it sits, plus context, against a threshold.",
+      "voice": "Inside, every word starts hidden. Common words come back. Then the phone hides again what looks private in context, with rules and a small model. We also found a formula for it, in our paper.",
       "caption": "How it hides",
       "labels": [
         "Illustration",
         "Made-up values",
-        "Formula: our paper (paper/formula.typ), scored offline. The phone runs the rules and the small model."
+        "Formula: from our paper (paper/formula.typ). The phone runs the rules and the small model."
       ],
       "slots": []
     },
@@ -201,7 +215,7 @@
       "id": "fill",
       "seconds": 16,
       "layout": "split",
-      "voice": "I ask the agent to check me in. The phone asks me once, before my saved details go in. The form gets my real details; the cloud gets tags. No request holds any card value.",
+      "voice": "I ask the agent to check me in. The model answers in tags; the phone types the real values. The form gets my real details. No request holds any card value.",
       "caption": "Form: real details. Cloud: tags.",
       "labels": [
         "Oniro Emulator, Demo Check-in app",
@@ -212,7 +226,7 @@
         {
           "file": "fill-phone",
           "title": "On the phone",
-          "describe": "g9 from Demo Check-in's start screen: the one question 'Type your 7 saved details into Demo Check-in?', Allow once, the fields typed, the review screen",
+          "describe": "g9 from Demo Check-in's start screen: the fields typed with real values, the review screen",
           "standin": "phone-my-details.jpeg"
         },
         {
@@ -243,18 +257,19 @@
       "seconds": 11,
       "layout": "scene",
       "scene": "results",
-      "voice": "In 11 live runs on a simulated phone, no private value reached the cloud. On a frozen test set, 8 of 160 got through.",
+      "voice": "In 11 live runs on a simulated phone, no private value reached the cloud. On a frozen test set, about one in ten harmless words were hidden.",
       "caption": "Results",
       "labels": [],
       "slots": [],
       "results": {
         "runs": 11,
         "runsWhat": "reached the cloud in 11 live runs, House Rules on",
-        "runsNote": "Live model, simulated phone, 2026-11-29, prompt plan-v10; 11 of 11 tasks succeeded",
-        "total": 160,
-        "leaked": 8,
-        "leakWhat": "private test values got through, clock times aside",
-        "leakNote": "Rules plus the small model on the phone; 11 of 160 with rules alone. Frozen test set, synthetic values on real Oniro screens; 58 of 584 harmless words hidden"
+        "runsNote": "Live model, simulated phone, 2026-11-29, prompt plan-v10; 11 of 11 runs succeeded",
+        "harmless": 584,
+        "hidden": 58,
+        "pct": "10%",
+        "hiddenWhat": "harmless words hidden on the frozen test set",
+        "hiddenNote": "Rules plus the small model; 57 with rules alone. The other 526 stayed readable."
       },
       "source": "Numbers from README.md at commit aa9d25a (github.com/Bogzx/hackatum26)"
     },
@@ -267,7 +282,7 @@
       "lines": [
         "A test agent we built is the only agent on House Rules today. A service for other agents is not built.",
         "Retail HarmonyOS 7 (Mate 80) gives third-party apps no accessibility extension. There, House Rules runs inside a UiTest runner started from a laptop.",
-        "Detection has gaps: 8 of 160 private test values got through with the rules and the small model (11 with rules alone; clock times aside)."
+        "Detection has gaps: a private value made of common words can still get through."
       ],
       "labels": [],
       "slots": []

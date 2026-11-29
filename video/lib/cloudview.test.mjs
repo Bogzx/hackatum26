@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { changedRows, cloudSteps, searchRequests } from './cloudview.mjs';
+import { changedRows, cloudSteps, searchRequests, takeTime } from './cloudview.mjs';
 import { beatTime } from './plan.mjs';
 
 // Step 3 of the golden 9 run (check-in from the ID card), cut from the gateway's session file.
@@ -20,6 +20,14 @@ test('a request lands at the moment of the phone take it belongs to, after the c
   assert.equal(beatTime(fit, 15), 2.5);
   assert.equal(beatTime(fit, 25), 5);
   assert.equal(beatTime(fit, 40), 10);
+});
+
+test('a phone take that lost time keeps each request at its own moment on both sides of the gap', () => {
+  // The recording stalls while a system dialog is up: the second stretch has its own anchor.
+  const clock = [['2026-11-29T03:07:00.000Z', 46], ['2026-11-29T03:07:07.000Z', 54.5]];
+  assert.equal(takeTime(clock, '2026-11-29T03:06:56.000Z'), 42);
+  assert.equal(takeTime(clock, '2026-11-29T03:07:01.000Z'), 47);
+  assert.equal(takeTime(clock, '2026-11-29T03:07:08.000Z'), 55.5);
 });
 
 // Steps 4 and 5 of the same run: the model typed the surname, so the next screen holds its tag.

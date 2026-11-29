@@ -82,7 +82,7 @@ html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--
 /* Callouts drawn over the footage. */
 .callout { position: absolute; inset: 0; pointer-events: none; }
 .callout svg { position: absolute; inset: 0; width: 1920px; height: 1080px; }
-.callout .ring, .callout .link { fill: none; stroke: #e8590c; stroke-width: 5; stroke-dasharray: 1; stroke-linecap: round; }
+.callout .ring, .callout .link { fill: none; stroke: #e8590c; stroke-width: 5; stroke-dasharray: 1 1.2; stroke-dashoffset: 1.1; stroke-linecap: round; }
 .callout .link { stroke-width: 4; }
 .call-label { position: absolute; padding: 8px 16px; border-radius: 10px; background: #e8590c; color: #fff; font-size: 26px; font-weight: 700; white-space: nowrap; }
 
@@ -120,8 +120,8 @@ html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--
 .cv-ticks { display: flex; gap: 6px; margin-top: 46px; }
 .cv-ticks i { width: 28px; height: 6px; border-radius: 3px; background: rgba(125, 211, 252, 0.18); }
 .cv-task { position: absolute; left: 86px; top: 68px; font-size: 19px; color: #93a4c6; }
-.cv-frame { position: absolute; left: 34px; right: 34px; top: 116px; height: 438px; opacity: 0; display: grid; grid-template-columns: 1.3fr 1fr; grid-template-rows: 438px; gap: 22px; }
-.cv-step { position: absolute; right: 0; top: -94px; font-family: 'JetBrains Mono'; font-size: 20px; color: #93a4c6; }
+.cv-frame { position: absolute; left: 34px; right: 34px; top: 24px; height: 530px; padding-top: 92px; opacity: 0; display: grid; grid-template-columns: 1.3fr 1fr; grid-template-rows: 438px; gap: 22px; }
+.cv-step { position: absolute; right: 0; top: 0; font-family: 'JetBrains Mono'; font-size: 20px; color: #93a4c6; }
 .cv-step b { color: #fff; font-weight: 500; }
 .cv-h { font-size: 15px; font-weight: 700; color: #7f92b8; text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 10px; }
 .cv-screen { min-height: 0; padding: 16px 18px; border-radius: 14px; background: #17223b; overflow: hidden; }
@@ -135,8 +135,7 @@ html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--
 .cv-saved .cv-h { margin-bottom: 6px; }
 .cv-saved p:last-child { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 18px; color: #c6d0e6; }
 .cv-pair .tag { margin-right: 6px; }
-.cv-dim { position: absolute; inset: 0; border-radius: 22px; background: rgba(9, 14, 26, 0.72); opacity: 0; }
-.cv-search { position: absolute; left: 150px; right: 150px; top: 150px; padding: 30px 36px 32px; border-radius: 20px; background: #ffffff; color: var(--ink); box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.6); opacity: 0; }
+.cv-search { position: absolute; left: 34px; right: 34px; top: 124px; padding: 30px 36px 32px; border-radius: 20px; background: #ffffff; color: var(--ink); box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.6); opacity: 0; }
 .cv-search-h { font-size: 17px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em; }
 .cv-field { margin-top: 14px; display: flex; align-items: center; gap: 16px; height: 76px; padding: 0 22px; border: 2px solid var(--line); border-radius: 14px; background: #f7f8f6; }
 .cv-lens { width: 32px; height: 32px; fill: none; stroke: var(--muted); stroke-width: 4; stroke-linecap: round; }
@@ -147,12 +146,3 @@ html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--
 .cv-also i { font-style: normal; white-space: nowrap; }
 .cv-also b { color: var(--accent); margin-left: 4px; }
 .cv-also span { margin: 0 10px; color: #a3aba6; }
-
-/* An enlarged copy of part of the phone recording, joined to where it sits on the phone. */
-.loupe-g { position: absolute; inset: 0; opacity: 0; }
-.loupe-g svg { position: absolute; inset: 0; width: 1920px; height: 1080px; }
-.lp-src { fill: none; stroke: var(--accent); stroke-width: 3; }
-.lp-line { fill: none; stroke: var(--accent); stroke-width: 2; opacity: 0.45; }
-.loupe { position: absolute; overflow: hidden; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow), 0 0 0 3px var(--accent); }
-.loupe-label { position: absolute; display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.12em; }
-.loupe-label::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }

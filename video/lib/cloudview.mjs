@@ -4,7 +4,9 @@
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const HAS_TAG = /<[A-Z]+_\d+>/;
-const ROWS = 12;
+// Rows of screen text that fit in the view: all of them up to FIT, else a window of WINDOW with a line for the rest.
+const FIT = 12;
+const WINDOW = 10;
 // <DETAIL_3> -> a chip "DETAIL 3", like the panel's.
 export const chips = (text) =>
   esc(text).replace(/&lt;([A-Z]+)_(\d+)&gt;/g, (_, kind, n) => `<span class="tag">${kind}<small>${n}</small></span>`);
@@ -67,6 +69,14 @@ export function searchRequests(jsonl, terms) {
   return { total: sent.length, hits: terms.map((term) => ({ term, matches: sent.filter((s) => s.includes(term.toLowerCase())).length })) };
 }
 
+// Seconds into the phone take for a UTC time. A recording can lose time (it stalls while a system dialog is up), so the
+// clock holds one [utc, seconds into the take] anchor per stretch, in time order; a time uses the last one at or before it.
+export function takeTime(clock, utc) {
+  const t = Date.parse(utc);
+  const [at, seconds] = clock.findLast(([u]) => Date.parse(u) <= t) ?? clock[0];
+  return seconds + (t - Date.parse(at)) / 1000;
+}
+
 // Rows that were not on the previous request's screen of the same app: what the last action changed.
 export function changedRows(steps, i) {
   const prev = steps[i - 1];
@@ -102,8 +112,9 @@ export function cloudView(id, steps, asked, answered, at, seconds, search) {
     .map((s, i) => {
       const changed = new Set(changedRows(steps, i));
       const last = Math.max(-1, ...changed);
-      const start = Math.max(0, Math.min(s.rows.length - ROWS, last - ROWS + 2));
-      const shown = s.rows.slice(start, start + ROWS);
+      const size = s.rows.length <= FIT ? FIT : WINDOW;
+      const start = Math.max(0, Math.min(s.rows.length - size, last - size + 2));
+      const shown = s.rows.slice(start, start + size);
       const rows = shown
         .map((r, k) => {
           const cls = ['cv-row', HAS_TAG.test(r) ? 'cv-hit' : '', changed.has(start + k) ? 'cv-new' : ''].filter(Boolean).join(' ');
@@ -123,7 +134,7 @@ export function cloudView(id, steps, asked, answered, at, seconds, search) {
   const [first, ...rest] = search?.hits ?? [];
   const also = rest.length ? `<p class="cv-also">${rest.map((h) => `<i>${esc(h.term)} <b>${h.matches}</b></i>`).join('<span>·</span>')}</p>` : '';
   const finder = search
-    ? `<div class="cv-dim"></div><div class="cv-search">
+    ? `<div class="cv-search">
   <p class="cv-search-h">Search of this run's ${search.total} recorded requests</p>
   <div class="cv-field">${LENS}<span class="cv-q">${[...first.term].map((c) => `<span class="q">${esc(c)}</span>`).join('')}</span></div>
   <p class="cv-result"><b>${first.matches}</b> ${first.matches === 1 ? 'match' : 'matches'} in ${search.total} requests</p>
@@ -139,27 +150,32 @@ ${finder}
 </div>`;
   const js = [];
   const sel = (s) => `'#${id} ${s}'`;
+  // Frames end where the search card comes in; a request that lands after it only lights its tick.
+  const end = search ? search.at : seconds;
   steps.forEach((s, i) => {
     const from = asked[i];
-    const to = i + 1 < n ? asked[i + 1] : seconds;
+    const next = i + 1 < n ? asked[i + 1] : seconds;
+    const to = Math.min(next, end);
     const t = round(at + Math.max(0, from));
     js.push(`tl.fromTo(${sel(`.cv-t${i}`)},{backgroundColor:'rgba(125,211,252,0.18)'},{backgroundColor:'#7dd3fc',duration:0.2},${t});`);
-    if (to <= 0 || from >= seconds) return;
+    if (to <= 0 || from >= end) return;
     js.push(`tl.fromTo(${sel(`.cv-f${i}`)},{opacity:0},{opacity:1,duration:0.12},${t});`);
-    js.push(`tl.fromTo(${sel(`.cv-f${i} .cv-new`)},{backgroundColor:'rgba(56,130,246,0.45)'},{backgroundColor:'rgba(56,130,246,0.14)',duration:1.2,ease:'power2.out'},${t});`);
+    if (changedRows(steps, i).length) js.push(`tl.fromTo(${sel(`.cv-f${i} .cv-new`)},{backgroundColor:'rgba(56,130,246,0.45)'},{backgroundColor:'rgba(56,130,246,0.14)',duration:1.2,ease:'power2.out'},${t});`);
     // The answer types out from the moment it came back, within this request's frame.
     const typedAt = round(at + Math.min(Math.max(answered[i] ?? from, from + 0.15), to - 0.3));
     const letters = Math.max(1, (s.action.match(/<[A-Z]+_\d+>|./gu) ?? []).length);
     const each = round(Math.min(0.03, Math.max(0.008, (to - 0.3 - (typedAt - at)) / letters / 1.5)));
     js.push(`tl.fromTo(${sel(`.cv-f${i} .k`)},{opacity:0},{opacity:1,duration:0.01,stagger:${each}},${typedAt});`);
-    if (to < seconds) js.push(`tl.to(${sel(`.cv-f${i}`)},{opacity:0,duration:0.1},${round(at + to - 0.05)});`);
+    if (next < end) js.push(`tl.fromTo(${sel(`.cv-f${i}`)},{opacity:1},{opacity:0,duration:0.1,immediateRender:false},${round(at + to - 0.05)});`);
   });
   if (search) {
     const t = round(at + search.at);
-    js.push(`tl.fromTo(${sel('.cv-dim')},{opacity:0},{opacity:1,duration:0.4,ease:'power2.out'},${t});`);
-    js.push(`tl.fromTo(${sel('.cv-search')},{opacity:0,y:40,scale:0.96},{opacity:1,y:0,scale:1,duration:0.6,ease:'expo.out'},${t});`);
-    js.push(`tl.fromTo(${sel('.cv-q .q')},{opacity:0},{opacity:1,duration:0.01,stagger:0.045},${round(t + 0.3)});`);
-    const shown = round(t + 0.3 + first.term.length * 0.045 + 0.2);
+    // The request on show makes room: the search card takes its place, between the header and the saved details.
+    const current = asked.findLastIndex((a) => a <= search.at);
+    if (current >= 0) js.push(`tl.fromTo(${sel(`.cv-f${current}`)},{opacity:1},{opacity:0,duration:0.3,ease:'power2.in',immediateRender:false},${t});`);
+    js.push(`tl.fromTo(${sel('.cv-search')},{opacity:0,y:40,scale:0.96},{opacity:1,y:0,scale:1,duration:0.6,ease:'expo.out'},${round(t + 0.2)});`);
+    js.push(`tl.fromTo(${sel('.cv-q .q')},{opacity:0},{opacity:1,duration:0.01,stagger:0.045},${round(t + 0.5)});`);
+    const shown = round(t + 0.5 + first.term.length * 0.045 + 0.2);
     js.push(`tl.fromTo(${sel('.cv-result')},{opacity:0,y:12},{opacity:1,y:0,duration:0.45,ease:'expo.out'},${shown});`);
     if (rest.length) js.push(`tl.fromTo(${sel('.cv-also')},{opacity:0},{opacity:1,duration:0.4,ease:'power2.out'},${round(shown + 0.35)});`);
   }

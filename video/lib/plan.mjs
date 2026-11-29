@@ -2,7 +2,7 @@
 // into it, and what keeps a render from being final.
 
 const VOICE_TAIL = 0.4;
-const INTRO_MAX = 8;
+const OPENING_MAX = 8;
 
 // Applies the storyboard's variant switches: what was filmed, and which features made the freeze.
 // A cut keeps only its own beats, in the storyboard's order.
@@ -30,7 +30,7 @@ export function beatSeconds(beat, voiceSeconds, clips) {
 }
 
 // Fits the kept parts of a recording into the beat: speed up if too long, hold the last frame if too short.
-// A kept part may carry its own speed ([from, to, speed]), e.g. 1 so a question can be read; the other parts share
+// A kept part may carry its own speed ([from, to, speed]), e.g. 1 to keep a moment in real time; the other parts share
 // the time that is left. Every change to the real timing comes back as a label for the screen.
 export function fitClip(clip, seconds, edit = {}) {
   if (clip.kind === 'image') return { kind: 'image', labels: [] };
@@ -51,7 +51,7 @@ export function fitClip(clip, seconds, edit = {}) {
   const speed = Math.max(...speeds);
   const labels = [];
   if (speed > 1) labels.push(speeds.every((s) => s === speed) ? `${speed}x speed` : `up to ${speed}x speed`);
-  if (cuts.some(([from], i) => i > 0 && from > cuts[i - 1][1] + 0.05)) labels.push('waiting time cut');
+  if (cuts.some(([from], i) => i > 0 && from > cuts[i - 1][1] + 0.05)) labels.push('parts cut');
   return { kind: 'video', cuts, speeds, speed, labels };
 }
 
@@ -59,10 +59,8 @@ export function fitClip(clip, seconds, edit = {}) {
 export function finalProblems(beats, { missingFootage, missingVoice, durations, maxSeconds, silent }) {
   const problems = missingFootage.map((file) => ({ kind: 'missing_footage', file }));
   if (!silent) problems.push(...missingVoice.map((beat) => ({ kind: 'missing_voice', beat })));
-  const intro = beats.findIndex((beat) => beat.id === 'intro');
-  if (intro >= 0 && durations[intro] > INTRO_MAX + 0.05) {
-    problems.push({ kind: 'intro_too_long', seconds: durations[intro] });
-  }
+  // The opening beat, whichever it is, stays short so the video gets to the point.
+  if (beats.length && durations[0] > OPENING_MAX + 0.05) problems.push({ kind: 'opening_too_long', seconds: durations[0] });
   const total = round(durations.reduce((a, b) => a + b, 0));
   if (total > maxSeconds + 0.05) problems.push({ kind: 'too_long', seconds: total });
   return problems;

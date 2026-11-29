@@ -40,17 +40,23 @@ export const CUES = {
     id: ['ID number', 0.7],
     home: ['home address', 0.85],
   },
-  ourWay: { tags: ['The cloud gets tags', 0.16], vault: ["the phone's vault", 0.45], back: ['go back only', 0.58], ask: ['it asks you once', 0.72] },
+  ourWay: {
+    tags: ['The cloud gets tags', 0.16],
+    vault: ["the phone's vault", 0.45],
+    back: ['go back only', 0.58],
+    check: ['names only into name fields', 0.75],
+  },
   how: {
-    hidden: ['every word starts hidden', 0.02],
-    common: ['Common words come back', 0.11],
-    rules: ['Then the phone hides', 0.2],
-    paper: ['Our paper derives', 0.56],
-    word: ['the word, weighted', 0.71],
-    context: ['plus context', 0.86],
-    threshold: ['against a threshold', 0.91],
+    hidden: ['every word starts hidden', 0.03],
+    common: ['Common words come back', 0.14],
+    rules: ['Then the phone hides', 0.25],
+    paper: ['We also found a formula', 0.56],
   },
 };
+
+// A GSAP target string for selectors inside this beat's scene only; each part of a selector list is scoped, so a
+// class that several scenes share (.lk-cloud, .lk-r0 small) never reaches another scene.
+const scoped = (beat) => (sel) => `'${sel.split(',').map((part) => `#${beat.id}-scene ${part.trim()}`).join(', ')}'`;
 
 // Seconds into the beat at which the phrase is spoken. Captions spread the line evenly over its words
 // (plan.mjs captionChunks, over the beat less 0.4 s), so what a scene shows here lands with the caption saying it.
@@ -81,19 +87,30 @@ export function sentenceTimes(beat) {
   return out;
 }
 
+// The opener: the icon draws itself, the name rises into place, then the one line about the project and where it was
+// built. beat.lines: [line, credit]. Everything has landed by 2.3 s; the card then drifts a little closer until the
+// seam into the leak scene, so the hold is not a still.
 function title(beat, at) {
+  const [line, credit] = beat.lines ?? [];
+  if (!line || !credit) throw new Error(`storyboard: ${beat.id} needs lines [line, credit]`);
   const html = `<div class="sc-title">
 <div class="sc-title-icon">${ICON}</div>
-<p class="sc-title-name">House Rules</p>
-<p class="sc-title-q">${beat.caption}</p>
+<p class="sc-title-name"><span>House Rules</span></p>
+<p class="sc-title-line">${line}</p>
+<i class="sc-title-rule"></i>
+<p class="sc-title-credit">${credit}</p>
 </div>`;
-  const t = (s) => at + s;
+  const s = scoped(beat);
+  const t = (x) => Math.round((at + x) * 1000) / 1000;
   const js = [
-    `tl.fromTo('#${beat.id}-scene .sc-title-icon',{scale:0.6,opacity:0},{scale:1,opacity:1,duration:0.6,ease:'back.out(1.6)'},${t(0.1)});`,
-    `tl.fromTo('#${beat.id}-scene .lid',{strokeDasharray:'1 1.2',strokeDashoffset:1.1},{strokeDashoffset:0,duration:0.6,ease:'power2.inOut'},${t(0.4)});`,
-    `tl.fromTo('#${beat.id}-scene .lash',{opacity:0,y:-20},{opacity:1,y:0,duration:0.3,stagger:0.08},${t(0.9)});`,
-    `tl.fromTo('#${beat.id}-scene .sc-title-name',{opacity:0,y:20},{opacity:1,y:0,duration:0.5,ease:'power2.out'},${t(0.8)});`,
-    `tl.fromTo('#${beat.id}-scene .sc-title-q',{opacity:0,y:20},{opacity:1,y:0,duration:0.6,ease:'power2.out'},${t(1.6)});`,
+    `tl.fromTo(${s('.sc-title')},{scale:1},{scale:1.035,duration:${beat.seconds},ease:'none'},${t(0)});`,
+    `tl.fromTo(${s('.sc-title-icon')},{opacity:0,scale:0.85},{opacity:1,scale:1,duration:0.7,ease:'expo.out'},${t(0.1)});`,
+    `tl.fromTo(${s('.lid')},{strokeDasharray:'1 1.2',strokeDashoffset:1.1},{strokeDashoffset:0,duration:0.6,ease:'power2.inOut'},${t(0.3)});`,
+    `tl.fromTo(${s('.lash')},{opacity:0,y:-16},{opacity:1,y:0,duration:0.35,stagger:0.08,ease:'power3.out'},${t(0.8)});`,
+    `tl.fromTo(${s('.sc-title-name span')},{yPercent:105},{yPercent:0,duration:0.8,ease:'expo.out'},${t(0.55)});`,
+    `tl.fromTo(${s('.sc-title-line')},{opacity:0,filter:'blur(8px)'},{opacity:1,filter:'blur(0px)',duration:0.5,ease:'power2.out'},${t(1.2)});`,
+    `tl.fromTo(${s('.sc-title-rule')},{scaleX:0},{scaleX:1,duration:0.6,ease:'expo.inOut'},${t(1.5)});`,
+    `tl.fromTo(${s('.sc-title-credit')},{opacity:0,y:12},{opacity:1,y:0,duration:0.6,ease:'expo.out'},${t(1.7)});`,
   ];
   return { html, js };
 }
@@ -110,7 +127,7 @@ function close(beat, at) {
 <p class="sc-close-url">${url}</p>
 <p class="sc-close-built">${built}</p>
 </div>`;
-  const s = (sel) => `'#${beat.id}-scene ${sel}'`;
+  const s = scoped(beat);
   const t = (x) => Math.round((at + x) * 1000) / 1000;
   const js = [
     `tl.fromTo(${s('.sc-close-icon')},{opacity:0,scale:0.85},{opacity:1,scale:1,duration:0.7,ease:'expo.out'},${t(0.1)});`,
@@ -144,7 +161,7 @@ function approaches(beat, at, ours = false) {
 <p class="ap-head">${ours ? `${ICON}<span>House Rules</span>` : '<span>What others do</span>'}</p>
 <div class="ap-grid">${tiles}</div>
 </div>`;
-  const s = (sel) => `'#${beat.id}-scene ${sel}'`;
+  const s = scoped(beat);
   const t = (x) => Math.round((at + x) * 1000) / 1000;
   const said = sentenceTimes(beat);
   const fits = said.length === beat.tiles.length + 1;
@@ -191,13 +208,16 @@ const GUEST = [
   ['Document number', 'CF91WRTKW', 5],
   ['Home address', 'Lindenhof 12a, 80331 Musterstadt', 7],
 ];
-// Frame pixels of what moves between the boxes; scenes.css places the boxes to match.
+// Frame pixels of what moves between the boxes; scenes.css places the boxes to match. The gate holds a value on its
+// top line (GATE_IN, its centre) and that value's tag on its bottom line (GATE_OUT).
 const FIELD_TEXT = (i) => [184, 260 + 104 * i];
 const ROW_TEXT = (i) => [1148, 236 + 104 * i];
-const GATE = [830, 293];
+const GATE_IN = [830, 251];
+const GATE_OUT = [830, 321];
 const VAULT_ROW = (i) => [675, 583 + 48 * i];
 const YELLOW = 'rgba(255,214,102,0.9)';
 
+// The scan line sweeps over the form's text on purpose (the agent reading the screen), so it may cover it.
 function checkinPhone(extra = '') {
   const fields = GUEST.map(
     ([k, v], i) =>
@@ -207,7 +227,7 @@ function checkinPhone(extra = '') {
   <p class="lk-status">09:41</p>
   <p class="lk-app">Demo Check-in</p><p class="lk-sub">Guest details</p>${fields}
   <p class="lk-btn">Continue</p>
-  <div class="lk-scan"></div>${extra}
+  <div class="lk-scan" data-layout-allow-occlusion></div>${extra}
 </div></div>`;
 }
 
@@ -234,7 +254,7 @@ ${AGENT}
 <svg class="lk-flow" viewBox="0 0 1920 1080" aria-hidden="true"><path class="lk-path" pathLength="1" d="M570 470 C760 470 900 430 1090 430"/></svg>
 ${checkinCloud(true, 'Sent as it is')}
 </div>`;
-  const s = (sel) => `'#${beat.id}-scene ${sel}'`;
+  const s = scoped(beat);
   const t = (x) => Math.round((at + x) * 1000) / 1000;
   if (sent) {
     const c = (k) => cue(beat, CUES.leakSent[k]);
@@ -283,11 +303,10 @@ ${checkinCloud(true, 'Sent as it is')}
   return { html, js };
 }
 
-// With House Rules, the same check-in: House Rules sits on the phone between the screen and the agent. Each value
-// becomes a tag on its way out; the real value drops into the vault and the cloud gets the tag. The model answers
-// with a tag, House Rules checks the kind of field, the phone asks once before saved details first go into the app,
-// and the real values are typed into the form. The question comes up right after the check (or when the voice
-// says it, if sooner) so it can be read before Allow once.
+// With House Rules, the same check-in: House Rules sits on the phone between the screen and the agent. One value at
+// a time goes through its gate: the value comes in on top, its tag shows below, then the tag goes on to the cloud
+// and the real value drops into the vault. The model answers with a tag, House Rules checks the kind of field, and
+// the real values are typed into the form.
 function ourWay(beat, at) {
   const lock = '<svg class="ow-lock" viewBox="0 0 24 24"><path class="ow-shackle" d="M8 11V8a4 4 0 0 1 8 0v3"/><rect x="5" y="11" width="14" height="10" rx="2"/></svg>';
   const vault = GUEST.map(([, v, n], i) => `<p class="ow-vrow ow-vr${i}">${tag('DETAIL', n)}<span>${v}</span></p>`).join('');
@@ -295,31 +314,32 @@ function ourWay(beat, at) {
     const [x, y] = FIELD_TEXT(i);
     return `<span class="ow-chip ow-c${i}" style="left:${x}px;top:${y}px">${v}</span><span class="ow-back ow-b${i}" style="left:${x}px;top:${y}px">${v}</span>`;
   }).join('');
-  // The question is a sheet over the form, so it covers the form's lower labels on purpose.
-  const sheet = `<div class="ow-sheet" data-layout-allow-overlap><p class="ow-sheet-head">${ICON}<span>House Rules</span></p>
-<p class="ow-sheet-q">Type your saved details into Demo Check-in?</p>
-<p class="ow-sheet-btns"><span>Block</span><span class="ow-allow">Allow once</span></p></div>`;
   const html = `<div class="sc-lk sc-ow">
 <div class="ow-zone"><span>On your phone</span></div>
-${checkinPhone(sheet)}
+${checkinPhone()}
 ${AGENT}
 <div class="ow-layer">
   <p class="ow-head">${ICON}<span>House Rules</span></p>
-  <div class="ow-gate"><span>Private values become tags</span></div>
+  <p class="ow-gate-label">Private values become tags</p>
+  <div class="ow-gate"><svg class="ow-arrow" viewBox="0 0 24 32" aria-hidden="true"><path d="M12 3v25M5 21l7 7 7-7"/></svg></div>
   <div class="ow-check"><p>${tag('DETAIL', 1)} → “Surname”</p><p class="ow-ok">${CHECK} a name into a name field</p></div>
   <div class="ow-vault"><p class="ow-vault-head">${lock}Vault · stays on the phone</p>${vault}</div>
 </div>
-${checkinCloud(false, 'Tags only', `<p class="ow-reply">type ${tag('DETAIL', 1)} into “Surname”</p>`)}
+${checkinCloud(false, 'Values as tags', `<p class="ow-reply">type ${tag('DETAIL', 1)} into “Surname”</p>`)}
 <svg class="lk-flow" viewBox="0 0 1920 1080" aria-hidden="true"><path class="ow-path" pathLength="1" d="M1126 779 C1060 779 1066 445 1001 445"/></svg>
 ${chips}
 </div>`;
-  const s = (sel) => `'#${beat.id}-scene ${sel}'`;
+  const s = scoped(beat);
   const t = (x) => Math.round((at + x) * 1000) / 1000;
   const c = (k) => cue(beat, CUES.ourWay[k]);
   const out = c('tags');
   const back = c('back');
-  const ask = Math.min(c('ask'), back + 1.6);
-  const [gx, gy] = GATE;
+  const STEP = 1.0;
+  const last = out + (GUEST.length - 1) * STEP;
+  const ok = Math.max(back + 1.4, c('check'));
+  const typeAt = Math.min(ok + 0.6, beat.seconds - 2.1);
+  const [gx, gy] = GATE_IN;
+  const [ox, oy] = GATE_OUT;
   const js = [
     `tl.fromTo(${s('.lk-phone, .lk-cloud')},{opacity:0},{opacity:1,duration:0.4},${t(0)});`,
     `tl.fromTo(${s('.ow-zone')},{opacity:0},{opacity:1,duration:0.6,ease:'power2.inOut'},${t(0.2)});`,
@@ -328,43 +348,42 @@ ${chips}
     `tl.fromTo(${s('.lk-scan')},{y:0,opacity:1},{y:560,duration:1.0,ease:'none',immediateRender:false},${t(out - 1.1)});`,
     `tl.to(${s('.lk-scan')},{opacity:0,duration:0.2},${t(out - 0.1)});`,
     `tl.to(${s('.lk-field')},{backgroundColor:'${YELLOW}',duration:0.2,stagger:0.18},${t(out - 1.0)});`,
-    // Out: each value leaves its field for House Rules' gate, its real value drops into the vault, its tag goes on.
+    // Out, one value at a time: field -> gate (value on top), its tag shows below, the tag goes to the cloud and
+    // the value drops into the vault before the next value comes in.
     ...GUEST.flatMap((_, i) => {
       const [fx, fy] = FIELD_TEXT(i);
       const [rx, ry] = ROW_TEXT(i);
       const [vx, vy] = VAULT_ROW(i);
-      const go = out + i * 0.5;
+      const go = out + i * STEP;
       return [
         `tl.set(${s(`.ow-c${i}`)},{opacity:1},${t(go)});`,
-        `tl.to(${s(`.lk-v${i}`)},{opacity:0,duration:0.15},${t(go)});`,
+        `tl.set(${s(`.lk-v${i}`)},{opacity:0},${t(go)});`,
         `tl.to(${s(`.lk-f${i}`)},{backgroundColor:'#ffffff',duration:0.3},${t(go)});`,
-        `tl.fromTo(${s(`.ow-c${i}`)},{x:0,y:0,xPercent:0,yPercent:0},{x:${gx - fx},y:${gy - fy},xPercent:-50,yPercent:-50,duration:0.55,ease:'power2.inOut'},${t(go)});`,
-        `tl.to(${s(`.ow-c${i}`)},{scale:0.5,opacity:0,duration:0.2,ease:'power3.in'},${t(go + 0.55)});`,
-        `tl.set(${s('.ow-gate')},{backgroundColor:'#cfe8de'},${t(go + 0.55)});`,
-        `tl.to(${s('.ow-gate')},{backgroundColor:'#e2f1eb',duration:0.35},${t(go + 0.55)});`,
-        `tl.fromTo(${s(`.ow-vr${i}`)},{opacity:0,x:${gx - vx - 80},y:${gy - vy}},{opacity:1,x:0,y:0,duration:0.6,ease:'power3.out'},${t(go + 0.6)});`,
-        `tl.fromTo(${s(`.lk-r${i} .lk-rv`)},{opacity:0,x:${gx - rx},y:${gy - ry},scale:0.8},{opacity:1,x:0,y:0,scale:1,duration:0.7,ease:'expo.out'},${t(go + 0.62)});`,
-        `tl.fromTo(${s(`.lk-r${i} .lk-rbg, .lk-r${i} small`)},{opacity:0},{opacity:1,duration:0.3},${t(go + 0.9)});`,
+        `tl.fromTo(${s(`.ow-c${i}`)},{x:0,y:0,xPercent:0,yPercent:0,scale:1},{x:${gx - fx},y:${gy - fy},xPercent:-50,yPercent:-50,scale:0.86,duration:0.45,ease:'power2.inOut'},${t(go)});`,
+        `tl.set(${s('.ow-gate')},{backgroundColor:'#cfe8de'},${t(go + 0.45)});`,
+        `tl.to(${s('.ow-gate')},{backgroundColor:'#e2f1eb',duration:0.35},${t(go + 0.45)});`,
+        `tl.fromTo(${s(`.lk-r${i} .lk-rv`)},{opacity:0,x:${ox - rx},y:${oy - ry},xPercent:-50,yPercent:-50,filter:'blur(6px)'},{opacity:1,filter:'blur(0px)',duration:0.25,ease:'power2.out'},${t(go + 0.45)});`,
+        `tl.fromTo(${s(`.lk-r${i} .lk-rv`)},{x:${ox - rx},y:${oy - ry},xPercent:-50,yPercent:-50},{x:0,y:0,xPercent:0,yPercent:0,duration:0.6,ease:'power3.inOut',immediateRender:false},${t(go + 0.7)});`,
+        `tl.fromTo(${s(`.lk-r${i} .lk-rbg, .lk-r${i} small`)},{opacity:0},{opacity:1,duration:0.3},${t(go + 1.3)});`,
+        `tl.to(${s(`.ow-c${i}`)},{x:${vx + 204 - fx},y:${vy + 12 - fy},scale:0.6,duration:0.4,ease:'power2.in'},${t(go + 0.8)});`,
+        `tl.to(${s(`.ow-c${i}`)},{opacity:0,duration:0.15},${t(go + 1.05)});`,
+        `tl.fromTo(${s(`.ow-vr${i}`)},{opacity:0,y:-10},{opacity:1,y:0,duration:0.3,ease:'power2.out'},${t(go + 1.05)});`,
       ];
     }),
-    `tl.to(${s('.lk-cloud')},{borderColor:'#0b6b57',backgroundColor:'#eef6f2',duration:0.5,ease:'power2.inOut'},${t(out + 2.6)});`,
-    `tl.fromTo(${s('.lk-stamp')},{opacity:0,scale:2.2,rotation:-14},{opacity:1,scale:1,rotation:-6,duration:0.45,ease:'back.out(1.8)'},${t(out + 3.2)});`,
-    `tl.fromTo(${s('.ow-shackle')},{y:-5},{y:0,duration:0.25,ease:'power3.in'},${t(c('vault') + 0.3)});`,
-    // Back: the model answers with a tag; House Rules checks that a name goes into a name field.
+    `tl.to(${s('.lk-cloud')},{borderColor:'#0b6b57',backgroundColor:'#eef6f2',duration:0.5,ease:'power2.inOut'},${t(last + 1.2)});`,
+    `tl.fromTo(${s('.lk-stamp')},{opacity:0,scale:2.2,rotation:-14},{opacity:1,scale:1,rotation:-6,duration:0.45,ease:'back.out(1.8)'},${t(last + 1.4)});`,
+    `tl.fromTo(${s('.ow-shackle')},{y:-5},{y:0,duration:0.25,ease:'power3.in'},${t(Math.max(c('vault'), last + 1.3))});`,
+    // Back: the model answers with a tag; House Rules checks that a name goes into a name field and types the real
+    // values into the form, the surname first.
     `tl.fromTo(${s('.ow-reply')},{opacity:0,y:20},{opacity:1,y:0,duration:0.6,ease:'expo.out'},${t(back)});`,
     `tl.fromTo(${s('.ow-path')},{strokeDashoffset:1.1},{strokeDashoffset:0,duration:0.5,ease:'power2.inOut'},${t(back + 0.5)});`,
     `tl.fromTo(${s('.ow-check')},{opacity:0,y:12},{opacity:1,y:0,duration:0.5,ease:'expo.out'},${t(back + 0.9)});`,
-    `tl.fromTo(${s('.ow-ok')},{opacity:0},{opacity:1,duration:0.3},${t(back + 1.4)});`,
-    `tl.fromTo(${s('.ow-ok .ck')},{scale:0.4},{scale:1,duration:0.4,ease:'back.out(1.6)'},${t(back + 1.4)});`,
-    // The phone asks once, then the real values go into the form, the surname first.
-    `tl.fromTo(${s('.ow-sheet')},{yPercent:110,opacity:0},{yPercent:0,opacity:1,duration:0.6,ease:'expo.out'},${t(ask)});`,
-    `tl.to(${s('.ow-allow')},{scale:0.94,backgroundColor:'#08503f',duration:0.12,ease:'power2.in'},${t(ask + 1.9)});`,
-    `tl.to(${s('.ow-allow')},{scale:1,duration:0.2,ease:'power2.out'},${t(ask + 2.02)});`,
-    `tl.to(${s('.ow-sheet')},{yPercent:110,opacity:0,duration:0.35,ease:'power3.in'},${t(ask + 2.2)});`,
+    `tl.fromTo(${s('.ow-ok')},{opacity:0},{opacity:1,duration:0.3},${t(ok)});`,
+    `tl.fromTo(${s('.ow-ok .ck')},{scale:0.4},{scale:1,duration:0.4,ease:'back.out(1.6)'},${t(ok)});`,
     ...[1, 0, 2, 3, 4].flatMap((i, k) => {
       const [fx, fy] = FIELD_TEXT(i);
       const [vx, vy] = VAULT_ROW(i);
-      const go = ask + 2.4 + k * 0.18;
+      const go = typeAt + k * 0.25;
       return [
         `tl.fromTo(${s(`.ow-vr${i}`)},{backgroundColor:'rgba(255,255,255,0.22)'},{backgroundColor:'rgba(255,255,255,0)',duration:0.6,immediateRender:false},${t(go)});`,
         `tl.set(${s(`.ow-b${i}`)},{opacity:1},${t(go)});`,
@@ -378,11 +397,11 @@ ${chips}
   return { html, js };
 }
 
-// How it hides, then the rule from the paper. Part one is the masker on the check-in form (core/src/masker.ts:1-4):
-// every word starts hidden and common words come back (none of the guest's values is on core/src/data's lists), then
-// the context rule: a value in a name or address field is one value of that kind, whatever its words are
-// (masker.ts typedFieldType), so those fields' word bars merge into one. Part two is the paper's Equation 18 as the
-// paper prints it (assets/paper-crops.sh), with the three terms the voice names marked in turn.
+// How it hides, then a glance at the formula from the paper. Part one is the masker on the check-in form
+// (core/src/masker.ts:1-4): every word starts hidden and common words come back (none of the guest's values is on
+// core/src/data's lists), then the context rule: a value in a name or address field is one value of that kind,
+// whatever its words are (masker.ts typedFieldType), so those fields' word bars merge into one. Part two shows the
+// paper's Equation 18 once, as the paper prints it (assets/paper-crops.sh).
 const HOW_FORM = [
   ['Given names', 'OTTILIE MAREN'],
   ['Surname', 'BRENNECKE'],
@@ -391,12 +410,9 @@ const HOW_FORM = [
   ['Document number', 'CF91WRTKW'],
   ['Home address', 'Lindenhof 12a, 80331 Musterstadt'],
 ];
-// Columns of the terms in assets/paper-rule-equation.png (3240 px wide), measured on the crop.
-const EQ_WIDTH = 3240;
 // The form's name and address fields (Given names, Home address): "Surname" starts no word with "name", so
 // fieldkind.ts does not call it a name field, and it keeps its word bars.
 const WHOLE = [0, 5];
-const TERMS = { word: [518, 985], context: [1104, 1351], dropped: [1530, 2511], threshold: [2608, 3206] };
 
 function how(beat, at) {
   const words = (text, cls) => text.split(' ').map((w) => `<span class="hw-w ${cls}">${w}</span>`).join(' ');
@@ -405,11 +421,7 @@ function how(beat, at) {
       `<p class="hw-l" style="top:${142 + 86 * i}px">${words(k, 'hw-c')}</p><div class="hw-field hw-f${i}" style="top:${170 + 86 * i}px">${words(v, 'hw-p')}${WHOLE.includes(i) ? '<i class="hw-whole"></i>' : ''}</div>`,
   ).join('');
   const png = (name) => `data:image/png;base64,${readFileSync(new URL(`../assets/${name}`, import.meta.url)).toString('base64')}`;
-  const pct = ([a, b]) => `left:${((a / EQ_WIDTH) * 100).toFixed(2)}%;width:${(((b - a) / EQ_WIDTH) * 100).toFixed(2)}%`;
-  const at1380 = (x) => Math.round(60 + (1380 * x) / EQ_WIDTH);
-  const mark = (k) => `<i class="hw-mark hw-m-${k}" style="${pct(TERMS[k])}"><svg viewBox="0 0 100 40" preserveAspectRatio="none"><path d="M3 24 C22 20.5 47 25.5 68 22.5 C79 21 90 23 97 21.5"/></svg></i>`;
-  const label = (k, top, text) => `<p class="hw-lab hw-lab-${k}" style="left:${at1380(TERMS[k][0])}px;top:${top}px;--tick:${top - 346}px">${text}</p>`;
-  const title = 'From our paper: the House Rules rule'.split(' ').map((w) => `<span>${w}</span>`).join(' ');
+  const title = 'We also found a formula for it'.split(' ').map((w) => `<span>${w}</span>`).join(' ');
   const html = `<div class="sc-hw">
 <div class="hw-part1">
   <div class="lk-phone" data-layout-ignore><div class="lk-screen">
@@ -430,23 +442,13 @@ function how(beat, at) {
 </div>
 <div class="hw-part2">
   <p class="hw-title">${title}</p>
-  <div class="hw-card">
-    <img class="hw-claim" src="${png('paper-rule-claim.png')}" alt="">
-    <div class="hw-eq"><img src="${png('paper-rule-equation.png')}" alt="">${mark('word')}${mark('context')}${mark('threshold')}<i class="hw-dim" style="${pct(TERMS.dropped)}"></i></div>
-    ${label('context', 372, 'plus context')}
-    <p class="hw-lab hw-lab-dropped" style="left:${at1380(TERMS.dropped[0]) + 30}px;top:372px;--tick:0px">The other two corrections added nothing on our data and are dropped</p>
-    ${label('threshold', 372, 'against a threshold')}
-    ${label('word', 446, 'the word, weighted by where it sits<small>input field, prose, row or label</small>')}
-    <p class="hw-result">Frozen test set, same over-masking: <b>8 of 160</b> private values got through with this rule, 9 with E6, a trained model.</p>
-    <p class="hw-src">Appendix B, Equation 18 of our paper (paper/paper.pdf at 2962cd8); scores in paper/NUMBERS.md</p>
-  </div>
+  <div class="hw-card"><img class="hw-eq" src="${png('paper-rule-equation.png')}" alt=""></div>
+  <p class="hw-src">Appendix B of our paper</p>
 </div>
 </div>`;
-  const s = (sel) => `'#${beat.id}-scene ${sel}'`;
+  const s = scoped(beat);
   const t = (x) => Math.round((at + x) * 1000) / 1000;
   const c = (k) => cue(beat, CUES.how[k]);
-  const BAR = { backgroundColor: '#55605a', color: 'rgba(0,0,0,0)' };
-  const bar = `{backgroundColor:'${BAR.backgroundColor}',color:'${BAR.color}'`;
   const step = (n, when) => [
     `tl.fromTo(${s(`.hw-s${n}`)},{opacity:0,filter:'blur(8px)'},{opacity:1,filter:'blur(0px)',duration:0.35,ease:'power2.out'},${t(when)});`,
     `tl.to(${s(`.hw-dots i:nth-child(${n})`)},{backgroundColor:'#0b6b57',duration:0.3},${t(when)});`,
@@ -458,40 +460,54 @@ function how(beat, at) {
     `tl.fromTo(${s('.hw-over, .hw-dots')},{opacity:0},{opacity:1,duration:0.4},${t(0.2)});`,
     // Every word starts hidden, then the common ones come back; the values stay hidden.
     ...step(1, c('hidden')),
-    `tl.to(${s('.hw-w')},${bar},duration:0.18,stagger:0.012},${t(c('hidden') + 0.1)});`,
+    `tl.to(${s('.hw-w')},{backgroundColor:'#55605a',color:'rgba(0,0,0,0)',duration:0.18,stagger:0.012},${t(c('hidden') + 0.1)});`,
     ...step(2, c('common')),
     `tl.to(${s('.hw-c')},{backgroundColor:'rgba(0,0,0,0)',color:'#17201c',duration:0.18,stagger:0.02},${t(c('common') + 0.1)});`,
     `tl.to(${s('.hw-btn')},{backgroundColor:'rgba(0,0,0,0)',color:'#ffffff',duration:0.18},${t(c('common') + 0.6)});`,
     // Rules and the small model hide again what is private in context.
     ...step(3, c('rules')),
-    `tl.fromTo(${s('.hw-ring rect, .hw-ring path')},{strokeDashoffset:1.1},{strokeDashoffset:0,duration:0.6,stagger:0.15,ease:'power2.inOut'},${t(c('rules') + 1.0)});`,
-    `tl.fromTo(${s('.hw-whole')},{opacity:0},{opacity:1,duration:0.3,ease:'power2.inOut'},${t(c('rules') + 1.5)});`,
-    `tl.to(${s(WHOLE.map((i) => `.hw-f${i} .hw-p`).join(', '))},{backgroundColor:'rgba(0,0,0,0)',duration:0.3},${t(c('rules') + 1.5)});`,
-    `tl.fromTo(${s('.hw-note')},{opacity:0,x:20},{opacity:1,x:0,duration:0.5,ease:'expo.out'},${t(c('rules') + 1.5)});`,
-    // The rule from the paper, as printed there.
+    `tl.fromTo(${s('.hw-ring rect, .hw-ring path')},{strokeDashoffset:1.1},{strokeDashoffset:0,duration:0.6,stagger:0.15,ease:'power2.inOut'},${t(c('rules') + 0.8)});`,
+    `tl.fromTo(${s('.hw-whole')},{opacity:0},{opacity:1,duration:0.3,ease:'power2.inOut'},${t(c('rules') + 1.2)});`,
+    `tl.to(${s(WHOLE.map((i) => `.hw-f${i} .hw-p`).join(', '))},{backgroundColor:'rgba(0,0,0,0)',duration:0.3},${t(c('rules') + 1.2)});`,
+    `tl.fromTo(${s('.hw-note')},{opacity:0,x:20},{opacity:1,x:0,duration:0.5,ease:'expo.out'},${t(c('rules') + 1.2)});`,
+    // The formula from the paper, once, as printed there.
     `tl.to(${s('.hw-part1')},{opacity:0,filter:'blur(8px)',duration:0.25,ease:'power2.in'},${t(paper - 0.25)});`,
     `tl.fromTo(${s('.hw-title span')},{opacity:0,filter:'blur(6px)'},{opacity:1,filter:'blur(0px)',duration:0.15,stagger:0.07},${t(paper)});`,
-    `tl.fromTo(${s('.hw-card')},{opacity:0,y:40,filter:'blur(10px)'},{opacity:1,y:0,filter:'blur(0px)',duration:0.8,ease:'expo.out'},${t(paper + 0.1)});`,
-    `tl.fromTo(${s('.hw-result')},{opacity:0,y:12},{opacity:1,y:0,duration:0.5,ease:'expo.out'},${t(paper + 1.4)});`,
-    `tl.fromTo(${s('.hw-src')},{opacity:0},{opacity:1,duration:0.4},${t(paper + 1.6)});`,
-    `tl.to(${s('.hw-claim')},{opacity:0.35,duration:0.5,ease:'power2.inOut'},${t(c('word') - 0.3)});`,
-    ...['word', 'context', 'threshold'].flatMap((k) => [
-      `tl.fromTo(${s(`.hw-m-${k} svg`)},{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0)',duration:0.45,ease:'power2.inOut'},${t(c(k))});`,
-      `tl.fromTo(${s(`.hw-lab-${k}`)},{opacity:0,y:10},{opacity:1,y:0,duration:0.4,ease:'expo.out'},${t(c(k) + 0.25)});`,
-    ]),
-    `tl.fromTo(${s('.hw-dim')},{opacity:0},{opacity:0.72,duration:0.4},${t(c('word') + 0.9)});`,
-    `tl.fromTo(${s('.hw-lab-dropped')},{opacity:0},{opacity:1,duration:0.4},${t(c('word') + 1.1)});`,
+    `tl.fromTo(${s('.hw-card')},{opacity:0,y:40,filter:'blur(10px)'},{opacity:1,y:0,filter:'blur(0px)',duration:0.8,ease:'expo.out'},${t(paper + 0.15)});`,
+    `tl.fromTo(${s('.hw-eq')},{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0)',duration:0.9,ease:'power2.inOut'},${t(paper + 0.45)});`,
+    `tl.fromTo(${s('.hw-src')},{opacity:0},{opacity:1,duration:0.4},${t(paper + 1.2)});`,
   ];
   return { html, js };
 }
 
-// Results as things you can count: one pill per live run, one dot per test value. beat.results holds the numbers;
-// beat.source names where they come from. The second block comes in once the runs are counted (by 3.4 s, so its
-// note has time to be read) and the values that got through turn red when the voice says how many.
+// Which of n dots stand for the k hidden words: scattered by a fixed hash, so the picture is the same in every build
+// and shows no stripes or blocks that the data does not have.
+export function hiddenDots(n, k) {
+  const hash = (i) => {
+    let x = Math.imul(i + 1, 0x9e3779b1) >>> 0;
+    x = Math.imul(x ^ (x >>> 16), 0x85ebca6b) >>> 0;
+    return (x ^ (x >>> 13)) >>> 0;
+  };
+  return Array.from({ length: n }, (_, i) => i)
+    .sort((a, b) => hash(a) - hash(b))
+    .slice(0, k);
+}
+
+// Results as things you can count: one pill per live run, one dot per harmless word of the frozen test set.
+// beat.results holds the numbers; beat.source names where they come from. The second block comes in with its
+// sentence (with at least 5 s left, so its note can be read) as the harmless words, all readable; then the share
+// House Rules hid anyway counts in as a percentage and those dots turn dark, when the voice says how many (or right
+// after the dots, if the line says it another way).
 function results(beat, at) {
   const r = beat.results;
+  for (const k of ['runs', 'runsWhat', 'runsNote', 'harmless', 'hidden', 'pct', 'hiddenWhat', 'hiddenNote']) {
+    if (r?.[k] === undefined) throw new Error(`storyboard: ${beat.id}.results needs ${k}`);
+  }
+  const pct = Number.parseFloat(r.pct);
+  if (!Number.isFinite(pct)) throw new Error(`storyboard: ${beat.id}.results.pct is not a number: ${r.pct}`);
   const pills = Array.from({ length: r.runs }, (_, i) => `<span class="rs-pill rs-p${i}"></span>`).join('');
-  const dots = Array.from({ length: r.total }, (_, i) => `<span class="rs-dot${i < r.leaked ? ' rs-leak' : ''}"></span>`).join('');
+  const hid = new Set(hiddenDots(r.harmless, r.hidden));
+  const dots = Array.from({ length: r.harmless }, (_, i) => `<span class="rs-dot${hid.has(i) ? ' rs-hid' : ''}"></span>`).join('');
   const html = `<div class="sc-rs">
 <p class="rs-title">Results</p>
 <div class="rs-block rs-a">
@@ -501,26 +517,29 @@ function results(beat, at) {
   <p class="rs-note">${r.runsNote}</p>
 </div>
 <div class="rs-block rs-b">
-  <p class="rs-big"><b class="rs-n1">0</b> of ${r.total}</p>
-  <p class="rs-what">${r.leakWhat}</p>
+  <p class="rs-big"><b><span class="rs-n1">0</span>%</b></p>
+  <p class="rs-what">${r.hidden} of ${r.harmless} ${r.hiddenWhat}</p>
   <div class="rs-dots">${dots}</div>
-  <p class="rs-note">${r.leakNote}</p>
+  <p class="rs-key"><i></i>readable for the agent<i class="rs-key-hid"></i>hidden</p>
+  <p class="rs-note">${r.hiddenNote}</p>
 </div>
 <p class="rs-source">${beat.source}</p>
 </div>`;
-  const s = (sel) => `'#${beat.id}-scene ${sel}'`;
+  const s = scoped(beat);
   const t = (x) => Math.round((at + x) * 1000) / 1000;
-  const second = Math.min(3.4, sentenceTimes(beat)[1]?.at ?? 3.4);
-  const leak = Math.max(second + 1.2, cue(beat, [`${r.leaked} of ${r.total}`, 0.8]));
+  const second = Math.min(sentenceTimes(beat)[1]?.at ?? 3.4, beat.seconds - 5) - 0.2;
+  const count = Math.max(second + 1.6, cue(beat, [`${r.hidden} of ${r.harmless}`, 0]) - 0.2);
   const js = [
     `tl.fromTo(${s('.rs-title')},{opacity:0,filter:'blur(8px)'},{opacity:1,filter:'blur(0px)',duration:0.4,ease:'power2.out'},${t(0.1)});`,
     `tl.fromTo(${s('.rs-a')},{opacity:0,y:30},{opacity:1,y:0,duration:0.7,ease:'expo.out'},${t(0.3)});`,
     `tl.fromTo(${s('.rs-pill')},{opacity:0,scale:0.6,backgroundColor:'#d5dad6'},{opacity:1,scale:1,backgroundColor:'#0b6b57',duration:0.35,stagger:0.1,ease:'expo.out'},${t(0.8)});`,
     `tl.fromTo(${s('.rs-source')},{opacity:0},{opacity:1,duration:0.4},${t(1.0)});`,
-    `tl.fromTo(${s('.rs-b')},{opacity:0,y:30},{opacity:1,y:0,duration:0.7,ease:'expo.out'},${t(second - 0.2)});`,
-    `tl.fromTo(${s('.rs-dot')},{opacity:0,scale:0.4},{opacity:1,scale:1,duration:0.2,stagger:0.005,ease:'power2.out'},${t(second + 0.2)});`,
-    `tl.fromTo(${s('.rs-leak')},{backgroundColor:'#0b6b57',scale:1},{backgroundColor:'#a8201a',scale:1.25,duration:0.3,stagger:0.06,ease:'power2.out'},${t(leak)});`,
-    `tl.fromTo(${s('.rs-n1')},{innerText:0},{innerText:${r.leaked},duration:0.6,snap:{innerText:1}},${t(leak)});`,
+    `tl.fromTo(${s('.rs-b')},{opacity:0,y:30},{opacity:1,y:0,duration:0.7,ease:'expo.out'},${t(second)});`,
+    `tl.fromTo(${s('.rs-dot')},{opacity:0,scale:0.4},{opacity:1,scale:1,duration:0.25,stagger:{amount:0.9},ease:'power2.out'},${t(second + 0.4)});`,
+    `tl.fromTo(${s('.rs-b .rs-big, .rs-b .rs-what')},{opacity:0,filter:'blur(8px)'},{opacity:1,filter:'blur(0px)',duration:0.4,ease:'power2.out'},${t(count)});`,
+    `tl.fromTo(${s('.rs-n1')},{innerText:0},{innerText:${pct},duration:0.9,snap:{innerText:1},ease:'power1.out'},${t(count)});`,
+    `tl.fromTo(${s('.rs-hid')},{backgroundColor:'#a8d5c4'},{backgroundColor:'#55605a',duration:0.3,stagger:{amount:0.6},ease:'power2.out'},${t(count + 0.1)});`,
+    `tl.fromTo(${s('.rs-key')},{opacity:0},{opacity:1,duration:0.4},${t(count + 0.5)});`,
   ];
   return { html, js };
 }

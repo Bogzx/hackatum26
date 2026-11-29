@@ -33,3 +33,21 @@ test('a tile and its weak point come in with the sentence that names them', () =
   const beat = { voice: 'Others take routes. Trust the cloud: it reads. Stop: you work.', seconds: 5.9 };
   assert.deepEqual(sentenceTimes(beat), [{ at: 0 }, { at: 1.5, after: 3 }, { at: 4, after: 4.5 }]);
 });
+
+test('the results picture marks exactly as many hidden words as its numbers say, out of as many dots as words', () => {
+  const beat = storyboard.beats.find((b) => b.scene === 'results');
+  const { html } = scene('results', beat, 0);
+  assert.equal(html.match(/class="rs-dot[ "]/g).length, beat.results.harmless);
+  assert.equal(html.match(/rs-dot rs-hid"/g).length, beat.results.hidden);
+  assert.equal(Number.parseFloat(beat.results.pct), Math.round((100 * beat.results.hidden) / beat.results.harmless));
+});
+
+test("a scene's animation touches only its own beat's elements, never the same classes in another scene", () => {
+  for (const beat of storyboard.beats.filter((b) => b.layout === 'scene')) {
+    for (const line of scene(beat.scene, beat, 0).js) {
+      for (const [, sel] of line.matchAll(/tl\.\w+\('([^']*)'/g)) {
+        for (const part of sel.split(',')) assert.ok(part.trim().startsWith(`#${beat.id}-scene `), `${beat.id}: "${part.trim()}" in ${line}`);
+      }
+    }
+  }
+});
