@@ -1170,8 +1170,8 @@ distillation from it. Sizes are the bytes of the weight file that our own runner
 of ours and not a MindSpore Lite model.
 
 Precision costs almost nothing. The file goes from 7,405,740 bytes in 32-bit floats to 965,820 bytes at 4
-bits a weight, and the columns hold: the AUC on five held-out template families stays at 0.955, and on top of
-the floor the model leaks one of the development set's 63 values at either precision. Ternary weights
+bits a weight. The AUC on five held-out template families stays at 0.955, and on top of the floor the model
+leaks one of the development set's 63 values at either precision. Ternary weights
 (412,792 bytes) do cost transfer: the held-out AUC falls to 0.894. Folding the vocabulary onto 1,024 ids costs
 more than quantising does. At about the same size, 955,712 against 965,820 bytes, the folded model has a
 held-out AUC of 0.931 where 4-bit weights keep 0.955.
@@ -1223,14 +1223,14 @@ within $2 times 10^(-4)$, and features and trees together take a median of 1.15 
 nodes assume the reviewer knows which neighbours come before the candidate's node, and the interface passes
 them as one list.
 
-The trees read both which word the candidate is and where it sits (@fig-treesgain). Of the gain of their
+The trees use both which word the candidate is and where it sits (@fig-treesgain). Of the gain of their
 splits, 34% falls on columns that carry a word's identity: 13.5% on the candidate's own word and 20.6% on the
 words next to it and the first and last word of its node. Letter shapes take 24%, the candidate's own 11.7%
 and those of the tokens next to it 12.2%. The neighbouring nodes (15.4%) and the screen's title and value
 types (10.3%) carry both kinds of evidence. Split gain is counted on the training data and is not a causal
 measure.
 
-#slot("treesgain", [The 100 KB trees use the words themselves and their surroundings, not one or the other.
+#slot("treesgain", [The 100 KB trees use both the words themselves and their surroundings.
   Share of the total split gain per group of columns, for the one candidate model (seed 0), with the number of
   columns in each group. The gain is summed over all trees on the training data and is not a causal measure;
   development data only.])
@@ -1323,11 +1323,11 @@ is 83.8 KB. Over three seeds it leaks 1, 0 and 2 of the 63 values where the refe
 held-out AUCs of 0.9588, 0.9626 and 0.9626 against 0.9571, and catches between 72.6% and 74.2% of devhard
 against 73.0%. On devhard it is level with the reference and far from the trees. Its candidate, retrained at
 the freeze commit, leaks 1 of the 63 on the development set when allowed 17 more harmless words than the
-floor, where the floor leaks 3. The reason to try bytes was transfer to a language the model never saw, and
+floor, where the floor leaks 3. We tried bytes for transfer to a language the model never saw, and
 that did not hold: a larger variant trained without Polish scores an AUC of 0.910 and 0.921 on Polish screens
 in two seeds, where the transformer trained the same way scores 0.962.
 
-Devhard is the set of names made of ordinary words, the hole in the word list that the reviewer exists for.
+Devhard is the set of names made of ordinary words, the hole in the word list that the reviewer is meant to fill.
 Of its 600 name and organisation values, 10 appear as a labelled value somewhere in the trees' training
 screens. On the other 590 the trees catch 89.7% and the reference transformer 18.3%, each at its own devhard
 threshold. The gain is therefore not a memorised list of values. It is also not free of the training data:
@@ -1367,8 +1367,8 @@ threshold carried over from the families a model saw does not hold 0.1% on unsee
 
 *Generated pairs say little.* On the generated development pairs the trees rank 97.7% of node pairs correctly,
 and transformers of the large shape 97.1% to 97.7%. The one run of that shape that was scored on the frozen pairs
-set got 55.3% (@unfact). The generated pairs are saturated and do not predict the frozen ones, which is why
-they are not a column of @tab-small.
+set got 55.3% (@unfact). The generated pairs are saturated and do not predict the frozen ones, so they are not a
+column of @tab-small.
 
 *Nothing ran on a phone.* Sizes are files of our own formats. Times are Node on a desktop, and the three
 were not timed the same way: the trees with their features over generated screens, the plain-code runner over
@@ -1435,8 +1435,8 @@ On the pairs set the three alone rank 56.4% [54.9, 57.9], 55.3% [53.8, 56.9] and
 node pairs correctly. That is where the factorized model (56.6% [55.1, 58.1]) and the product's reviewer
 (56.1% [54.5, 57.6]) are, and
 far below the 2.6 MB tagger's 84.2%. Like those two, the small reviewers score only the floor's candidates,
-and a pair in which neither member has one ties. They lower the leak count by a little and rank node pairs
-only a little above chance, at about the factorized model's level and far below the 2.6 MB tagger. The record is `eval/gates/small-models.md`.
+and a pair in which neither member has one ties. They lower the leak count a little and rank node pairs
+only a little above chance, near the factorized model's level and far below the 2.6 MB tagger. The record is `eval/gates/small-models.md`.
 
 The files of the trees, the 4-bit transformer and the byte-level model are about 1/75, 1/80 and 1/89 the
 size of the 7,439,536-byte file of the reviewer frozen for the product. That reviewer tied the floor at the
@@ -1447,12 +1447,12 @@ floor's budget (@unfact), so the layer ships with no trained reviewer.
 #claim[On the emulator the earlier 7.4 MB model costs about 9 ms per candidate and under half a second for a
   full screen. Nothing was measured on a physical phone.]
 
-@tab-phone is what a detector of this kind costs today. The model measured is the earlier, unfactorized one;
-the timings depend on its shape and not on its weights. A screen with the maximum of 48 candidates takes
+@tab-phone gives the cost of a detector of this kind. The model measured is the earlier, unfactorized one;
+the timings depend on its shape, not on its weights. A screen with the maximum of 48 candidates takes
 under half a second, almost all of it inference, one candidate at a time. The same model in the process of
 the on-device test runner takes about twice as long per candidate (19 to 21 ms); we ruled out a second copy
 of the model, a different library, CPU speed and every runtime setting we could change, and did not find the
-cause. Nothing was measured on a physical phone.
+cause.
 
 The factorized model does not run on the phone or on the emulator: the app builds the unfactorized model's
 ids, and the adapter for the word-blind input is not written (@model).
