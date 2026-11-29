@@ -1,0 +1,2 @@
+# A golden 9 recording used as test data: its "cacheKey" is the SHA-256 of a planner request, not a secret.
+7fce743f98405b4027f741c10dbd9f701c44382e:scripts/e2e/testdata/golden9-session-word-parts.jsonl:generic-api-key:1
