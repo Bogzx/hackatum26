@@ -67,7 +67,9 @@ flowchart LR
 - Golden paths 1 (pay an invoice), 3 (refuse an injected message) and 7 (save a contact) passed with the live model on
   a Huawei Mate 80 ([docs/RUNS.md](docs/RUNS.md#huawei-mate-80)). Retail HarmonyOS gives third-party apps no
   accessibility extension, so there House Rules runs inside a UiTest package started from a laptop.
-- Everything else ran on the Oniro Emulator. The E9 model has run only on the emulator, not on the Mate.
+- Everything else ran on the Oniro Emulator. On the Mate (build `d4627db` with E9, 2026-11-29) the ID scan was run by
+  hand: 7 of 7 fields read in 4.1 s and saved. No agent task has run on the Mate with E9: the check-in form fill
+  (golden 9) and E9 masking an agent's screen there have not run yet.
 - Demo Chat, the bank, the shop and the check-in app are our own apps with made-up data. The bank sends no payment.
 - Without an API key, `scripts/demo.sh` starts a scripted planner that replays a recorded plan. The panel's header
   does not say so; each step's note under "Show the raw request" reads "Scripted planner, no model". The phone screenshots in
@@ -179,7 +181,7 @@ The headline is a real phone and stock apps.
 | 4 | A task in the stock Settings app | Emulator |
 | 5 | Order the groceries a chat message asks for in Demo Shop | Emulator |
 | 6 | Pay an invoice sent as a photo | Emulator |
-| 9 | Add an ID photo with "+" beside the task box (or House Rules > Vault > Open > My details); the agent fills the hotel check-in form from the card's fields, asking once | Emulator, scripted and live, at `9c22768` (not run on the Mate). The "photo" is not taken with a camera: it is a generated specimen card placed in Downloads |
+| 9 | Add an ID photo with "+" beside the task box (or House Rules > Vault > Open > My details); the agent fills the hotel check-in form from the card's fields, asking once | Emulator, scripted and live, at `9c22768`. On the Mate only the ID scan ran, by hand (7 of 7 fields, [docs/RUNS.md](docs/RUNS.md#huawei-mate-80-2026-11-29)); the form fill has not run there. The "photo" is not taken with a camera: it is a generated specimen card placed in Downloads |
 
 At the feature freeze (`f1ed8d5`, the same device, core, gateway and script code as `e6dfa15`), one emulator sweep
 passed goldens 1 to 7 and 9 scripted, plus 7 and 9 with the live model. No private value was in the recordings except
@@ -491,16 +493,14 @@ scripts/install-demo.sh --serial 127.0.0.1:55556            # instance N is port
 The PII model is not in git (`device/entry/src/main/resources/rawfile/ml` is gitignored). Before `build-haps.sh`, run
 `scripts/fetch-model.sh --release v0.1.0-hackatum` (or `--from DIR` for a folder holding `pii.ms` and `pii.json`). The
 release `v0.1.0-hackatum` carries `pii.ms`, `pii.json` and `blindfold-71f98a5-e9-haps.zip` (the HAPs with the model).
-While the release is a draft, `--release` needs a `gh` login with write access to the repo; otherwise use `--from`. Without
-the model the phone masks with the rules only.
+The release is published, so `--release` works without a login. Without the model the phone masks with the rules only.
 
 `build-haps.sh` copies `core/src` into the device project (`scripts/sync-core.sh`) and signs with the SDK's
 development certificate without changing tracked files. `install-demo.sh` installs the seven apps, runs the helper
 that turns the extension on and checks that it is connected. It needs `dist/checkin.hap`, so run
 `build-haps.sh` first. Run it again after an emulator restart.
 
-The prebuilt HAPs are `blindfold-71f98a5-e9-haps.zip` in the release `v0.1.0-hackatum`. The release is still a
-draft: until it is published, only a `gh` login with write access to the repo can download it.
+The prebuilt HAPs are `blindfold-71f98a5-e9-haps.zip` in the published release `v0.1.0-hackatum`.
 [docs/INSTALL.md](docs/INSTALL.md) covers installing from it. `scripts/package-release.sh` builds the same kind of zip,
 with checksums and signing details, into `dist/release/`.
 

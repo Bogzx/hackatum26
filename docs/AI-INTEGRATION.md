@@ -12,7 +12,9 @@ How we used AI tools to build the project is in [AI_WORKFLOW.md](../AI_WORKFLOW.
 | Cloud | The planner, a language model that picks the next action from the masked screen | Agent Assistant, our demo client |
 
 The layer decides what the planner sees and where a value goes. It does not depend on which model plans. Today the
-layer and the demo client ship in one app, and there is no interface yet for a third-party agent.
+layer and the demo client ship in one app, and a third-party agent plugs in as an HTTP planner through two routes
+([AGENT-INTERFACE.md](AGENT-INTERFACE.md)). An agent running on the phone itself would need a system service, which
+is not built.
 
 Status on 2026-11-28: core, gateway, phone app, extension and scripts are on `main`. Open problems are listed in
 [KNOWN.md](KNOWN.md). Where this differs from the earlier design in [BLINDFOLD.md](idea/BLINDFOLD.md), this document

@@ -9,13 +9,17 @@ State on 2026-11-29.
 House Rules is meant to protect any agent. It and our demo client, Agent Assistant, ship in one app; another agent
 plugs in as an HTTP planner through two routes ([AGENT-INTERFACE.md](AGENT-INTERFACE.md)), but an agent running on
 the phone itself would need a system service that is not built. Also not built, although the
-[design](idea/BLINDFOLD.md) describes them: wireframes sent from the phone and typed questions about hidden values. No
-release with prebuilt HAPs is published.
+[design](idea/BLINDFOLD.md) describes them: wireframes sent from the phone and typed questions about hidden values. Prebuilt
+HAPs are published in the release
+[`v0.1.0-hackatum`](https://github.com/Bogzx/hackatum26/releases/tag/v0.1.0-hackatum).
 
 Not run on the Mate yet:
 
 - Golden path 8, a dinner invitation into the Mate's stock Calendar. Its host e2e test is on `main`
   (`gateway/test/e2e/golden-8.test.ts`, on the Mate's real Calendar dumps).
+- Golden path 9, the agent filling the check-in form from the ID card, and E9 masking an agent's screen. On the Mate
+  (build `d4627db`, 2026-11-29) only the ID scan ran, by hand: 7 of 7 fields read in 4.1 s and saved
+  ([RUNS.md](RUNS.md#huawei-mate-80-2026-11-29)).
 
 Partly built:
 
@@ -26,8 +30,8 @@ Partly built:
   on realdev. Still missed on the frozen set: the names Will Young, Mark Rich, May Green and Mrs Price, the phrases
   "HIV test", "couples therapy" and "parole officer", and the ID "AB 12 34 56 C". The labels are an AI agent's. On the
   emulator it loads in 5 ms and costs about 2.8 ms per candidate (median 75 ms per screen); goldens 1, 3, 7 and 9 pass
-  with it. It has not run on the Mate. A candidate very close to the threshold can flip between runtimes. With a
-  random placeholder model it cost about 9.6 ms per candidate on the emulator, up to about 445 ms for a screen with 48
+  with it. On the Mate it is inside the installed build, but it has not masked an agent's screen there yet. A
+  candidate very close to the threshold can flip between runtimes. With a random placeholder model it cost about 9.6 ms per candidate on the emulator, up to about 445 ms for a screen with 48
   (#170).
 
 ## On a Huawei phone
