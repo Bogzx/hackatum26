@@ -63,3 +63,40 @@ Rows 2 and 3 (Before / After) are not polished yet.
   - Part 3: the same use case, fixed by our solution.
 - Parts 4 and 5: first show the weak points of the other approaches, then turn those same weak points into what
   we offer.
+
+## Parts 2 and 3: the gallery story (simulated, label it on screen)
+
+The task is boring, and the agent does it perfectly. What leaks is what it saw along the way.
+
+**Part 2, without protection (0:30)**
+1. Say: "My gallery is full. Agent, delete all the photos that came from WhatsApp."
+2. The agent opens the gallery and takes a screenshot. It opens one photo and the info panel slides up to check
+   where it came from: date and time, phone model, and a map with the exact spot where it was taken. It takes
+   another screenshot. Then the next photo, and the next.
+3. The job is done perfectly: 214 WhatsApp photos deleted.
+4. Cut to the cloud: every screenshot arrived in full. The pins pile up on one map: the same building every night
+   at 23:00 (home), the same office every weekday at 9:00, the gym on Tuesdays, two weeks at the beach in August
+   with the flat empty.
+5. Say: "Nah, it won't leak my data. The cloud protects it." Show the real headlines (sources below): shared
+   ChatGPT and Grok chats indexed by Google; an agent that screenshotted a whole desktop without asking; agents
+   that pushed 13,000 screenshots to public GitHub.
+6. Ending, on the map: "Lives here. Away every weekday 9-18. On holiday in August." Say: "I only wanted space for
+   more photos."
+
+**Part 3, with House Rules (0:15)**
+1. Same task, same result: 214 photos deleted.
+2. The cloud sees each screenshot with `[DATE]`, `[DEVICE]`, `[LOCATION]`. The map is empty.
+3. Say: "Look: apply the system privacy layer, and no data leaks at all. Problem solved."
+
+Honesty note: today the layer masks text on screen (the date, place and address lines in the info panel are
+text). The map tile itself is an image; say so if asked, or show the panel's text lines being masked.
+
+Sources:
+- Shared ChatGPT and Grok chats indexed (2025):
+  https://techcrunch.com/2025/07/31/your-public-chatgpt-queries-are-getting-indexed-by-google-and-other-search-engines,
+  https://www.bitdefender.com/en-us/blog/hotforsecurity/your-shared-chatgpt-chats-may-be-publicly-searchable-heres-how-to-delete-them,
+  https://cybernews.com/ai-news/chatgpt-grok-chatbot-leaks/
+- Codex full-desktop capture, a developer's report (June 2026):
+  https://community.openai.com/t/privacy-incident-exposes-risks-in-screen-capable-agents/1383634
+- Agents' screenshots on public GitHub (2026; check the numbers before citing):
+  https://airisk.mit.edu/ai-incidents/1734-ai-coding-agents-reportedly-exposed-over-13-000
