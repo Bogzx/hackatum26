@@ -108,7 +108,7 @@
       "voice": "House Rules answers all four. Hidden values stay on the phone. The agent gets tags; the phone checks every field. During a task, it decides by itself. And it starts by hiding everything.",
       "caption": "House Rules",
       "labels": [
-        "Details in README.md, 'What is new' and 'What the layer does'"
+        "Details in README.md, 'What is new'"
       ],
       "slots": [],
       "tiles": [

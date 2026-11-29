@@ -309,7 +309,7 @@ ${checkinCloud(true, 'Sent as it is')}
 // the real values are typed into the form.
 function ourWay(beat, at) {
   const lock = '<svg class="ow-lock" viewBox="0 0 24 24"><path class="ow-shackle" d="M8 11V8a4 4 0 0 1 8 0v3"/><rect x="5" y="11" width="14" height="10" rx="2"/></svg>';
-  const vault = GUEST.map(([, v, n], i) => `<p class="ow-vrow ow-vr${i}">${tag('DETAIL', n)}<span>${v}</span></p>`).join('');
+  const vault = GUEST.map(([, v, n], i) => `<p class="ow-vrow ow-vr${i}">${tag('DETAIL', n)}<span class="ow-vv">${v}</span></p>`).join('');
   const chips = GUEST.map(([, v], i) => {
     const [x, y] = FIELD_TEXT(i);
     return `<span class="ow-chip ow-c${i}" style="left:${x}px;top:${y}px">${v}</span><span class="ow-back ow-b${i}" style="left:${x}px;top:${y}px">${v}</span>`;
@@ -386,9 +386,12 @@ ${chips}
       const go = typeAt + k * 0.25;
       return [
         `tl.fromTo(${s(`.ow-vr${i}`)},{backgroundColor:'rgba(255,255,255,0.22)'},{backgroundColor:'rgba(255,255,255,0)',duration:0.6,immediateRender:false},${t(go)});`,
+        // The value lifts out of its vault slot (so it never shows twice there) and the slot refills once it lands.
         `tl.set(${s(`.ow-b${i}`)},{opacity:1},${t(go)});`,
+        `tl.set(${s(`.ow-vr${i} .ow-vv`)},{opacity:0},${t(go)});`,
         `tl.fromTo(${s(`.ow-b${i}`)},{x:${vx + 96 - fx},y:${vy - fy}},{x:0,y:0,duration:0.45,ease:'power2.inOut',immediateRender:false},${t(go)});`,
         `tl.set(${s(`.ow-b${i}`)},{opacity:0},${t(go + 0.45)});`,
+        `tl.to(${s(`.ow-vr${i} .ow-vv`)},{opacity:1,duration:0.25,ease:'power2.out'},${t(go + 0.45)});`,
         `tl.set(${s(`.lk-v${i}`)},{opacity:1},${t(go + 0.45)});`,
         `tl.to(${s(`.lk-f${i}`)},{borderColor:'#0b6b57',duration:0.3},${t(go + 0.45)});`,
       ];
