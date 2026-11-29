@@ -16,6 +16,9 @@ export interface PhotoField {
   value: string; // as read; the lines of a multi-line value joined with ', '
   type: ValueType; // from the rules when one span covers the whole value, else from the label, else TEXT
   checked: boolean; // equal to a machine-readable-zone field whose check digit holds
+  // A name the zone spells otherwise, after ICAO 9303 transliteration (its check digits hold, but the name line has
+  // none of its own, so either read may be wrong): not to be kept without the owner looking at it.
+  disputed: boolean;
 }
 
 // leftover: lines that are neither a label nor a value (titles, notices, unpaired labels), so the phone can say
@@ -117,9 +120,20 @@ export function photoFields(lines: ImageTextLine[]): PhotoFieldsResult {
 }
 
 function field(label: string, value: string, mrz: Mrz): PhotoField {
+  // A value of letters only, checked against the zone's names (the label need not say "name": "Surname" doesn't).
+  const named = mrz.state === 'valid' && isWords(value) ? mrz.name(value) : '';
+  if (named.length > 0) {
+    const n: PhotoField = { label: label, value: named, type: typeOf(label, named), checked: true, disputed: false };
+    return n;
+  }
   const confirmed = mrz.confirm(value);
+  if (confirmed.length === 0 && mrz.state === 'valid' && isWords(value) && mrz.nearName(value)) {
+    const d: PhotoField = { label: label, value: value, type: typeOf(label, value), checked: false, disputed: true };
+    return d;
+  }
   const v = confirmed.length > 0 ? confirmed : value;
-  const f: PhotoField = { label: label, value: v, type: typeOf(label, v), checked: confirmed.length > 0 };
+  const f: PhotoField = { label: label, value: v, type: typeOf(label, v), checked: confirmed.length > 0,
+    disputed: false };
   return f;
 }
 
@@ -223,9 +237,66 @@ function zoneText(text: string): string {
     .split('\u039b').join('<').split('\u2227').join('<').toUpperCase();
 }
 
-// Letters and digits OCR confuses, folded together: O and 0, I and 1.
+// Letters and digits OCR confuses, folded together: O and 0, I and 1, & and 8.
 function folded(s: string): string {
-  return s.split('O').join('0').split('I').join('1');
+  return s.split('O').join('0').split('I').join('1').split('&').join('8');
+}
+
+// ICAO 9303 part 3 transliteration of a printed name word to the zone's letters, both ways the standard allows for
+// umlauts (Ü as UE or U): ß as SS, Ø as OE, Ł as L, other marks dropped. Hyphens and spaces split words ('<').
+const TRANSLIT = new Map<string, string>([['Ä', 'AE'], ['Ö', 'OE'], ['Ü', 'UE'], ['ß', 'SS'], ['ẞ', 'SS'],
+  ['Å', 'AA'], ['Æ', 'AE'], ['Ø', 'OE'], ['Œ', 'OE'], ['Þ', 'TH'], ['Ð', 'D'], ['Đ', 'D'], ['Ł', 'L'], ['Ĳ', 'IJ']]);
+const UMLAUTS = 'ÄÖÜ';
+
+// Letters (any script's), spaces, hyphens and apostrophes only: a name or a word, never a number or a date.
+function isWords(value: string): boolean {
+  const t = value.trim();
+  for (let i = 0; i < t.length; i++) {
+    const c = t.charAt(i);
+    if (c !== ' ' && c !== '-' && c !== '\'' && c.toUpperCase() === c.toLowerCase()) {
+      return false;
+    }
+  }
+  return t.length > 0;
+}
+
+function editDistance(a: string, b: string): number {
+  let prev: number[] = [];
+  for (let j = 0; j <= b.length; j++) {
+    prev.push(j);
+  }
+  for (let i = 1; i <= a.length; i++) {
+    const cur: number[] = [i];
+    for (let j = 1; j <= b.length; j++) {
+      cur.push(Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1)));
+    }
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+function zoneWords(name: string): string[] {
+  return name.split('-').join(' ').split(' ').filter((w: string) => w.length > 0);
+}
+
+function transliterated(word: string, shortUmlauts: boolean): string {
+  let out = '';
+  const upper = word.toUpperCase();
+  for (let i = 0; i < upper.length; i++) {
+    const c = upper.charAt(i);
+    const t = TRANSLIT.get(c);
+    out += shortUmlauts && UMLAUTS.indexOf(c) >= 0 ? c.normalize('NFD').charAt(0) : t !== undefined ? t : c;
+  }
+  // Remaining marks (É, Ş, Č ...) drop off with their base letter kept: after NFD only A-Z stays.
+  const nfd = out.normalize('NFD');
+  let letters = '';
+  for (let i = 0; i < nfd.length; i++) {
+    const c = nfd.charCodeAt(i);
+    if (c >= 65 && c <= 90) {
+      letters += nfd.charAt(i);
+    }
+  }
+  return letters;
 }
 
 function isMrzLine(text: string): boolean {
@@ -249,6 +320,83 @@ class Mrz {
   numbers: string[] = [];
   dates: string[] = [];
   names: string[] = [];
+
+  cut: boolean = false; // the name line is full: its last name word may be cut short
+
+  // The name as printed when every word of it is one of the zone's name words after transliteration, with a B the
+  // OCR read for ß put back where only that makes it so ('' otherwise). A word past the end of a full name line,
+  // or cut by it, matches the start it has there.
+  name(value: string): string {
+    const words = zoneWords(value);
+    if (words.length === 0) {
+      return '';
+    }
+    const out: string[] = [];
+    for (const w of words) {
+      if (this.inZone(w)) {
+        out.push(w);
+        continue;
+      }
+      const fixed = this.withSharpS(w);
+      if (fixed.length === 0) {
+        return '';
+      }
+      out.push(fixed);
+    }
+    let i = 0;
+    let named = '';
+    for (const w of words) {
+      const at = value.indexOf(w, i);
+      named += value.substring(i, at) + out[words.indexOf(w)];
+      i = at + w.length;
+    }
+    return named + value.substring(i);
+  }
+
+  // A value the zone holds no match for, but one of whose words is within two letters of a zone name word after
+  // transliteration (OSTERGAARD for OESTERGAARD): the same name, read differently by one of the two reads.
+  nearName(value: string): boolean {
+    return zoneWords(value).some((w: string) => {
+      const t = transliterated(w, false);
+      return t.length >= 4 && this.names.some((n: string) => n.length >= 4 && editDistance(t, n) <= 2);
+    });
+  }
+
+  private inZone(word: string): boolean {
+    for (const short of [false, true]) {
+      const t = transliterated(word, short);
+      if (this.names.indexOf(t) >= 0) {
+        return true;
+      }
+      const last = this.names.length > 0 ? this.names[this.names.length - 1] : '';
+      if (this.cut && last.length > 0 && t.startsWith(last)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // The word with one or more of its B as ß when that spells a zone name word; '' when none does.
+  private withSharpS(word: string): string {
+    const bs: number[] = [];
+    for (let i = 0; i < word.length; i++) {
+      if (word.charAt(i) === 'B' || word.charAt(i) === 'b') {
+        bs.push(i);
+      }
+    }
+    for (let mask = 1; mask < (1 << Math.min(bs.length, 4)); mask++) {
+      let w = word;
+      for (let k = bs.length - 1; k >= 0; k--) {
+        if ((mask & (1 << k)) !== 0) {
+          w = w.substring(0, bs[k]) + 'ß' + w.substring(bs[k] + 1);
+        }
+      }
+      if (this.inZone(w)) {
+        return w;
+      }
+    }
+    return '';
+  }
 
   // The value when it equals a field of the zone ('' otherwise). OCR often drops the spaces between words of
   // bold print ("LIANAMAREN"): a value of letters only that spells a run of the zone's name words gets them back.
@@ -354,6 +502,7 @@ function readMrz(zone: string[], printed: string[]): Mrz {
     m.dates.push(birth);
     m.dates.push(expiry);
     m.names = nameLine.split('<').filter((w: string) => w.length > 0);
+    m.cut = nameLine.length >= (z.length >= 3 ? 30 : 39) && !nameLine.endsWith('<');
   }
   return m;
 }

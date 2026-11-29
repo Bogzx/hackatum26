@@ -14,11 +14,21 @@ import person2Lines from './fixtures/photo-person-2.json';
 import person4Lines from './fixtures/photo-person-4.json';
 import person6Lines from './fixtures/photo-person-6.json';
 import person12Lines from './fixtures/photo-person-12.json';
+import vision03Lines from './fixtures/photo-vision-03.json';
+import vision08Lines from './fixtures/photo-vision-08.json';
+import vision13Lines from './fixtures/photo-vision-13.json';
+import vision21Lines from './fixtures/photo-vision-21.json';
 
 function read(lines: ImageTextLine[]): PhotoFieldsRead {
   const r = photoFields(lines);
   expect(r.kind).toBe('ok');
   return r as PhotoFieldsRead;
+}
+
+// Label, value, whether the zone confirmed it, whether the zone contradicts it.
+function names(r: PhotoFieldsRead): (string | boolean)[][] {
+  return r.fields.filter((f) => f.label === 'Surname' || f.label === 'Given names')
+    .map((f) => [f.label, f.value, f.checked, f.disputed]);
 }
 
 function pairs(fields: PhotoField[]): string[][] {
@@ -146,4 +156,39 @@ describe('a machine-readable zone the phone misread', () => {
     expect([doc?.value, doc?.checked]).toEqual(['XC0KXFC79', true]);
   });
 });
+});
+
+// photo-vision-*.json: made-up cards in the same layout read by the phone on the emulator (vision's 30-card run,
+// .agents/reports/vision-v2.md); each zone holds the names as ICAO 9303 transliterates them.
+describe('names checked against a valid machine-readable zone', () => {
+  it('a surname read with B for ß gets its ß back from the zone and is confirmed', () => {
+    const straub = read(vision21Lines as ImageTextLine[]);
+    expect(straub.mrz).toBe('valid');
+    expect(names(straub)).toEqual([['Surname', 'STRAUß', true, false], ['Given names', 'GRETA', true, false]]);
+    expect(names(read(person2Lines as ImageTextLine[]))).toEqual([
+      ['Surname', 'WEIß', true, false],
+      ['Given names', 'JÖRG', true, false],
+    ]);
+  });
+
+  it('umlauts, hyphens and a given name cut off at the end of the zone are confirmed after transliteration', () => {
+    const r = read(vision03Lines as ImageTextLine[]);
+    expect(r.mrz).toBe('valid');
+    expect(names(r)).toEqual([
+      ['Surname', 'SCHÄFER-LÜDENSCHEID', true, false],
+      ['Given names', 'KLAUS-DIETER', true, false],
+    ]);
+  });
+
+  it('a name the zone spells differently is not confirmed but disputed, so the owner looks at it', () => {
+    const r = read(vision13Lines as ImageTextLine[]);
+    expect(r.mrz).toBe('valid');
+    expect(names(r)).toEqual([['Surname', 'OSTERGAARD', false, true], ['Given names', 'MADS', true, false]]);
+  });
+
+  it('a document number read with & for 8 is taken from the zone', () => {
+    const r = read(vision08Lines as ImageTextLine[]);
+    const doc = r.fields.find((f) => f.label === 'Document number');
+    expect([doc?.value, doc?.checked]).toEqual(['P8P39VRFP', true]);
+  });
 });
