@@ -1,131 +1,285 @@
 # AI workflow
 
-How we used AI tools to build House Rules, the on-device protection layer (the code and bundles still say Blindfold), at hackaTUM 2026 (Huawei / Oniro challenge). What the AI feature inside the
-product does with data is a separate document, [docs/AI-INTEGRATION.md](docs/AI-INTEGRATION.md).
+How we used AI coding agents to build House Rules, the on-device protection layer for Oniro (the code and bundles
+still say Blindfold), at hackaTUM 2026 (Huawei / Oniro challenge). The owner ran a fleet of Claude Code and Codex
+agents for about 37.5 hours. This file says how the fleet was organised, what kept it safe, what went wrong, and gives
+the numbers with the command behind each one.
 
-State on 2026-11-28. Results and lessons from the build are near the end.
+What the AI feature inside the product does with data is a separate document,
+[docs/AI-INTEGRATION.md](docs/AI-INTEGRATION.md).
+
+State on 2026-11-29 08:30 EET.
+
+## At a glance
+
+| What | Number | Source |
+|---|---|---|
+| Build time | 2026-11-27 18:37 to 2026-11-29 08:02 EET, about 37.5 h | first and last commit on main [1] |
+| Pull requests | 574 opened, 549 merged | `gh pr list` [2] |
+| Commits on main | 1,452, of which 812 are not merge commits | `git log` [3] |
+| Tests in `make ci` | 850, all passing: core 330, gateway 173, eval 189, e2e driver 158 | `make ci` at 7e1a210, run 2026-11-29 [4] |
+| Orchestrators | 2: orch1 (product) and orch2 (model and paper) | decision logs [5] |
+| Orchestrator generations | orch1 24, orch2 8 (a fresh agent took over at each context handoff) | decision logs [5] |
+| Decisions logged | orch1 738 (135 of them the owner's), orch2 260 | decision logs [5] |
+| Agent takeovers by the handoff hook | 137, across 49 terminal panes (91 Opus, 35 Sonnet, 11 Fable) | handoff hook log [6] |
+| Agent sessions | 1,008 Claude Code transcripts, 86 Codex CLI sessions | session files [7] |
+| Briefs written | 282 (one per task) | `.agents/briefs/` [8] |
+| Reviewer verdicts | 236 verdicts on 179 PRs (#258 to #575): 177 MERGE, 48 FIX, 11 HOLD | reviewer reports [9] |
+| PRs sent back before merge | 41 PRs got at least one FIX; 27 of those later got a MERGE verdict | reviewer reports [9] |
+| Cross-model code reviews (Codex) | 2 passes: 13 findings (8 critical), then 11 more plus 1 still open | `.agents/reports/review-codex*.md` |
+| Live LLM spend in the product | $0.85 in 740 DeepSeek calls on the build laptop, plus $0.31 on the second laptop's Mate runs; cap $5.00 in total | gateway ledgers [10] |
+
+The reports, briefs and decision logs are working files and are not in git (`.agents/` is gitignored, the logs live
+in the handoff directory). The run evidence a judge needs is in the repo:
+[docs/RUNS.md](docs/RUNS.md), [eval/RESULTS.md](eval/RESULTS.md), [docs/EVAL.md](docs/EVAL.md).
 
 ## Tools and models
 
 | Tool or model | What we used it for |
 |---|---|
-| Claude Code with Claude Opus 5.5, Sonnet 5.5, Haiku 5.5 and Fable 5.2 | research, idea generation and checking, planning, code, tests, documents, review |
-| Codex CLI with GPT-6 family models | a second model family for idea generation and cross-checks |
-| herdr (terminal multiplexer for coding agents) | running the orchestrator and worker sessions side by side |
-| arXiv MCP server | searching and reading papers for the related-work research |
+| Claude Code with Opus 5.5 | both orchestrators, most implementers, the reviewers, most research |
+| Claude Code with Sonnet 5.5 | simpler or read-only work: most idea hunters, the screen-template workers, docs, agent-ui |
+| Claude Code with Fable 5.2 | platform research (the challenge, the Oniro dev loop), one of the three idea jurors, a paper worker |
+| Claude Code with Haiku 5.5 | a few idea hunters early on |
+| Codex CLI with GPT-6 family models (gpt-6-astra and others) | a second model family: idea hunters, checkers and a juror, and the two cross-model code reviews |
+| herdr (terminal multiplexer for coding agents) | one pane per agent; the orchestrator starts, prompts and reads workers through its CLI |
+| `orch` | the run loop around herdr: goal and end time, wait, park, questions to the owner, watchdog |
+| context-handoff hook ([claude-context-handoff](https://github.com/Bogzx/claude-context-handoff)) | at 400K tokens an agent writes a handoff, and a fresh agent with the same pane, name, model and flags takes over |
+| A phone app for the owner | shows every orchestrator's fleet, decisions and questions; the owner answers and steers from it |
+| arXiv MCP server | searching and reading papers for the related-work research and the paper |
 | Agent Skills `hackathon`, `hackathon-ui`, `herdr`, `humanizer` | hour-0 setup and fleet rules, frontend rules, worker control, editing public prose |
 | DeepSeek `deepseek-flash` | the planner inside the product only. We did not use it as a development tool |
 
 The skills are in [.claude/skills](.claude/skills), with their origin and licenses in
-[SOURCES.md](.claude/skills/SOURCES.md). The agent rules, `CLAUDE.md`, `docs/HACKATHON.md` and the skills come from
-a kit written before the event.
+[SOURCES.md](.claude/skills/SOURCES.md).
 
-## From idea to design
+## How the fleet ran
 
-Many research agents worked in parallel, each on a different source or lens: prior entries, platform capabilities,
-sponsor material, user pains, papers. Different inputs per agent was deliberate, because agents given the same
-input tend to propose the same ideas. A merger combined the idea cards, checkers from two model families answered
-evidence-backed yes/no questions about them, and a jury scored anonymised cards. A person made the final pick.
+```mermaid
+flowchart TD
+    O["Owner<br/>goals, product decisions,<br/>answers to batched questions"]
+    O1["orch1: orchestrator<br/>(Claude Code, Opus)<br/>product lanes"]
+    O2["orch2: orchestrator<br/>(Claude Code, Opus)<br/>model and paper lanes, GPU pods"]
+    W["Workers in herdr panes<br/>each: a brief, owned files,<br/>own worktree and branch"]
+    PR["Pull request"]
+    R["Reviewer<br/>(separate agent, not the author)<br/>MERGE or FIX with file:line"]
+    CI["CI: make ci + gitleaks"]
+    M["Orchestrator merges<br/>one PR at a time"]
+    S["Device sweeps on emulators<br/>and the Mate"]
+    ST["Stage: emulator + panel"]
+    O -->|goal, end time| O1
+    O -->|goal, end time| O2
+    O1 <-->|lane boundaries| O2
+    O1 -->|"Read brief and do it"| W
+    O2 -->|"Read brief and do it"| W
+    W --> PR
+    PR --> R
+    PR --> CI
+    R -->|FIX| W
+    R -->|MERGE| M
+    CI -->|green| M
+    M --> S
+    S -->|failures as a batch per owner| W
+    S --> ST
+```
 
-[IDEA-METHOD.md](docs/research/IDEA-METHOD.md) and [JUDGING-METHOD.md](docs/research/JUDGING-METHOD.md) describe
-the method, and [LLM-IDEATION.md](docs/research/LLM-IDEATION.md) summarises the research behind it. The method
-files record the process as written at the time and were adjusted during the run (see "What went wrong").
+Rendered: [docs/img/ai-workflow.png](docs/img/ai-workflow.png).
 
-Some platform questions were tested on the emulator before the design was written. The runs are in
-[EMULATOR-FINDINGS.md](docs/research/EMULATOR-FINDINGS.md) and [DEV-LOOP.md](docs/DEV-LOOP.md). The design is
-[docs/idea/BLINDFOLD.md](docs/idea/BLINDFOLD.md).
+The owner set goals and end times, made the product decisions and answered questions. The agents wrote
+the code, tests and documents.
 
-## How the build is organised
+The orchestrator is one Claude Code session that supervises and does not implement. It splits the work by file
+ownership, writes one brief per task, starts workers in herdr panes, reads every result and every diff, sends
+corrections, runs the full suite and merges. A second orchestrator (orch2) joined on the evening of 2026-11-28 for
+the model and paper lanes, with its own workers (15 at its peak), its own GPU pods and its own merge scope (PRs that
+touch only `ml/`, `paper/` and the eval gates). The two talked through herdr and stayed out of each other's files.
 
-One Claude Code session is the orchestrator. It drives worker sessions in other terminal panes with herdr. Each
-worker gets:
+Workers each got a brief file in `.agents/briefs/<name>.md` with:
 
-- its own git worktree and branch;
-- one owned top-level area (`core/`, `gateway/`, `device/`, `fixtures/`, or the documents), and may not edit
-  another owner's files;
-- a written brief.
+- the mission and a deadline;
+- the files it owns and the files it must not touch;
+- process rules: own worktree and branch, no `git stash`/`reset`/`checkout --` in a shared tree, one emulator
+  instance with a fixed number, memory caps, never the team board, never ask the owner directly;
+- how to verify the work, and the rule to report only commands that ran ("ran `<cmd>`: N passed");
+- where to write the report: what changed (file:line), how it was verified, what still needs a live test, issues
+  for other owners.
 
-Workers commit on their branch, push it and open a pull request. The orchestrator merges pull requests one at a
-time, after CI is green. A red main stops all merges.
+The prompt to start a worker was always the same short line, "Read `<brief>` and do it", because long inline
+prompts had been garbled by shell quoting before.
 
-## Main prompts and instructions
+The loop that kept it moving is `orch`:
 
-Workers are started with a short prompt of the form "Read `<brief file>` and do it". The standing instructions are
-public in this repo:
+- `orch run start --until <end> --goal "<owner's words>" --workers ...` registers the run. It survives handoffs.
+- One `orch wait` runs in the background. It returns when a worker finishes, gets blocked, loses its agent or
+  waits too long on its own job, and prints the fleet. The orchestrator reads the result (`orch last <pane>`),
+  reviews it, sends the next task and re-arms the wait. Nobody polls.
+- `orch park <pane> --reason "..."` is the only way a worker may stand idle. A watchdog timer pings the
+  orchestrator when workers sit idle while it is idle too.
+- `orch ask "<question>"` logs a question for the owner and pushes it to the phone app. The run does not stop for
+  the answer; approvals such as deploys are batched so one answer unblocks several items.
+- The context-handoff hook replaces any agent that reaches 400K tokens with a fresh one in the same pane, which
+  reads the handoff and continues. For the orchestrators this happened 24 and 8 times. An append-only decision log
+  (one line per decision, with who decided and the owner's words verbatim) is what lets generation 24 know what
+  generation 3 agreed with the owner.
 
-- [CLAUDE.md](CLAUDE.md): golden paths, architecture rules, which tests to write and which not to, LLM handling,
-  merging, things that are never allowed.
-- [docs/HACKATHON.md](docs/HACKATHON.md): the reasons for those rules.
+### Review and device sweeps
 
-The briefs live outside git. A brief contains:
+From PR #258 (opened 17:27 EET on 2026-11-28) a reviewer agent that had not written the code read each PR
+before merge and wrote a verdict with file:line evidence; by the end there were three reviewers. Before that the
+orchestrator reviewed every diff itself, and two Codex passes reviewed the code from a different model family.
+CI (`make ci` and a gitleaks secret scan) ran on every PR and on main. A red main stopped all merges.
 
-- the mission and the deadline of its first milestone;
-- the files the worker owns and the files it must not touch;
-- process rules (own worktree only, no destructive git commands, memory limits, one emulator per worker);
-- how to verify the work, and the instruction to report only commands that were run;
-- where to write the report: what changed, how it was verified, what still needs a live test, and issues for other
-  owners.
+After a batch of merges one worker ran the golden paths on an emulator instance
+(`scripts/e2e-emulator.sh`) and, for paths 7, 3 and 1, on the Huawei Mate. Failures went back to their owners as one
+batch per owner.
 
-All build workers also read one binding contract before their brief. It fixes the repo layout and ownership, the
-ports and adapters, the language subset that both TypeScript and ArkTS accept, the JSON wire format between phone
-and gateway, the masking rules, the policy that decides where a real value may be typed, the agent loop, the
-gateway's behaviour, and the four golden paths of that time (there are nine now). The design requirement we gave it was that the agent be general:
-it works on any app's accessibility tree and nothing may branch on a demo app's name or text.
+## Roles
 
-## Review and testing
+| Role | Model | What it did |
+|---|---|---|
+| orch1, orch2 | Opus | supervised, reviewed, merged |
+| core, gateway | Opus | the platform-free agent loop, masker, sink policy, wire format; the planner API, LLM client, recorder, panel |
+| device-app, device-a11y, device-b | Opus | the ArkTS agent app, the accessibility extension, stock-app paths on the emulator and the Mate |
+| vault, masker, vision, idcard | Opus | the on-device vault, the masking rules, OCR of photos, ID-card scanning |
+| agent-ui | Sonnet | the phone UI |
+| `tpl-*` workers | Sonnet | screen templates of app categories for the masker's test sets |
+| eval and ML workers (masker, ml-base, ml-model, d2, e4-exfil, grammar) | Opus | the evaluation sets and gates, the small on-device model (E9), the exfiltration tests |
+| paper workers (r3-prior, r5-arch, astra) | Opus, Fable, Codex | the early write-up in [paper/](paper/) and its claims audits |
+| docs, video | Sonnet; Opus and Sonnet | README, pitch, KNOWN, DEMO; the demo video |
+| reviewer, reviewer2, reviewer3 | Opus | PR verdicts, rubric ratings, a fresh-clone reproduction |
+| Codex reviewers | GPT-6 family | two cross-model code reviews; rigour checks on the paper |
 
-- The orchestrator reads each worker's report and diff before merging.
-- Each package has its own tests. The rules ask for one end-to-end test per golden path, unit tests for decisions,
-  parsers and error paths, and a failing regression test before every bug fix.
-- CI runs `make ci` (install, type check, tests) and a gitleaks secret scan on every pull request and on main.
-- Anything on the device counts as done only when it ran on the emulator. Otherwise it is reported as done offline.
-- Cross-model review: a model from a different family or tier checks work that another produced.
+The idea phase (2026-11-27 19:00 EET to the early hours of 2026-11-28) used a different shape: many agents on
+different inputs, most of them Sonnet, with some Haiku, Opus and Codex. 34 idea hunter reports each searched a different family of sources (prior entries, platform APIs, sponsor material,
+user complaints, papers, patents, app-store one-star reviews and more), because agents given the same input propose
+the same ideas. Mergers combined the cards. 42 checker reports from two model families answered evidence-backed yes/no
+questions about them. Three jurors on three model families (Codex gpt-6-astra, Opus, Fable) scored anonymised cards
+without seeing each other's scores, and repeated pairwise rounds (180, 504 and 648 model calls, none failed) checked
+position bias and order consistency. The jurors disagreed and were not averaged into one ranking. The owner made
+the pick: House Rules was second on a late jury round's subpoint means (3.41 against 3.53 for the top card). The method
+is in [IDEA-METHOD.md](docs/research/IDEA-METHOD.md) and [JUDGING-METHOD.md](docs/research/JUDGING-METHOD.md), the
+research behind it in [LLM-IDEATION.md](docs/research/LLM-IDEATION.md).
 
-## Results and lessons from the build
+## The guardrails that made many agents safe
 
-- By 07:21 EET on 2026-11-28 the orchestrator had merged 77 pull requests, after CI. Each worker worked in its own git
-  worktree.
-- A cross-model review (Codex) of the code that Claude workers had written found 13 issues. Pull requests #53, #54, #56,
-  #57, #65 and #69 fixed twelve of them, and #54 narrowed the thirteenth, which is listed in
-  [docs/KNOWN.md](docs/KNOWN.md). A separate leak hunt on the masker led to more fixes (#61).
-- The live evaluation changed the product. Its first run had the payment tasks at 10 of 15 with Blindfold on against 13
-  of 15 off. A masker change (#37) and two new planner prompt versions (#35, #45) followed, and the final run had 14 of
-  15 against 13 of 15 ([eval/RESULTS.md](eval/RESULTS.md)). Earlier runs also showed that the planner forgot what it
-  had read on previous screens (#27).
-- The evaluation measured privacy with the masker's own output: it searched the recordings for the values the masker
-  had found, so a missed value could not count, and it reported 0 of 426 sent. A worker's audit of the recordings
-  found this. #89 switched the count to a hand-written list and re-scored the runs offline: 43 of 408 in the final
-  run, all three values made of common words.
-- Running on the emulator found what host tests could not: a tap on a Settings tile that reported success and did
-  nothing (#33), and a soft keyboard that took the tap meant for the bank's Review button (#50). Both fixes came with
+- File ownership: each worker owns a set of files and asks the orchestrator for changes elsewhere. Two agents
+  never edit one file at the same time.
+- Own worktree per worker: no `git stash`, `reset`, `checkout --`, `clean` or branch switches in a shared tree,
+  and no repo-wide formatting.
+- Tests first for bugs: every fix starts with a test that reproduces the bug and fails before the fix. The
+  reviewers check that it does.
+- Report only what ran: "ran `<cmd>`: N passed" or "not run". On the device, "done" means it ran on the
+  emulator; otherwise it is "done offline".
+- Reviewers are not authors: a demo-critical fix is verified by a different worker from the one that wrote it.
+- The LLM proposes, the code decides: in the product, every model action is validated against the masked
+  screen, and only the phone's sink policy decides where a real value may be typed.
+- Money: the product's planner calls go through one client with a spend cap ($5.00 in total, enforced per
+  gateway data directory) and a reply cache.
+- Secrets live only in gitignored `.env` files; gitleaks runs in CI; no key is on the phone.
+- RAM: one heavy job at a time (full suite, device build, browser tests, local models), each under a memory cap
+  and at low priority, with one emulator instance per worker.
+- The public repo: idea outputs, judging notes and personal material stay in a gitignored `private/` folder.
+
+## Examples from the logs
+
+- A reviewer stops a bug before the stage: #575 made "+" in the task box open "Add from photo". reviewer2's FIX
+  found that the "Choose another photo" retry button still used the shared picker, which after the change belonged
+  to the first screen started. On the stage that is the agent app, in the background, so a judge's photo that is not
+  an ID card would have opened the retry picker behind House Rules (`PhotoImportScreen.ets:294`,
+  `composition.ets:41-45`).
+- A reviewer finds two numbers that were both right: on #530 the orchestrators had 83 and 86 for the same row.
+  reviewer3 re-scored every number in the five records and found the cause: two different baseline files, each
+  scored correctly. The FIX was one note saying which file each record used.
+- A live run finds a safety bug: #65 brought the agent app to the front at the end of a task. In a live run the
+  launcher tap meant for the agent app landed on the demo bank, which the test driver had brought forward in between,
+  and pressed "Confirm transfer". #73 removed the bring-forward at task end and checks the launcher window before every
+  tap.
+- A second model family finds leaks: the first Codex pass over code written by Claude workers
+  found 13 issues, 8 of them critical leaks or wrong restores (for example, approval prompts writing the raw IBAN to
+  the device log). #53, #54, #56, #57, #65 and #69 fixed twelve; the thirteenth is narrowed and listed in
+  [docs/KNOWN.md](docs/KNOWN.md).
+- A rubric self-rating changes the docs: two reviewers rated the build on the judges' four criteria
+  independently, one told to act as a sceptical judge. The sceptic found that eleven citations in the docs pointed
+  into the gitignored `.agents/` folder, which a judge cannot open. #558 moved the run evidence into
+  [docs/RUNS.md](docs/RUNS.md).
+
+Earlier results, still true:
+
+- The live evaluation changed the product. Its first run had the payment tasks at 10 of 15 with Blindfold on against
+  13 of 15 off. A masker change (#37) and two new planner prompt versions (#35, #45) followed, and the final run had
+  14 of 15 against 13 of 15 ([eval/RESULTS.md](eval/RESULTS.md)).
+- The evaluation first measured privacy with the masker's own output, so a value the masker missed could not count,
+  and it reported 0 of 426 sent. A worker's audit of the recordings found this. #89 switched to a hand-written list
+  and re-scored the runs offline: 43 of 408 in that run, all three values made of common words.
+- The emulator found what host tests could not: a tap on a Settings tile that reported success and did nothing
+  (#33), and a soft keyboard that took the tap meant for the bank's Review button (#50). Both fixes came with
   on-device tests that failed before them.
-- A live rehearsal, tapping through the demo as a judge would, showed that the approval dialog opens in the agent app
-  behind the app in front, so the phone seemed to freeze, and that the task failed after the answer. #65 brought the
-  agent app to the front for approvals, questions and the result.
-- That fix caused a worse bug. In a live run, the launcher tap that was meant to open the agent app at the end of the
-  task landed on the demo bank, which the test driver had brought to the front in between, and pressed "Confirm
-  transfer". #73 removes the bring-forward at the end of a task and checks the launcher window again before a tap.
 - A fresh clone, followed by an agent from an empty home directory, showed that the README alone was not enough to
   build the demo: the JDK step and the demo script were missing.
 
 ## What went wrong and what we changed
 
-- An equal-weight scoring rubric favoured safe, low-risk ideas. We replaced it with a ranking that looks at the
-  idea first.
-- Worker clocks drifted, so times written by different agents did not always agree.
-- Agents relied on sources they had not fully read, such as search summaries or titles. We ask them to mark what
-  they did not read, and treat evidence links as unverified until someone opens them.
-- Model judges are unreliable on their own: they flip between calls and are swayed by order and length. We use
-  several model families, anonymised cards, repeated pairwise comparisons and a human decision.
-- Parsing agent-written tables broke when each file had its own format. A wrong merge of two ids went through
-  without an error. All checkers now use one table format and a script rejects invalid files.
-- Two scoring rules changed in the middle of a round, after some files had been scored under the old ones. Rule
-  changes now bump a version number.
+- Stale park reasons: three times on the night of 2026-11-28 a worker finished while its status still showed a
+  park reason from an older task, so `orch wait` reported nothing and a finished result sat unread for up to 45
+  minutes. The orchestrator refreshed the stale reasons by hand after the first miss, and it happened twice more:
+  `orch` should clear a park reason when a worker gets a new prompt, and that is not fixed yet.
+- Clock drift: agents stamped times 2 to 14 minutes off the machine clock, and one worker thought its time was
+  nearly up when it was not. Decision lines now say "machine clock" and correct earlier stamps.
+- A fleet reset: at 04:53 on 2026-11-28 the owner asked to clear unused agents, then to close all panes; 31
+  worker panes closed at once. Work survived because it was in briefs, reports, git and the decision log, and a new
+  worker tab was running a minute later.
+- A stage window change: on the last morning the orchestrator resized the stage emulator's window to make the
+  phone bigger. The emulator's display did not map clicks correctly after the resize and the owner could not switch
+  apps. It was reverted; the rule now is to test input mapping before touching a live stage window.
+- Scoring: an equal-weight rubric favoured safe, low-risk ideas, so we replaced it with a ranking that looks at
+  the idea first. Two scoring rules changed in the middle of a round; rule changes now bump a version number.
+- Unread sources: agents relied on search summaries and titles. They now mark what they did not read, and
+  evidence links count as unverified until someone opens them.
+- Model judges flip between calls and are swayed by order and length. We used several model families,
+  anonymised cards, repeated pairwise comparisons and a human decision.
+- Agent-written tables broke parsers when each file had its own format, and a wrong merge of two ids went through
+  without an error. All checkers moved to one table format and a script rejects invalid files.
 
 ## Known limits of this workflow
 
-- Most research and documents were written by AI agents. The evaluation labels were too: the masker agent labelled the
-  test, pairs and realdev sets, and no person checked them (no agreement figure). Statements marked as measured were run on our machines;
-  other research claims were read, and not all of them were verified.
-- Prompts are summarised here. The briefs themselves are not in the repo.
+- Most code, research, tests and documents were written by AI agents. The evaluation labels were too: the masker
+  agent labelled the test, pairs and realdev sets, and no person checked them (no agreement figure).
+- Reviewers are agents of the same families as the authors. They caught real bugs (48 FIX verdicts), but a review by
+  a model is not a proof, and PRs before #258 had no separate reviewer.
+- The briefs, worker reports and decision logs are not in the repo. This file summarises them, and the numbers above
+  say where they come from.
+- The product's spend figure is what the ledgers on the two build laptops still hold. Some test data directories
+  were cleared during the build, so the real total is somewhat higher; the cap was never reached. Agent token usage
+  (Claude and Codex subscriptions) is not in it.
 - No API keys, credentials or personal data belong in prompts, fixtures or recordings; demo data is synthetic.
+
+## Built before the event
+
+The following were written before hackaTUM and reused here (declared as pre-existing work):
+
+- the agent rules kit: [CLAUDE.md](CLAUDE.md)'s general sections, [docs/HACKATHON.md](docs/HACKATHON.md) and the
+  skills `hackathon`, `hackathon-ui`, `herdr`, `humanizer` ([.claude/skills](.claude/skills));
+- herdr, the `orch` run loop and its MCP `report` tool, the context-handoff hook, and the owner's phone app for the
+  fleet.
+
+Everything in `core/`, `gateway/`, `device/`, `fixtures/`, `eval/`, `ml/` and `paper/` was written during the event.
+
+## How the numbers were measured
+
+Run from a clone of this repo on 2026-11-29 at about 08:30 EET.
+
+1. `git log origin/main --reverse --format='%ci %s' | head -1` and `git log origin/main -1 --format=%ci`.
+2. `gh pr list --state merged --limit 2000 --json number | jq length` (549) and the same with `--state all` (574).
+3. `git log origin/main --oneline | wc -l` (1,452) and `git log origin/main --no-merges --oneline | wc -l` (812).
+4. `systemd-run --user --scope -p MemoryMax=8G nice -n 15 make ci`: vitest "Tests 330 passed", "173 passed",
+   "189 passed" and node's "tests 158, pass 158, fail 0"; exit 0.
+5. The orchestrators' decision logs (`decisions-index.md` in each one's handoff directory): `grep -c '^D[0-9]'`
+   (738 and 260), `grep -c '^## Generation'` (24 and 8), `grep -c ', user'` (135).
+6. The hook's `respawn.log`: lines for this repo (137), distinct panes (49), `--model` per line.
+7. Session files under the Claude Code projects directories for this repo (1,008 `*.jsonl`), and Codex session files
+   from 2026-11-27 to 29 that mention the repo (86).
+8. `ls .agents/briefs | wc -l` (282).
+9. Headings of the form `## #<PR> MERGE|FIX|HOLD` in `.agents/reports/reviewer.md`, `reviewer2.md`, `reviewer3.md`,
+   counted with a short script; re-reviews count as separate verdicts.
+10. Sum of `spentMicroUsd` and `calls` over the 29 gateway `ledger.json` files left on the build laptop (853,272
+    micro-USD, 740 calls); the Mate rehearsals' $0.31 is from the device-app worker's report.
