@@ -1,20 +1,89 @@
 # House Rules
 
-House Rules is an on-device protection layer between your apps and an AI agent. It strips the personal data it
-detects from what the agent sees, and types the real values back only where they belong.
+House Rules is an on-device protection layer for Oniro (OpenHarmony) that sits between your apps and an AI agent. It
+turns the personal data it detects into placeholders before anything leaves the phone, and types the real value back
+only into a field where that kind of value belongs.
 
-A phone agent has to see the screen to do anything, and with a cloud model whatever it sees goes to the cloud. With
-House Rules, the agent reads and operates apps only through the layer. Detected private text becomes a placeholder
-such as `<IBAN_1>` before anything leaves the phone. When the model answers "type `<IBAN_1>` into this field", code on
-the phone decides whether that value belongs there, and only then types the real one. Detection has gaps, measured
-under [Results](#results).
+Agent Assistant, a phone agent with a cloud planner, is the demo client we built to show the layer. The code and
+bundle names still say Blindfold, the project's first name.
 
-Agent Assistant is the demo client we built to show the layer: a task box, a step log and a cloud planner. The idea is
-that any agent can sit on top. On the phone, House Rules (the switch, the vault and the shade status) and Agent
-Assistant are two icons, but the layer and the demo client still run in one app, the second icon only opens the
-client's screen (on the emulator; on the Mate it opens nothing yet, see [KNOWN.md](docs/KNOWN.md)), and there is no interface yet for plugging in another agent.
+<img src="docs/img/panel-contacts.png" width="720" alt="The laptop panel during the plumber task: on the left, the phone's Contacts screen as the cloud received it, with the name shown as a TEXT tag; on the right, the step 'Typed PHONE 2 into Phone number'. The header counts 29 values kept on the phone">
 
-### What is new
+*The panel shows what the cloud received, step by step: a twin of the phone's screen where the name and number are
+tags. Here the agent saves a plumber from a chat into the stock Contacts app (golden path 7, made-up data).*
+
+| If you want to | Go to |
+|---|---|
+| Watch or run the demo | [docs/DEMO.md](docs/DEMO.md) |
+| Install it | [docs/INSTALL.md](docs/INSTALL.md), or [Build and run](#build-and-run) below |
+| See the results | [docs/EVAL.md](docs/EVAL.md) (masking), [eval/RESULTS.md](eval/RESULTS.md) (live agent runs), [docs/RUNS.md](docs/RUNS.md) (emulator and Mate runs) |
+| See what does not work | [docs/KNOWN.md](docs/KNOWN.md) |
+| Read the write-up | [paper/paper.pdf](paper/paper.pdf) and the 2-page [paper/short.pdf](paper/short.pdf), an early write-up, not peer reviewed |
+| Find any other doc | [docs/README.md](docs/README.md) |
+
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph phone["Phone (Oniro): House Rules"]
+    direction TB
+    A["App screen<br/>a chat with a name and a phone number"] --> M["Mask on the phone<br/>rules + word lists + E9 model"]
+    M --> V[("Vault<br/>real values stay here")]
+    P["Sink policy<br/>does a PHONE belong in this field?"] -->|yes| R["Type the real value"]
+    P -->|no| X["Refuse, nothing typed"]
+    V -.-> R
+  end
+  subgraph cloud["Cloud"]
+    G["Planner (LLM)<br/>sees only PHONE_1, TEXT_1"]
+  end
+  M -->|"masked screen"| G
+  G -->|"one JSON action:<br/>type PHONE_1 into Phone number"| P
+```
+
+1. House Rules reads the screen for the agent: through an accessibility extension on the emulator, through a UiTest
+   runner on the Mate. On the emulator it also reads text in large pictures, on the phone.
+2. It masks the text on the phone. Rules and word lists come first; a small model, E9, looks only at the words the
+   rules let through and can only add masking. The real values stay in a vault on the phone.
+3. Only the masked screen goes to the cloud planner (DeepSeek `deepseek-flash`, through our gateway, which records
+   every request for the panel).
+4. The planner answers with one JSON action, such as "type `<PHONE_1>` into Phone number". The phone checks it against
+   the current screen.
+5. The sink policy on the phone decides whether the real value may go into that field. A phone number goes into a
+   phone field. An IBAN, card number, password or saved detail goes into an app only after the owner says yes, once
+   per app. A value read from a screen is refused, without a question, in a search box, a message, a password or an
+   unknown field.
+
+## What is real and what is not
+
+- Masking, the vault and the sink policy run on the phone in every run. Stock Contacts and Settings are the system's
+  own apps.
+- Golden paths 1 (pay an invoice), 3 (refuse an injected message) and 7 (save a contact) passed with the live model on
+  a Huawei Mate 80 ([docs/RUNS.md](docs/RUNS.md#huawei-mate-80)). Retail HarmonyOS gives third-party apps no
+  accessibility extension, so there House Rules runs inside a UiTest package started from a laptop.
+- Everything else ran on the Oniro Emulator. The E9 model has run only on the emulator, not on the Mate.
+- Demo Chat, the bank, the shop and the check-in app are our own apps with made-up data. The bank sends no payment.
+- Without an API key, a scripted planner replays a recorded plan and the panel says so. The phone screenshots in
+  [docs/img](docs/img/README.md) were taken with it.
+- In the ID-card demo the "photo" is a generated specimen card placed in Downloads, not a camera shot.
+- The layer and the demo client ship in one app. There is no interface yet for plugging in another agent.
+
+Everything open is in [docs/KNOWN.md](docs/KNOWN.md).
+
+## Results at a glance
+
+| What | Number | Source |
+|---|---|---|
+| Frozen test set (real Oniro screens, synthetic values), rules only | 11 of 160 private values let through (30 of 179 counting clock times, which stay readable on purpose); 57 of 584 harmless words hidden | [docs/EVAL.md](docs/EVAL.md) |
+| The same, rules + E9 (what ships) | 8 of 160 let through (27 of 179); 58 of 584 hidden | [docs/EVAL.md](docs/EVAL.md) |
+| realdev (development set), with or without E9 | 3 of 63 let through (21 of 76); 51 of 571 hidden | [docs/EVAL.md](docs/EVAL.md) |
+| Live agent, prompt `plan-v3`, simulated phone, 3 runs per task and mode | Private values that reached the cloud: 43 of 408 with House Rules on, 379 of 408 off. Payment tasks that succeeded: 14 of 15 on, 13 of 15 off | [eval/RESULTS.md](eval/RESULTS.md) |
+| Huawei Mate 80, live model | Goldens 7, 3 and 1 passed in 124 s, 90 s and 75 s | [docs/RUNS.md](docs/RUNS.md#huawei-mate-80) |
+
+The test-set labels were written by an AI agent that also wrote the rules, and no person audited them. The 43 values
+that got through in the live runs are three names made only of common English words. The details, and a smaller
+`plan-v10` rerun, are under [Results](#results) below.
+
+## What is new
 
 Apple's Private Cloud Compute and Google's Private AI Compute send the request to the vendor's own cloud and protect
 it there. Apple says PCC needs access to the data in the request to answer it, and both are described for the
@@ -32,7 +101,8 @@ a chat on the model's say-so. It runs on the Oniro phone, between the apps and t
 
 What the layer does on `main`:
 
-- It masks every screen it reads for an agent, before anything leaves the phone, with rules and word lists.
+- It masks every screen it reads for an agent, before anything leaves the phone, with rules, word lists and the
+  small model E9.
 - It decides where a real value may be typed. A typed field of another kind is refused. During a task it decides by itself. A value read from a
   screen is refused without a question in a search, message, password or unknown field. The only question for the owner
   is asked before an IBAN, a card number, a password or a saved detail first goes into an app, once per app.
@@ -41,6 +111,8 @@ What the layer does on `main`:
 - It reads text in large pictures on the Oniro emulator with on-device text recognition and masks it like screen text
   (#168, #179, #180). This needs the screen capture permission.
 - A switch, **House Rules on/off** (called Blindfold in the code), turns masking off, to compare what the cloud receives.
+
+### The shipped model, E9
 
 A small PII model ships: E9, a 2-layer transformer, 32 wide, with 4-bit weights (1.18 MB `pii.ms` on MindSpore Lite).
 It is asked only about the words the rules let through, so it can only add masking. Its threshold, 0.9951185266429342,
@@ -56,14 +128,14 @@ of 584 are scored on, on 86 of 86 candidates (scores within 9.5e-5), including t
 1, 3, 7 and 9 pass scripted with the model in, with 0 private values in the recordings. Without the model file the
 rules work alone.
 
-Names: the project was first called Blindfold. The code, the bundle names, the switch, the setup helper app and the
-screenshots still use that name. The phone has two separate icons, House Rules (switch, saved values, status
-notification) and Agent Assistant.
+Names: the code, the bundle names, the switch, the setup helper app and the screenshots still say Blindfold. The
+phone has two icons, House Rules (switch, saved values, status notification) and Agent Assistant, but the layer and
+the demo client run in one app; on the Mate the second icon opens nothing yet ([KNOWN.md](docs/KNOWN.md)).
 
 We built it for the Huawei challenge at hackaTUM 2026, in the Intelligence area: the privacy boundary for agents runs
 on the device. On the emulator it depends on an accessibility extension that reads and operates other apps.
 
-## Status (2026-11-28)
+## Golden paths (status on 2026-11-28)
 
 The headline is a real phone and stock apps.
 

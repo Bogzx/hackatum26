@@ -1,6 +1,6 @@
 # Deep dive: "Send the receipt from my photos to the expense app" (worker: gallery)
 
-Written 2026-11-28. Builds on [gallery.md](gallery.md) (#2 there). Every masked string below was produced by running
+Written 2026-11-28. Builds on idea #2 of gallery.md, an earlier note that is not in the repository. Every masked string below was produced by running
 the real `core/src/masker.ts` (`maskText` / `maskTask` with `defaultWords()`) on the synthetic text with `npx tsx`.
 I did not invent the masked strings. Links were fetched and checked on 2026-11-28 (notes in "Sources").
 

@@ -59,8 +59,10 @@ All of this uses synthetic data.
 - The same code covers the stock Contacts and Settings apps and our demo chat, bank and shop. Nothing in it depends on
   an app's name or text.
 - Screens go to the cloud as masked text. Pictures are read on the phone, and no screenshot leaves it.
-- Rules do the detecting. Patterns find IBANs, card numbers, emails, phone numbers, links, dates and amounts. Other
-  words pass only if they are on a list of common words (English, German, Polish and screen terms).
+- Rules do most of the detecting. Patterns find IBANs, card numbers, emails, phone numbers, links, dates and amounts.
+  Other words pass only if they are on a list of common words (English, German, Polish and screen terms). A small
+  model on the phone, E9 (1.18 MB, MindSpore Lite), then looks at the words the rules let through and can only add
+  masking.
 
 ### The numbers
 
@@ -71,6 +73,8 @@ readable on purpose, so each row also gives the count without them:
 |---|---|---|
 | Frozen test set | 30 of 179 (11 of 160 without clock times) | 57 of 584 (9.8%) |
 | Development set (realdev) | 21 of 76 (3 of 63 without clock times) | 51 of 571 (8.9%) |
+| Frozen test set, rules + E9 (what ships) | 27 of 179 (8 of 160 without clock times) | 58 of 584 |
+| realdev, rules + E9 | unchanged: 21 of 76 (3 of 63) | 51 of 571 |
 
 An older live run (morning of 2026-11-28, prompt `plan-v3`) with DeepSeek `deepseek-flash` against a simulated phone,
 three runs per task and mode, before a later fix to the masker ([eval/RESULTS.md](../eval/RESULTS.md)):
@@ -98,13 +102,12 @@ The full list is in [KNOWN.md](KNOWN.md).
 
 ## Roadmap
 
-The two phone entries and the one-question rule are built (#320, #371) and are not listed here. The rest below is not
+The two phone entries, the one-question rule (#320, #371) and the small on-device model E9 are built and are not
+listed here. The rest below is not
 on `main` today.
 
 Being worked on during the hackathon:
 
-- A small model on the phone that detects personal data in free text, while rules put a tag on it (name, date and so
-  on). The model can only make masking stricter. The phone side that runs it is already on `main`.
 - The stock Calendar on the Mate (golden path 8).
 
 After the hackathon:
@@ -133,5 +136,5 @@ Later:
 4. One layer across apps. Contacts, Settings, chat, bank and shop go through the same code. Agent Assistant is one
    client, and an interface for others is not built.
 5. Evidence and limits. The two tables, the Mate results and the Huawei restriction.
-6. Roadmap. Model on the phone, then a system service for every agent. Each item marked as built
+6. Roadmap. A system service for every agent, then Oniro shipping it as a component. Each item marked as built
    or planned on the day.
