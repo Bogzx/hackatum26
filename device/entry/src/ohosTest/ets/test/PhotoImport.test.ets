@@ -22,6 +22,32 @@ const SPECIMEN: ImageTextLine[] = [
   line('L7X4K2P9R', [268, 323, 426, 352]),
 ];
 
+// A card whose surname the OCR read as OSTERGAARD while the machine-readable lines spell OESTERGAARD (core fixture
+// photo-vision-13): the zone disputes the name.
+const DISPUTED: ImageTextLine[] = [
+  line('SPECIMEN', [697, 18, 854, 53]),
+  line('UTOPIA IDENTITY CARD', [29, 22, 390, 48]),
+  line('Surname', [268, 95, 349, 118]),
+  line('OSTERGAARD', [269, 121, 455, 152]),
+  line('Given names', [268, 162, 383, 187]),
+  line('MADS', [269, 190, 354, 219]),
+  line('NO PHOTO', [57, 219, 165, 240]),
+  line('Nationality', [617, 229, 718, 256]),
+  line('Date of birth', [269, 231, 380, 254]),
+  line('UTOPIAN', [620, 255, 754, 289]),
+  line('21.11.1989', [269, 257, 416, 287]),
+  line('Date of expiry', [618, 297, 744, 325]),
+  line('Document number', [268, 298, 433, 322]),
+  line('15Z87V9VY', [268, 324, 422, 354]),
+  line('15.05.2031', [620, 325, 767, 357]),
+  line('Address', [25, 372, 101, 396]),
+  line('Nørregade 7, 1165 Eksempelby', [27, 399, 459, 432]),
+  line('Synthetic specimen for a software demo. Not areal document.', [27, 439, 505, 463]),
+  line('I<UT015Z87V9VY5<<<<<<<<<<', [32, 496, 527, 524]),
+  line('8911218M3105157UT0<<<<<<<<<<<', [30, 541, 618, 571]),
+  line('OESTERGAARD<<MADS<<<<<<<<<<<<<', [30, 588, 631, 617]),
+];
+
 class ScriptedSource implements PhotoSource {
   private picked: PhotoPick;
   private result: ImageTextResult;
@@ -211,6 +237,20 @@ export default function photoImportTest() {
       expect(m.texts.length).assertEqual(m.seen.length);
       m.close();
       expect(m.texts.length).assertEqual(0);
+    })
+
+    it('a_name_the_zone_disputes_arrives_unticked_and_ticking_it_is_the_owners_choice', 0, async () => {
+      const m = await model(new ScriptedSource(picked(), lines(DISPUTED)), new FakeOwnerSecrets());
+      const surname = m.drafts.find((d: PhotoDraft) => d.label === 'Surname') as PhotoDraft;
+      expect(surname.disputed).assertTrue();
+      expect(surname.keep).assertFalse();
+      const given = m.drafts.find((d: PhotoDraft) => d.label === 'Given names') as PhotoDraft;
+      expect(given.keep).assertTrue(); // the zone confirms MADS
+      expect(m.drafts.filter((d: PhotoDraft) => d.disputed).length).assertEqual(1);
+      m.toggle(surname.key);
+      expect((m.drafts.find((d: PhotoDraft) => d.label === 'Surname') as PhotoDraft).keep).assertTrue();
+      m.setValue(surname.key, 'ØSTERGAARD'); // the owner corrected it: no longer in dispute
+      expect((m.drafts.find((d: PhotoDraft) => d.label === 'Surname') as PhotoDraft).disputed).assertFalse();
     })
 
     it('closing_drops_the_photo_and_its_boxes', 0, async () => {
