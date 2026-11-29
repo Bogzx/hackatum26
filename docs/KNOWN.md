@@ -6,8 +6,9 @@ State on 2026-11-29.
 
 ## Not built
 
-House Rules is meant to protect any agent, but today it and our demo client, Agent Assistant, ship in one app. There
-is no service, library or other interface for a third-party agent. Also not built, although the
+House Rules is meant to protect any agent. It and our demo client, Agent Assistant, ship in one app; another agent
+plugs in as an HTTP planner through two routes ([AGENT-INTERFACE.md](AGENT-INTERFACE.md)), but an agent running on
+the phone itself would need a system service that is not built. Also not built, although the
 [design](idea/BLINDFOLD.md) describes them: wireframes sent from the phone and typed questions about hidden values. No
 release with prebuilt HAPs is published.
 
