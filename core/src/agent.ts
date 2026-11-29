@@ -2,6 +2,7 @@
 // -> record, until done/fail, the step limit, a cancel or a typed error. App-agnostic: it knows only the
 // accessibility tree and the action set.
 
+import { commitLabel } from './commit';
 import { displayLabel } from './fieldkind';
 import { CommonWords, maskScreenWith, maskTask, maskText, unmaskedScreen } from './masker';
 import { capturedNames, MAX_NAMES, mergeNames } from './memory';
@@ -20,6 +21,7 @@ import {
   Planner,
   ProgressEvent,
   ProgressStage,
+  RefusalNotice,
   ScreenReader,
   UserChannel,
 } from './ports';
@@ -40,7 +42,7 @@ import {
 } from './result';
 import { scopeOf, validateAction } from './validate';
 import { Origin, Vault } from './vault';
-import { Action, AppEntry, Blindfold, PlanRequest, PROTOCOL, Screen, StepOutcome, StepRecord } from './wire';
+import { Action, AppEntry, Blindfold, PlanRequest, PROTOCOL, Screen, StepOutcome, StepRecord, TapAction } from './wire';
 
 export const MAX_STEPS: number = 30;
 export const MAX_INVALID_IN_A_ROW: number = 3;
@@ -51,6 +53,8 @@ export const OBSERVE_ATTEMPTS: number = 4;
 export const SETTLE_MS: number = 400;
 // The agent app's own name on the phone (device/AppScope app_name). The catalog never lists the agent (the planner
 // cannot open it), but Settings and the system dialogs name it, so it reads like any installed app's label.
+// The refusal code of a tap on a payment's, purchase's or deletion's final control (commit.ts).
+export const OWNER_MUST_CONFIRM: string = 'owner_must_confirm';
 export const AGENT_LABEL: string = 'House Rules';
 // The planner's thought is kept as the step's note: its only memory of what it read on earlier screens.
 export const MAX_THOUGHT_NOTE: number = 500;
@@ -256,12 +260,41 @@ class TaskRun {
         return continueLoop();
       }
       default: {
+        const commit = action.type === 'tap' ? this.ownerMustConfirm(action, raw) : '';
+        if (commit !== '') {
+          this.record(step, action, 'refused', withThought(commit, thought), raw);
+          return continueLoop();
+        }
         const performed = await this.deps.performer.perform(toDeviceAction(action));
         await this.settle(performed);
         this.record(step, action, outcomeOf(performed), thought, raw);
         return continueLoop();
       }
     }
+  }
+
+  // A tap on a control that commits a payment, a purchase or a deletion (commit.ts) is refused: the phone tells the
+  // owner to press it, and the planner gets the refusal note ('' when the tap may go ahead).
+  private ownerMustConfirm(action: TapAction, raw: RawScreen): string {
+    const target = targetNode(action, raw);
+    const label = target === undefined ? '' : commitLabel(target, raw);
+    if (label === '') {
+      return '';
+    }
+    const reason = OWNER_MUST_CONFIRM + ': node ' + action.target +
+      ' commits a payment, a purchase or a deletion; only the owner presses it';
+    const notice: RefusalNotice = {
+      handle: '',
+      valueType: '',
+      fieldKind: '',
+      app: raw.app,
+      reason: reason,
+      displayReason: reason,
+      code: OWNER_MUST_CONFIRM,
+      control: label,
+    };
+    this.deps.user.showRefusal(notice);
+    return reason;
   }
 
   private async settle(outcome: ActionOutcome): Promise<void> {

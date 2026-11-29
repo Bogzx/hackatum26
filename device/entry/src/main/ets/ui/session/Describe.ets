@@ -181,6 +181,9 @@ export function sentence(words: string): string {
 // Why a value was kept out of a field, in plain words. A wrong field is said from the kinds; a refusal for another
 // reason (not approved, a misread IBAN) keeps core's sentence, which has the real value for this screen.
 export function refusalReason(notice: RefusalNotice): string {
+  if (notice.code === 'owner_must_confirm') {
+    return 'It pays, buys or deletes, so the agent leaves it to you.';
+  }
   if (notice.code === 'wrong_field') {
     return `${sentence(valueName(notice.valueType))} does not go into ${fieldName(notice.fieldKind)}.`;
   }
@@ -188,6 +191,9 @@ export function refusalReason(notice: RefusalNotice): string {
 }
 
 export function refusalTitle(notice: RefusalNotice): string {
+  if (notice.code === 'owner_must_confirm') {
+    return `Only you can press ${notice.control ?? 'this button'}`;
+  }
   const value = valueName(notice.valueType);
   return `Blocked: ${value} into ${fieldName(notice.fieldKind)}`;
 }

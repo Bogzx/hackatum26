@@ -10,7 +10,7 @@ import { AgentCommand } from '../../../main/ets/ui/control/Protocol';
 import { HouseModel } from '../../../main/ets/ui/house/HouseModel';
 import { RefusalView, statusView, StatusView } from '../../../main/ets/ui/house/HouseStatus';
 import { PostOutcome, StatusNotifier } from '../../../main/ets/ui/house/StatusNotifier';
-import { approvalTitle, firstAppQuestion, orderedHidden, refusalReason } from '../../../main/ets/ui/session/Describe';
+import { approvalTitle, firstAppQuestion, orderedHidden, refusalReason, refusalTitle } from '../../../main/ets/ui/session/Describe';
 import { AgentSession } from '../../../main/ets/ui/session/AgentSession';
 import { FakeOwnerSecrets } from '../../../main/ets/vault/FakeOwnerSecrets';
 
@@ -212,6 +212,16 @@ export default function houseTest() {
         displayReason: 'DE89 was read from a picture and fails the IBAN checksum'
       };
       expect(refusalReason(misread).indexOf('checksum') >= 0).assertTrue();
+    });
+
+    // The agent never presses Confirm transfer or Place order: the phone says the owner must, naming the button.
+    it('tells_the_owner_to_press_the_final_confirm_themselves_naming_the_button', 0, () => {
+      const notice: RefusalNotice = {
+        handle: '', valueType: '', fieldKind: '', app: 'bank', code: 'owner_must_confirm', control: 'Confirm transfer',
+        reason: 'owner_must_confirm: node 13 commits a payment, a purchase or a deletion; only the owner presses it'
+      };
+      expect(refusalTitle(notice).indexOf('Confirm transfer') >= 0).assertTrue();
+      expect(refusalReason(notice).indexOf('node')).assertEqual(-1);
     });
 
     // A task waiting on the owner is not "no task yet": the shade said so while the first-app question was open.
