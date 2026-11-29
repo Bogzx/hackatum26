@@ -1,5 +1,5 @@
 // Assembles footage/ and voice/ into a HyperFrames project in .build/.
-//   node build.mjs [--final] [--silent] [--emulator] [--invoice] [--no-shade] [--ask-first-app] [--script]
+//   node build.mjs [--final] [--silent] [--pitch] [--deny-explainer] [--problem-id] [--emulator] [--invoice] [--no-shade] [--ask-first-app] [--script]
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -13,7 +13,7 @@ const FPS = 30;
 // The footage boxes in frame pixels [x, y, w, h]; style.css places .box.phone and .box.panel the same way.
 const BOXES = { phone: [60, 170, 440, 700], panel: [560, 170, 1300, 700], full: [0, 0, 1920, 1080] };
 const args = new Set(process.argv.slice(2));
-const known = ['--final', '--silent', '--emulator', '--invoice', '--no-scan-ui', '--no-shade', '--ask-first-app', '--script'];
+const known = ['--final', '--silent', '--emulator', '--invoice', '--no-scan-ui', '--deny-explainer', '--problem-id', '--pitch', '--no-shade', '--ask-first-app', '--script'];
 for (const arg of args) if (!known.includes(arg)) fail(`unknown argument ${arg}; known: ${known.join(' ')}`);
 
 const storyboard = readJson(join(ROOT, 'storyboard.json'));
@@ -24,7 +24,9 @@ if (args.has('--invoice')) overrides.photo = 'invoice';
 if (args.has('--no-scan-ui')) overrides.photo = 'plainscan';
 if (args.has('--no-shade')) overrides.shade = false;
 if (args.has('--ask-first-app')) overrides.ask = false;
-const beats = resolveBeats(storyboard, overrides);
+if (args.has('--deny-explainer')) overrides.explainer = 'deny';
+if (args.has('--problem-id')) overrides.problem = 'id';
+const beats = resolveBeats(storyboard, overrides, args.has('--pitch') ? 'pitch' : undefined);
 
 if (args.has('--script')) {
   writeFileSync(join(ROOT, 'SCRIPT.md'), scriptMarkdown(beats));
@@ -80,7 +82,7 @@ function addBeat(beat, clips, seconds, at, voiceSeconds) {
     );
 
   if (beat.layout === 'scene') {
-    const made = scene(beat.scene, beat, at, seconds);
+    const made = scene(beat.scene, beat, at);
     elements.push(
       `<div id="${beat.id}-scene" class="clip scene" data-start="${at}" data-duration="${seconds}" data-track-index="1">${made.html}</div>`,
     );
@@ -341,6 +343,8 @@ ${rows.join('\n')}
   a line runs longer than its seconds, the beat grows, and the video must stay at 90 s or less
   (\`./render.sh --final\` checks).
 - To redo one line, record that file again and overwrite it, then run \`./render.sh --final\`. Nothing else changes.
+
+The \`--pitch\` cut (about 60 s, for the pitch) uses only these files: ${storyboard.cuts.pitch.map((id) => `\`${id}\``).join(', ')}.
 
 ## Lines for a different cut
 

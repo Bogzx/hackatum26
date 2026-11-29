@@ -5,9 +5,12 @@ const VOICE_TAIL = 0.4;
 const INTRO_MAX = 8;
 
 // Applies the storyboard's variant switches: what was filmed, and which features made the freeze.
-export function resolveBeats(storyboard, overrides = {}) {
+// A cut keeps only its own beats, in the storyboard's order.
+export function resolveBeats(storyboard, overrides = {}, cut = undefined) {
   const switches = { ...storyboard.variants, ...overrides };
-  return storyboard.beats.map((beat) => {
+  const keep = cut ? storyboard.cuts[cut] : undefined;
+  if (cut && !keep) throw new Error(`storyboard: no cut named ${cut}`);
+  return storyboard.beats.filter((beat) => !keep || keep.includes(beat.id)).map((beat) => {
     if (!beat.variantOf) return beat;
     const chosen = beat.variant[String(switches[beat.variantOf])];
     if (!chosen) return beat;
