@@ -15,7 +15,7 @@
 #   --reset-fixtures  uninstall chat, bank, shop and checkin first, so the chat is back to its seeded messages
 #   --clean           uninstall all seven first (needed when the installed HAPs were signed with other keys)
 #
-# Exit codes: 0 ready; 2 usage, missing tool or HAP; 3 device not reachable (or its log level cannot be set);
+# Exit codes: 0 ready; 2 usage, missing tool or HAP; 3 device not reachable (or its log level or log clear failed);
 #             4 an install failed;
 #             5 the helper did not report the extension enabled; 6 the extension is enabled but not connected with
 #             its capabilities; 7 the screen stayed locked.
@@ -142,6 +142,11 @@ dev "power-shell timeout -o $SCREEN_ON_MS" >/dev/null
 # below times out although the helper turned the extension on (seen on an emulator, 2026-11-28). Info is the default.
 out=$(dev "hilog -b I")
 case "$out" in *successfully*) ;; *) echo "$out" >&2; die 3 "could not set the device's log level to Info" ;; esac
+# The wait streams the device's log, which first replays the whole buffer. On an emulator that ran for hours with
+# raised buffers (`hilog -G 16M`: 45 MB took 162 s over hdc) the helper's line came long after the wait ended,
+# although the helper had turned the extension on (2026-11-29). An empty buffer replays at once.
+out=$(dev "hilog -r")
+case "$out" in *successfully*) ;; *) echo "$out" >&2; die 3 "could not clear the device's log" ;; esac
 
 log "starting the helper"
 dev "aa force-stop $HELPER_BUNDLE" >/dev/null
