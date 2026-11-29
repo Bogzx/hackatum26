@@ -1,10 +1,10 @@
-// Two-page summary of paper.typ; paper/build.sh writes it to short.pdf.
+// Two-page summary of paper.typ (an early write-up); paper/build.sh writes it to short.pdf.
 // Same rules as the paper: a number appears here only if it is in paper.typ and has a row in paper/NUMBERS.md
 // (the table's last column names the row), and a result that is not measured yet is #tbd[...].
 
 #import "common.typ": tbd, slot, e6-outcome
 
-#set document(title: "The word and where it sits: two-page summary")
+#set document(title: "House Rules: an on-device layer that hides personal data from phone agents, and the words a word list cannot judge: two-page summary")
 #set page(paper: "a4", margin: (x: 2cm, y: 1.6cm), numbering: "1")
 #set text(font: "New Computer Modern", size: 10pt, lang: "en")
 #set par(justify: true, leading: 0.58em)
@@ -15,11 +15,11 @@
 
 #align(center)[
   #set par(justify: false)
-  #text(size: 14pt, weight: "bold")[The word and where it sits]
+  #text(size: 14pt, weight: "bold")[House Rules: an on-device layer that hides personal data \ from phone agents, and the words a word list cannot judge]
   #v(0.2em)
-  #text(size: 9.5pt)[Two-page summary of the technical report (`paper.pdf`), 2026-11-28. Working title. All
-    private values inserted into the evaluation screens are synthetic; the accessibility trees come from real
-    emulator screens.]
+  #text(size: 9.5pt)[Two-page summary of an early write-up (`paper.pdf`), 2026-11-29, not a complete or
+    peer-reviewed paper. All private values inserted into the evaluation screens are synthetic; the
+    accessibility trees come from real emulator screens.]
 ]
 
 = The layer
@@ -27,8 +27,7 @@
 An AI agent that operates a phone sends what is on the screen to a model in the cloud. House Rules is a layer
 for OpenHarmony between any such agent and the screen. It alone reads the screen, it replaces private text
 with placeholders before an agent sees it, and it types a real value back only into a field that takes that
-kind of value, or after the owner agrees. The agent in our experiments is a small client that exists to
-demonstrate the layer and to measure it.
+kind of value, or after the owner agrees.
 
 #slot("system", placement: none, width: 70%, [House Rules is the only component that reads the screen: the planner sees
   placeholders, and a real value is typed only into a field of its kind. The values are synthetic.])
@@ -38,7 +37,7 @@ demonstrate the layer and to measure it.
 The layer hides text by default: patterns catch values that have a form, and every other word is hidden unless
 it is on a list of common words. Among what still gets through are common words that are private where they sit.
 "Corner Market", a made-up shop, is private in a bank's list of transactions and harmless as the title of the
-shop's own app. No reading of the string settles it.
+shop's own app. The string alone cannot settle it.
 
 #slot("pairs", placement: none, width: 62%, [The same word is private on one screen and harmless on another, so a deterministic detector
   that scores the word alone gets exactly one half on such pairs, and only the context can separate them.])
