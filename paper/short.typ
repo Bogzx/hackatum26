@@ -97,17 +97,16 @@ such pairs measures what a detector takes from the screen.
     (`eval/gates/freeze-5fd5a84.md`); the E6 row uses `a8fa3d9` and budget 74 = 57 + 17.],
 )
 
-At the floor's budget the judge fails to improve leakage, despite strong ranking: held to the amount of
-over-masking the rules already cause, it catches none of the floor's 11 leaks.
+Held to the amount of over-masking the rules already cause, the judge catches none of the floor's 11 leaks,
+despite its strong ranking.
 #if e6-outcome == "meets" [
   The factorized model meets the target we fixed before training, at most 0.26 MB and at least 84% on node
   pairs: #tbd[file bytes, node-pair accuracy, leaks of 179].
 ] else if e6-outcome == "misses" [
   The factorized model misses the target we fixed before training, at most 0.26 MB and at least 84% on node
   pairs, on both counts: its network alone is a 0.84 MB file, and it ranks 56.6% [55.1, 58.1] of the node pairs
-  correctly. Scored once on the test set, with the rules at `a8fa3d9`, floor plus model
-  leaks 6 where the floor leaks 11, at 17 more words hidden. Three reviewers of about 100 KB, scored once
-  each, leak 8, 8 and 9 at the floor's own budget, where the 7.4 MB reviewer frozen for the product leaks the
+  correctly. Three reviewers of about 100 KB, scored once
+  each, leak 8, 8 and 9 when matched descriptively on the frozen set to the floor's own budget, where the 7.4 MB reviewer frozen for the product leaks the
   floor's 11. The identity and the benchmark do not depend on any of them.
 ] else [
   #tbd[the factorized model against the target fixed before training: at most 0.26 MB and at least 84% on
