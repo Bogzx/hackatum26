@@ -938,7 +938,7 @@ readable. A pair in which neither member has a candidate is a tie and counts one
 @tab-pairs were not. And on the generated development pairs the same model ranks 97.7% [97.0, 98.4] of node
 pairs correctly. The pairs our generator writes did not predict the pairs set.
 
-*What the result covers.* The result covers one candidate, one seed and one scoring. The test set has 160 values in this view, so
+*What the result covers.* It is one candidate, one seed and one scoring. The test set has 160 values in this view, so
 one value is 0.6 points and the gain is five values. The network is a ninth of the unfactorized model's file
 and scores about the same on the frozen pairs; whether that is the factorization or the newer training data,
 these two runs cannot say. The seed-to-seed spread of the scored model is not measured.
@@ -983,7 +983,7 @@ scores 0.956. What the factorized model has over that larger model is on the gen
 over-masking, no trained row removes more than 6 of the floor's 308 leaks, and the prior table without a
 network removes 42.
 
-@small takes up how small a model that sees the word can be made.
+@small asks how small a model that sees the word can be made.
 
 == What the cloud can still infer <infer>
 
