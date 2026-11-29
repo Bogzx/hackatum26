@@ -359,7 +359,7 @@ It describes more than this build does; [docs/KNOWN.md](docs/KNOWN.md) says what
 | Oniro App Builder (`oniro-app`) | 0.23.0 |
 | Command-line tools | 5.1.0 (hvigor 5.18.5) |
 | Node.js | 24 |
-| Other | JDK 17, `qemu-system-x86_64`, access to `/dev/kvm`, `git`, `curl`, `make`, `script` (from util-linux), a VNC viewer (for example Remmina), about 20 GB of free disk under your home directory |
+| Other | JDK 17 (only to build the HAPs), `qemu-system-x86_64`, access to `/dev/kvm`, `git`, `curl`, `make`, `script` (from util-linux), a VNC viewer (for example Remmina), about 20 GB of free disk under your home directory |
 
 We run the toolchain on Linux (Debian 13). It needs no Huawei account. The full setup, with timings, is in
 [docs/DEV-LOOP.md](docs/DEV-LOOP.md).
@@ -497,8 +497,10 @@ development certificate without changing tracked files. `install-demo.sh` instal
 that turns the extension on and checks that it is connected. It needs `dist/checkin.hap`, so run
 `build-haps.sh` first. Run it again after an emulator restart.
 
-There is no published release with prebuilt HAPs. `scripts/package-release.sh` builds them and packs them with
-checksums and signing details into `dist/release/`.
+The prebuilt HAPs are `blindfold-017687f-e9-haps.zip` in the release `v0.1.0-hackatum`. The release is still a
+draft: until it is published, only a `gh` login that can read the repo can download it.
+[docs/INSTALL.md](docs/INSTALL.md) covers installing from it. `scripts/package-release.sh` builds the same kind of zip,
+with checksums and signing details, into `dist/release/`.
 
 ### Run on a Huawei phone
 
