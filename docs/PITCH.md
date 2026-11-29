@@ -16,6 +16,11 @@ People are starting to hand parts of their lives to AI agents: save this number,
 phone agent needs to see the screen to do that, and the screen holds names, phone numbers, addresses and account
 numbers. When the model that plans the steps runs in the cloud, whatever the agent reads goes there too.
 
+Take a traveller checking in at a hotel with a cloud agent. The check-in form asks for the name, date of birth, document
+number and home address from their ID card, and the agent has to read the form, and the saved ID details, off the
+screen to fill it in. With a cloud model doing the planning, those details go to the cloud as well. In our demo the card
+is made up and the hotel form is a demo app (Demo Check-in).
+
 ## The idea
 
 A protection layer on the phone, between the apps and the agent. The agent reads and operates apps only through it.
