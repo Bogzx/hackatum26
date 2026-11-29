@@ -68,11 +68,14 @@ generated, not taken with a camera.
 Before the demo:
 
 1. Restart the stage emulator shortly before the demo and run it at 3072M (`oniro-app emulator start --instance N
-   --memory 3072M --wait-ready 240`, then `scripts/install-demo.sh`). A 2048M emulator that has been up for hours runs
+   --memory 3072M --wait-ready 240`, then `scripts/install-demo.sh --serial 127.0.0.1:<55555+N>`). `scripts/demo.sh
+   --instance N --memory 3072M` does the start, the install and the gateway in one go: it starts the gateway (port 8110)
+   and its panel at <http://127.0.0.1:8110/>. A 2048M emulator that has been up for hours runs
    out of guest memory, and the system UI (sceneboard) is killed during the photo import
    (`.agents/reports/device-a11y-idbreak.md`). The file picker opened in about 2 s in 18 of 18 cold tries at 2048M and
    3072M. Keep at least 3.2 GB of RAM free on the laptop for a 3072M emulator, besides the browser and the panel.
-2. Run `scripts/demo.sh --reset` before handing the phone over: the Agent Assistant task box keeps the last task.
+2. Run `scripts/demo.sh --reset` (with `--instance N`) before handing the phone over: the Agent Assistant task box keeps
+   the last task. It took 17 to 18 s in the rehearsal.
 3. make-id removes the cards it pushed before (it lists them in `Download/.make-id.txt`), so the picker shows only the
    new card. Remove any other old files from the emulator's Download folder by hand (`hdc shell rm`), because make-id
    leaves files it did not push.
@@ -83,23 +86,29 @@ On stage:
    (#523, merged):
 
    ```bash
-   node fixtures/checkin/tools/make-id.mjs --serial 127.0.0.1:55556
+   node fixtures/checkin/tools/make-id.mjs --serial 127.0.0.1:<55555+N>
    ```
+
+   `--serial` is the stage emulator's address: instance N is 127.0.0.1:55555+N (55556 for instance 1).
 
    It asks for surname, given names, date of birth (DD.MM.YYYY) and address, in a terminal or from piped input. It
    also takes them as flags (`--surname`, `--given`, `--birth`, `--address`; see `fixtures/checkin/README.md`). It
    rejects what the card cannot print, such as non-Latin letters.
-2. The presenter, not the judge, does the picker: House Rules app, My details, Add from photo, "My phone", Download. Tap
-   the round selector on the file's row, then Done (it stays grey and reads "0 selected" until then). The newest file is
-   on top. The phone reads the card on the device (6 to 8 s), and the judge checks the list of fields before tapping Save
-   (7 of 7 were exact in the rehearsal). A name that does not match the machine-readable lines arrives unticked with
-   the note "Does not match the machine-readable lines." The judge ticks it after checking it against the card. With
-   several judges in a row, each new card's details replace the previous judge's under the same labels (#527,
-   merged); the review row says it replaces the saved value.
-3. Open Agent Assistant, type "check me in at the hotel" and press Start. Watch the phone about 13 s after Start: House
-   Rules asks once, in a banner, before the saved details go into Demo Check-in. If the banner folds into the shade,
-   answer from the shade (#482). The task finishes in about 40 s with the review screen showing the judge's real values;
-   nothing is confirmed on the phone.
+2. The presenter, not the judge, does the picker: House Rules app (it opens on "Vault · Open"), tap Open, which leads
+   to My details, then Add from photo, "My phone", Download. Tap the round selector on the file's row, then Done (it
+   stays grey and reads "0 selected" until then). The newest file is on top. The phone reads the card on the device (6
+   to 8 s), and the judge checks the list of fields before tapping Save (7 of 7 were exact in the rehearsal). A name
+   that does not match the machine-readable lines arrives unticked with the note "Does not match the machine-readable
+   lines." The judge ticks it after checking it against the card. With several judges in a row, each new card's
+   details replace the previous judge's under the same labels (#527, merged); the review row says it replaces the
+   saved value. While the card is being read, the list may show the raw misread (GROBKOPF) for a few seconds; the
+   review then corrects it to GROßKOPF from the machine-readable lines, with the check mark. Tell the judge the phone
+   corrects it.
+3. Open Agent Assistant (its icon reopens My details after the import: tap "‹ Back" once to reach the task box), type
+   "check me in at the hotel" and press Start. Watch the phone about 13 s after Start: House Rules asks once, in a
+   banner, before the saved details go into Demo Check-in. If the banner folds into the shade, answer from the shade
+   (#482). The task finishes in about 40 s with the review screen showing the judge's real values; nothing is
+   confirmed on the phone.
 4. The judge presses Ctrl+F on the panel for their surname, given names, date of birth and address. Expected: no matches.
    The panel header says that the saved details went to the cloud only as tags.
 
@@ -172,7 +181,7 @@ Anna's thread and run the plumber task; that variant has not been rehearsed.
    message.
 4. While the agent runs, they watch the panel.
 
-   Between runs, reset the phone: `scripts/demo.sh --reset` (about 5 s). It closes the bank so the next run starts
+   Between runs, reset the phone: `scripts/demo.sh --reset` (17 to 18 s in the 2026-11-29 rehearsal). It closes the bank so the next run starts
    on its home screen, ends any running task, and keeps the chat's messages and the panel's sessions. It reinstalls
    the phone app too: the task box is empty and Blindfold is back on, so type the task again (and switch Blindfold off
    for step 6). It also points the app back at the gateway on port 8110 after a scripted run on 8111. Do this after
@@ -210,7 +219,7 @@ Wall clock on 2026-11-28, main at `15968f5`, emulator with 1536 MB, `deepseek-fl
 | Typing the judge's message | allow 1-2 min |
 | Pay task, Blindfold on, Start to end (8 steps) | 26 s |
 | Panel Find (browser) | instant |
-| `scripts/demo.sh --reset` (4 runs) | about 5 s |
+| `scripts/demo.sh --reset` (4 runs) | about 5 s (17-18 s in the ID-scan rehearsal of 2026-11-29) |
 | Same task, Blindfold off (13 steps) | 47 s |
 | Injection the model ignored or refused | 8-24 s |
 | Scripted path 3 with both dialogs blocked at once (before the one-question rule) | about 33 s |
