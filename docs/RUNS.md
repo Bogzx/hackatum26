@@ -68,6 +68,13 @@ that hosts the Mate, with the phone's real app list. All three passed.
 `scripts/phone-demo.sh deploy` ran on that host with every check ok (main `0bdab41`: exit 0 in 49 s; a later redeploy with a
 build on `a765ea7`: exit 0 in 147 s). Typing takes 9 to 22 s per field (Contacts 22.8 s on average, the bank form 12.0 s).
 
+## Huawei Mate 80, 2026-11-29
+
+09:20 EET, main `d4627db` installed with E9 inside `agent.hap` (`pii.ms` 1,179,072 B). By hand on the Mate: "+" > My
+phone > Download > the generated specimen card. The review read 7 of 7 fields in 4.1 s; surname and given names matched
+the MRZ; Save showed "Saved 7 details" (screenshots checked). No agent task ran with this build: golden 9 (the check-in
+form fill) has not run on the Mate, and E9 has not masked an agent's screen there.
+
 ## ID-scan stage rehearsals
 
 Instance with 3072M, made-up judges, the gateway pointed at by one short "wait" task, live model `deepseek-flash`.

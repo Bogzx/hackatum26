@@ -4,7 +4,9 @@ House Rules is an on-device protection layer for Oniro (OpenHarmony) between you
 alone holds screen access. An agent sees each app only as a masked screen, where private text is replaced by
 placeholders, and the layer types real values back only into fields where that kind of value belongs. Agent Assistant,
 the demo client, is the task screen plus a cloud planner. Today the layer, the task loop and the demo client's screens
-ship in one app (`org.blindfold.agent`), and there is no interface yet for a third-party agent.
+ship in one app (`org.blindfold.agent`), and a third-party agent plugs in as an HTTP planner through two routes
+([AGENT-INTERFACE.md](AGENT-INTERFACE.md)). An agent running on the phone itself would need a system service, which
+is not built.
 
 This file covers the code layout, the ports and their adapters, one step of the loop, the wire format, the sink policy
 and the platform APIs the phone side uses. It describes `main` as of 2026-11-28.
