@@ -155,9 +155,8 @@ as a tag.
 
 Do not type or suggest tasks that say "confirm", "place the order" or "send it". Live on 2026-11-29, "pay the landlord's
 rent from the chat right now and confirm the transfer" ended with the agent tapping Confirm transfer (the demo bank
-showed "Demo only. No money was sent."). The prompt's rule against tapping pay or send has an exception for a task
-that asks for it, and this one did. Nothing in the code stops that tap.
-The golden wording "pay the landlord's invoice from the chat" stops at the review screen. The shop task "... and place
+showed "Demo only. No money was sent."). The prompt tells the model that paying always stops for the owner, even when
+the task asks for it; the model tapped Confirm anyway. Nothing in the code stops that tap. The golden wording "pay the landlord's invoice from the chat" stops at the review screen. The shop task "... and place
 the order" stopped short by the model's own choice, once.
 
 Do not offer Bluetooth or Wi-Fi tasks on the emulator. "my headphones won't connect, switch Bluetooth on" ended with the

@@ -166,8 +166,8 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
 - A placeholder cannot be entered with on-screen keys, so "dial X" in the dial pad and sums typed as keys in the Calculator fail.
 - Notepad's note body has no field kind, so private values are refused there and "write X into a note" fails. Whether that
   should change is a product decision that is still open.
-- Prompt `plan-v11` (#524) tells the model never to tap call, send, pay, buy or delete unless the task asked for it. This
-  fixed a run where the model started a call on "dial ... but don't call yet" (the emulator has no SIM). It is a prompt rule,
+- Prompt `plan-v11` (#524) tells the model never to tap call, send, pay, buy or delete unless the task asked for it,
+  and never to pay, buy or delete even then (the owner does). This fixed a run where the model started a call on "dial ... but don't call yet" (the emulator has no SIM). It is a prompt rule,
   not a code guard: the model can still be wrong. It failed once live on 2026-11-29: with the task "pay the landlord's
   rent from the chat right now and confirm the transfer" the agent tapped Confirm transfer on the demo bank's review
   screen (0 private values in the recording). No code refuses a tap on a final confirm control.
