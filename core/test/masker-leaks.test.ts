@@ -45,13 +45,13 @@ const CORPUS: [string, [string, string[]][]][] = [
   ]],
   ['addresses', [
     ['Lindenstraße 42a, 80331 München', ['Lindenstraße', '42a', '80331']],
-    ['ul. Marszałkowska 107/12, 00-110 Warszawa', ['Marszałkowska', '107/12', '00-110']],
+    ['ul. Modrzejówkowa 58/7, 03-417 Warszawa', ['Modrzejówkowa', '58/7', '03-417']],
     ['221B Baker Street, London NW1 6XE', ['221B', 'Baker', 'NW1 6XE']],
     ['1600 Amphitheatre Pkwy, Mountain View, CA 94043', ['1600', 'Amphitheatre', '94043']],
   ]],
   ['cities in an address', [
     ['Lindenstraße 42a, 80331 München', ['München']],
-    ['ul. Marszałkowska 107/12, 00-110 Warszawa', ['Warszawa']],
+    ['ul. Modrzejówkowa 58/7, 03-417 Warszawa', ['Warszawa']],
     ['Torstraße 1, 10119 Berlin', ['Berlin']],
     ['Floriańska 3, 31-019 Kraków', ['Kraków']],
     ['Mariahilfer Str. 5, 1060 Wien', ['Wien']],
