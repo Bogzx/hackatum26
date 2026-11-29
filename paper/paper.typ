@@ -64,7 +64,8 @@
   We split the remaining decision into two log-odds terms: a prior for the word, and a context score from a
   small network that is not told which word it scores. For one word on two screens the word term cancels, and
   a deterministic string-only detector scores exactly 50%. #abstract-pairs
-  Yet at the floor's own over-masking the language model catches none of the 11 leaks.
+  Yet at the floor's own over-masking neither the language model nor the reviewer we froze for the product
+  catches any of the 11 leaks.
 ]
 #let abstract-meets = [
   #abstract-common
@@ -668,6 +669,7 @@ it is not a held-out estimate.
     [Qwen3-8B judge, any context], [16.38 GB], [11], [6],
     [hand context rules (R0)], [rules], [11], [6],
     [the earlier trained model (@unfact)], [7.4 MB], [11], [6],
+    [the reviewer frozen for the product (@unfact)], [7.4 MB], [11], [6],
     [other systems#super[a]], [0.3 to 501 MB], [11], [6],
     table.hline(stroke: 0.7pt),
   ),
@@ -840,6 +842,14 @@ model is the floor: 12 of 179. At the freeze commit the same model and threshold
 where the floor leaks 11, with 78 harmless words hidden against 57, and held to the floor's budget it is again
 the floor. It failed the bar and was not shipped as the trained detector. On the pairs set
 the model alone gets 55.3% [53.8, 56.8] of the node pairs right, far below the 84.2 of the 2.6 MB tagger.
+
+*The reviewer frozen for the product.* A later model of the same shape, R2 in the repository, was frozen as
+the product's reviewer and scored once on the test set at the freeze commit `5fd5a84`, by the owner of the
+set. It changes nothing. At the threshold in its manifest, floor plus model leaks 11 of the 160 values and 6 of
+the 26 common-word names, exactly the floor's counts, and hides 58 of the 584 harmless words, one more than
+the floor. Held to the floor's budget of 57 it is the floor, with the same 11 leaks (@tab-matched). It failed
+its gate on both bars: fewer leaks than the floor at the floor's own budget, and at most 8, three fewer than
+floor plus R0 at that budget. The layer ships the floor alone. The record is `eval/gates/gate2.md`.
 
 How a model of this shape does on layouts it was not trained on, with and without its structural tokens, and
 how that changes with the number of template families at equal training volume, is measured on development
@@ -1388,7 +1398,9 @@ more harmless words it leaks none.
 For the transformer the candidate is the distilled student's third seed, also named with the hash of its
 file, with its two thresholds set on the development set at the freeze commit. Until that table is filled, this
 section claims only what its first line says, on development data, about files 75 to 80 times smaller than the
-model they would replace.
+model they would replace. A model of that size, the reviewer frozen for the product, has since been scored
+once on the frozen test set and tied the floor at the floor's budget (@unfact), so the layer ships with no
+trained reviewer.
 
 = On the phone <phone>
 
@@ -1462,7 +1474,9 @@ correctly against 84% (@e6). On top of the floor it removed five of the floor's 
 harmless words. That is one candidate and one seed, and its ablations are one seed each on development data. It also does not run on
 the phone yet: the app builds the input of the unfactorized model. The other trained model that was scored on
 the test set, the unfactorized one, missed its bar: at the floor's budget it added nothing to the rules
-(@results).
+(@results). The reviewer of the same shape that was frozen for the product did no better: scored once on the
+test set at the freeze commit, it tied the floor at the floor's budget and failed its gate, so the layer
+ships the floor alone (@unfact).
 
 *The small reviewers are development results.* The 93 KB transformer and the 100 KB trees of @small were chosen
 and scored on development data, on a real-screen set of 63 values whose thresholds were set on that same set,
