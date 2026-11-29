@@ -173,28 +173,27 @@ The problem-beat takes of the ID task with Blindfold off were tried and not kept
 at step 3 and the recordings held none of the card's values (the ID values stay in the vault, not on a screen), so
 the "cloud gets your ID" beat has no footage to back it.
 
-## The pitch-arc cut (default since 2026-11-29 08:00 EET)
+## The ID cut (default since 2026-11-29, owner's pick)
 
-The default video follows the pitch's order (problem, before, after, what others do, our answer, the ID check-in
-demo, how it hides, results, limits, close; 113 s). It uses only the emulator takes above plus one more, filmed
-2026-11-29 05:26 EET on instance 11 at the freeze:
+The owner chose the ID card as the only example (higher stakes than the bank and the plumber) and a cloud view
+redrawn in the video instead of the panel recording. Order: intro and before (animated, labelled Illustration: with
+House Rules off the ID run sends no ID values, so a real before does not exist), what others do, our answer, judge,
+read, fill, how it hides, results, limits, close; 118 s. Footage, all from the freeze takes on instance 11:
 
-| File | Take | Cuts (`edits.json`) |
+| File | Source | `edits.json` |
 |---|---|---|
-| `before-phone` | `raw/g2.mp4` (golden 2, House Rules off, scripted) | `[[26, 29], [52, 56]]` |
-| `before-panel` | `raw/problem-panel.mp4` | `[[1, 8]]` |
-| `after-phone` | `raw/g1.mp4` (golden 1, House Rules on, scripted, passed, 1 approval; recordings held 0 private values) | `[[32, 34.5], [39, 43], [47, 50.5]]` |
-| `after-panel` | `raw/after-panel.mp4` (record-panel over the g1 session, 12 s) | `[[1, 11]]` |
-| `judge-phone`, `judge-laptop`, `photo-phone`, `photo-panel` | as above | as above |
+| `judge-phone`, `judge-laptop` | `raw/g9.mp4`, `raw/judge-laptop.mp4` | `[[16, 21]]` |
+| `read-phone` | `raw/g9.mp4`: Add from photo, lines read, Saved 7 details | `[[17, 20], [23, 33]]` |
+| `fill-phone` | `raw/g9.mp4`: Demo Check-in start, the one question, typing, review | `[[44, 76]]` |
+| `fill-cloud.jsonl` | the g9 run's gateway session (`dist/e2e/20261129T030615Z/golden9/golden9-session.jsonl`) | `"clock": ["2026-11-29T03:07:00.184Z", 44]` |
 
-The phone box is 510x1020 px, nearly the frame's height; the panel sits beside it. Panel slots zoom with `zooms`
-(`{at, until?, rect}`, rect as fractions of the recording) onto the tags and the raw values: the zoom scales the
-recording inside its own box and changes nothing in it. The phone is not zoomed: its box already limits it by width.
-The plumber, vault and attack takes are no longer in the video.
+The clock ties request 2's time to second 44 of the phone take (Demo Check-in's start screen), so each redrawn
+request shows while the phone is on that screen. All 10 requests and the model exchanges hold 0 of the card's
+values (grep for each value, 2026-11-29). The plumber, vault, attack and bank takes are no longer in the video.
 
 ## The 60 s cut
 
-`./render.sh --pitch` makes a 60 s cut (title, before, after, judge, photo, limits, close) for use inside the live
+`./render.sh --pitch` makes a 64 s cut (intro, before, judge, read, fill, limits, close) for use inside the live
 pitch, where the speaker says the competition and the answer.
 
 ## What depends on unfinished work (state on 2026-11-29, 01:00 EET)

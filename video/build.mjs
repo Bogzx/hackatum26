@@ -1,10 +1,11 @@
 // Assembles footage/ and voice/ into a HyperFrames project in .build/.
-//   node build.mjs [--final] [--silent] [--pitch] [--invoice] [--no-scan-ui] [--script]
+//   node build.mjs [--final] [--silent] [--pitch] [--script]
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { beatSeconds, captionChunks, finalProblems, fitClip, resolveBeats, round } from './lib/plan.mjs';
+import { beatSeconds, beatTime, captionChunks, finalProblems, fitClip, resolveBeats, round } from './lib/plan.mjs';
+import { cloudSteps, cloudView } from './lib/cloudview.mjs';
 import { ICON, scene } from './lib/scenes.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -13,14 +14,12 @@ const FPS = 30;
 // The footage boxes in frame pixels [x, y, w, h]; style.css places .box.phone and .box.panel the same way.
 const BOXES = { phone: [60, 30, 510, 1020], panel: [620, 170, 1240, 690], full: [0, 0, 1920, 1080] };
 const args = new Set(process.argv.slice(2));
-const known = ['--final', '--silent', '--invoice', '--no-scan-ui', '--pitch', '--script'];
+const known = ['--final', '--silent', '--pitch', '--script'];
 for (const arg of args) if (!known.includes(arg)) fail(`unknown argument ${arg}; known: ${known.join(' ')}`);
 
 const storyboard = readJson(join(ROOT, 'storyboard.json'));
 const edits = existsSync(join(ROOT, 'footage/edits.json')) ? readJson(join(ROOT, 'footage/edits.json')) : {};
 const overrides = {};
-if (args.has('--invoice')) overrides.photo = 'invoice';
-if (args.has('--no-scan-ui')) overrides.photo = 'plainscan';
 const beats = resolveBeats(storyboard, overrides, args.has('--pitch') ? 'pitch' : undefined);
 
 if (args.has('--script')) {
@@ -56,6 +55,13 @@ for (const beat of beats) {
   start = round(start + seconds);
 }
 
+// A wipe in the accent colour over every cut between beats.
+let cut = 0;
+durations.slice(0, -1).forEach((d, i) => {
+  cut = round(cut + d);
+  elements.push(`<div id="wipe-${i}" class="clip wipe" data-start="${round(cut - 0.35)}" data-duration="0.7" data-track-index="30"><i></i></div>`);
+  tweens.push(`tl.fromTo('#wipe-${i} i',{x:-2700},{x:2000,duration:0.7,ease:'power2.inOut'},${round(cut - 0.35)});`);
+});
 writeFileSync(join(BUILD, 'index.html'), page(elements, start));
 
 const problems = finalProblems(beats, {
@@ -100,12 +106,39 @@ function addBeat(beat, clips, seconds, at, voiceSeconds) {
   }
 
   const rects = [];
+  const fits = [];
   beat.slots.forEach((slot, i) => {
     const box = beat.layout === 'full' ? 'full' : i === 0 ? 'phone' : 'panel';
     if (box !== 'full' && slot.title) text(`title-${i}`, `slot-title ${box}-title`, escape(slot.title), 4);
     const clip = clips[i];
     const id = `${beat.id}-media-${i}`;
     const timing = `data-start="${at}" data-duration="${seconds}" data-track-index="${5 + i}"`;
+    if (slot.note) {
+      // A plain statement box beside the phone: [[seconds into the beat, text], ...].
+      const lines = slot.note.map(([, line], n) => `<p class="nt-line nt-l${n}">${escape(line)}</p>`).join('');
+      elements.push(`<div id="${id}" class="clip box ${box} note" ${timing}>${lines}</div>`);
+      slot.note.forEach(([when], n) =>
+        tweens.push(`tl.fromTo('#${id} .nt-l${n}',{opacity:0,x:40},{opacity:1,x:0,duration:0.5,ease:'power3.out'},${round(at + when)});`),
+      );
+      return;
+    }
+    if (slot.cloud) {
+      // The cloud view, redrawn from this run's session file (footage/<file>.jsonl) and timed to the phone take.
+      const src = join(ROOT, 'footage', `${slot.file}.jsonl`);
+      if (!existsSync(src)) {
+        missingFootage.push(slot.file);
+        elements.push(`<div id="${id}" class="clip box ${box} placeholder" ${timing}><div class="todo"><b>STAND-IN ${escape(slot.file)}</b></div></div>`);
+        return;
+      }
+      const steps = cloudSteps(readFileSync(src, 'utf8'));
+      const clock = edits[slot.file]?.clock;
+      if (!clock || !fits[0]) fail(`footage/edits.json, ${slot.file}: needs "clock": [utc, seconds into the phone take]`);
+      const times = steps.map((st) => beatTime(fits[0], clock[1] + (Date.parse(st.at) - Date.parse(clock[0])) / 1000));
+      const made = cloudView(id, steps, times, at, seconds);
+      elements.push(`<div id="${id}" class="clip box ${box} cloud" ${timing}>${made.html}</div>`);
+      tweens.push(...made.js);
+      return;
+    }
     if (!clip) {
       missingFootage.push(slot.file);
       const standin = slot.standin && [join(ROOT, 'standins', slot.standin), join(ROOT, '../docs/img', slot.standin)].find(existsSync);
@@ -123,6 +156,7 @@ function addBeat(beat, clips, seconds, at, voiceSeconds) {
     rects[i] = contained(box, clip);
     const fit = slot.sound ? { kind: clip.kind, cuts: [[0, clip.seconds]], speed: 1, labels: [] } : fitClip(clip, seconds, edits[slot.file]);
     if (fit.kind === 'invalid') fail(`footage/edits.json, ${slot.file}: ${fit.reason}`);
+    fits[i] = fit;
     if (fit.labels.length) labels.push(`${box === 'phone' ? 'Phone' : 'Panel'}: ${fit.labels.join(', ')}`);
     if (fit.kind === 'image') {
       const name = `${slot.file}.png`;

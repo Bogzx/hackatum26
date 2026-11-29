@@ -31,8 +31,7 @@ npm test                      # the editing decisions (lengths, speed labels, fi
 node build.mjs --script       # rewrite SCRIPT.md after changing storyboard.json
 ```
 
-Options: `--pitch` (a 60 s cut for the pitch), `--invoice` (the photo beat shows the
-invoice photo instead of the ID), `--no-scan-ui` (the phone does not draw a box per line while reading the card), `--silent` (no voice takes required).
+Options: `--pitch` (a 60 s cut for the pitch), `--silent` (no voice takes required).
 
 The first run downloads Chrome Headless Shell into `~/.local/share/hackatum26-video/hf`. HyperFrames refuses a cache
 under a directory other accounts can write to, which is the case for a group-writable `~/.cache`; set

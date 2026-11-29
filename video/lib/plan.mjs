@@ -92,3 +92,15 @@ export function captionChunks(text, seconds) {
 export function round(x) {
   return Math.round(x * 1000) / 1000;
 }
+
+// Where a moment of a recording (seconds into the take) lands in its beat, given the parts kept and the speed.
+// A moment inside a cut-out stretch lands where the next kept part starts.
+export function beatTime(fit, seconds) {
+  let kept = 0;
+  for (const [from, to] of fit.cuts) {
+    if (seconds < from) return kept / fit.speed;
+    if (seconds <= to) return (kept + seconds - from) / fit.speed;
+    kept += to - from;
+  }
+  return kept / fit.speed;
+}

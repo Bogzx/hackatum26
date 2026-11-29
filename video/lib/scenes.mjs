@@ -15,7 +15,17 @@ export const ICON = `<svg class="icon" viewBox="0 0 1024 1024" aria-hidden="true
 const tag = (kind, n) => `<span class="tag">${kind}<small>${n}</small></span>`;
 
 export function scene(name, beat, at) {
-  const scenes = { title, explainer, explainerDeny: (b, a) => explainer(b, a, true), close, approaches, answer: (b, a) => approaches(b, a, true) };
+  const scenes = {
+    title,
+    explainer,
+    explainerDeny: (b, a) => explainer(b, a, true),
+    close,
+    approaches,
+    answer: (b, a) => approaches(b, a, true),
+    leak,
+    leakSent: (b, a) => leak(b, a, true),
+    results,
+  };
   if (!scenes[name]) throw new Error(`storyboard: unknown scene ${name}`);
   return scenes[name](beat, at);
 }
@@ -148,6 +158,7 @@ function approaches(beat, at, ours = false) {
   const tiles = beat.tiles
     .map(
       ([name, weak, answer], i) => `<div class="ap-tile ap-t${i}">
+  <div class="ap-icon">${ICONS[i] ?? ''}</div>
   <p class="ap-name">${name}</p>
   <p class="ap-weak"><b>✕</b> ${weak}</p>
   ${ours ? `<p class="ap-ours"><b>✓</b> ${answer}</p>` : ''}
@@ -166,6 +177,7 @@ ${ours && beat.strip ? `<p class="ap-strip">${beat.strip}</p>` : ''}
   if (!ours) {
     beat.tiles.forEach((_, i) => {
       js.push(`tl.fromTo(${s(`.ap-t${i}`)},{opacity:0,y:30},{opacity:1,y:0,duration:0.5,ease:'power2.out'},${t(0.8 + i * step)});`);
+      js.push(`tl.fromTo(${s(`.ap-t${i} .ap-icon svg`)},{scale:0.4,rotation:-20},{scale:1,rotation:0,duration:0.6,ease:'back.out(2)'},${t(0.9 + i * step)});`);
       js.push(`tl.fromTo(${s(`.ap-t${i} .ap-weak`)},{opacity:0},{opacity:1,duration:0.4},${t(1.8 + i * step)});`);
     });
   } else {
@@ -177,5 +189,102 @@ ${ours && beat.strip ? `<p class="ap-strip">${beat.strip}</p>` : ''}
     });
     if (beat.strip) js.push(`tl.fromTo(${s('.ap-strip')},{opacity:0,y:16},{opacity:1,y:0,duration:0.5},${t(beat.stripAt ?? 1)});`);
   }
+  return { html, js };
+}
+
+// Line icons for the four approaches: a cloud, a key, a raised hand, a magnifier.
+const ICONS = [
+  '<svg viewBox="0 0 64 64"><path d="M18 46h30a10 10 0 0 0 0-20 14 14 0 0 0-27-3 11 11 0 0 0-3 23z"/></svg>',
+  '<svg viewBox="0 0 64 64"><circle cx="22" cy="32" r="10"/><path d="M32 32h24M48 32v8M56 32v6"/></svg>',
+  '<svg viewBox="0 0 64 64"><path d="M22 34V14a4 4 0 0 1 8 0v16M30 28V10a4 4 0 0 1 8 0v18M38 28V14a4 4 0 0 1 8 0v22c0 12-8 20-18 20-8 0-12-6-16-12l-4-8a4 4 0 0 1 7-4l5 6"/></svg>',
+  '<svg viewBox="0 0 64 64"><circle cx="27" cy="27" r="15"/><path d="M38 38l16 16"/></svg>',
+];
+
+// The made-up guest of the demo card (Brennecke), filled into a check-in form by an agent. Without protection the
+// screen goes to the cloud as it is: the values fly across and stay there. With sent, the cloud side starts full
+// and turns red.
+const GUEST = [
+  ['Given names', 'OTTILIE MAREN'],
+  ['Surname', 'BRENNECKE'],
+  ['Date of birth', '07.11.1988'],
+  ['Document number', 'CF91WRTKW'],
+  ['Home address', 'Lindenhof 12a, 80331 Musterstadt'],
+];
+
+function leak(beat, at, sent = false) {
+  const fields = GUEST.map(([k, v], i) => `<label>${k}</label><div class="lk-field lk-v${i}">${v}</div>`).join('');
+  const rows = GUEST.map(([k, v], i) => `<p class="lk-row lk-r${i}"><small>${k}</small>${v}</p>`).join('');
+  const html = `<div class="sc-lk${sent ? ' lk-sent' : ''}">
+<div class="lk-phone"><div class="lk-screen">
+  <p class="lk-app">Demo Check-in · Guest details</p>${fields}
+  <div class="lk-scan"></div>
+</div></div>
+<div class="lk-agent"><span class="lk-dot"></span>AI agent reading the screen</div>
+<svg class="lk-flow" viewBox="0 0 1920 1080" aria-hidden="true"><path class="lk-path" pathLength="1" d="M720 470 C860 470 900 420 1060 420"/></svg>
+<div class="lk-cloud">
+  <p class="lk-cloud-head"><span class="lk-c1">Cloud model</span><span class="lk-c2">Someone else's server</span></p>
+  ${rows}
+  <p class="lk-stamp">Sent as it is</p>
+</div>
+</div>`;
+  const s = (sel) => `'#${beat.id}-scene ${sel}'`;
+  const t = (x) => at + x;
+  const js = sent
+    ? [
+        `tl.fromTo(${s('.lk-phone, .lk-cloud')},{opacity:0},{opacity:1,duration:0.4},${t(0)});`,
+        `tl.set(${s('.lk-row')},{opacity:1},${t(0)});`,
+        `tl.to(${s('.lk-cloud')},{borderColor:'#a8201a',backgroundColor:'#fce9e7',duration:0.5},${t(1.2)});`,
+        `tl.to(${s('.lk-c1')},{opacity:0,duration:0.3},${t(1.2)});`,
+        `tl.fromTo(${s('.lk-c2')},{opacity:0},{opacity:1,duration:0.3},${t(1.4)});`,
+        `tl.to(${s('.lk-row')},{color:'#a8201a',duration:0.3,stagger:0.25},${t(1.6)});`,
+        `tl.fromTo(${s('.lk-stamp')},{opacity:0,scale:2.2,rotation:-14},{opacity:1,scale:1,rotation:-8,duration:0.45,ease:'back.out(1.8)'},${t(3.4)});`,
+      ]
+    : [
+        `tl.fromTo(${s('.lk-phone')},{opacity:0,y:40},{opacity:1,y:0,duration:0.6,ease:'power2.out'},${t(0)});`,
+        `tl.fromTo(${s('.lk-cloud')},{opacity:0,x:60},{opacity:1,x:0,duration:0.6,ease:'power2.out'},${t(0.4)});`,
+        `tl.fromTo(${s('.lk-agent')},{opacity:0,y:-10},{opacity:1,y:0,duration:0.4},${t(1.2)});`,
+        `tl.fromTo(${s('.lk-scan')},{y:0,opacity:1},{y:620,duration:2.2,ease:'none'},${t(1.6)});`,
+        `tl.to(${s('.lk-scan')},{opacity:0,duration:0.2},${t(3.8)});`,
+        `tl.to(${s('.lk-field')},{backgroundColor:'rgba(255,214,102,0.9)',duration:0.25,stagger:0.4},${t(1.8)});`,
+        `tl.fromTo(${s('.lk-path')},{strokeDashoffset:1},{strokeDashoffset:0,duration:0.6},${t(3.6)});`,
+        `tl.fromTo(${s('.lk-row')},{opacity:0,x:-520,scale:0.7},{opacity:1,x:0,scale:1,duration:0.7,stagger:0.35,ease:'power3.out'},${t(4.0)});`,
+      ];
+  return { html, js };
+}
+
+// Results as things you can count: one pill per live run, one dot per test value. beat.results holds the numbers;
+// beat.source names where they come from.
+function results(beat, at) {
+  const r = beat.results;
+  const pills = Array.from({ length: r.runs }, (_, i) => `<span class="rs-pill rs-p${i}"></span>`).join('');
+  const dots = Array.from({ length: r.total }, (_, i) => `<span class="rs-dot${i < r.leaked ? ' rs-leak' : ''}"></span>`).join('');
+  const html = `<div class="sc-rs">
+<p class="rs-title">Results</p>
+<div class="rs-block rs-a">
+  <p class="rs-big"><b class="rs-n0">0</b> private values</p>
+  <p class="rs-what">${r.runsWhat}</p>
+  <div class="rs-pills">${pills}</div>
+  <p class="rs-note">${r.runsNote}</p>
+</div>
+<div class="rs-block rs-b">
+  <p class="rs-big"><b class="rs-n1">0</b> of ${r.total}</p>
+  <p class="rs-what">${r.leakWhat}</p>
+  <div class="rs-dots">${dots}</div>
+  <p class="rs-note">${r.leakNote}</p>
+</div>
+<p class="rs-source">${beat.source}</p>
+</div>`;
+  const s = (sel) => `'#${beat.id}-scene ${sel}'`;
+  const t = (x) => at + x;
+  const js = [
+    `tl.fromTo(${s('.rs-title')},{opacity:0,y:16},{opacity:1,y:0,duration:0.4},${t(0)});`,
+    `tl.fromTo(${s('.rs-a')},{opacity:0,y:30},{opacity:1,y:0,duration:0.5},${t(0.3)});`,
+    `tl.fromTo(${s('.rs-pill')},{scale:0,backgroundColor:'#d5dad6'},{scale:1,backgroundColor:'#0b6b57',duration:0.25,stagger:0.12,ease:'back.out(2)'},${t(0.8)});`,
+    `tl.fromTo(${s('.rs-b')},{opacity:0,y:30},{opacity:1,y:0,duration:0.5},${t(3.6)});`,
+    `tl.fromTo(${s('.rs-dot')},{opacity:0},{opacity:1,duration:0.02,stagger:0.006},${t(4.0)});`,
+    `tl.fromTo(${s('.rs-leak')},{backgroundColor:'#0b6b57',scale:1},{backgroundColor:'#a8201a',scale:1.35,duration:0.3,stagger:0.08},${t(5.2)});`,
+    `tl.fromTo(${s('.rs-n1')},{innerText:0},{innerText:${r.leaked},duration:0.7,snap:{innerText:1}},${t(5.2)});`,
+    `tl.fromTo(${s('.rs-source')},{opacity:0},{opacity:1,duration:0.4},${t(1.0)});`,
+  ];
   return { html, js };
 }

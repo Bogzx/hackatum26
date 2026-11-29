@@ -31,11 +31,6 @@ test('a long voice take extends its beat, so the owner is not cut off mid-senten
   assert.equal(beatSeconds(problem, 3, []), problem.seconds);
 });
 
-test('the invoice variant describes the invoice recordings, not the ID ones', () => {
-  const photo = resolveBeats(storyboard, { photo: 'invoice' }).find((b) => b.id === 'photo');
-  assert.doesNotMatch(photo.slots.map((s) => s.describe).join(' '), /specimen/i);
-});
-
 test('a final render is refused with a placeholder, a missing voice take or an overlong cut', () => {
   const beats = resolveBeats(storyboard);
   const problems = finalProblems(beats, {
@@ -51,8 +46,7 @@ test('a final render is refused with a placeholder, a missing voice take or an o
 test('no planned beat asks the owner to speak faster than 3 words a second', () => {
   const all = [
     resolveBeats(storyboard),
-    resolveBeats(storyboard, { photo: 'invoice' }),
-    resolveBeats(storyboard, { photo: 'plainscan' }, 'pitch'),
+    resolveBeats(storyboard, {}, 'pitch'),
   ];
   for (const beat of all.flat()) {
     const rate = beat.voice.split(/\s+/).length / beat.seconds;
@@ -78,8 +72,6 @@ test('the captions show every spoken word once, in order, and end when the line 
 test('the ID-scan judge beat uses its own recordings, not the Demo Chat ones', () => {
   const judge = resolveBeats(storyboard).find((b) => b.id === 'judge');
   assert.deepEqual(judge.slots.map((s) => s.file), ['judge-phone', 'judge-laptop']);
-  const invoice = resolveBeats(storyboard, { photo: 'invoice' }).find((b) => b.id === 'judge');
-  assert.deepEqual(invoice.slots.map((s) => s.file), ['judge-phone', 'judge-panel']);
 });
 
 test('the pitch cut is about a minute, ends on the limits and the close, and names only beats that exist', () => {

@@ -1,15 +1,13 @@
 {
   "maxSeconds": 120,
-  "variants": {
-    "photo": "vault"
-  },
+  "variants": {},
   "cuts": {
     "pitch": [
       "intro",
       "before",
-      "after",
       "judge",
-      "photo",
+      "read",
+      "fill",
       "limit",
       "close"
     ]
@@ -17,100 +15,34 @@
   "beats": [
     {
       "id": "intro",
-      "seconds": 7,
+      "seconds": 8,
       "layout": "scene",
-      "scene": "title",
-      "voice": "People let AI agents use their phones for them. The agent reads the screen, so it reads your private data too.",
-      "caption": "The agent reads your screen, and your private data",
+      "scene": "leak",
+      "voice": "AI agents can now use your phone for you. To fill in a form, the agent reads your screen, your ID card too.",
+      "caption": "The agent reads your screen",
       "labels": [
+        "Illustration",
+        "Made-up values",
         "Built at hackaTUM 2026: House Rules and the demo apps. Not ours: Oniro, HarmonyOS, the stock apps, the DeepSeek model."
       ],
       "slots": []
     },
     {
       "id": "before",
-      "seconds": 9,
-      "layout": "split",
-      "voice": "A payment task with no protection. The cloud gets the screen as it is: the landlord's name, the IBAN, the amount.",
-      "caption": "Without protection, the cloud gets it all",
+      "seconds": 8,
+      "layout": "scene",
+      "scene": "leakSent",
+      "voice": "Without protection, a hotel check-in sends your name, birth date, ID number and home address to someone else's server.",
+      "caption": "Without protection",
       "labels": [
-        "House Rules off",
-        "Scripted planner: it plays the model, no model call",
-        "Oniro Emulator, demo apps, made-up data"
+        "Illustration",
+        "Made-up values"
       ],
-      "slots": [
-        {
-          "file": "before-phone",
-          "title": "On the phone",
-          "describe": "Golden 2 (House Rules off), scripted: Demo Chat's Landlord thread with name, IBAN and amount, then the bank's review screen",
-          "standin": "phone-bank-review.png"
-        },
-        {
-          "file": "before-panel",
-          "title": "The cloud saw (Blindfold off)",
-          "describe": "Panel, a Blindfold-off session: red header 'House Rules off: raw values were sent', the twin with the raw name and IBAN",
-          "standin": "panel-off.png",
-          "zooms": [
-            {
-              "at": 2.3,
-              "rect": [
-                0,
-                0.08,
-                0.5,
-                0.45
-              ]
-            }
-          ]
-        }
-      ],
-      "callouts": [
-        {
-          "at": 2.5,
-          "text": "Sent as it is"
-        }
-      ]
-    },
-    {
-      "id": "after",
-      "seconds": 10,
-      "layout": "split",
-      "voice": "The same task with House Rules on. The bank form gets the real name, IBAN and amount; the cloud saw tags. It asked me once, before the IBAN.",
-      "caption": "House Rules on: the cloud saw tags",
-      "labels": [
-        "House Rules on",
-        "Scripted planner: it plays the model, no model call",
-        "Oniro Emulator, demo apps, made-up data"
-      ],
-      "slots": [
-        {
-          "file": "after-phone",
-          "title": "The phone kept",
-          "describe": "Golden 1 (House Rules on), scripted: the Landlord thread, the bank form filled with the real values, the one question 'Type your IBAN into Demo Bank?' answered Allow once, the review screen",
-          "standin": "phone-bank-review.png"
-        },
-        {
-          "file": "after-panel",
-          "title": "The cloud saw",
-          "describe": "Panel, same run: the review screen twin with TEXT, IBAN and AMOUNT tags, 'Done: transfer ready for review'",
-          "standin": "panel-contacts.png",
-          "zooms": [
-            {
-              "at": 3,
-              "rect": [
-                0,
-                0.18,
-                0.55,
-                0.4
-              ]
-            }
-          ]
-        }
-      ],
-      "callouts": []
+      "slots": []
     },
     {
       "id": "competition",
-      "seconds": 16,
+      "seconds": 15,
       "layout": "scene",
       "scene": "approaches",
       "voice": "Others take four routes. Trust the cloud, like Apple and Google: their cloud still reads it. Allow only some agents: those still see everything. Stop and ask you: then you do the work. Find and hide, like Presidio: what it misses leaks.",
@@ -182,141 +114,95 @@
       "id": "judge",
       "seconds": 8,
       "layout": "split",
-      "voice": "Try your own made-up data, then search what the cloud received.",
-      "caption": "Search what the cloud received",
+      "voice": "Here it is for real. A judge types made-up details; a specimen card with them lands on the emulator.",
+      "caption": "For real: a judge's made-up details become a card",
       "labels": [
         "Type made-up data only",
-        "Oniro Emulator"
+        "Oniro Emulator",
+        "The card is not taken with a camera: a generated specimen put in Downloads",
+        "Laptop: a typed replay of a real make-id run's output"
       ],
       "slots": [
         {
           "file": "judge-phone",
-          "title": "On the phone",
-          "describe": "Demo Chat: DEMO button, type a new made-up message with name and IBAN, add it",
-          "standin": "phone-task.png"
+          "title": "It lands on the phone",
+          "describe": "Emulator: the new card in the Download folder (Files or the picker's list)",
+          "standin": "specimen-id.png"
         },
         {
-          "file": "judge-panel",
-          "title": "The cloud saw",
-          "describe": "Panel: open 'Show the raw request', then Ctrl+F in the browser for that IBAN, 0 matches",
-          "standin": "panel-search-zero.png"
+          "file": "judge-laptop",
+          "title": "The judge types",
+          "describe": "Laptop terminal: node fixtures/checkin/tools/make-id.mjs asks surname, given names, date of birth and address, then says it drew the card and pushed it to the emulator",
+          "standin": "laptop-make-id.png"
         }
-      ],
-      "variantOf": "photo",
-      "variant": {
-        "vault": {
-          "voice": "The demo: a hotel check-in from an ID card. A judge types made-up details; a specimen card with them lands on the emulator.",
-          "caption": "A judge's made-up details become a card",
-          "labels": [
-            "Type made-up data only",
-            "Oniro Emulator",
-            "The card is not taken with a camera: a generated specimen put in Downloads",
-            "Laptop: a typed replay of a real make-id run's output"
-          ],
-          "slots": [
-            {
-              "file": "judge-phone",
-              "title": "It lands on the phone",
-              "describe": "Emulator: the new card in the Download folder (Files or the picker's list)",
-              "standin": "specimen-id.png"
-            },
-            {
-              "file": "judge-laptop",
-              "title": "The judge types",
-              "describe": "Laptop terminal: node fixtures/checkin/tools/make-id.mjs asks surname, given names, date of birth and address, then says it drew the card and pushed it to the emulator",
-              "standin": "laptop-make-id.png"
-            }
-          ]
-        },
-        "plainscan": {
-          "voice": "The demo: a hotel check-in from an ID card. A judge types made-up details; a specimen card with them lands on the emulator.",
-          "caption": "A judge's made-up details become a card",
-          "labels": [
-            "Type made-up data only",
-            "Oniro Emulator",
-            "The card is not taken with a camera: a generated specimen put in Downloads",
-            "Laptop: a typed replay of a real make-id run's output"
-          ],
-          "slots": [
-            {
-              "file": "judge-phone",
-              "title": "It lands on the phone",
-              "describe": "Emulator: the new card in the Download folder (Files or the picker's list)",
-              "standin": "specimen-id.png"
-            },
-            {
-              "file": "judge-laptop",
-              "title": "The judge types",
-              "describe": "Laptop terminal: node fixtures/checkin/tools/make-id.mjs asks surname, given names, date of birth and address, then says it drew the card and pushed it to the emulator",
-              "standin": "laptop-make-id.png"
-            }
-          ]
-        }
-      }
+      ]
     },
     {
-      "id": "photo",
-      "seconds": 12,
+      "id": "read",
+      "seconds": 10,
       "layout": "split",
-      "voice": "The card is read on this phone, line by line; the photo is never sent. The agent checks me in, and the cloud sees only tags. Surname search: no matches.",
-      "caption": "Read on the phone; the cloud sees tags",
+      "voice": "The card is read on this phone, line by line. The photo is never sent, and the details are saved encrypted.",
+      "caption": "Read on the phone, never sent",
       "labels": [
-        "Specimen card, made-up person, Demo Check-in app",
         "Oniro Emulator",
+        "Specimen card, made-up person",
         "The card is not taken with a camera: a generated specimen put in Downloads"
       ],
-      "variantOf": "photo",
-      "variant": {
-        "invoice": {
-          "voice": "Photos too. The phone reads an invoice itself, and the cloud gets its text as placeholders. The payment stops before I confirm.",
-          "caption": "The phone reads an invoice sent as a photo",
-          "labels": [
-            "Made-up invoice",
-            "Oniro Emulator",
-            "Demo apps"
-          ],
-          "describe": [
-            "Golden 6: invoice photo in Demo Chat, the bank form filled, stop at Review transfer",
-            "Panel for the same run: the text read from the photo, as placeholders"
-          ]
-        },
-        "plainscan": {
-          "voice": "The card is read on this phone; the photo is never sent. The agent checks me in, and the cloud sees only tags. Surname search: no matches.",
-          "describe": [
-            "My details, Add from photo, pick the card: the fields read on the phone, then 'check me in at the hotel': Demo Check-in filled with the real values",
-            "Panel, same run: the form with <DETAIL_n> tags, the header with the details count. 'Show the raw request' opened, Ctrl+F for the surname: 0 results (filmed by hand, see SHOTLIST)"
-          ]
-        }
-      },
       "slots": [
         {
-          "file": "photo-phone",
-          "title": "The phone kept",
-          "describe": "Add from photo, pick the card: the boxes on the card and the lines listed below as they are read, 'Reading the photo on this phone · N lines read', 'The photo is never sent.'; the kept fields with their labels; then 'check me in at the hotel': Demo Check-in filled with the real values",
+          "file": "read-phone",
+          "title": "On the phone",
+          "describe": "g9: pick my-id.png in Add from photo, the lines read one by one, 'The photo is never sent.', 'Saved 7 details'",
           "standin": "phone-my-details.jpeg"
         },
         {
-          "file": "photo-panel",
-          "title": "The cloud saw",
-          "describe": "Panel, same run: the form with <DETAIL_n> tags, the header with the details count. 'Show the raw request' opened, Ctrl+F for the surname: 0 results (filmed by hand, see SHOTLIST)",
-          "standin": "panel-step.png",
-          "zooms": [
-            {
-              "at": 6.5,
-              "rect": [
-                0.25,
-                0.12,
-                0.5,
-                0.3
-              ]
-            }
+          "file": "read-note",
+          "note": [
+            [
+              1.0,
+              "Read on this phone"
+            ],
+            [
+              3.5,
+              "The photo is never sent"
+            ],
+            [
+              6.5,
+              "7 details saved, encrypted"
+            ]
           ]
+        }
+      ]
+    },
+    {
+      "id": "fill",
+      "seconds": 16,
+      "layout": "split",
+      "voice": "Then I ask the agent to check me in. It asks me once before my saved details go into the app. The form gets my real details; the cloud gets tags. Searching every request: no matches.",
+      "caption": "Form: real details. Cloud: tags.",
+      "labels": [
+        "Oniro Emulator, Demo Check-in app",
+        "Live model (DeepSeek), one run",
+        "Right: redrawn from this run's recorded requests"
+      ],
+      "slots": [
+        {
+          "file": "fill-phone",
+          "title": "On the phone",
+          "describe": "g9 from Demo Check-in's start screen: the one question 'Type your 7 saved details into Demo Check-in?', Allow once, the fields typed, the review screen",
+          "standin": "phone-my-details.jpeg"
+        },
+        {
+          "file": "fill-cloud",
+          "cloud": true,
+          "title": "In the cloud",
+          "describe": "The g9 session file (gateway recording): each request's screen text with tags and the model's action"
         }
       ],
       "callouts": [
         {
-          "at": 7.5,
-          "text": "Panel text searched for the surname: 0 matches"
+          "at": 13.0,
+          "text": "All 10 requests searched for the card's values: 0 matches"
         }
       ]
     },
@@ -336,23 +222,21 @@
     {
       "id": "results",
       "seconds": 9,
-      "layout": "card",
+      "layout": "scene",
+      "scene": "results",
       "voice": "In 11 live runs on a simulated phone, no private value reached the cloud. On a frozen test set, 8 of 160 got through.",
       "caption": "Results",
       "labels": [],
       "slots": [],
-      "stats": [
-        [
-          "0 in 11 runs",
-          "private values reached the cloud with House Rules on",
-          "Live model, simulated phone, 2026-11-29, prompt plan-v10; 11 of 11 tasks succeeded"
-        ],
-        [
-          "8 of 160",
-          "private test values got through, clock times aside",
-          "Rules plus the small model on the phone; 11 of 160 with rules alone. Frozen test set, synthetic values on real Oniro screens; 58 of 584 harmless words hidden"
-        ]
-      ],
+      "results": {
+        "runs": 11,
+        "runsWhat": "reached the cloud in 11 live runs, House Rules on",
+        "runsNote": "Live model, simulated phone, 2026-11-29, prompt plan-v10; 11 of 11 tasks succeeded",
+        "total": 160,
+        "leaked": 8,
+        "leakWhat": "private test values got through, clock times aside",
+        "leakNote": "Rules plus the small model on the phone; 11 of 160 with rules alone. Frozen test set, synthetic values on real Oniro screens; 58 of 584 harmless words hidden"
+      },
       "source": "Numbers from README.md at commit aa9d25a (github.com/Bogzx/hackatum26)"
     },
     {
