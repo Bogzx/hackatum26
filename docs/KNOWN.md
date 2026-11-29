@@ -129,9 +129,9 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
 - The twin draws the screen data the cloud gets, which has no colours, images or status bar, so it shows layout and text
   only and does not look like the real screen.
 - The ID-scan text recognition misreads some letters: ß as B, Ø and Å as O and A, Ş as S, and some Vietnamese diacritics
-  (Ị as I, Ễ as Ê). In idcard's table of 12 made-up people, run scripted on main with #522 and #523 (`.agents/reports/idcard.md`),
-  7 of 12 came out with every field exact. The other five had a misread name or address, or a document number that failed
-  the machine-readable check. Vision's cross-check against the machine-readable lines is in progress; this line is updated
+  (Ị as I, Ễ as Ê). In idcard's table of 12 made-up people, run scripted on a build with #522 and #523 before
+  their merge (run 20261128T232326Z, `.agents/reports/idcard.md`), 7 of 12 came out with every field exact. The other five
+  had a misread name or address, and one document number was read O for 0, which make-id no longer prints. Vision's cross-check against the machine-readable lines is in progress; this line is updated
   if it lands. The judge checks the list before Save.
 - Add from photo reads only upright photos. A card turned 180 degrees gives garbage fields, and one turned 90 or 270 degrees
   finds none (`.agents/reports/vision-v2.md`, orientation table). A photo of a printed card at about 12 degrees on a table
