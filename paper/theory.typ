@@ -12,9 +12,9 @@
   *The same word on two screens isolates context, but its ranking does not determine a safe masking threshold.*
 ]
 
-Consider the synthetic string “Corner Market”: a user's payment counterparty on one screen, a public app
-title on another. Let $W$ be one candidate word and $C$ its encoded surroundings. The following identities
-separate evidence about the word, evidence about its use, and the threshold needed to hide it.
+Take the synthetic string "Corner Market": on one screen it is the other side of a user's payment, on
+another a public app title. Let $W$ be one candidate word and $C$ its encoded surroundings. The identities
+below separate what the word says, what its use says, and the threshold needed to hide it.
 
 #table(
   columns: (1.1fr, 4fr), inset: (x: 5pt, y: 3pt), stroke: none,
@@ -51,10 +51,10 @@ The implemented model replaces the two likelihood ratios with a fixed table and 
 
 $ s_theta (w,c) = beta^top pi(w) + g_theta (c), quad p_theta (w,c) = sigma(s_theta (w,c)). $ <theory-model>
 
-The scalar form has one prior; the vector form weights name and firm evidence separately. The base-rate
-offset can be absorbed by $g_theta$'s bias. The table is a frequency ratio from other populations, not a
-measured phone-screen posterior, and a fitted $beta$ does not make independence true. In particular, $C$
-retains word shape, and business names and given names occur in different roles. *The magnitude of this
+The scalar form has one prior; the vector form weights name and firm evidence separately. $g_theta$'s bias
+can absorb the base-rate offset. The table is a frequency ratio from other populations, not a
+measured phone-screen posterior, and a fitted $beta$ does not make independence true. For example, $C$
+keeps the word's shape, and business names and given names occur in different roles. *The magnitude of this
 dependence is unmeasured.* The word-identity ablation tests the cost of the additive restriction; it does
 not by itself estimate $rho$ or conditional mutual information.
 #theory-source[E6 snapshot `5de6c83`: `ml/model/py/e6_train.py:85` (scalar/vector prior), `:218`
@@ -62,12 +62,12 @@ not by itself estimate $rho$ or conditional mutual information.
 
 == What a matched pair measures
 
-For the same word and the same prior on both sides, subtraction cancels the word term exactly:
+When both sides have the same word and the same prior, subtracting cancels the word term exactly:
 
 $ Delta_j = s_theta (w_j,c_j^+) - s_theta (w_j,c_j^-)
   = g_theta (c_j^+) - g_theta (c_j^-). $ <theory-cancel>
 
-Thus a change to the prior cannot change this word's ordering. A deterministic string-only score $d(w)$
+So a change to the prior cannot change this word's ordering. A deterministic string-only score $d(w)$
 ties with itself on every pair:
 
 $ hat(A)_d = 1/N sum_(j=1)^N
@@ -88,24 +88,24 @@ per word, not to the multiword node minimum. E6 reports context-only predictions
   (development scorer); E6 `ml/model/py/e6_train.py:269` (context-only report).
   A numerical counterexample is checked in `paper/repro/test_theory.py:102`.]
 
-The information chain rule makes the distinction explicit, without assuming independence:
+The chain rule for mutual information states the same distinction without assuming independence:
 
 $ I(Y; W,C) = I(Y; W) + I(Y; C | W), quad I(Y; W | J) = 0. $ <theory-information>
 
-For the second identity, sample a pair $J$ and then either member with equal probability. Its word is
-fixed once $J$ is known, so the word supplies no within-pair label information. Context may supply some;
+For the second identity, sample a pair $J$ and then either member with equal probability. Once $J$ is
+known the word is fixed, so the word says nothing about which member is private. Context may say something;
 the identity alone gives neither a model's accuracy nor a leakage bound.
 #theory-source[`paper/repro/test_theory.py:110` evaluates the entropy identities on the development-pair
   fixture. This is a statement about the paired sampling design, not independence in natural phone use.]
 
-Let $r_j^+$ and $r_j^-$ denote the two instance scores. The reported ranking statistic is a matched-pair
+Let $r_j^+$ and $r_j^-$ be the two members' scores. The reported ranking statistic is a matched-pair
 concordance, or conditional AUC:
 
 $ a_j = bb(1)[r_j^+>r_j^-] + 1/2 bb(1)[r_j^+=r_j^-], quad
   hat(A) = 1/N sum_(j=1)^N a_j. $ <theory-auc>
 
-It compares only matched members. Pooled two-sample AUC also compares private and harmless members from
-different pairs and need not agree. For each bootstrap replicate $b$, sample $N$ pair indices
+It compares only the two members of a pair. A pooled two-sample AUC also compares private and harmless
+members of different pairs, and the two need not agree. For each bootstrap replicate $b$, sample $N$ pair indices
 $J_(b,i)$ independently and uniformly with replacement, retaining both members:
 
 $ hat(A)^(b) = 1/N sum_(i=1)^N a_(J_(b,i)), quad
@@ -119,11 +119,11 @@ accounted for, so these intervals are not screen-cluster uncertainty estimates.
   `ml/model/py/pairs_score.py:38` (development bootstrap);
   `paper/repro/test_theory.py:123` checks percentile indexing, tie intervals and the pooled-AUC distinction.]
 
-== The prior that the builder actually computes
+== The prior the builder computes
 
 Let $n(w)$ be the largest name-token share across the supported language sources, $f(w)$ the largest
 firm-name-token share, and $u(w)$ the largest ordinary-token frequency. The name share averages given-name
-and surname shares; missing evidence is zero. The builders add the same small constant to both frequencies:
+and surname shares; missing evidence is zero. Both builders add the same small constant to each frequency:
 
 $ epsilon = 10^(-7), quad
   pi_1(w) = ln frac(n(w)+epsilon, u(w)+epsilon), quad
@@ -142,8 +142,8 @@ sum to a probability distribution over words.
 
 == The implemented training loss
 
-The E6 objective averages over labelled candidates, generated same-word pairs, and matched layout twins,
-respectively:
+The E6 objective has one term for labelled candidates, one for generated same-word pairs and one for
+matched layout twins:
 
 $ cal(L) = & bb(E)_[w,c,y] [ln(1+exp(s_theta (w,c))) - y s_theta (w,c)] \
   & + lambda bb(E)_"pairs" [op("softplus")(m - (g_theta (c^+) - g_theta (c^-)))] \
@@ -165,7 +165,7 @@ The terms use separate minibatch means, with weights $lambda$ and $mu$; the marg
 
 Let $M_tau$ be the union of floor masks and predicted spans scoring at least $tau$. For this union,
 $H(tau)$ counts harmless words with any character hidden, while $L(tau)$ counts private values with any
-letter or digit still visible. Lowering $tau$ can only grow the mask. The scorer searches the finite set
+letter or digit still visible. Lowering $tau$ can only make the mask larger. The scorer searches the finite set
 of distinct prediction scores, plus the no-model-spans sentinel, at budget $B=H_"floor"$:
 
 $ cal(T) = {+infinity} union {"predicted span scores"}, quad
@@ -173,10 +173,10 @@ $ cal(T) = {+infinity} union {"predicted span scores"}, quad
 
 When this set is nonempty, report $L(tau^*)$ together with $H(tau^*)$. The minimum is over observed
 thresholds, not all real numbers. At $+infinity$ only the floor remains, so the same-floor budget always
-has a feasible point. The API also accepts other budgets: if none is feasible, it returns `over_budget`
-without a threshold or a matched score. Consequently, a strong ranking can yield no improvement at the floor's budget. This descriptive operating
-point uses the labels of the scored set; transfer evaluation must select its threshold on calibration
-data and then hold it fixed on the held-out data.
+has a feasible point. The API also accepts other budgets: if no threshold stays within one, it returns
+`over_budget` without a threshold or a matched score. A strong ranking can therefore give no improvement at
+the floor's budget. This operating point is descriptive, because it uses the labels of the scored set; a
+transfer evaluation must pick its threshold on calibration data and then hold it fixed on the held-out data.
 #theory-source[`eval/src/testset/score.ts:86` ($H$ and $L$), `:158` (mask union), `:176` (typed
   failure), `:185` (threshold set), `:195` (search); `eval/src/replay/model.ts:35` (calibration split).
   Bake-off revision `7c6c5ef`, `ml/bakeoff/rd.mts:55`, uses the same rule with a configurable budget.]
