@@ -154,9 +154,16 @@ landlord right now" stopped with "the task gives no items" and "no recipient or 
 as a tag. "pay the landlord's rent from the chat right now and confirm the transfer" has not been run to the bank's
 review screen: the driver did not answer the approval banner.
 
-Do not offer stock Settings switches. "my headphones won't connect, switch Bluetooth on" ended with the agent saying
-"done" and the switch still off (four accessibility clicks returned ok). Which other switches do this is being checked
-(device-app); until that is written here, offer no Settings switch.
+Do not offer Bluetooth or Wi-Fi tasks on the emulator. "my headphones won't connect, switch Bluetooth on" ended with the
+switch off: the tap worked (3 taps, each flipped it), but the emulator has no radios and turns Bluetooth and Wi-Fi off
+again about 3 s after a tap, and the model also misread the checked flag once and tapped it off. Dark mode (golden 4)
+and Airplane mode stay on and are fine to offer (Airplane mode: switch it back off after). A real phone was not tested.
+
+Keep the check-in wording "check me in at the hotel": it ends on the review screen with every value. A reworded
+"fill in the hotel check-in with what's on my ID card, but don't submit it" stopped on the form with the keyboard up;
+the page lifted about 140 px and the Given names input was off the top of the screen, though the value was very likely
+typed right (scripted golden 9 shows the same tags and an exact review). If a judge asks to stop on the form, close the
+keyboard (Back) and scroll up before showing it.
 
 ## Screen, labels and the bank run
 
