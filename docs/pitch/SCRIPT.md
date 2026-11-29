@@ -21,9 +21,9 @@ Rows 2 and 3 (Before / After) are not polished yet.
 │     │                  │      │ Whatever it misses, leaks."                                                               │
 ├─────┼──────────────────┼──────┼───────────────────────────────────────────────────────────────────────────────────────────┤
 │ 5   │ Our solution     │ 0:30 │ "We tried to fix all four. First, nothing leaves the phone unless we know it's safe,      │
-│     │                  │      │ personal data stays on the device. Then, the agent still gets enough to do the job by    │
+│     │                  │      │ personal data stays on the device. Then, the agent still gets enough to do the job by     │
 │     │                  │      │ itself, so no human interaction needed. And in the end, we flipped the usual way:         │
-│     │                  │      │ instead of looking for what data to hide from the agent, we hide everything and look     │
+│     │                  │      │ instead of looking for what data to hide from the agent, we hide everything and look      │
 │     │                  │      │ for what's safe to show. Pay attention: this isn't a proxy app you install. It's a        │
 │     │                  │      │ system feature, built only into the Oniro operating system."                              │
 ├─────┼──────────────────┼──────┼───────────────────────────────────────────────────────────────────────────────────────────┤
