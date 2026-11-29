@@ -73,7 +73,8 @@ build on `a765ea7`: exit 0 in 147 s). Typing takes 9 to 22 s per field (Contacts
 09:20 EET, main `d4627db` installed with E9 inside `agent.hap` (`pii.ms` 1,179,072 B). By hand on the Mate: "+" > My
 phone > Download > the generated specimen card. The review read 7 of 7 fields in 4.1 s; surname and given names matched
 the MRZ; Save showed "Saved 7 details" (screenshots checked). No agent task ran with this build: golden 9 (the check-in
-form fill) has not run on the Mate, and E9 has not masked an agent's screen there.
+form fill) has not run on the Mate, and E9 has not masked an agent's screen there. Screenshot of the review:
+[img/mate-id-scan.jpeg](img/mate-id-scan.jpeg).
 
 ## ID-scan stage rehearsals
 

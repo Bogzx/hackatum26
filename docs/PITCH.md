@@ -31,7 +31,8 @@ A protection layer on the phone, between the apps and the agent. The agent reads
   types the real one. A field of another kind gets nothing.
 
 You get a cloud model's help without sending it the private data the phone detects. The layer does not depend on which
-agent sits on top. We built one, Agent Assistant, to show it. A public interface for other agents is not built yet.
+agent sits on top. We built one, Agent Assistant, to show it. Another agent plugs in as an HTTP planner ([AGENT-INTERFACE.md](AGENT-INTERFACE.md)); an agent running on the phone
+would need a system service, which is not built.
 
 Placeholders on their own are not new: Presidio replaces personal data in text, and the research agents AutoDroid and
 "Available but Invisible" swap it for placeholders before the cloud model sees the screen. Apple and Google protect the

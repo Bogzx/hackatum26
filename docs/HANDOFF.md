@@ -1,5 +1,7 @@
 # HANDOFF
 
+Internal agent notes; state at 10:20 EET on 2026-11-29.
+
 Replace this file, don't append to it. Keep it under 150 lines. History lives in git.
 
 ## NOW (2026-11-29, main `ee32b1d`)
@@ -20,9 +22,9 @@ Replace this file, don't append to it. Keep it under 150 lines. History lives in
   loads in 5 ms, median 75 ms per screen, goldens 1, 3, 7 and 9 pass. Not run on the Mate. Numbers: README, EVAL.md.
 - "+" photo button in Agent Assistant's task box (#575, `9fa5726`): Add from photo from the task screen, then
   "using my id check in into my hotel" and "Allow once". On `main` and on the stage emulator (`9fa5726` plus E9).
-- Draft release `v0.1.0-hackatum`: `blindfold-71f98a5-e9-haps.zip` (+ `.sha256`, built from `71f98a5` with E9 and
-  the "+"), `pii.ms`, `pii.json`, and the older `blindfold-1e927ab-haps.zip`. Still a DRAFT, and the repository is
-  still PRIVATE: both are the owner's call.
+- Release `v0.1.0-hackatum` is published (2026-11-29 07:57 UTC): `blindfold-71f98a5-e9-haps.zip` (+ `.sha256`,
+  built from `71f98a5` with E9 and the "+"), `pii.ms`, `pii.json`, and the older `blindfold-1e927ab-haps.zip`. The
+  repository is public.
 - Docs on `main`: README front door (#574), [INSTALL.md](INSTALL.md) (#578, #581: emulator yes; Android and iOS no;
   Mac and Windows hosts untested; retail HarmonyOS needs Huawei's approval), AI_WORKFLOW.md (#576), the paper says E9
   ships (#573), the ID-scan steps in [DEMO.md](DEMO.md) lead with "+" (#577).
