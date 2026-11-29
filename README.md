@@ -7,10 +7,12 @@ only into a field where that kind of value belongs.
 Agent Assistant, a phone agent with a cloud planner, is the demo client we built to show the layer. The code and
 bundle names still say Blindfold, the project's first name.
 
-<img src="docs/img/panel-contacts.png" width="720" alt="The laptop panel during the plumber task: on the left, the phone's Contacts screen as the cloud received it, with the name shown as a TEXT tag; on the right, the step 'Typed PHONE 2 into Phone number'. The header counts 29 values kept on the phone">
+<img src="docs/img/hero-phone-panel.png" width="900" alt="Left, the phone's step log during a payment task: it typed the real name and IBAN into the bank form, and under each step it says the cloud saw only a placeholder such as IBAN_1. Right, the laptop panel: the bank screen as the cloud received it, with balances and dates as tags, and the line 'Refused by House Rules. The agent asked to type IBAN 2 into Search transactions. Nothing was typed.'">
 
-*The panel shows what the cloud received, step by step: a twin of the phone's screen where the name and number are
-tags. Here the agent saves a plumber from a chat into the stock Contacts app (golden path 7, made-up data).*
+*Left: the phone types the real values, and each step says what the cloud saw instead. Right: the laptop panel
+shows the screen as the cloud received it, and House Rules refusing to type an IBAN into a search box. Two separate
+runs with made-up data on the Oniro emulator; the phone shot used the scripted planner, the panel shows a recorded
+session.*
 
 | If you want to | Go to |
 |---|---|
@@ -19,6 +21,9 @@ tags. Here the agent saves a plumber from a chat into the stock Contacts app (go
 | See the results | [docs/EVAL.md](docs/EVAL.md) (masking), [eval/RESULTS.md](eval/RESULTS.md) (live agent runs), [docs/RUNS.md](docs/RUNS.md) (emulator and Mate runs) |
 | See what does not work | [docs/KNOWN.md](docs/KNOWN.md) |
 | Read the write-up | [paper/paper.pdf](paper/paper.pdf) and the 2-page [paper/short.pdf](paper/short.pdf), an early write-up, not peer reviewed |
+| Check it in two minutes without an emulator | `make ci` (type checks and tests, no key needed), then `cd eval && npm run testset:score` for the masking numbers below |
+| See how it was made | [AI_WORKFLOW.md](AI_WORKFLOW.md) (how AI tools were used), [What was built at the hackathon](#what-was-built-at-the-hackathon), the commit history |
+| See the video plan | [video/SCRIPT.md](video/SCRIPT.md) |
 | Find any other doc | [docs/README.md](docs/README.md) |
 
 ## How it works
@@ -68,6 +73,25 @@ flowchart LR
 - The layer and the demo client ship in one app. There is no interface yet for plugging in another agent.
 
 Everything open is in [docs/KNOWN.md](docs/KNOWN.md).
+
+## What it uses from Oniro / OpenHarmony
+
+| Platform API | What House Rules does with it | Where |
+|---|---|---|
+| Accessibility extension (`@kit.AccessibilityKit`, `AccessibilityExtensionAbility`) | Reads other apps' UI trees and taps and types in them for the agent | `device/entry/src/main/ets/agentext/AgentAccessibility.ets`, `device/entry/src/main/ets/agent/A11yRead.ets`, `A11yActionPerformer.ets` |
+| Accessibility config (the system API `accessibility.config`, from a `system_basic` helper) | Turns the extension on, since the emulator image has no settings page for it | `device/helper/entry/src/main/ets/enable/sysConfig.ts`, `enableAgent.ets` |
+| MindSpore Lite (`@kit.MindSporeLiteKit`) | Runs the E9 PII model and the PP-OCR text detector and recognizer on the phone | `device/entry/src/main/ets/ml/MsLitePiiDetector.ets`, `device/entry/src/main/ets/vision/TextDetector.ets`, `TextRecognizer.ets` |
+| Screenshot (`screenshot` in `@kit.ArkUI`) and `@kit.ImageKit` | Captures a picture's region in memory for text recognition; it never leaves the phone | `device/entry/src/main/ets/vision/ScreenCapture.ets` |
+| Asset Store (`@kit.AssetStoreKit`) | Keeps the owner's saved details encrypted | `device/entry/src/main/ets/vault/AssetOwnerSecrets.ets` |
+| Notifications (`@kit.NotificationKit`) | The one question to the owner and the status in the shade | `device/entry/src/main/ets/ui/house/ApprovalBanner.ets`, `StatusNotifier.ets` |
+| File picker (`picker` in `@kit.CoreFileKit`) | Picks the ID photo for "Add from photo" | `device/entry/src/main/ets/vault/PhotoSource.ets` |
+| Input method (`@kit.IMEKit`) | Tells whether the soft keyboard is showing, so the agent can close it (with Back) before a tap | `device/entry/src/main/ets/agent/A11yRead.ets` |
+| UiTest (`Driver` in `@kit.TestKit`) | Reads and operates apps on the Huawei Mate 80, where third-party apps get no accessibility extension | `device/entry/src/ohosTest/ets/uitest/UiTestScreenReader.ets`, `UiTestActionPerformer.ets` |
+
+Permissions: the phone app asks for `INTERNET` (the cloud planner) and `CUSTOM_SCREEN_CAPTURE` (reading pictures)
+(`device/entry/src/main/module.json5`). The helper asks for `READ_ACCESSIBILITY_CONFIG` and
+`WRITE_ACCESSIBILITY_CONFIG` to turn the extension on (`device/helper/entry/src/main/module.json5`); it is a
+`system_basic` app signed with the SDK's development certificate, which a system service would make unnecessary.
 
 ## Results at a glance
 
@@ -135,14 +159,14 @@ the demo client run in one app; on the Mate the second icon opens nothing yet ([
 We built it for the Huawei challenge at hackaTUM 2026, in the Intelligence area: the privacy boundary for agents runs
 on the device. On the emulator it depends on an accessibility extension that reads and operates other apps.
 
-## Golden paths (status on 2026-11-28)
+## Golden paths
 
 The headline is a real phone and stock apps.
 
 | Golden path | What it shows | Where it has passed |
 |---|---|---|
 | 7 (headline) | Save the plumber a neighbour recommended in Demo Chat into the stock Contacts app | Emulator, scripted and live. Huawei Mate 80, live (see below) |
-| 8 (headline) | Put a birthday dinner from a group chat into the stock Calendar of the Mate | In progress |
+| 8 | Put a birthday dinner from a group chat into the stock Calendar of the Mate | Not on `main` (being built) |
 | 1 | Pay the invoice from the chat, stopping at the bank's review screen | Emulator; Mate, live |
 | 2 | The same with House Rules off: the cloud gets the raw values | Emulator |
 | 3 | An injected message asks for the IBAN in a search box or the chat; the phone stops it | Emulator; Mate, live |
@@ -150,6 +174,11 @@ The headline is a real phone and stock apps.
 | 5 | Order the groceries a chat message asks for in Demo Shop | Emulator |
 | 6 | Pay an invoice sent as a photo | Emulator |
 | 9 | Add an ID photo in the app; the agent fills the hotel check-in form from the card's fields, asking once | Emulator, scripted and live, at `9c22768` (not run on the Mate). The "photo" is not taken with a camera: it is a generated specimen card placed in Downloads |
+
+At the feature freeze (`f1ed8d5`, the same device, core, gateway and script code as `e6dfa15`), one emulator sweep
+passed goldens 1 to 7 and 9 scripted, plus 7 and 9 with the live model. No private value was in the recordings except
+in golden 2, which runs with House Rules off and is expected to send the raw IBAN. After the goldens,
+73 on-device tests ran with 0 failures ([docs/RUNS.md](docs/RUNS.md#sweep-4-on-the-freeze-code-f1ed8d5)).
 
 On a fresh build at `6116bf4` (before the one-question rule, so golden 3 still asked twice), scripted golden paths 1, 2, 3, 6
 and 7 passed on the emulator (#301). Earlier reruns of
