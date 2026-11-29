@@ -92,11 +92,10 @@ On stage:
 2. The presenter, not the judge, does the picker: House Rules app, My details, Add from photo, "My phone", Download. Tap
    the round selector on the file's row, then Done (it stays grey and reads "0 selected" until then). The newest file is
    on top. The phone reads the card on the device (6 to 8 s), and the judge checks the list of fields before tapping Save
-   (7 of 7 were exact in the rehearsal). A surname with an umlaut, ß or an accent shows without the "Matches the
-   machine-readable lines" check mark until vision's cross-check of the machine-readable lines lands. Umlauts and
-   most accents were read right in the rehearsals, but ß was read as B (#523), so the judge checks the surname
-   before Save. With several judges in a row, each new card's details replace the previous judge's under the same
-   labels (#527, merged); the review row says it replaces the saved value.
+   (7 of 7 were exact in the rehearsal). A name that does not match the machine-readable lines arrives unticked with
+   the note "Does not match the machine-readable lines." The judge ticks it after checking it against the card. With
+   several judges in a row, each new card's details replace the previous judge's under the same labels (#527,
+   merged); the review row says it replaces the saved value.
 3. Open Agent Assistant, type "check me in at the hotel" and press Start. Watch the phone about 13 s after Start: House
    Rules asks once, in a banner, before the saved details go into Demo Check-in. If the banner folds into the shade,
    answer from the shade (#482). The task finishes in about 40 s with the review screen showing the judge's real values;

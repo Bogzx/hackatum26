@@ -131,8 +131,15 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
 - The ID-scan text recognition misreads some letters: ß as B, Ø and Å as O and A, Ş as S, and some Vietnamese diacritics
   (Ị as I, Ễ as Ê). In idcard's table of 12 made-up people, run scripted on a build with #522 and #523 before
   their merge (run 20261128T232326Z, `.agents/reports/idcard.md`), 7 of 12 came out with every field exact. The other five
-  had a misread name or address, and one document number was read O for 0, which make-id no longer prints. Vision's cross-check against the machine-readable lines is in progress; this line is updated
-  if it lands. The judge checks the list before Save.
+  had a misread name or address, and one document number was read O for 0, which make-id no longer prints.
+  Since #540 a name is checked against the machine-readable lines after the standard's transliteration (Ü as UE, ß as
+  SS), and when the lines' check digits hold, a B read for ß is put back: on a build with #540 a made-up ß card read
+  WEIßHAUPT with the check mark and golden 9 passed with it (`.agents/reports/device-app-v2.md`, 2026-11-29 03:02). On
+  vision's 30 cards, 24 came out with every field exact (#540). A name that does not match the lines (#545) arrives
+  unticked with the note "Does not match the machine-readable lines." Still open, from #540: Ş read as S is confirmed,
+  because the lines write both as S; Ö and Ø are both OE there, so an O read for either stays disputed; a misread TD1
+  name line can dispute a correct name; and a lowercase misread still gets the check mark. The judge checks the list
+  before Save.
 - Add from photo reads only upright photos. A card turned 180 degrees gives garbage fields, and one turned 90 or 270 degrees
   finds none (`.agents/reports/vision-v2.md`, orientation table). A photo of a printed card at about 12 degrees on a table
   also gives wrong fields (`.agents/reports/device-a11y-idbreak.md`, d4). The stage imports the generated card straight,
