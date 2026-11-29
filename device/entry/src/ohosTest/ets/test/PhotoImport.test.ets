@@ -48,6 +48,32 @@ const DISPUTED: ImageTextLine[] = [
   line('OESTERGAARD<<MADS<<<<<<<<<<<<<', [30, 588, 631, 617]),
 ];
 
+// A card whose surname the OCR read as STRAUB; the zone says STRAUSS, so the field shows STRAUß (core fixture
+// photo-vision-21, the phone's real read).
+const CORRECTED: ImageTextLine[] = [
+  line('SPECIMEN', [697, 18, 854, 53]),
+  line('UTOPIA IDENTITY CARD', [29, 21, 391, 50]),
+  line('Surname', [268, 95, 350, 118]),
+  line('STRAUB', [267, 120, 380, 152]),
+  line('Given names', [269, 163, 383, 186]),
+  line('GRETA', [268, 189, 363, 220]),
+  line('NO PHOTO', [57, 219, 165, 240]),
+  line('Nationality', [617, 229, 718, 256]),
+  line('Date of birth', [269, 231, 380, 254]),
+  line('UTOPIAN', [620, 255, 754, 289]),
+  line('21.06.1985', [269, 257, 415, 287]),
+  line('Document number', [268, 297, 434, 322]),
+  line('Date of expiry', [618, 297, 744, 325]),
+  line('ZYPM4R05G', [268, 325, 435, 354]),
+  line('23.05.2029', [619, 326, 767, 355]),
+  line('Address', [25, 372, 101, 396]),
+  line('Fährstraße 66, 28195 Musterstadt', [27, 396, 503, 430]),
+  line('Synthetic specimen for a software demo. Not a real document.', [26, 439, 506, 464]),
+  line('I<UTOZYPM4R05G6<<<<<<<<<<', [32, 496, 527, 524]),
+  line('8506210F2905235UT0<<<<<<<', [31, 541, 530, 571]),
+  line('STRAUSS<<GRETA<<<<<<<<<<<<<<<<', [31, 588, 631, 616]),
+];
+
 class ScriptedSource implements PhotoSource {
   private picked: PhotoPick;
   private result: ImageTextResult;
@@ -251,6 +277,20 @@ export default function photoImportTest() {
       expect((m.drafts.find((d: PhotoDraft) => d.label === 'Surname') as PhotoDraft).keep).assertTrue();
       m.setValue(surname.key, 'ØSTERGAARD'); // the owner corrected it: no longer in dispute
       expect((m.drafts.find((d: PhotoDraft) => d.label === 'Surname') as PhotoDraft).disputed).assertFalse();
+    })
+
+    it('a_name_the_zone_corrected_still_gets_its_box_and_label_chip_on_the_line_it_was_read_from', 0, async () => {
+      const m = await model(new ScriptedSource(picked(), lines(CORRECTED)), new FakeOwnerSecrets());
+      const surname = m.drafts.find((d: PhotoDraft) => d.label === 'Surname') as PhotoDraft;
+      expect(surname.value).assertEqual('STRAUß');
+      const box = surname.box as ScanBox;
+      expect(box === undefined).assertFalse();
+      expect(Math.round(box.x * 1050)).assertEqual(267); // the line "STRAUB" under the label
+      expect(Math.round(box.y * 660)).assertEqual(120);
+      expect(surname.labelBox === undefined).assertFalse();
+      for (const d of m.drafts) {
+        expect(d.box === undefined).assertFalse(); // every field of the card has a box
+      }
     })
 
     it('closing_drops_the_photo_and_its_boxes', 0, async () => {

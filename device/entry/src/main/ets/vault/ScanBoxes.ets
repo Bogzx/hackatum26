@@ -47,7 +47,9 @@ function union(a: ScanBox, b: ScanBox): ScanBox {
 }
 
 // The box of a field's value on the photo: the lines whose text is the value (or one of the ', '-joined parts of a
-// multi-line value), also when a line reads "Label: value". Undefined when no line matches.
+// multi-line value), also when a line reads "Label: value". A value the machine-readable lines corrected (STRAUB read
+// for STRAUß) is on no line as it stands; then it is the line just under its label that reads almost like it.
+// Undefined when no line matches.
 export function valueBoxOf(field: PhotoField, lines: ImageTextLine[], width: number, height: number): ScanBox | undefined {
   const parts = field.value.split(', ').map((p: string) => p.trim()).filter((p: string) => p.length > 0);
   const wanted = parts.length > 1 ? parts.concat([field.value]) : parts;
@@ -68,7 +70,48 @@ export function valueBoxOf(field: PhotoField, lines: ImageTextLine[], width: num
       break;
     }
   }
-  return box;
+  return box ?? nearReadingUnderLabel(field, lines, width, height);
+}
+
+// Edit distance between two strings, case-insensitive.
+function distance(a: string, b: string): number {
+  const x = a.toUpperCase();
+  const y = b.toUpperCase();
+  let prev: number[] = [];
+  for (let j = 0; j <= y.length; j++) {
+    prev.push(j);
+  }
+  for (let i = 1; i <= x.length; i++) {
+    const row: number[] = [i];
+    for (let j = 1; j <= y.length; j++) {
+      row.push(Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (x.charAt(i - 1) === y.charAt(j - 1) ? 0 : 1)));
+    }
+    prev = row;
+  }
+  return prev[y.length];
+}
+
+function nearReadingUnderLabel(field: PhotoField, lines: ImageTextLine[], width: number, height: number):
+  ScanBox | undefined {
+  const label = labelBoxOf(field, lines, width, height, undefined);
+  if (label === undefined) {
+    return undefined;
+  }
+  const limit = Math.max(2, Math.floor(field.value.length / 4));
+  let best: ScanBox | undefined = undefined;
+  let bestGap = Number.MAX_VALUE;
+  for (const l of lines) {
+    const b = scanBoxOf(l.bounds, width, height);
+    if (b === undefined || b.y < label.y + label.h / 2 || b.x > label.x + label.w || b.x + b.w < label.x) {
+      continue;
+    }
+    const gap = b.y - (label.y + label.h);
+    if (gap < bestGap && distance(l.text.trim(), field.value) <= limit) {
+      best = b;
+      bestGap = gap;
+    }
+  }
+  return best;
 }
 
 function normal(text: string): string {
