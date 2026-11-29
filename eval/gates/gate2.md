@@ -20,6 +20,7 @@ scored early, once, at 21:50 ([e6.md](e6.md)) and is not re-scored here.
 | R2 model | `private/models/r2/` (final-pre-s0, seed 0 of 3, median dev AUC): `pii.ms` `8421b71eb95a984bffc8cada124a4786a8abe89fde4f73fafb829cac8709f5e0` (7,439,536 B), `pii.json` `dbdb4613e04c47e8332476ee1832c4abf014167758f984cc4d5c4f138800274e`, `pii.onnx` `fecd21c4a406c12e461551ee445186a870544989db3cbd41e9d7aab36a83f00d` (the prediction files come from the ONNX twin) |
 | Threshold | **0.9980196952819824**, from `pii.json` (the matched realdev budget at F, 51 harmless; `r2-threshold.json`). Scored at exactly this value |
 | Prediction files | frozen `r2/testset.jsonl` `fb7c29790fea1f0621d3e96da609364243c4b29fa756f4517bbf2f1135eb587c`, pairs `r2/pairs.jsonl` `7284f063ba1b5d83ea616972c8134f95daac2beee6ecc3507b1c3b962cba1505`, realdev `r2/realdev.jsonl` `b02d2e654ac8621958b5a1d7783033d41b1eac3ce92e104cc1c6b5927efd0674`; R1b `1f0587a7...` (frozen), `e401322a...` (pairs); R0 `761b9f1c...` (frozen), `a5073a07...` (pairs) |
+| R0 file scored | ml-model's `private/gate2-F/r0/testset.jsonl`, sha256 `761b9f1c58139dd929ceea41d40996931feae2d986d738fd137617fb71c3a21b`, made at F with `ml/model/gate-preds.sh`. The 83/584 for floor + R0 in docs/EVAL.md, the paper and `freeze-5fd5a84.md` comes from the other R0 file, `fd822c91fdb2c97b5de868cf2904c62d16de2eda218b4270aa0a2c032b25a9d9` (masker's `r0d-frozen.jsonl`, 2026-11-28 17:49): same leaks (5/160, 0/26), and this file hides 3 more harmless words (86 vs 83). At the floor's 57, floor + R0 = the floor (11/160) with either file |
 | Candidate check | R2 and R1b were scored with `--candidates` (#381) and accepted. R1b's frozen and pairs files are byte-identical to masker's own re-encode at F (final re-score, `freeze-5fd5a84.md`). R0 holds only its rule hits, not one score per candidate, so it is scored without the check |
 
 ## Commands
@@ -48,7 +49,7 @@ The floor's own budget at F is 57 harmless words.
 | floor | - | 11/160 | 30/179 | 11/79 | 6/26 | 57/584 |
 | **floor + R2** | **t = 0.9980196952819824 (manifest)** | **11/160** | 30/179 | 11/79 | 6/26 | 58/584 |
 | floor + R2 | matched at 57, t = 0.9992948770523071 | 11/160 | 30/179 | 11/79 | 6/26 | 57/584 |
-| floor + R2 | matched at R0's budget 86, t = 0.00023273940314538777 (reported, not deciding) | 3/160 | 22/179 | 3/79 | 2/26 | 86/584 |
+| floor + R2 | matched at 86 (this R0 file's budget; 83 for the other file), t = 0.00023273940314538777 (reported, not deciding) | 3/160 | 22/179 | 3/79 | 2/26 | 86/584 |
 | floor + R1b | t = 0.9980196952819824 | 7/160 | 26/179 | 7/79 | 5/26 | 64/584 |
 | floor + R1b | matched at 57 | none (= floor) 11/160 | 30/179 | 11/79 | 6/26 | 57/584 |
 | floor + R1b | matched at 86, t = 0.09388195723295212 | 6/160 | 25/179 | 6/79 | 4/26 | 86/584 |
@@ -87,7 +88,7 @@ hand-over adds the orch1/orch2 bar "fewer leaks than the floor at the floor's ow
 | G2, floor + model at the floor's budget (57) | at most 11 values and at most 6/26 common-word names | 11/160, 6/26 (matched at 57; at the manifest threshold 11/160, 6/26 with 58 hidden) | met, but the floor alone also meets it (11, 6), so this check no longer separates a model from the rules |
 | G3, against floor + R0 at the same budget | at least 3 fewer than floor + R0 (11 at 57), so at most 8 | 11/160 | **FAIL** |
 | orch1/orch2 bar, floor's own budget | fewer leaks than the floor (11) | 11/160 | **FAIL** (tie) |
-| Reported: at R0's own budget (86) | none (floor + R0: 5/160, 0/26) | 3/160, 2/26 | reported |
+| Reported: at this R0 file's own budget (86; the other R0 file's is 83) | none (floor + R0: 5/160, 0/26) | 3/160, 2/26 | reported |
 | G6, pairs, model alone, node pairs (informational) | at least 89.1 | 56.1 [54.5, 57.6] | **FAIL** (informational) |
 | Pairs, above text-only | above R0's 51.6 [50.9, 52.3], interval clear of 50 | 56.1 [54.5, 57.6] | pass |
 | Pairs, against newmean-pii nano | report vs 84.2 [81.3, 87.3] | 56.1 | below |
@@ -99,4 +100,4 @@ The bar asks for the mean of 3 seeds on pairs; one seed (s0, the shipped one) wa
 - R2 sees only core's candidates, the words the floor leaves readable. In a pair where neither member has a
   candidate, "alone" ties at 0.5. R1b and E6 were scored under the same condition.
 - At the manifest threshold R2 hides a word only when its score is >= 0.998. On the frozen set that adds 1 harmless
-  word and no value. All of R2's gain shows only at larger budgets (3/160 at 86), and the bar does not score there.
+  word and no value. All of R2's gain shows only at larger budgets (3/160 at 86, this R0 file's budget), and the bar does not score there.
