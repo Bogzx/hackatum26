@@ -723,6 +723,6 @@ reported 95% bootstrap intervals over 545 node pairs; pairs with no core-selecte
 
 | Number | Value | Source | In the paper |
 |---|---|---|---|
-| Trees s100pc alone: node pairs and measured model file | 56.4% [54.9, 57.9]; 99,806 bytes (0.099806 MB) | `eval/gates/small-models.md` at `0d10ef0`, lines 13 and 62; `paper/data/make_frontier1.py` | figure 1; short figure 3 |
-| E9 s32-s2.q4 alone: node pairs and measured model file | 55.3% [53.8, 56.9]; 92,632 bytes (0.092632 MB) | `eval/gates/small-models.md` at `0d10ef0`, lines 14 and 64; `paper/data/make_frontier1.py` | figure 1; short figure 3 |
-| BX alone: node pairs and measured packed model file | 57.0% [55.6, 58.4]; 83,788 bytes (0.083788 MB) | `eval/gates/small-models.md` at `0d10ef0`, lines 15 and 66; `paper/data/make_frontier1.py` | figure 1; short figure 3 |
+| Trees s100pc alone: node pairs and measured model file | 56.4% [54.9, 57.9]; 99,806 bytes (0.099806 MB) | `eval/gates/small-models.md` at `e87b352`, lines 13 and 62; `paper/data/make_frontier1.py` | figure 1; short figure 3 |
+| E9 s32-s2.q4 alone: node pairs and measured model file | 55.3% [53.8, 56.9]; 92,632 bytes (0.092632 MB) | `eval/gates/small-models.md` at `e87b352`, lines 14 and 64; `paper/data/make_frontier1.py` | figure 1; short figure 3 |
+| BX alone: node pairs and measured packed model file | 57.0% [55.6, 58.4]; 83,788 bytes (0.083788 MB) | `eval/gates/small-models.md` at `e87b352`, lines 15 and 66; `paper/data/make_frontier1.py` | figure 1; short figure 3 |

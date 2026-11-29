@@ -19,7 +19,7 @@ PIN = '3d25ed3'
 SOURCE = 'ml/baselines/RESULTS.md'
 E6_PIN = '0578aabd04bd3e7827000100a686c4aa4bd5ddc3'
 E6_SOURCE = 'eval/gates/e6.md'
-SMALL_PIN = '0d10ef0'
+SMALL_PIN = 'e87b35257da35f5f912f9f3952ae4e6b8a7063bb'
 SMALL_SOURCE = 'eval/gates/small-models.md'
 SMALL_RUNS = [('trees', 'trees s100pc', 'trees-alone', 'hash-checked model file bytes'),
               ('E9', 'E9 s32-s2.q4', 'e9-alone', 'hash-checked model file bytes'),

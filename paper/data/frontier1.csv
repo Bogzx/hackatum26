@@ -3,7 +3,7 @@
 # Sizes: rounded file/directory measurements only; blank = unverified file size.
 # E6 source: 0578aabd04bd3e7827000100a686c4aa4bd5ddc3:eval/gates/e6.md; scored at a8fa3d9; one candidate, one seed, scored once.
 # E6 x: g.ms network file only, decimal MB; prior table extra. Hollow target is pre-training, missed.
-# Small reviewers source: 0d10ef0:eval/gates/small-models.md; scored at 5fd5a84; model alone, one seed each.
+# Small reviewers source: e87b35257da35f5f912f9f3952ae4e6b8a7063bb:eval/gates/small-models.md; scored at 5fd5a84; model alone, one seed each.
 system,kind,size_mb,accuracy,low,high,size_basis
 newmean-nano-screen,measured_accuracy,2.6,84.2,81.3,87.3,"file bytes, rounded MB"
 newmean-large-screen,measured_accuracy,20.7,78.7,75.4,82.2,"file bytes, rounded MB"
