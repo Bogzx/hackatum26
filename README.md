@@ -73,7 +73,9 @@ flowchart LR
   does not say so; each step's note under "Show the raw request" reads "Scripted planner, no model". The phone screenshots in
   [docs/img](docs/img/README.md) were taken with it.
 - In the ID-card demo the "photo" is a generated specimen card placed in Downloads, not a camera shot.
-- The layer and the demo client ship in one app. There is no interface yet for plugging in another agent.
+- The layer and the demo client ship in one app. Another agent plugs in as an HTTP planner through two routes
+  ([docs/AGENT-INTERFACE.md](docs/AGENT-INTERFACE.md)); an agent running on the phone itself would need a system
+  service that is not built.
 
 Everything open is in [docs/KNOWN.md](docs/KNOWN.md).
 
