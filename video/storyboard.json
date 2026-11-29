@@ -5,8 +5,7 @@
     "photo": "vault",
     "shade": true,
     "ask": true,
-    "explainer": "tags",
-    "problem": "invoice"
+    "explainer": "tags"
   },
   "cuts": {
     "pitch": [
@@ -66,23 +65,7 @@
             0.24
           ]
         }
-      ],
-      "variantOf": "problem",
-      "variant": {
-        "id": {
-          "voice": "Without protection, the cloud gets your ID as it is: name, number, address, birth date.",
-          "caption": "Without protection, the cloud gets your ID",
-          "describe": [
-            "Golden 9 with Blindfold off: Add from photo with the specimen judge, then 'check me in at the hotel' filling Demo Check-in",
-            "Panel, same run: red header 'House Rules off: raw values were sent', the check-in form with the judge's raw name, number, address and birth date"
-          ],
-          "labels": [
-            "Demo apps, made-up data",
-            "The card is not taken with a camera: a generated specimen put in Downloads",
-            "Built at hackaTUM 2026: House Rules and the demo apps. Not ours: Oniro, HarmonyOS, the stock apps, the DeepSeek model."
-          ]
-        }
-      }
+      ]
     },
     {
       "id": "explainer",

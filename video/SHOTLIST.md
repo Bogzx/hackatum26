@@ -169,7 +169,7 @@ output, labelled as such. The photo beat's proof is a text search of the panel p
 }
 ```
 
-The `--problem-id` takes were tried and not kept: with Blindfold off, golden 9 imported 0 details, the agent failed
+The problem-beat takes of the ID task with Blindfold off were tried and not kept: with Blindfold off, golden 9 imported 0 details, the agent failed
 at step 3 and the recordings held none of the card's values (the ID values stay in the vault, not on a screen), so
 the "cloud gets your ID" beat has no footage to back it.
 
@@ -177,21 +177,7 @@ the "cloud gets your ID" beat has no footage to back it.
 
 `./render.sh --pitch` makes a 60 s cut (title, problem, explainer, judge, photo, results, limits, close) for Mada's
 pitch parts 2-3 (PR #547). `--deny-explainer` swaps the explainer for one that shows every word hidden first, then the
-common words back (how `core/src/masker.ts:1-4` decides). `--problem-id` makes the problem beat the same ID task with
-protection off; it needs these takes:
-
-| File | Who | Where | What must be visible |
-|---|---|---|---|
-| `problem-phone` | device-b | emulator, golden 9 with Blindfold **off**, the same specimen judge (Brennecke) | Add from photo, then "check me in at the hotel"; Demo Check-in filled. The phone looks the same as with Blindfold on |
-| `problem-panel` | gateway | panel, same run | the red header "House Rules off: raw values were sent" and the form twin with the raw surname, given names, birth date and address |
-
-These replace the bank takes of the same name, so film them only once the owner picks `--problem-id`, or save the
-bank takes under another name first.
-
-Optional count callouts, **only if counted from these two takes and the Blindfold-on photo-panel take**: "4 of 4
-fields received" on `problem-panel` and "0 of 4" on `photo-panel`, as `callouts` in `storyboard.json`. Count the
-judge's four values (surname, given names, birth date, address) in each run's raw request with Ctrl+F first; if a
-count is not exactly that, leave the callout out.
+common words back (how `core/src/masker.ts:1-4` decides).
 
 ## What depends on unfinished work (state on 2026-11-29, 01:00 EET)
 

@@ -57,7 +57,7 @@ test('no planned beat asks the owner to speak faster than 3 words a second', () 
   const all = [
     resolveBeats(storyboard),
     resolveBeats(storyboard, { mate: false, photo: 'invoice', shade: false, ask: false }),
-    resolveBeats(storyboard, { problem: 'id', explainer: 'deny', photo: 'plainscan' }, 'pitch'),
+    resolveBeats(storyboard, { explainer: 'deny', photo: 'plainscan' }, 'pitch'),
   ];
   for (const beat of all.flat()) {
     const rate = beat.voice.split(/\s+/).length / beat.seconds;
@@ -94,10 +94,4 @@ test('the pitch cut is about a minute, ends on the limits and the close, and nam
   const total = pitch.reduce((sum, b) => sum + b.seconds, 0);
   assert.ok(total >= 55 && total <= 65, `${total}s`);
   assert.deepEqual(pitch.slice(-2).map((b) => b.id), ['limit', 'close']);
-});
-
-test('the Blindfold-off problem take on the ID describes the check-in run, not the bank', () => {
-  const problem = resolveBeats(storyboard, { problem: 'id' }).find((b) => b.id === 'problem');
-  assert.match(problem.slots.map((s) => s.describe).join(' '), /Check-in/);
-  assert.doesNotMatch(problem.slots.map((s) => s.describe).join(' '), /bank|IBAN/i);
 });

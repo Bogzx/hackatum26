@@ -35,7 +35,6 @@ The `--pitch` cut (about 60 s, for the pitch) uses only these files: `intro`, `p
 If a feature or a take is missing at the 05:00 freeze, the render flag in [SHOTLIST.md](SHOTLIST.md) switches the
 beat and its line. Record these too if the flag might be used:
 
-- `problem` when problem=id: "Without protection, the cloud gets your ID as it is: name, number, address, birth date."
 - `plumber` when mate=false: "On the Oniro emulator, the agent saves a plumber from the chat. The phone types the real name and number into Contacts. The cloud saw tags."
 - `vault` when shade=false: "Details you save, like your IBAN or address, are stored encrypted on the phone and are always masked."
 - `attack` when ask=false: "A planted message asks for an IBAN in a search box. House Rules refuses, and an IBAN, card number, password or saved detail goes into an app only after I say yes."
