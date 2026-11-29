@@ -80,7 +80,7 @@ that nothing can be done about it at the event. On the Mate, House Rules therefo
 package, started from a laptop (`scripts/phone-runner.sh`). Masking still happens on the phone.
 
 Results from 2026-11-28, on `origin/main` at `91a2191`, with the live model and the phone's real app list (the host
-sends it to the runner; device-app's report `.agents/reports/device-app-v2.md`, STATUS 20:58 EET):
+sends it to the runner; run table in [docs/RUNS.md](docs/RUNS.md#huawei-mate-80)):
 
 | Run | Result |
 |---|---|
@@ -127,8 +127,8 @@ could not see a miss. The numbers above come from re-scoring the recordings agai
 ([correction](eval/RESULTS.md)).
 
 A rerun with prompt `plan-v10` on 2026-11-29 (commit `e790c94`, 22 of the 36 runs, $0.18) is beside it in
-[eval/RESULTS.md](eval/RESULTS.md#plan-v10-rerun-2026-11-29-0037-eet), not instead of it. With House Rules on, 0 of 23
-private values (0 of 24 in the two `rent` runs) reached the cloud in each of 11 runs and 11 of 11 succeeded. It has two results that are worse than
+[eval/RESULTS.md](eval/RESULTS.md#plan-v10-rerun-2026-11-29-0037-eet), not instead of it. With House Rules on, no private
+value reached the cloud in any of the 11 runs and 11 of 11 succeeded. It has two results that are worse than
 plan-v3: with House Rules off the `check` task failed in both runs (9 of 11 runs succeeded, against 16 of 18), and every
 masked payment left the optional reference field empty because the masked "Rent Nov" is refused there. The sample is
 2 runs per row and the private-value list shrank from 27 to 23, so the totals are not comparable.

@@ -66,7 +66,7 @@ switch is only in the app.
 - The Agent Assistant icon opens nothing on the Mate: Huawei's EcologicalRule blocks the app-to-app jump (sceneCode
   12200) for debug-signed third-party apps. The agent screen opens from the recent apps list or from the laptop
   (`aa start -U blindfold://agent -A ohos.want.action.viewData`). The owner kept both icons (2026-11-28 21:43). Source:
-  `.agents/reports/agent-ui-app-jump.md`.
+  [docs/RUNS.md](RUNS.md#agent-assistant-icon-on-the-mate).
 
 ## Open problems
 
@@ -130,19 +130,19 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
   only and does not look like the real screen.
 - The ID-scan text recognition misreads some letters: ß as B, Ø and Å as O and A, Ş as S, and some Vietnamese diacritics
   (Ị as I, Ễ as Ê). In idcard's table of 12 made-up people, run scripted on a build with #522 and #523 before
-  their merge (run 20261128T232326Z, `.agents/reports/idcard.md`), 7 of 12 came out with every field exact. The other five
+  their merge (run 20261128T232326Z, [docs/RUNS.md](RUNS.md#id-scan-12-made-up-people)), 7 of 12 came out with every field exact. The other five
   had a misread name or address, and one document number was read O for 0, which make-id no longer prints.
   Since #540 a name is checked against the machine-readable lines after the standard's transliteration (Ü as UE, ß as
   SS), and when the lines' check digits hold, a B read for ß is put back: on a build with #540 a made-up ß card read
-  WEIßHAUPT with the check mark and golden 9 passed with it (`.agents/reports/device-app-v2.md`, 2026-11-29 03:02). On
+  WEIßHAUPT with the check mark and golden 9 passed with it ([docs/RUNS.md](RUNS.md#post-batch-check-with-the-machine-readable-name-check-05fdb05), 2026-11-29). On
   vision's 30 cards, 24 came out with every field exact (#540). A name that does not match the lines (#545) arrives
   unticked with the note "Does not match the machine-readable lines." Still open, from #540: Ş read as S is confirmed,
   because the lines write both as S; Ö and Ø are both OE there, so an O read for either stays disputed; a misread TD1
   name line can dispute a correct name; and a lowercase misread still gets the check mark. The judge checks the list
   before Save.
 - Add from photo reads only upright photos. A card turned 180 degrees gives garbage fields, and one turned 90 or 270 degrees
-  finds none (`.agents/reports/vision-v2.md`, orientation table). A photo of a printed card at about 12 degrees on a table
-  also gives wrong fields (`.agents/reports/device-a11y-idbreak.md`, d4). The stage imports the generated card straight,
+  finds none ([docs/RUNS.md](RUNS.md#add-from-photo-break-tests), orientation check). A photo of a printed card at about 12 degrees on a table
+  also gives wrong fields ([docs/RUNS.md](RUNS.md#add-from-photo-break-tests)). The stage imports the generated card straight,
   and the list should be checked before Save.
 - On the emulator, a long-running 2048M instance can run out of guest memory and have its system UI (sceneboard) killed
   during the photo import. At 3072M it did not (see [DEMO.md](DEMO.md#the-id-scan-on-the-emulator-golden-9)).
@@ -166,7 +166,7 @@ The thirteenth, values typed into the wrong app, is narrowed by #54 and describe
 - A masked value keeps the size of the real text's box on the screen the cloud sees, so the cloud learns roughly how
   long a value is. In rehearsal 3 the address box was 227 px wide for one made-up judge and 236 px for the other, and it
   was the only difference between their two requests for the last screen
-  (`.agents/reports/gateway-two-judges.md`). Other boxes on that screen had equal widths. A fix would be in core or the
+  ([docs/RUNS.md](RUNS.md#two-judges-one-cloud-view)). Other boxes on that screen had equal widths. A fix would be in core or the
   device, after the event.
 - A word on the common-word list passes even when it is private in context. The words that pass can reveal what a
   message is about.

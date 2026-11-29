@@ -22,7 +22,7 @@ Replace this file, don't append to it. Keep it under 150 lines. History lives in
 ## State
 
 - Freeze: `e6dfa15` at 05:00, CI green. The device code is `f1ed8d5`; sweep 4 on it: 10 of 10 goldens and 73 of 73
-  device cases, 0 leaks (`.agents/reports/device-app-v2.md`, D77).
+  device cases, 0 leaks ([docs/RUNS.md](RUNS.md#sweep-4-on-the-freeze-code-f1ed8d5)).
 - Stage emulator on dev2: instance 1 runs `e6dfa15` from `~/blindfold-stage-e6dfa15` at 3072M; run `demo.sh --reset`
   and `--stop` from that folder. Rollback: dev2 `~/blindfold-emu1/ROLLBACK-e6dfa15.txt`; backup of the old setup:
   `~/blindfold-emu1-backup-20261129T0501.tar.gz` (device-app D78).
