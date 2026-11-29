@@ -22,12 +22,12 @@ State on 2026-11-29 08:30 EET.
 | Orchestrator generations | orch1 24, orch2 8 (a fresh agent took over at each context handoff) | decision logs [5] |
 | Decisions logged | orch1 738 (135 of them the owner's), orch2 260 | decision logs [5] |
 | Agent takeovers by the handoff hook | 137, across 49 terminal panes (91 Opus, 35 Sonnet, 11 Fable) | handoff hook log [6] |
-| Agent sessions | 1,008 Claude Code transcripts, 86 Codex CLI sessions | session files [7] |
+| Agent sessions | 504 Claude Code transcripts, 86 Codex CLI sessions | session files [7] |
 | Briefs written | 282 (one per task) | `.agents/briefs/` [8] |
-| Reviewer verdicts | 236 verdicts on 179 PRs (#258 to #575): 177 MERGE, 48 FIX, 11 HOLD | reviewer reports [9] |
-| PRs sent back before merge | 41 PRs got at least one FIX; 27 of those later got a MERGE verdict | reviewer reports [9] |
+| Reviewer verdicts | 234 verdicts on 176 PRs (#258 to #575): 177 MERGE, 46 FIX, 11 HOLD | reviewer reports [9] |
+| PRs sent back before merge | 40 PRs got at least one FIX; 28 of those later got a MERGE verdict | reviewer reports [9] |
 | Cross-model code reviews (Codex) | 2 passes: 13 findings (8 critical), then 11 more plus 1 still open | `.agents/reports/review-codex*.md` |
-| Live LLM spend in the product | $0.85 in 740 DeepSeek calls on the build laptop, plus $0.31 on the second laptop's Mate runs; cap $5.00 in total | gateway ledgers [10] |
+| Live LLM spend in the product | about $3.02 of the $5.00 cap by 05:55 EET on 2026-11-29 (the orchestrator's running count of the gateway ledgers); the ledgers still on disk hold only $0.85 + $0.31 | decision log, gateway ledgers [10] |
 
 The reports, briefs and decision logs are working files and are not in git (`.agents/` is gitignored, the logs live
 in the handoff directory). The run evidence a judge needs is in the repo:
@@ -64,7 +64,7 @@ flowchart TD
     PR["Pull request"]
     R["Reviewer<br/>(separate agent, not the author)<br/>MERGE or FIX with file:line"]
     CI["CI: make ci + gitleaks"]
-    M["Orchestrator merges<br/>one PR at a time"]
+    M["Merge, one PR at a time:<br/>orchestrator, or a reviewer in its lane"]
     S["Device sweeps on emulators<br/>and the Mate"]
     ST["Stage: emulator + panel"]
     O -->|goal, end time| O1
@@ -90,9 +90,12 @@ the code, tests and documents.
 
 The orchestrator is one Claude Code session that supervises and does not implement. It splits the work by file
 ownership, writes one brief per task, starts workers in herdr panes, reads every result and every diff, sends
-corrections, runs the full suite and merges. A second orchestrator (orch2) joined on the evening of 2026-11-28 for
-the model and paper lanes, with its own workers (15 at its peak), its own GPU pods and its own merge scope (PRs that
-touch only `ml/`, `paper/` and the eval gates). The two talked through herdr and stayed out of each other's files.
+corrections, runs the full suite and merges. From 20:12 EET on 2026-11-28 (the owner: "put one more reviewer to merge
+the prs so we go faster") reviewer3 also merged its own MERGE verdicts on green CI in the eval, docs, video, paper,
+scripts and gateway lanes; core, device and masking PRs stayed with the orchestrator. A second orchestrator (orch2)
+joined on the evening of 2026-11-28 for the model and paper lanes, with its own workers (15 at its peak), its own GPU
+pods and its own merge scope (PRs that touch only `ml/`, `paper/` and the eval gates). The two talked through herdr and
+stayed out of each other's files.
 
 Workers each got a brief file in `.agents/briefs/<name>.md` with:
 
@@ -117,10 +120,10 @@ The loop that kept it moving is `orch`:
   orchestrator when workers sit idle while it is idle too.
 - `orch ask "<question>"` logs a question for the owner and pushes it to the phone app. The run does not stop for
   the answer; approvals such as deploys are batched so one answer unblocks several items.
-- The context-handoff hook replaces any agent that reaches 400K tokens with a fresh one in the same pane, which
-  reads the handoff and continues. For the orchestrators this happened 24 and 8 times. An append-only decision log
-  (one line per decision, with who decided and the owner's words verbatim) is what lets generation 24 know what
-  generation 3 agreed with the owner.
+- The context-handoff hook replaces any agent that reaches 400K tokens with a fresh one in the same pane, which reads
+  the handoff and continues. For the orchestrators this happened 23 and 7 times (24 and 8 generations). An append-only
+  decision log (one line per decision, with who decided and the owner's words verbatim) is what lets generation 24 know
+  what generation 3 agreed with the owner.
 
 ### Review and device sweeps
 
@@ -129,9 +132,8 @@ before merge and wrote a verdict with file:line evidence; by the end there were 
 orchestrator reviewed every diff itself, and two Codex passes reviewed the code from a different model family.
 CI (`make ci` and a gitleaks secret scan) ran on every PR and on main. A red main stopped all merges.
 
-After a batch of merges one worker ran the golden paths on an emulator instance
-(`scripts/e2e-emulator.sh`) and, for paths 7, 3 and 1, on the Huawei Mate. Failures went back to their owners as one
-batch per owner.
+After a batch of merges one worker ran the golden paths on an emulator instance (`scripts/e2e-emulator.sh`) and, for
+paths 7, 3 and 1, on the Huawei Mate. Failures went back to their owners as one batch per owner.
 
 ## Roles
 
@@ -146,19 +148,20 @@ batch per owner.
 | eval and ML workers (masker, ml-base, ml-model, d2, e4-exfil, grammar) | Opus | the evaluation sets and gates, the small on-device model (E9), the exfiltration tests |
 | paper workers (r3-prior, r5-arch, astra) | Opus, Fable, Codex | the early write-up in [paper/](paper/) and its claims audits |
 | docs, video | Sonnet; Opus and Sonnet | README, pitch, KNOWN, DEMO; the demo video |
-| reviewer, reviewer2, reviewer3 | Opus | PR verdicts, rubric ratings, a fresh-clone reproduction |
+| reviewer, reviewer2, reviewer3 | Opus | PR verdicts, rubric ratings, a fresh-clone reproduction; reviewer3 also merged in its lanes |
 | Codex reviewers | GPT-6 family | two cross-model code reviews; rigour checks on the paper |
 
-The idea phase (2026-11-27 19:00 EET to the early hours of 2026-11-28) used a different shape: many agents on
-different inputs, most of them Sonnet, with some Haiku, Opus and Codex. 34 idea hunter reports each searched a different family of sources (prior entries, platform APIs, sponsor material,
-user complaints, papers, patents, app-store one-star reviews and more), because agents given the same input propose
-the same ideas. Mergers combined the cards. 42 checker reports from two model families answered evidence-backed yes/no
-questions about them. Three jurors on three model families (Codex gpt-6-astra, Opus, Fable) scored anonymised cards
-without seeing each other's scores, and repeated pairwise rounds (180, 504 and 648 model calls, none failed) checked
-position bias and order consistency. The jurors disagreed and were not averaged into one ranking. The owner made
-the pick: House Rules was second on a late jury round's subpoint means (3.41 against 3.53 for the top card). The method
-is in [IDEA-METHOD.md](docs/research/IDEA-METHOD.md) and [JUDGING-METHOD.md](docs/research/JUDGING-METHOD.md), the
-research behind it in [LLM-IDEATION.md](docs/research/LLM-IDEATION.md).
+The idea phase (2026-11-27 19:00 EET to the early hours of 2026-11-28) used a different shape: many agents on different
+inputs, most of them Sonnet, with some Haiku, Opus and Codex. 34 idea hunter reports each searched a different family of
+sources (prior entries, platform APIs, sponsor material, user complaints, papers, patents, app-store one-star reviews
+and more), because agents given the same input propose the same ideas. Mergers combined the cards. 42 checker reports
+from two model families answered evidence-backed yes/no questions about them. Three jurors on three model families
+(Codex gpt-6-astra, Opus, Fable) scored anonymised cards without seeing each other's scores, and repeated pairwise
+rounds (180, 504 and 648 model calls, none failed) checked position bias and order consistency. The jurors disagreed and
+were not averaged into one ranking. The owner made the pick: House Rules was second on a late jury round's subpoint
+means (3.41 against 3.53 for the top card). The method is in [IDEA-METHOD.md](docs/research/IDEA-METHOD.md) and
+[JUDGING-METHOD.md](docs/research/JUDGING-METHOD.md), the research behind it in
+[LLM-IDEATION.md](docs/research/LLM-IDEATION.md).
 
 ## The guardrails that made many agents safe
 
@@ -173,8 +176,9 @@ research behind it in [LLM-IDEATION.md](docs/research/LLM-IDEATION.md).
 - Reviewers are not authors: a demo-critical fix is verified by a different worker from the one that wrote it.
 - The LLM proposes, the code decides: in the product, every model action is validated against the masked
   screen, and only the phone's sink policy decides where a real value may be typed.
-- Money: the product's planner calls go through one client with a spend cap ($5.00 in total, enforced per
-  gateway data directory) and a reply cache.
+- Money: the product's planner calls go through one client with a reply cache and a spend cap that the code
+  enforces per gateway data directory (`SPEND_CAP_USD`, default $2). The owner's $5.00 cap across all gateways was
+  tracked by the orchestrator.
 - Secrets live only in gitignored `.env` files; gitleaks runs in CI; no key is on the phone.
 - RAM: one heavy job at a time (full suite, device build, browser tests, local models), each under a memory cap
   and at low priority, with one emulator instance per worker.
@@ -187,9 +191,10 @@ research behind it in [LLM-IDEATION.md](docs/research/LLM-IDEATION.md).
   to the first screen started. On the stage that is the agent app, in the background, so a judge's photo that is not
   an ID card would have opened the retry picker behind House Rules (`PhotoImportScreen.ets:294`,
   `composition.ets:41-45`).
-- A reviewer finds two numbers that were both right: on #530 the orchestrators had 83 and 86 for the same row.
-  reviewer3 re-scored every number in the five records and found the cause: two different baseline files, each
-  scored correctly. The FIX was one note saying which file each record used.
+- A reviewer finds two numbers that were both right: on #530 orch2 flagged that `docs/EVAL.md` and the paper said
+  83 of 584 hidden for one row and the gate record said 86. reviewer3 re-scored every number in the five records and
+  found the cause: two different baseline prediction files, each scored correctly. The FIX was one note saying which
+  file each record used.
 - A live run finds a safety bug: #65 brought the agent app to the front at the end of a task. In a live run the
   launcher tap meant for the agent app landed on the demo bank, which the test driver had brought forward in between,
   and pressed "Confirm transfer". #73 removed the bring-forward at task end and checks the launcher window before every
@@ -223,8 +228,8 @@ Earlier results, still true:
   park reason from an older task, so `orch wait` reported nothing and a finished result sat unread for up to 45
   minutes. The orchestrator refreshed the stale reasons by hand after the first miss, and it happened twice more:
   `orch` should clear a park reason when a worker gets a new prompt, and that is not fixed yet.
-- Clock drift: agents stamped times 2 to 14 minutes off the machine clock, and one worker thought its time was
-  nearly up when it was not. Decision lines now say "machine clock" and correct earlier stamps.
+- Clock drift: agents stamped times from a few minutes to about two hours off the machine clock, and one worker thought
+  its time was nearly up when it was not. Decision lines now say "machine clock" and correct earlier stamps.
 - A fleet reset: at 04:53 on 2026-11-28 the owner asked to clear unused agents, then to close all panes; 31
   worker panes closed at once. Work survived because it was in briefs, reports, git and the decision log, and a new
   worker tab was running a minute later.
@@ -244,13 +249,14 @@ Earlier results, still true:
 
 - Most code, research, tests and documents were written by AI agents. The evaluation labels were too: the masker
   agent labelled the test, pairs and realdev sets, and no person checked them (no agreement figure).
-- Reviewers are agents of the same families as the authors. They caught real bugs (48 FIX verdicts), but a review by
+- Reviewers are agents of the same families as the authors. They caught real bugs (46 FIX verdicts), but a review by
   a model is not a proof, and PRs before #258 had no separate reviewer.
 - The briefs, worker reports and decision logs are not in the repo. This file summarises them, and the numbers above
   say where they come from.
-- The product's spend figure is what the ledgers on the two build laptops still hold. Some test data directories
-  were cleared during the build, so the real total is somewhat higher; the cap was never reached. Agent token usage
-  (Claude and Codex subscriptions) is not in it.
+- The product's spend figure (about $3.02 of $5.00) is the orchestrator's running count of the gateway ledgers,
+  last logged at 05:55 EET on 2026-11-29. Many test data directories were cleared during the build, so the ledgers
+  still on disk hold only $0.85 + $0.31. The cap was never reached. Agent token usage (Claude and Codex
+  subscriptions) is not in it.
 - No API keys, credentials or personal data belong in prompts, fixtures or recordings; demo data is synthetic.
 
 ## Built before the event
@@ -276,10 +282,15 @@ Run from a clone of this repo on 2026-11-29 at about 08:30 EET.
 5. The orchestrators' decision logs (`decisions-index.md` in each one's handoff directory): `grep -c '^D[0-9]'`
    (738 and 260), `grep -c '^## Generation'` (24 and 8), `grep -c ', user'` (135).
 6. The hook's `respawn.log`: lines for this repo (137), distinct panes (49), `--model` per line.
-7. Session files under the Claude Code projects directories for this repo (1,008 `*.jsonl`), and Codex session files
+7. Distinct top-level `*.jsonl` session files in the Claude Code project directories for this repo, each file
+   counted once (504 at 08:34 EET; the other config directories link to the same files), and Codex session files
    from 2026-11-27 to 29 that mention the repo (86).
 8. `ls .agents/briefs | wc -l` (282).
-9. Headings of the form `## #<PR> MERGE|FIX|HOLD` in `.agents/reports/reviewer.md`, `reviewer2.md`, `reviewer3.md`,
-   counted with a short script; re-reviews count as separate verdicts.
-10. Sum of `spentMicroUsd` and `calls` over the 29 gateway `ledger.json` files left on the build laptop (853,272
-    micro-USD, 740 calls); the Mate rehearsals' $0.31 is from the device-app worker's report.
+9. Each `## #<PR>` heading in `.agents/reports/reviewer.md`, `reviewer2.md` and `reviewer3.md`; its verdict is the
+   first MERGE, FIX or HOLD before the heading's first colon (8 headings carry none and are not counted).
+   Re-reviews count as separate verdicts. Counted by reviewer3, who checked this file.
+10. The orchestrator's decision log kept a running total of the gateway ledgers: about $2.82 of $5.00 at 02:53 EET
+    and about $3.02 at 05:55 EET on 2026-11-29. What is still on disk: the sum of `spentMicroUsd` and `calls` over
+    the 29 gateway `ledger.json` files left on the build laptop (853,272 micro-USD, 740 calls), and $0.31 for the
+    Mate rehearsals from the device-app worker's report. The rest of the data directories were cleared during the
+    build.
