@@ -12,6 +12,8 @@ zip was then installed on a fresh emulator and golden 9 passed scripted with 0 o
 | [Oniro emulator](#1-oniro-emulator) | Yes, the full demo | Linux x86_64 with KVM, Node 24, `oniro-app` 0.23.0, about 15 GB of disk, 3 GB of free RAM. No Huawei account, no JDK, no API key |
 | [OpenHarmony device in developer mode](#2-an-openharmony-device-in-developer-mode) | Should install as is; not tested on hardware | `hdc`, USB debugging, an image that trusts the OpenHarmony SDK's development certificate |
 | [Retail HarmonyOS phone (Huawei Mate 80)](#3-retail-harmonyos-phones-huawei-mate-80) | Not as an app. It ran only through a test runner started from a laptop | A Huawei developer account, plus Huawei's approval for the permissions below, which we don't have |
+| Android phone or iPhone | No. House Rules is an OpenHarmony app (ArkTS HAPs); it does not run on Android or iOS | |
+| macOS or Windows laptop, for the emulator | Not tested. The Oniro emulator here needs Linux x86_64 with `/dev/kvm` (QEMU with `-enable-kvm`). Anything else, such as WSL2 or a VM with nested KVM, is not tested | On a Mac or Windows laptop, use a Linux x86_64 machine for the emulator |
 
 ## 1. Oniro emulator
 

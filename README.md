@@ -19,7 +19,7 @@ recorded session.*
 | If you want to | Go to |
 |---|---|
 | Watch or run the demo | [docs/DEMO.md](docs/DEMO.md) |
-| Install it | [docs/INSTALL.md](docs/INSTALL.md), or [Build and run](#build-and-run) below |
+| Install it | [docs/INSTALL.md](docs/INSTALL.md), or [Build and run](#build-and-run) below. It runs on the Oniro emulator (Linux x86_64), not on Android or iOS; a retail HarmonyOS phone would need Huawei's approval (see INSTALL.md) |
 | See the results | [docs/EVAL.md](docs/EVAL.md) (masking), [eval/RESULTS.md](eval/RESULTS.md) (live agent runs), [docs/RUNS.md](docs/RUNS.md) (emulator and Mate runs) |
 | See what does not work | [docs/KNOWN.md](docs/KNOWN.md) |
 | Read the write-up | [paper/paper.pdf](paper/paper.pdf) and the 2-page [paper/short.pdf](paper/short.pdf), an early write-up, not peer reviewed |
