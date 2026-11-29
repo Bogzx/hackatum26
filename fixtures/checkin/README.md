@@ -24,7 +24,7 @@ Needs Node 22+, ImageMagick 7 and the Noto Sans fonts (`fonts-noto-core`, `fonts
 ```bash
 node fixtures/checkin/tools/make-id.mjs --serial 127.0.0.1:55556          # asks, draws dist/ids/my-id.png, pushes it
 node fixtures/checkin/tools/make-id.mjs --surname "Müller" --given "Anna Lena" --birth 03.07.1988 \
-  --address "Hauptstraße 12a, 10115 Berlin" --serial 127.0.0.1:55556 --json card.json
+  --address "Musterstraße 12a, 10115 Musterstadt" --serial 127.0.0.1:55556 --json card.json
 GOLDEN9_CARD=card.json scripts/e2e-emulator.sh --golden 9 --serial 127.0.0.1:55556   # golden 9 on that card
 node fixtures/checkin/tools/golden9-people.mjs --serial 127.0.0.1:55564   # golden 9 for every person in people.json
 ```
