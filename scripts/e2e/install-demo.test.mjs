@@ -15,7 +15,9 @@ afterEach(() => { for (const r of roots.splice(0)) rmSync(r, { recursive: true, 
 
 // hdc answers: "hilog -b I" as the emulator does (or `hilogAnswer`), the screen unlocked, the helper started, the
 // agent connected with retrieve and gesture. oniro-app: installs succeed and the helper's result line is found.
-function sandbox({ hilogAnswer = 'Set global log level to I successfully' } = {}) {
+// `fullLog`: the device's log buffer is full (hours of use with `hilog -G 16M`): `oniro-app wait --log` replays it
+// before any new line and times out, unless the buffer was cleared (`hilog -r`) before the wait.
+function sandbox({ hilogAnswer = 'Set global log level to I successfully', fullLog = false } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'install-demo-test-'));
   roots.push(root);
   mkdirSync(join(root, 'scripts'));
@@ -33,6 +35,7 @@ function sandbox({ hilogAnswer = 'Set global log level to I successfully' } = {}
     'case "${*:4}" in',
     '  "echo ready") echo ready ;;',
     `  "hilog -b I") echo "${hilogAnswer}" ;;`,
+    '  "hilog -r") echo "Log type core,app,only_prerelease buffer clear successfully" ;;',
     '  "hidumper -s ScreenlockService -a -all") echo " * screenLocked false" ;;',
     '  "aa start"*) echo "start ability successfully." ;;',
     // bm dump is long, as on the emulator: a reader that stops at the first uid must not end install-demo.
@@ -44,6 +47,10 @@ function sandbox({ hilogAnswer = 'Set global log level to I successfully' } = {}
   ].join('\n'));
   stub('oniro-app', [
     `[ "$1 $2" = "hdc --path" ] && { echo "${bin}/hdc"; exit 0; }`,
+    fullLog
+      ? `[ "$1 $2" = "wait --log" ] && ! grep -q "shell hilog -r$" "${root}/calls.log" && ` +
+        '{ echo "[error] No log line matched /BlindfoldHelper: result=/ within 15000ms." >&2; exit 1; }'
+      : ':',
     '[ "$1 $2" = "wait --log" ] && { echo "I A00000/BlindfoldHelper: result=enabled code=0 ids=x"; exit 0; }',
   ].join('\n'));
   const run = () => spawnSync(BASH, [join(root, 'scripts/install-demo.sh'), '--serial', '127.0.0.1:55559'],
@@ -61,6 +68,16 @@ test('install-demo sets the log level to Info before waiting for the helper, so 
   const wait = log.findIndex((l) => l.startsWith('oniro-app wait --log'));
   assert.ok(level >= 0, 'hilog -b I was not called');
   assert.ok(level < wait, 'the log level was set after the wait began');
+});
+
+test('a device whose log buffer is full from hours of use still gets the extension turned on (the log is cleared before the helper starts)', () => {
+  const { run, calls } = sandbox({ fullLog: true });
+  const r = run();
+  assert.equal(r.status, 0, r.stderr);
+  const log = calls().split('\n');
+  const clear = log.findIndex((l) => l.endsWith('shell hilog -r'));
+  const helper = log.findIndex((l) => l.includes('aa start -b org.blindfold.helper'));
+  assert.ok(clear >= 0 && clear < helper, 'the log was not cleared before the helper started');
 });
 
 test('a device that refuses the log level stops install-demo with the device code before the helper starts', () => {
