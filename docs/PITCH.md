@@ -91,7 +91,8 @@ Market". The sample is small.
 - Huawei's retail phones give third-party apps no accessibility service. On the Mate, House Rules runs through a test
   runner started from a laptop, and typing takes 9 to 22 s per field.
 - On the emulator, turning on the accessibility extension needs a helper app with system privileges.
-- No trained detection model ships yet.
+- The shipped detection model, E9, removes 3 of the 11 leaks on the frozen set (8 of 160 values instead of 11, 58 of
+  584 harmless words hidden instead of 57) and nothing on realdev; the labels are an AI agent's.
 
 The full list is in [KNOWN.md](KNOWN.md).
 

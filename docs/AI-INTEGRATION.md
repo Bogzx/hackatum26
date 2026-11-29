@@ -8,7 +8,7 @@ How we used AI tools to build the project is in [AI_WORKFLOW.md](../AI_WORKFLOW.
 | Where | What runs | Part of |
 |---|---|---|
 | Phone | Text recognition in large pictures: PP-OCRv4 detector and PP-OCRv6 tiny recognizer through MindSpore Lite ([notice](../device/entry/src/main/resources/rawfile/vision/NOTICE.md)) | the layer |
-| Phone | An optional PII detector (MindSpore Lite) on words the rules let through. It can only add masking. No trained model ships on `main` | the layer |
+| Phone | An optional PII detector (MindSpore Lite) on words the rules let through. It can only add masking. A small model, E9, ships (1.18 MB, not in git; see README) | the layer |
 | Cloud | The planner, a language model that picks the next action from the masked screen | Agent Assistant, our demo client |
 
 The layer decides what the planner sees and where a value goes. It does not depend on which model plans. Today the
@@ -120,7 +120,8 @@ The gateway runs on the demo laptop and binds to `127.0.0.1`. The emulator reach
 - Coverage is limited to English, German and Polish word lists. Numbers written out as words are not caught by the
   digit rules.
 - Names of installed apps are sent unmasked.
-- No trained PII model ships yet, so the rules and word lists do all the masking of text.
+- The shipped PII model, E9, removes 3 of the 11 non-clock leaks on the frozen set (8 of 160), so the rules and word
+  lists still do nearly all the masking of text. Without the model file the rules work alone.
 - Placeholders hide information the planner might need, so some tasks may fail with Blindfold on that succeed with
   it off.
 - The sink policy relies on classifying fields from their role, hint and nearby labels. A badly labelled field may
@@ -137,7 +138,7 @@ The gateway runs on the demo laptop and binds to `127.0.0.1`. The emulator reach
 | Host end-to-end tests for the golden paths, with scripted plans and a check of the recordings for the synthetic invoice values and the values the masker finds, so not for a masker miss | `gateway/test/e2e/` (paths 1-3 and 5-7), `core/test/e2e.test.ts` (path 4) | on `main`, run by CI |
 | Golden paths on the emulator, scripted plans | `scripts/e2e-emulator.sh` | three rounds on main `15968f5`: paths 1-3 passed 3 of 3, path 4 2 of 3 (the check's Settings dump caught the lock screen; the agent's end screenshot shows Dark selected). Three more on `f582a93`: paths 1-3 passed 3 of 3, path 4 2 of 3 (screen reads timed out after Settings opened). Paths 1, 2, 3, 6 and 7 passed on `6116bf4` (#301) |
 | Golden paths on the Huawei Mate 80, UiTest runner, build `035a409` | [KNOWN.md](KNOWN.md#on-a-huawei-phone) | path 1 scripted and path 3 live passed; path 7 live saved the contact with 0 private values recorded, and the driver's check failed on the Mate's layout |
-| Masking on the frozen sets | [EVAL.md](EVAL.md) | rules only at the freeze `5fd5a84`: 30 of 179 values leaked (11 of 160 excluding clock times), 57 of 584 harmless words hidden |
+| Masking on the frozen sets | [EVAL.md](EVAL.md) | rules only at the freeze `5fd5a84`: 30 of 179 values leaked (11 of 160 excluding clock times), 57 of 584 harmless words hidden; with the shipped model E9, 27 of 179 (8 of 160) and 58 of 584 |
 | Live model against a simulated phone | `eval/` | numbers below |
 | Latency per step | timing lines added to a build | measured, [below](#latency-per-step) |
 

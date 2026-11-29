@@ -33,7 +33,10 @@ Replace this file, don't append to it. Keep it under 150 lines. History lives in
   #545), the corrected chip (#552), and make-id (#523). Limits are in [KNOWN.md](KNOWN.md).
 - Masker (rules only) at `5fd5a84`: frozen set 30 of 179 values leaked (11 of 160 excluding clock times), 57 of 584
   harmless words hidden; realdev 21 of 76 leaked (3 of 63), 51 of 571 hidden. Gate 2: R2 failed (it ties the floor at
-  11 of 160), so the shipped masker is the floor alone. No trained model on `main`.
+  11 of 160), so Gate 2 ships nothing. The owner then asked to ship one small model (2026-11-29 07:15): E9 (1.18 MB
+  `pii.ms`, not in git) gives 8 of 160 and 58 of 584 on the frozen set, realdev unchanged; emulator: loads in 5 ms,
+  median 75 ms per screen, goldens 1, 3, 7, 9 pass; the model, `pii.json` and a HAP zip are on the draft release
+  `v0.1.0-hackatum`.
 - Paper final on `main` (#549): `paper/paper.pdf` and `paper/short.pdf`, 124 numbers checked, 0 differences.
 - Live eval: plan-v10 rerun of 2026-11-29 beside the plan-v3 run ([results](../eval/RESULTS.md)); the shipped prompt
   is `plan-v11`.
