@@ -377,7 +377,8 @@ scripts/install-demo.sh --serial 127.0.0.1:55556            # instance N is port
 
 The PII model is not in git (`device/entry/src/main/resources/rawfile/ml` is gitignored). Before `build-haps.sh`, run
 `scripts/fetch-model.sh --release v0.1.0-hackatum` (or `--from DIR` for a folder holding `pii.ms` and `pii.json`). The
-release asset upload is pending; until it exists use `--from`. Without the model the phone masks with the rules only.
+release asset upload is pending; until it exists use `--from`. Without the model the phone masks with the rules only. The prebuilt HAP zip on the release is being re-cut with the
+model in it; until then, use `fetch-model.sh` and `build-haps.sh`.
 
 `build-haps.sh` copies `core/src` into the device project (`scripts/sync-core.sh`) and signs with the SDK's
 development certificate without changing tracked files. `install-demo.sh` installs the seven apps, runs the helper
