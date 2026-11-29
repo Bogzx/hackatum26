@@ -143,6 +143,29 @@ export default function houseTest() {
       expect(rig.notifier.refusals.length).assertEqual(1);
     });
 
+    // A control only the owner presses is refused with no value involved: the shade must not say a value was blocked.
+    it('a_refused_confirm_button_is_posted_as_only_you_can_press_it_and_not_as_a_blocked_value', 0, async () => {
+      const rig = new Rig();
+      rig.session.task = 'pay';
+      rig.session.gateway = 'reachable';
+      rig.session.start();
+      const refusal: RefusalMessage = {
+        kind: 'refusal',
+        notice: {
+          handle: '', valueType: '', fieldKind: '', app: 'com.example.bank', code: 'owner_must_confirm',
+          control: 'Confirm transfer',
+          reason: 'owner_must_confirm: node 13 commits a payment, a purchase or a deletion; only the owner presses it'
+        }
+      };
+      rig.session.handle(refusal);
+      await rig.house.post();
+      expect(rig.notifier.refusals.length).assertEqual(1);
+      const view = rig.notifier.refusals[0];
+      expect(view.title.indexOf('Confirm transfer') >= 0).assertTrue();
+      expect((view.title + ' ' + view.body).toLowerCase().indexOf('blocked')).assertEqual(-1);
+      expect(view.body.indexOf('com.example.bank') >= 0).assertTrue();
+    });
+
     // The list of one task must not hide the first refusal of the next: a task with one refusal followed by one with
     // one is the case a length comparison cannot tell from "nothing new".
     it('the_first_refusal_of_the_next_task_is_posted_after_a_task_with_one_refusal', 0, async () => {
