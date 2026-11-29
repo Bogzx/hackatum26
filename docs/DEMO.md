@@ -94,21 +94,27 @@ On stage:
    It asks for surname, given names, date of birth (DD.MM.YYYY) and address, in a terminal or from piped input. It
    also takes them as flags (`--surname`, `--given`, `--birth`, `--address`; see `fixtures/checkin/README.md`). It
    rejects what the card cannot print, such as non-Latin letters.
-2. The presenter, not the judge, does the picker: House Rules app (it opens on "Vault · Open"), tap Open, which leads
-   to My details, then Add from photo, "My phone", Download. Tap the round selector on the file's row, then Done (it
-   stays grey and reads "0 selected" until then). The newest file is on top. The phone reads the card on the device (6
-   to 8 s), and the judge checks the list of fields before tapping Save (7 of 7 were exact in the rehearsal). A name
-   that does not match the machine-readable lines arrives unticked with the note "Does not match the machine-readable
-   lines." The judge ticks it after checking it against the card. With several judges in a row, each new card's
-   details replace the previous judge's under the same labels (#527, merged); the review row says it replaces the
-   saved value. While the card is being read, the list may show the raw misread (GROBKOPF) for a few seconds; the
-   review then corrects it to GROßKOPF from the machine-readable lines, with the check mark. Tell the judge the phone
-   corrects it.
-3. Open Agent Assistant (its icon reopens My details after the import: tap "‹ Back" once to reach the task box), type
-   "check me in at the hotel" and press Start. Watch the phone about 13 s after Start: House Rules asks once, in a
-   banner, before the saved details go into Demo Check-in. If the banner folds into the shade, answer from the shade
-   (#482). The task finishes in about 40 s with the review screen showing the judge's real values; nothing is
-   confirmed on the phone.
+2. The presenter, not the judge, does the picker, from Agent Assistant's task screen: tap "+" beside the task box
+   (its accessibility text is "Add a photo"). It opens Add from photo: "My phone", Download. Tap the round selector on
+   the file's row, then Done (it stays grey and reads "0 selected" until then). The newest file is on top. The phone
+   reads the card on the device (6 to 8 s), and the judge checks the list of fields before tapping Save (7 of 7 were
+   exact in the rehearsal). A name that does not match the machine-readable lines arrives unticked with the note "Does
+   not match the machine-readable lines." The judge ticks it after checking it against the card. With several judges
+   in a row, each new card's details replace the previous judge's under the same labels (#527, merged); the review row
+   says it replaces the saved value. While the card is being read, the list may show the raw misread (GROBKOPF) for a
+   few seconds; the review then corrects it to GROßKOPF from the machine-readable lines, with the check mark. Tell the
+   judge the phone corrects it. After Save the phone shows "Saved 7 details"; tap Done to get back to the task screen.
+   The task text is kept, and one line reads "ID read on the phone: 7 details saved" (the number of details saved, no
+   values).
+
+   The other way in, if "+" is not there (an older build on the phone): House Rules app (it opens on "Vault · Open"),
+   tap Open, which leads to My details, then Add from photo, and the same picker steps. Afterwards open Agent
+   Assistant; its icon may reopen My details, so tap "‹ Back" once to reach the task box.
+3. The judge types "using my id check in into my hotel" in the task box and presses Start. Watch the phone about 13 s
+   after Start: House Rules asks once, in a banner, before the saved details go into Demo Check-in. Tap "Allow once".
+   If the banner folds into the shade, answer from the shade (#482). Without that tap the task does not fill the form.
+   The task finishes in about 40 s with the review screen showing the judge's real values; nothing is confirmed on
+   the phone.
 4. The judge presses Ctrl+F on the panel for their surname, given names, date of birth and address. Expected: no matches.
    Then search again for the last four digits of the document number and for each value without its spaces (an IBAN
    without spaces, a surname without a hyphen): a value can be split differently on the screen. The panel header says that
@@ -116,9 +122,8 @@ On stage:
    "Every request" sections; check that on the stage browser with a value you know is in a request before the demo,
    because another browser may skip closed sections.
 
-Add from photo only through House Rules > Vault > Open, as in step 2. After House Rules has been opened, "Add from
-photo" on Agent Assistant's own My details screen did nothing in one rehearsal (2 taps, no picker); from House Rules >
-Vault > Open it works. Not reproduced from a fresh start; see [KNOWN.md](KNOWN.md).
+On a build from before #575, Add from photo in Agent Assistant does nothing once House Rules has been opened (2 taps,
+no picker); use House Rules > Vault > Open there. #575 fixed it, and its PR tested "+" after House Rules was opened.
 
 A talking point if there are two judges in a row ([docs/RUNS.md](RUNS.md#two-judges-one-cloud-view), rehearsal 3, two made-up
 judges with different names, birthdays, document numbers and addresses): the two judges gave the cloud identical
@@ -165,7 +170,8 @@ switch off: the tap worked (3 taps, each flipped it), but the emulator has no ra
 again about 3 s after a tap, and the model also misread the checked flag once and tapped it off. Dark mode (golden 4)
 and Airplane mode stay on and are fine to offer (Airplane mode: switch it back off after). A real phone was not tested.
 
-Keep the check-in wording "check me in at the hotel": it ends on the review screen with every value. A reworded
+Keep the check-in wording "using my id check in into my hotel" (the tested run in #575) or "check me in at the
+hotel": both ended on the review screen with every value. A reworded
 "fill in the hotel check-in with what's on my ID card, but don't submit it" stopped on the form with the keyboard up;
 the page lifted about 140 px and the Given names input was off the top of the screen, though the value was very likely
 typed right (scripted golden 9 shows the same tags and an exact review). If a judge asks to stop on the form, close the

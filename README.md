@@ -177,7 +177,7 @@ The headline is a real phone and stock apps.
 | 4 | A task in the stock Settings app | Emulator |
 | 5 | Order the groceries a chat message asks for in Demo Shop | Emulator |
 | 6 | Pay an invoice sent as a photo | Emulator |
-| 9 | Add an ID photo in the app; the agent fills the hotel check-in form from the card's fields, asking once | Emulator, scripted and live, at `9c22768` (not run on the Mate). The "photo" is not taken with a camera: it is a generated specimen card placed in Downloads |
+| 9 | Add an ID photo with "+" beside the task box (or House Rules > Vault > Open > My details); the agent fills the hotel check-in form from the card's fields, asking once | Emulator, scripted and live, at `9c22768` (not run on the Mate). The "photo" is not taken with a camera: it is a generated specimen card placed in Downloads |
 
 At the feature freeze (`f1ed8d5`, the same device, core, gateway and script code as `e6dfa15`), one emulator sweep
 passed goldens 1 to 7 and 9 scripted, plus 7 and 9 with the live model. No private value was in the recordings except
