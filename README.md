@@ -241,6 +241,7 @@ It describes more than this build does; [docs/KNOWN.md](docs/KNOWN.md) says what
 | `eval/` | the live evaluation and its [results](eval/RESULTS.md) |
 | `scripts/` | build, install, demo and emulator end-to-end scripts |
 | `docs/` | design, AI integration, dev loop, research, known issues |
+| `paper/` | "House Rules: an on-device layer that hides personal data from phone agents, and the words a word list cannot judge": [paper.pdf](paper/paper.pdf) and a 2-page [short.pdf](paper/short.pdf). An early write-up, not a complete or peer-reviewed scientific paper |
 | `AI_WORKFLOW.md` | how AI tools were used to build this |
 | `Makefile` | `make ci`, the same checks CI runs |
 
