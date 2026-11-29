@@ -1699,7 +1699,7 @@ is done or gives up, after 30 steps, or after three invalid actions in a row.
 
 == The word list <app-floor>
 
-*The word list.* Every other word is shown only if it is on a list of common words, and a run of words that
+Every other word is shown only if it is on a list of common words, and a run of words that
 are not on it becomes one `<TEXT_n>` placeholder. This is the default-deny step: a word the system knows
 nothing about is hidden. The list is generated, not written by hand. It starts from the 5,000 most frequent words of English, German and Polish @wordfreq, and drops every word that is the given or family name of at least 1,000
 people in Wikidata, every name of a settlement with at least 50,000 inhabitants, and a hand-written list of
@@ -1753,8 +1753,8 @@ placeholder of a write before it asks anything, and a value that was read from a
 message, search or unknown free-text field even if the owner would approve; an IBAN still needs the owner's
 approval for each new app. The second measurement ran on those rules.
 
-This part of the system is not the subject of the paper. We measured it only in a bounded worst case that
-the end of this section reports. A vault that
+This part of the system is not the subject of the paper. We measured it only in the bounded worst case
+reported at the end of this section. A vault that
 types values for a remote planner is an autofill service with an untrusted caller, and autofill has a history
 of typing secrets into the wrong place @silver2014password @gangwal2023autospill. Injected content that makes
 an agent type the user's data into a field an attacker can read is known for agents that hold raw values
@@ -1765,7 +1765,7 @@ from labels on the data, whether a value may flow to a sink is not new either @d
 and the setting: the target is the kind of a field, inferred on the phone from the accessibility tree without
 annotations, and checked at the moment a placeholder is restored.
 
-Its limits are plain. In the rules of @tab-sink free-text fields are "ask", not "refuse", so there the
+In the rules of @tab-sink free-text fields are "ask", not "refuse", so there the
 protection is a consent prompt and the owner's answer; the later rules refuse a value read from a screen there. The kind of a field comes from text on the screen, which an attacker may control: a
 plain text field whose hint says "Phone" takes a phone number without a question if it is the first place the
 value goes, whatever the page does with it. An untyped `<TEXT_n>` goes into any name or address field.
@@ -1802,7 +1802,7 @@ rule change alone. The search also found a hole in still earlier rules. At commi
 disclosed without a prompt: two IBANs, typed into a field that the attacker's page had labelled "IBAN". The
 fourth rule above closes it.
 
-The bound is narrow. The search covers one or two writes and a send, on screens whose labels do not change. It
+The bound is narrow: the search covers one or two writes and a send, on screens whose labels do not change. It
 does not cover longer navigation, pages that change their labels or show new screens after input, guessed
 text, the clipboard, links, or an owner who types a secret into an answer. It does not say how often a real
 model follows an injection. And it tests the kind the phone infers for a field, not the purpose the page has
@@ -1926,7 +1926,7 @@ commit `9c821a1` the floor therefore leaked 22 of 76: the same 4, and 18 times o
 frozen rules (`5fd5a84`) it leaks 21 of 76, one name fewer, and hides 51 of the 571 harmless words.
 
 *Developer keys.* Developers give some components an identifier in code. We recovered these keys offline from
-raw dumps; the current reviewer input does not retain them for ordinary text nodes. If keyed text were the app's own, it could be shown without a model. It is not. A key is more common
+raw dumps; the current reviewer input does not retain them for ordinary text nodes. If keyed text were the app's own, it could be shown without a model, but it is not: a key is more common
 on nodes that hold a private value (29 of 56, 51.8%) than on harmless ones (63 of 178, 35.4%), because the
 slots that data is bound to carry keys too: a contact's display name, the body of a message, the fields of a
 delivery address. Showing all keyed text raises the leaks from 4 to 43 of 76. The opposite rule, hiding every
@@ -2010,8 +2010,8 @@ set. Neither does the judge, with any of its three inputs. At a threshold of 0.5
 with the whole screen does reach 1 leak, and hides 160 harmless words; GLiNER2 gets to the same 1 leak with 94
 hidden. One value is 1.3 points on this set.
 
-*Word by word.* Why a model that ranks screens so well cannot spend a budget shows when its scores are read
-one word at a time. Every word of the development set's scored nodes outside control labels, 692 in all, gets
+*Word by word.* Reading the scores one word at a time shows why a model that ranks screens so well cannot
+spend a budget. Every word of the development set's scored nodes outside control labels, 692 in all, gets
 the highest score of any predicted span that covers it, and one of five kinds: a word of a private value (194);
 a _neighbour_, a harmless word in the same node as a value, such as the ordinary words of a message around a
 name (120); a word of the label of a private field, such as "Phone", "Address" or "Deliver to" (9); a word of
@@ -2325,7 +2325,7 @@ The frozen files are `eval/testset/nodes.jsonl` (sha256 `56c5c57f…dec6c`) and 
 
 *What depends on the commit.* With the same prediction files, labels, scoring view and scorer, a standalone
 baseline row does not depend on the floor: we re-ran @tab-word from the committed prediction files and got the
-committed table byte for byte. Candidate-filtered models additionally require their recorded encoding
+committed table byte for byte. Candidate-filtered models also need their recorded encoding
 contract. Floor-plus-model rows also change when the floor changes. The historical tables at `a6ca133` are
 preserved in `docs/EVAL.md` at `1ebd179`. @tab-matched, @tab-r0 and the floor's row of @tab-pairs were scored
 once at the freeze commit `5fd5a84` by the owner of the sets; the record is `eval/gates/freeze-5fd5a84.md` and
