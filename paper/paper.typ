@@ -1,9 +1,9 @@
-// The word and where it sits. Draft; build with paper/build.sh.
+// House Rules: the layer, and the words a word list cannot judge. Early write-up; build with paper/build.sh.
 // Framing: the system is the on-device layer that strips personal data; the agent is only its client.
 // Rule: a number appears here only if paper/NUMBERS.md has a row for it.
 // Rule: a result that is not measured yet is written with #tbd[...], never as a number.
 
-#set document(title: "The word and where it sits: a factorized detector for an on-device layer that hides personal data from phone agents")
+#set document(title: "House Rules: an on-device layer that hides personal data from phone agents, and the words a word list cannot judge")
 #set page(paper: "a4", margin: (x: 2.4cm, y: 2.4cm), numbering: "1")
 #set text(font: "New Computer Modern", size: 10.5pt, lang: "en")
 #set par(justify: true, leading: 0.62em)
@@ -20,11 +20,11 @@
 #align(center)[
   #set par(justify: false)
   #text(size: 16pt, weight: "bold")[
-    The word and where it sits: \ a factorized detector for an on-device layer that hides personal data from phone agents
+    House Rules: an on-device layer that hides \ personal data from phone agents, \ and the words a word list cannot judge
   ]
   #v(0.5em)
-  #text(size: 10pt)[Draft technical report, 2026-11-28. Working title. Results marked TBD are not measured yet;
-    limits are in @limits.]
+  #text(size: 10pt)[Early write-up, 2026-11-29, not a complete or peer-reviewed scientific paper. Results marked
+    TBD are not measured yet; limits are in @limits.]
 ]
 
 #v(0.8em)
@@ -125,7 +125,7 @@
   those apart is a question about the screen and not about the word, and this paper splits the decision into the
   two.]
 
-AI agents that operate a phone for a user are planned by large models in the cloud. To plan, the model
+AI agents that operate a phone for a user get their plans from large models in the cloud. To plan, the model
 receives what is on the screen: contacts, messages, account numbers, balances. Recent systems reduce this
 exposure with a round trip: a component on the phone replaces each private value with a typed placeholder, the
 cloud plans on placeholders, and the phone substitutes the real value when the plan types it into a field
@@ -140,7 +140,7 @@ compiled into the same app as the layer.
 
 Inside the layer the default is inverted. Typed rules find values that have a form
 (IBANs, cards, phone numbers, dates, amounts), and every other word is hidden unless it is on a list of common
-words built without names. A miss then costs readability, not privacy. The list has a known hole: a private
+words built without names. A miss then costs readability instead of privacy. The list has a known hole: a private
 string made only of ordinary words passes it. Our frozen test set has 179 synthetic private values on real
 OpenHarmony screens. The rules at the freeze commit `5fd5a84` show 19 of them on purpose, dates that are only
 a clock time, and of the other 160 they leak 11, all of them free text and 6 of them names made of ordinary
@@ -150,24 +150,24 @@ We follow one made-up string through the paper: _Corner Market_, a shop. In a ba
 row that reads "Corner Market" says where the user spends money, and it is private. As the title of the shop's
 own app the same two words are the app's interface, and hiding them only makes the app harder for an agent
 to use. Both words are on the list of common words, so the floor shows a node whose whole text is "Corner
-Market" on either screen. No reading of the string settles it; the screen does (@fig-pairs). The two obvious tools both
+Market" on either screen. The string alone cannot settle it, and the screen can (@fig-pairs). The two obvious tools both
 fall short in our measurements. A detector that reads the string cannot tell the two screens apart, whatever
 its size. A large language model given the whole screen can: it ranks the private occurrence above the
 harmless one in 94.1% of our node pairs. But it weighs 16 GB, and when it is held to the amount of over-masking the
 rules already cause, it catches none of the 11 leaks, because its confident answers also land on harmless
 words.
 
-This paper separates the two questions that are mixed in that decision. How likely is this word to be a name
-at all, and what does this place on the screen say? We write the log-odds that an occurrence of a word $w$ in a
+This paper separates the two questions that are mixed in that decision: how likely this word is to be a name
+at all, and what this place on the screen says. We write the log-odds that an occurrence of a word $w$ in a
 context $c$ is personal as
 
 $ op("logit") p(w, c) = beta thin pi(w) + g_theta (c), $
 
 where $pi(w)$ is a prior for the word that needs no screen, and $g_theta$ is a small network that reads the
 context without being told which word it scores: the word's literal identity is taken out of its input, and
-its shape stays (@factor, @model). Two things follow. For the same word on two screens the prior cancels,
+its shape stays (@factor, @model). For the same word on two screens the prior cancels,
 so the ordering of such a pair depends on $g$ alone, and a deterministic detector that reads only the text
-gets the same input twice, which is why every text-only detector we ran lands on exactly 50% on our pairs. And the network no
+gets the same input twice, which is why every text-only detector we ran lands on exactly 50% on our pairs. The network also no
 longer has to store the candidate's word, which motivates trying a much smaller one; the current runs do not
 isolate how much of the size reduction is due to the factorization.
 
@@ -286,7 +286,7 @@ the phone looks at exactly these: each common word the floor lets through is one
 screen. Its answer is combined with the rules by union: a word it flags is hidden, and nothing the rules hid is
 shown again. A build without a model masks with the floor alone. The rest of this paper is about that model.
 
-For the running example this means: the floor hides "Corner Market" inside running text, where a run of
+In the running example the floor hides "Corner Market" inside running text, where a run of
 capitalised words gives it away, and shows a row or a title whose whole text is the string, because the rule
 does not count the word that opens a text. The two words of that row are candidates for the model.
 
@@ -364,8 +364,6 @@ $ op("logit") p_theta (w, c^+) - op("logit") p_theta (w, c^-) = g_theta (c^+) - 
 For Corner Market this is the bank's row minus the shop's title: whatever the prior says about "Market" is on
 both sides and drops out.
 
-Two things follow from this one line.
-
 *A text-only detector scores exactly one half.* A detector that reads only the string has no $c$, so both
 sides of a pair get the same score, and a tie counts as half. This holds for any deterministic function of the string,
 however large the model behind it. It is what we measured: every detector we ran on the string alone, from
@@ -391,8 +389,8 @@ with $tau$ in log-odds; the scorer applies the equivalent threshold on the proba
 Each word gets its own threshold on the context evidence. A word that is usually a name needs little support
 from the screen, and a word that almost never is one needs a great deal. The floor is the limiting case of the
 same rule with a prior that takes two values: a word off the common-word list is always hidden and a word on
-it never is, whatever the screen says. The model replaces the second half of that with a graded prior and lets
-the context speak.
+it never is, whatever the screen says. The model replaces the second half of that with a graded prior and
+adds the evidence of the context.
 
 The threshold itself is set by what over-masking the product accepts. Choosing, among all thresholds that hide
 at most a budget of harmless words, the one that leaks least is the Neyman-Pearson criterion @npclass with
@@ -497,7 +495,7 @@ checked against the sets' identifying values with a script that ignores case and
 thresholds were selected on development data: a second set of 234 nodes on 33 other real screens from 13
 apps, labelled by the same agent under the same rules, with 76 private values and 571 harmless words, and
 pairs produced by the training-data generator.
-Matched operating points are descriptive thresholds selected on the scored set itself, as described above;
+Matched operating points are descriptive thresholds selected on the scored set itself;
 they are not fixed-threshold transfer results. Each
 baseline was run once on each frozen set. A third development set, devhard, puts the development set's layouts
 to one use: names made of ordinary words, in large number (@devhard).
