@@ -61,9 +61,9 @@ mkdir -p dist && cp blindfold-017687f-e9/*.hap dist/
 
 The zip holds seven HAPs: `agent.hap` (House Rules and its accessibility extension), `assistant.hap` (the Agent
 Assistant icon), `helper.hap` (turns the extension on), and the demo apps `chat.hap`, `bank.hap`, `shop.hap` and
-`checkin.hap`, all with synthetic data. `INSTALL.txt` and `SIGNING.txt` are in it too. We fetched the zip from the
-release while it was still a draft, with `gh release download v0.1.0-hackatum -R Bogzx/hackatum26 -p
-'blindfold-017687f-e9-haps.zip*'`. The `curl` lines above work once the release is published; we have not run them. `dist/` is gitignored, and
+`checkin.hap`, all with synthetic data. `INSTALL.txt` and `SIGNING.txt` are in it too. The clone and the `curl` lines work
+only once the repository and the release are public. We fetched the zip from the release while it was still a draft, with `gh release download v0.1.0-hackatum -R Bogzx/hackatum26 -p
+'blindfold-017687f-e9-haps.zip*'`. We have not run the `curl` lines. `dist/` is gitignored, and
 `scripts/demo.sh` uses the HAPs there instead of building.
 
 The release HAPs come from `017687f` and the gateway from `main`. The two speak the same wire protocol: every run
@@ -270,7 +270,8 @@ partnership as a system app.
 ### What doesn't work, and why
 
 We tried this on a Huawei Mate 80 (HarmonyOS 7.0.0.107, API 26) on 2026-11-28 (details in
-[KNOWN.md](KNOWN.md#on-a-huawei-phone) and [RUNS.md](RUNS.md#huawei-mate-80)):
+[KNOWN.md](KNOWN.md#on-a-huawei-phone), [RUNS.md](RUNS.md#huawei-mate-80), and [DEV-LOOP.md](DEV-LOOP.md) for the
+install errors):
 
 - The release HAPs don't install. The Mate refused HAPs signed with the OpenHarmony SDK certificate:
   `code:9568393 error: verify code signature failed`. They have to be signed again with a debug certificate and
@@ -293,7 +294,7 @@ We tried this on a Huawei Mate 80 (HarmonyOS 7.0.0.107, API 26) on 2026-11-28 (d
 
 The UiTest runner. House Rules and the agent loop run inside the app's test package (`aa test`), started and held by a
 laptop over USB with `scripts/phone-runner.sh`. Masking still happens on the phone. With the live model, golden paths
-7 (124 s), 3 (90 s) and 1 (75 s) passed on 2026-11-28 at `91a2191`, with 0 private values in the recordings.
+7 (124 s), 3 (90 s) and 1 (75 s) passed on 2026-11-28 at `91a2191`; golden 7's recordings held 0 private values.
 `scripts/phone-demo.sh deploy` does the whole setup (see [DEMO.md](DEMO.md)).
 
 To repeat it you need a Huawei developer account and an `oniro-app auth login` session on the laptop the phone is
