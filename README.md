@@ -381,7 +381,7 @@ scripts/install-demo.sh --serial 127.0.0.1:55556            # instance N is port
 
 The PII model is not in git (`device/entry/src/main/resources/rawfile/ml` is gitignored). Before `build-haps.sh`, run
 `scripts/fetch-model.sh --release v0.1.0-hackatum` (or `--from DIR` for a folder holding `pii.ms` and `pii.json`). The
-release `v0.1.0-hackatum` carries `pii.ms`, `pii.json` and `blindfold-4f3b00b-e9-haps.zip` (the HAPs with the model).
+release `v0.1.0-hackatum` carries `pii.ms`, `pii.json` and `blindfold-017687f-e9-haps.zip` (the HAPs with the model).
 While the release is a draft, `--release` needs a `gh` login that can read the repo; otherwise use `--from`. Without
 the model the phone masks with the rules only.
 
