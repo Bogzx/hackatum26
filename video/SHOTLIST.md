@@ -173,11 +173,29 @@ The problem-beat takes of the ID task with Blindfold off were tried and not kept
 at step 3 and the recordings held none of the card's values (the ID values stay in the vault, not on a screen), so
 the "cloud gets your ID" beat has no footage to back it.
 
-## Optional takes for the pitch cut (after 05:00; the owner decides whether they ship)
+## The pitch-arc cut (default since 2026-11-29 08:00 EET)
 
-`./render.sh --pitch` makes a 60 s cut (title, problem, explainer, judge, photo, results, limits, close) for Mada's
-pitch parts 2-3 (PR #547). `--deny-explainer` swaps the explainer for one that shows every word hidden first, then the
-common words back (how `core/src/masker.ts:1-4` decides).
+The default video follows the pitch's order (problem, before, after, what others do, our answer, the ID check-in
+demo, how it hides, results, limits, close; 113 s). It uses only the emulator takes above plus one more, filmed
+2026-11-29 05:26 EET on instance 11 at the freeze:
+
+| File | Take | Cuts (`edits.json`) |
+|---|---|---|
+| `before-phone` | `raw/g2.mp4` (golden 2, House Rules off, scripted) | `[[26, 29], [52, 56]]` |
+| `before-panel` | `raw/problem-panel.mp4` | `[[1, 8]]` |
+| `after-phone` | `raw/g1.mp4` (golden 1, House Rules on, scripted, passed, 1 approval; recordings held 0 private values) | `[[32, 34.5], [39, 43], [47, 50.5]]` |
+| `after-panel` | `raw/after-panel.mp4` (record-panel over the g1 session, 12 s) | `[[1, 11]]` |
+| `judge-phone`, `judge-laptop`, `photo-phone`, `photo-panel` | as above | as above |
+
+The phone box is 510x1020 px, nearly the frame's height; the panel sits beside it. Panel slots zoom with `zooms`
+(`{at, until?, rect}`, rect as fractions of the recording) onto the tags and the raw values: the zoom scales the
+recording inside its own box and changes nothing in it. The phone is not zoomed: its box already limits it by width.
+The plumber, vault and attack takes are no longer in the video.
+
+## The 60 s cut
+
+`./render.sh --pitch` makes a 60 s cut (title, before, after, judge, photo, limits, close) for use inside the live
+pitch, where the speaker says the competition and the answer.
 
 ## What depends on unfinished work (state on 2026-11-29, 01:00 EET)
 
@@ -186,7 +204,5 @@ common words back (how `core/src/masker.ts:1-4` decides).
 | "line by line" (photo voice) and the boxes in `photo-phone` | on `main` since #533 (e5792f7) | `./render.sh --no-scan-ui` only if it breaks |
 | `judge-laptop` | idcard's make-id PR | film golden 9 with a specimen from `make-specimens.mjs`, or `./render.sh --invoice` |
 | `photo-*` | golden 9 passing on the emulator | `./render.sh --invoice`; film golden 6 as `photo-phone` and `photo-panel` |
-| "It only asks me before an IBAN, a card number, a password or a saved detail first goes into an app" | on `main` (core/src/restore.ts:194-216, claims audit 2026-11-29) | `./render.sh --ask-first-app` only if that changes |
-| `plumber-phone` on the Mate | a golden 7 take on the Mate with the contact visible | `./render.sh --emulator`; film golden 7 on the emulator |
 
 Each of these options changes voice lines or captions. Decide before the owner records.

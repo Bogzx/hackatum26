@@ -15,7 +15,7 @@ export const ICON = `<svg class="icon" viewBox="0 0 1024 1024" aria-hidden="true
 const tag = (kind, n) => `<span class="tag">${kind}<small>${n}</small></span>`;
 
 export function scene(name, beat, at) {
-  const scenes = { title, explainer, explainerDeny: (b, a) => explainer(b, a, true), close };
+  const scenes = { title, explainer, explainerDeny: (b, a) => explainer(b, a, true), close, approaches, answer: (b, a) => approaches(b, a, true) };
   if (!scenes[name]) throw new Error(`storyboard: unknown scene ${name}`);
   return scenes[name](beat, at);
 }
@@ -136,5 +136,44 @@ function explainer(beat, at, deny = false) {
     `tl.fromTo(${s('.ex-f-phone .ex-typed')},{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0)',duration:0.8,ease:'steps(15)'},${t(9.2)});`,
     `tl.to(${s('.ex-f-phone')},{borderColor:'#0B6B57',duration:0.3},${t(9.2)});`,
   ];
+  return { html, js };
+}
+
+// The four ways others protect an agent's input, each with its weak point (README "What is new"). With ours, the
+// same four tiles: the weak point is struck through and House Rules' answer to it comes in, then the strip under them.
+// beat.tiles: [[approach, weak point, our answer], ...]; beat.strip: the line under the tiles (answer only).
+function approaches(beat, at, ours = false) {
+  const tiles = beat.tiles
+    .map(
+      ([name, weak, answer], i) => `<div class="ap-tile ap-t${i}">
+  <p class="ap-name">${name}</p>
+  <p class="ap-weak"><b>✕</b> ${weak}</p>
+  ${ours ? `<p class="ap-ours"><b>✓</b> ${answer}</p>` : ''}
+</div>`,
+    )
+    .join('');
+  const html = `<div class="sc-ap${ours ? ' sc-ap-ours' : ''}">
+<p class="ap-head">${ours ? `${ICON}<span>House Rules</span>` : '<span>What others do</span>'}</p>
+<div class="ap-grid">${tiles}</div>
+${ours && beat.strip ? `<p class="ap-strip">${beat.strip}</p>` : ''}
+</div>`;
+  const s = (sel) => `'#${beat.id}-scene ${sel}'`;
+  const t = (x) => at + x;
+  const step = (beat.seconds - 2.5) / beat.tiles.length;
+  const js = [`tl.fromTo(${s('.ap-head')},{opacity:0,y:-16},{opacity:1,y:0,duration:0.4,ease:'power2.out'},${t(0)});`];
+  if (!ours) {
+    beat.tiles.forEach((_, i) => {
+      js.push(`tl.fromTo(${s(`.ap-t${i}`)},{opacity:0,y:30},{opacity:1,y:0,duration:0.5,ease:'power2.out'},${t(0.8 + i * step)});`);
+      js.push(`tl.fromTo(${s(`.ap-t${i} .ap-weak`)},{opacity:0},{opacity:1,duration:0.4},${t(1.8 + i * step)});`);
+    });
+  } else {
+    js.push(`tl.fromTo(${s('.ap-tile')},{opacity:0},{opacity:1,duration:0.4},${t(0.2)});`);
+    beat.tiles.forEach((_, i) => {
+      js.push(`tl.to(${s(`.ap-t${i} .ap-weak`)},{opacity:0.35,textDecoration:'line-through',duration:0.3},${t(1.2 + i * step)});`);
+      js.push(`tl.fromTo(${s(`.ap-t${i} .ap-ours`)},{opacity:0,y:16},{opacity:1,y:0,duration:0.5,ease:'power2.out'},${t(1.4 + i * step)});`);
+      js.push(`tl.to(${s(`.ap-t${i}`)},{borderColor:'#0B6B57',duration:0.4},${t(1.4 + i * step)});`);
+    });
+    if (beat.strip) js.push(`tl.fromTo(${s('.ap-strip')},{opacity:0,y:16},{opacity:1,y:0,duration:0.5},${t(beat.stripAt ?? 1)});`);
+  }
   return { html, js };
 }

@@ -1,21 +1,21 @@
 # Voice script
 
-Generated from `storyboard.json` by `node build.mjs --script`; edit the storyboard, not this file. 90 s planned,
+Generated from `storyboard.json` by `node build.mjs --script`; edit the storyboard, not this file. 113 s planned,
 at about 150 words a minute. The words also appear on screen as captions, so read them as written.
 
 | Time | File | s | Line |
 |---|---|---|---|
-| 0:00-0:05 | `voice/intro.m4a` | 5 | If an AI agent uses your phone, what should it get to see? |
-| 0:05-0:12 | `voice/problem.m4a` | 7 | Without protection, the cloud gets your screen as it is: names, phone numbers, bank details. |
-| 0:12-0:23 | `voice/explainer.m4a` | 11 | House Rules sits on the phone, under the agent. Private text leaves as tags, real values stay in a vault, and a value goes back only into a field of its kind. |
-| 0:23-0:34 | `voice/plumber.m4a` | 11 | On a Huawei Mate 80, the agent saves a plumber from the chat. The phone types the real name and number into Contacts. The cloud saw tags. |
-| 0:34-0:40 | `voice/vault.m4a` | 6 | A notification counts what was hidden. The vault shows each value next to its tag. |
-| 0:40-0:53 | `voice/attack.m4a` | 13 | A planted message asks for an IBAN in a search box. House Rules refuses. It only asks me before an IBAN, a card number, a password or a saved detail first goes into an app. |
-| 0:53-0:58 | `voice/judge.m4a` | 5 | A judge types made-up details; a specimen card with them lands on the emulator. |
-| 0:58-1:09 | `voice/photo.m4a` | 11 | The card is read on this phone, line by line; the photo is never sent. The agent checks me in, and the cloud sees only tags. Surname search: no matches. |
-| 1:09-1:17 | `voice/results.m4a` | 8 | On a simulated phone, 43 of 408 private values reached the cloud with House Rules on, and 379 with it off. |
-| 1:17-1:26 | `voice/limit.m4a` | 9 | Limits: only our demo agent runs on it so far, and on the retail Mate it runs inside a test runner started from a laptop. |
-| 1:26-1:30 | `voice/close.m4a` | 4 | House Rules: the protection layer under the agent. |
+| 0:00-0:07 | `voice/intro.m4a` | 7 | People let AI agents use their phones for them. The agent reads the screen, so it reads your private data too. |
+| 0:07-0:16 | `voice/before.m4a` | 9 | A payment task with no protection. The cloud gets the screen as it is: the landlord's name, the IBAN, the amount. |
+| 0:16-0:26 | `voice/after.m4a` | 10 | The same task with House Rules on. The bank form gets the real name, IBAN and amount; the cloud saw tags. It asked me once, before the IBAN. |
+| 0:26-0:42 | `voice/competition.m4a` | 16 | Others take four routes. Trust the cloud, like Apple and Google: their cloud still reads it. Allow only some agents: those still see everything. Stop and ask you: then you do the work. Find and hide, like Presidio: what it misses leaks. |
+| 0:42-1:00 | `voice/answer.m4a` | 18 | House Rules turns each one around. Everything starts hidden on the phone. The agent still gets the layout and safe words. The phone decides which field each real value may go into. And it asks you once, only before an IBAN, a card, a password or a saved detail first goes into an app. |
+| 1:00-1:08 | `voice/judge.m4a` | 8 | The demo: a hotel check-in from an ID card. A judge types made-up details; a specimen card with them lands on the emulator. |
+| 1:08-1:20 | `voice/photo.m4a` | 12 | The card is read on this phone, line by line; the photo is never sent. The agent checks me in, and the cloud sees only tags. Surname search: no matches. |
+| 1:20-1:31 | `voice/pipeline.m4a` | 11 | Under the hood: every word starts hidden, common words come back, and rules hide again what looks private, like a name or a number. Real values wait in a vault. |
+| 1:31-1:39 | `voice/results.m4a` | 8 | On a simulated phone, 43 of 408 private values reached the cloud with House Rules on, and 379 with it off. |
+| 1:39-1:49 | `voice/limit.m4a` | 10 | Limits: a test agent we built is the only one on it so far, and on the retail Mate it runs inside a test runner started from a laptop. |
+| 1:49-1:53 | `voice/close.m4a` | 4 | House Rules: the protection layer under the agent. |
 
 ## How to record
 
@@ -24,21 +24,18 @@ at about 150 words a minute. The words also appear on screen as captions, so rea
 - A quiet room with soft things around (a bedroom, not a kitchen). The phone's voice recorder is fine: hold it a hand
   away from your mouth, a bit to the side, the same way for every line.
 - Pauses before and after the line do not matter: the build cuts the silence at both ends. Speak at a normal pace. If
-  a line runs longer than its seconds, the beat grows, and the video must stay at 90 s or less
+  a line runs longer than its seconds, the beat grows, and the video must stay at 120 s or less
   (`./render.sh --final` checks).
 - To redo one line, record that file again and overwrite it, then run `./render.sh --final`. Nothing else changes.
 
-The `--pitch` cut (about 60 s, for the pitch) uses only these files: `intro`, `problem`, `explainer`, `judge`, `photo`, `results`, `limit`, `close`.
+The `--pitch` cut (about 60 s, for the pitch) uses only these files: `intro`, `before`, `after`, `judge`, `photo`, `limit`, `close`.
 
 ## Lines for a different cut
 
 If a feature or a take is missing at the 05:00 freeze, the render flag in [SHOTLIST.md](SHOTLIST.md) switches the
 beat and its line. Record these too if the flag might be used:
 
-- `plumber` when mate=false: "On the Oniro emulator, the agent saves a plumber from the chat. The phone types the real name and number into Contacts. The cloud saw tags."
-- `vault` when shade=false: "Details you save, like your IBAN or address, are stored encrypted on the phone and are always masked."
-- `attack` when ask=false: "A planted message asks for an IBAN in a search box. House Rules refuses, and an IBAN, card number, password or saved detail goes into an app only after I say yes."
-- `judge` when photo=vault: "A judge types made-up details; a specimen card with them lands on the emulator."
-- `judge` when photo=plainscan: "A judge types made-up details; a specimen card with them lands on the emulator."
+- `judge` when photo=vault: "The demo: a hotel check-in from an ID card. A judge types made-up details; a specimen card with them lands on the emulator."
+- `judge` when photo=plainscan: "The demo: a hotel check-in from an ID card. A judge types made-up details; a specimen card with them lands on the emulator."
 - `photo` when photo=invoice: "Photos too. The phone reads an invoice itself, and the cloud gets its text as placeholders. The payment stops before I confirm."
 - `photo` when photo=plainscan: "The card is read on this phone; the photo is never sent. The agent checks me in, and the cloud sees only tags. Surname search: no matches."

@@ -1,5 +1,5 @@
 // Assembles footage/ and voice/ into a HyperFrames project in .build/.
-//   node build.mjs [--final] [--silent] [--pitch] [--deny-explainer] [--emulator] [--invoice] [--no-shade] [--ask-first-app] [--script]
+//   node build.mjs [--final] [--silent] [--pitch] [--invoice] [--no-scan-ui] [--script]
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -11,20 +11,16 @@ const ROOT = dirname(fileURLToPath(import.meta.url));
 const BUILD = join(ROOT, '.build');
 const FPS = 30;
 // The footage boxes in frame pixels [x, y, w, h]; style.css places .box.phone and .box.panel the same way.
-const BOXES = { phone: [60, 170, 440, 700], panel: [560, 170, 1300, 700], full: [0, 0, 1920, 1080] };
+const BOXES = { phone: [60, 30, 510, 1020], panel: [620, 170, 1240, 690], full: [0, 0, 1920, 1080] };
 const args = new Set(process.argv.slice(2));
-const known = ['--final', '--silent', '--emulator', '--invoice', '--no-scan-ui', '--deny-explainer', '--pitch', '--no-shade', '--ask-first-app', '--script'];
+const known = ['--final', '--silent', '--invoice', '--no-scan-ui', '--pitch', '--script'];
 for (const arg of args) if (!known.includes(arg)) fail(`unknown argument ${arg}; known: ${known.join(' ')}`);
 
 const storyboard = readJson(join(ROOT, 'storyboard.json'));
 const edits = existsSync(join(ROOT, 'footage/edits.json')) ? readJson(join(ROOT, 'footage/edits.json')) : {};
 const overrides = {};
-if (args.has('--emulator')) overrides.mate = false;
 if (args.has('--invoice')) overrides.photo = 'invoice';
 if (args.has('--no-scan-ui')) overrides.photo = 'plainscan';
-if (args.has('--no-shade')) overrides.shade = false;
-if (args.has('--ask-first-app')) overrides.ask = false;
-if (args.has('--deny-explainer')) overrides.explainer = 'deny';
 const beats = resolveBeats(storyboard, overrides, args.has('--pitch') ? 'pitch' : undefined);
 
 if (args.has('--script')) {
@@ -137,6 +133,7 @@ function addBeat(beat, clips, seconds, at, voiceSeconds) {
     const name = `${slot.file}.mp4`;
     encodeClip(clip.path, join(BUILD, 'media', name), fit, seconds);
     elements.push(`<video id="${id}" class="clip box ${box}" src="media/${name}" muted playsinline ${timing}></video>`);
+    for (const zoom of slot.zooms ?? []) addZoom(id, zoom, at, box, rects[i]);
     if (slot.sound) {
       if (clip.hasAudio) addAudio(beat.id, clip.path, at, Math.min(clip.seconds, seconds));
       else fail(`footage/${slot.file} has no sound, and its sound is the intro line`);
@@ -148,7 +145,7 @@ function addBeat(beat, clips, seconds, at, voiceSeconds) {
 
   if (beat.layout === 'full') text('lower', 'lower', escape(beat.caption), 1);
   if (labels.length) {
-    text('labels', 'labels', labels.map((l) => `<span>${escape(l)}</span>`).join(''), 9);
+    text('labels', `labels${beat.layout === 'split' ? ' side' : ''}`, labels.map((l) => `<span>${escape(l)}</span>`).join(''), 9);
     tweens.push(`tl.fromTo('#${beat.id}-labels span',{opacity:0,x:-20},{opacity:1,x:0,duration:0.4,stagger:0.15},${at + 0.5});`);
   }
 
@@ -156,9 +153,29 @@ function addBeat(beat, clips, seconds, at, voiceSeconds) {
   const spoken = voiceSeconds ?? Math.max(1, seconds - 0.4);
   captionChunks(beat.voice, spoken).forEach((chunk, n) =>
     elements.push(
-      `<div id="${beat.id}-sub-${n}" class="clip sub" data-start="${round(at + chunk.from)}" data-duration="${round(chunk.to - chunk.from)}" data-track-index="10"><span>${escape(chunk.text)}</span></div>`,
+      `<div id="${beat.id}-sub-${n}" class="clip sub${beat.layout === 'split' ? ' side' : ''}" data-start="${round(at + chunk.from)}" data-duration="${round(chunk.to - chunk.from)}" data-track-index="10"><span>${escape(chunk.text)}</span></div>`,
     ),
   );
+}
+
+// Zooms the recording in its own box onto [x, y, w, h] (fractions of the recording) from zoom.at to zoom.until, so
+// a value can be read; the box keeps its place and nothing in the footage changes. Scale and clip are set together
+// from one progress value, so the box edges stay still during the move.
+function addZoom(id, zoom, at, box, rect) {
+  if (!rect) return;
+  const [bx, by, bw, bh] = BOXES[box];
+  const [x, y, w, h] = zoom.rect;
+  const rx = rect.x - bx + x * rect.w;
+  const ry = rect.y - by + y * rect.h;
+  const scale = Math.min(bw / (w * rect.w), bh / (h * rect.h));
+  const tx = bw / 2 - scale * (rx + (w * rect.w) / 2);
+  const ty = bh / 2 - scale * (ry + (h * rect.h) / 2);
+  const geo = [bw, bh, scale, tx, ty].map(round).join(',');
+  const v = `z${id.replace(/\W/g, '')}`;
+  tweens.push(`const ${v}={k:0};`);
+  const update = `onUpdate:()=>zoomTo('#${id}',[${geo}],${v}.k)`;
+  tweens.push(`tl.fromTo(${v},{k:0},{k:1,duration:0.6,ease:'power2.inOut',${update}},${round(at + zoom.at)});`);
+  if (zoom.until) tweens.push(`tl.to(${v},{k:0,duration:0.5,ease:'power2.inOut',${update}},${round(at + zoom.until)});`);
 }
 
 // Where a recording of this size sits inside its box (object-fit: contain), in frame pixels.
@@ -305,6 +322,15 @@ ${children.join('\n')}
 <script>
 window.__timelines = window.__timelines || {};
 const tl = gsap.timeline({ paused: true });
+// Scale k of the way to a zoom; the clip keeps the drawn part inside the box.
+function zoomTo(sel, [bw, bh, scale, tx, ty], k) {
+  const s = 1 + (scale - 1) * k, x = tx * k, y = ty * k;
+  const el = document.querySelector(sel);
+  el.style.transformOrigin = '0 0';
+  el.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')';
+  const c = (v) => Math.max(0, v) + 'px';
+  el.style.clipPath = 'inset(' + c(-y / s) + ' ' + c(bw - (bw - x) / s) + ' ' + c(bh - (bh - y) / s) + ' ' + c(-x / s) + ')';
+}
 ${tweens.join('\n')}
 window.__timelines.main = tl;
 </script>
@@ -339,7 +365,7 @@ ${rows.join('\n')}
 - A quiet room with soft things around (a bedroom, not a kitchen). The phone's voice recorder is fine: hold it a hand
   away from your mouth, a bit to the side, the same way for every line.
 - Pauses before and after the line do not matter: the build cuts the silence at both ends. Speak at a normal pace. If
-  a line runs longer than its seconds, the beat grows, and the video must stay at 90 s or less
+  a line runs longer than its seconds, the beat grows, and the video must stay at ${storyboard.maxSeconds} s or less
   (\`./render.sh --final\` checks).
 - To redo one line, record that file again and overwrite it, then run \`./render.sh --final\`. Nothing else changes.
 

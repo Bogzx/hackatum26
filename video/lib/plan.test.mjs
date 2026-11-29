@@ -31,11 +31,6 @@ test('a long voice take extends its beat, so the owner is not cut off mid-senten
   assert.equal(beatSeconds(problem, 3, []), problem.seconds);
 });
 
-test('the emulator variant never says the run was on the Mate', () => {
-  const plumber = resolveBeats(storyboard, { mate: false }).find((b) => b.id === 'plumber');
-  assert.doesNotMatch([plumber.voice, ...plumber.labels].join(' '), /Mate/);
-});
-
 test('the invoice variant describes the invoice recordings, not the ID ones', () => {
   const photo = resolveBeats(storyboard, { photo: 'invoice' }).find((b) => b.id === 'photo');
   assert.doesNotMatch(photo.slots.map((s) => s.describe).join(' '), /specimen/i);
@@ -47,7 +42,7 @@ test('a final render is refused with a placeholder, a missing voice take or an o
     missingFootage: ['attack-phone'],
     missingVoice: ['close'],
     durations: beats.map(() => 11),
-    maxSeconds: 90,
+    maxSeconds: 120,
     silent: false,
   });
   assert.deepEqual(problems.map((p) => p.kind).sort(), ['intro_too_long', 'missing_footage', 'missing_voice', 'too_long']);
@@ -56,8 +51,8 @@ test('a final render is refused with a placeholder, a missing voice take or an o
 test('no planned beat asks the owner to speak faster than 3 words a second', () => {
   const all = [
     resolveBeats(storyboard),
-    resolveBeats(storyboard, { mate: false, photo: 'invoice', shade: false, ask: false }),
-    resolveBeats(storyboard, { explainer: 'deny', photo: 'plainscan' }, 'pitch'),
+    resolveBeats(storyboard, { photo: 'invoice' }),
+    resolveBeats(storyboard, { photo: 'plainscan' }, 'pitch'),
   ];
   for (const beat of all.flat()) {
     const rate = beat.voice.split(/\s+/).length / beat.seconds;
@@ -67,7 +62,7 @@ test('no planned beat asks the owner to speak faster than 3 words a second', () 
 
 test('the planned beats fit the length limit', () => {
   const total = resolveBeats(storyboard).reduce((sum, b) => sum + b.seconds, 0);
-  assert.ok(total >= 75 && total <= storyboard.maxSeconds, `${total}s`);
+  assert.ok(total >= 90 && total <= storyboard.maxSeconds, `${total}s`);
 });
 
 test('the captions show every spoken word once, in order, and end when the line ends', () => {
