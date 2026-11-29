@@ -501,7 +501,8 @@ function readMrz(zone: string[], printed: string[]): Mrz {
     m.numbers.push(number.split('<').join(''));
     m.dates.push(birth);
     m.dates.push(expiry);
-    m.names = nameLine.split('<').filter((w: string) => w.length > 0);
+    // A zone name holds letters only, so a 0 or 1 there is the phone's read of O or I.
+    m.names = nameLine.split('0').join('O').split('1').join('I').split('<').filter((w: string) => w.length > 0);
     m.cut = nameLine.length >= (z.length >= 3 ? 30 : 39) && !nameLine.endsWith('<');
   }
   return m;

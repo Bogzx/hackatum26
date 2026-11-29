@@ -14,7 +14,9 @@ import person2Lines from './fixtures/photo-person-2.json';
 import person4Lines from './fixtures/photo-person-4.json';
 import person6Lines from './fixtures/photo-person-6.json';
 import person12Lines from './fixtures/photo-person-12.json';
+import person5Lines from './fixtures/photo-person-5.json';
 import vision03Lines from './fixtures/photo-vision-03.json';
+import vision04Lines from './fixtures/photo-vision-04.json';
 import vision08Lines from './fixtures/photo-vision-08.json';
 import vision13Lines from './fixtures/photo-vision-13.json';
 import vision21Lines from './fixtures/photo-vision-21.json';
@@ -184,6 +186,18 @@ describe('names checked against a valid machine-readable zone', () => {
     const r = read(vision13Lines as ImageTextLine[]);
     expect(r.mrz).toBe('valid');
     expect(names(r)).toEqual([['Surname', 'OSTERGAARD', false, true], ['Given names', 'MADS', true, false]]);
+  });
+
+  it('a name read without its Ø or Å is not confirmed but disputed: the zone writes Ö and Ø both as OE', () => {
+    const r = read(person5Lines as ImageTextLine[]);
+    expect(r.mrz).toBe('valid');
+    expect(names(r)).toEqual([['Surname', 'OSTERGARD', false, true], ['Given names', 'SOREN', false, true]]);
+  });
+
+  it('a name is confirmed when the phone read an O of the zone as 0, since a zone name holds no digits', () => {
+    const r = read(vision04Lines as ImageTextLine[]);
+    expect(r.mrz).toBe('valid');
+    expect(names(r)).toEqual([['Surname', 'DUBOIS', true, false], ['Given names', 'ÉLODIE', true, false]]);
   });
 
   it('a document number read with & for 8 is taken from the zone', () => {
