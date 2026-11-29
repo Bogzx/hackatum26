@@ -41,6 +41,19 @@ Rows 2 and 3 (Before / After) are not polished yet.
 └─────┴──────────────────┴──────┴───────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
+## Part 6: live demo steps (hotel check-in)
+
+1. **Set up the task.** Say: "Let's test it on a real case. I want my agent to fill in my hotel check-in from my
+   ID card. It doesn't matter if it's Gemini, Claude or another one." Do: show the empty check-in form.
+2. **Give the agent the ID.** Say: "I take a photo of my ID." Do: take or attach the photo of the specimen ID.
+3. **Give the task.** Say: "And I ask the agent to fill in my check-in." Do: type "Fill my check-in with my data"
+   in the chat and send.
+4. **Show the background (while the agent works).** Do: switch to the server panel. Say: "This is exactly what the
+   cloud model receives. No name, no ID number, no address. Just placeholders."
+5. **Show the result.** Do: switch back to the phone; show the filled form, stopped at the review screen. Say:
+   "And for me, it just works: the form has my real data. Fixed rules on the phone decide which value goes into
+   which field. The AI never touches them."
+
 ## Transitions and visualization (to do)
 
 - Parts 2 and 3 are animated or a video, not live: simulate the scenario instead of running two live demos.
