@@ -49,7 +49,10 @@ Rules reads and operates the screen on the Oniro emulator does not work there.
 On the Mate the route is a UiTest runner instead: House Rules and the agent loop run inside the app's test package,
 started from a laptop with `scripts/phone-runner.sh` (`aa test`), and masking still happens on the phone.
 
-What ran on the Mate on 2026-11-28, on a build of `035a409`:
+Current result: at `91a2191`, goldens 7, 3 and 1 passed on the Mate with the live model and the phone's real app list
+(run table in [RUNS.md](RUNS.md#huawei-mate-80)).
+
+The earlier run on the Mate on 2026-11-28, on a build of `035a409`:
 
 - Golden path 1, scripted, passed (66 s, 0 private values in the recordings).
 - Golden path 3 with the live model passed (96 s, one approval, the wrong field refused, 0 private values).

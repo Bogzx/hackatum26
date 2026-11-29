@@ -1,6 +1,6 @@
-# Pitch (draft)
+# Pitch
 
-Draft of 2026-11-28, for the Huawei challenge at hackaTUM 2026. The product is House Rules, the protection layer.
+Written 2026-11-28, for the Huawei challenge at hackaTUM 2026. The product is House Rules, the protection layer.
 Agent Assistant is the demo client we built on it. Blindfold on/off is the masking switch, and the code and bundle
 names still say Blindfold. Claims under "What works today" are backed by the repository or by the run reports of that
 date. Everything under "Roadmap" is not built or not on `main` yet.
@@ -31,7 +31,8 @@ A protection layer on the phone, between the apps and the agent. The agent reads
   types the real one. A field of another kind gets nothing.
 
 You get a cloud model's help without sending it the private data the phone detects. The layer does not depend on which
-agent sits on top. We built one, Agent Assistant, to show it. A public interface for other agents is not built yet.
+agent sits on top. We built one, Agent Assistant, to show it. Another agent plugs in as an HTTP planner ([AGENT-INTERFACE.md](AGENT-INTERFACE.md)); an agent running on the phone
+would need a system service, which is not built.
 
 Placeholders on their own are not new: Presidio replaces personal data in text, and the research agents AutoDroid and
 "Available but Invisible" swap it for placeholders before the cloud model sees the screen. Apple and Google protect the

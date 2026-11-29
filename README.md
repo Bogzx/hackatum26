@@ -19,11 +19,11 @@ recorded session.*
 | If you want to | Go to |
 |---|---|
 | Watch or run the demo | [docs/DEMO.md](docs/DEMO.md) |
-| Install it | [docs/INSTALL.md](docs/INSTALL.md), or [Build and run](#build-and-run) below. It runs on the Oniro emulator (Linux x86_64), not on Android or iOS; a retail HarmonyOS phone would need Huawei's approval (see INSTALL.md) |
+| Install it | [docs/INSTALL.md](docs/INSTALL.md), or [Build and run](#build-and-run) below. Oniro emulator (Linux x86_64): the full demo. Huawei Mate 80: ran through a UiTest runner started from a laptop (see [below](#on-a-huawei-mate-80)). Not Android or iOS |
 | See the results | [docs/EVAL.md](docs/EVAL.md) (masking), [eval/RESULTS.md](eval/RESULTS.md) (live agent runs), [docs/RUNS.md](docs/RUNS.md) (emulator and Mate runs) |
 | See what does not work | [docs/KNOWN.md](docs/KNOWN.md) |
 | Read the write-up | [paper/paper.pdf](paper/paper.pdf) and the 2-page [paper/short.pdf](paper/short.pdf), an early write-up, not peer reviewed |
-| Check it in two minutes without an emulator | `make ci` (type checks and tests, no key needed), then `cd eval && npm run testset:score` for the masking numbers below |
+| Check it in two minutes without an emulator | `make ci` (type checks and tests, no key needed), then `cd eval && npm run testset:score`, which reproduces the rules-only row below (11 of 160); the E9 row needs `pii.ms` (see [docs/EVAL.md](docs/EVAL.md)) |
 | See how it was made | [AI_WORKFLOW.md](AI_WORKFLOW.md) (how AI tools were used), [What was built at the hackathon](#what-was-built-at-the-hackathon), the commit history |
 | See the video plan | [video/SCRIPT.md](video/SCRIPT.md) |
 | Find any other doc | [docs/README.md](docs/README.md) |
@@ -299,7 +299,7 @@ earlier panel shots show the panel before its rewrite (#390, #402) and are not e
 [docs/img/README.md](docs/img/README.md), which describes all shots.
 
 <img src="docs/img/phone-steps.png" width="360" alt="The phone's step log during a run: it typed the real name and IBAN into the bank form, and under each of those steps it says the cloud saw only a placeholder">
-<img src="docs/img/phone-approval.png" width="360" alt="The phone asks whether to type this IBAN into a search field, with Block as the main button and Allow once beside it. The value is shown only on the phone; the cloud sees the placeholder">
+<img src="docs/img/phone-approval.png" width="360" alt="Earlier build: the phone asked first; today a value read from a screen is refused in a search box without a question. The phone asks whether to type this IBAN into a search field, with Block as the main button and Allow once beside it. The value is shown only on the phone; the cloud sees the placeholder">
 
 ## Architecture
 
@@ -537,8 +537,12 @@ scripts/e2e-emulator.sh --serial 127.0.0.1:55556                        # golden
 `make ci` installs, type checks and tests the `core`, `gateway` and `eval` packages and runs the checks of the
 emulator test driver. CI runs it, plus a gitleaks secret scan, on every pull request and on `main`.
 
-The host end-to-end tests run golden paths 1, 2, 3, 5, 6 and 7 through the agent loop and the real gateway with
-scripted plans, and path 4 (Settings) through the agent loop. `scripts/e2e-emulator.sh` installs the apps, starts its
+`make ci` on `1c33523` (2026-11-29 10:15 EET): core 330, gateway 174 and eval 189 tests passed, and the emulator test
+driver's 158 checks passed; 851 in total, 0 failed.
+
+The host end-to-end tests (`gateway/test/e2e/golden*.test.ts`) run golden paths 1, 2, 3, 5, 6, 7, 8 and 9 through
+the agent loop and the real gateway with scripted plans, plus the flat screens of the Mate's UiTest reader, and path 4
+(Settings) through the agent loop. `scripts/e2e-emulator.sh` installs the apps, starts its
 own gateway for each path and checks the screens and everything the gateway recorded. Paths 1 and 2 pass only if the
 bank is on the review screen with the real recipient, IBAN and amount, and any path fails if the recordings show a tap
 on Confirm. Path 4 expects Settings to be in the light theme, and path 7 passes only when stock Contacts shows the
